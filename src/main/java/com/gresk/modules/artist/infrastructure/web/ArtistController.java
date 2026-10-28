@@ -4,6 +4,7 @@ import com.gresk.modules.artist.application.command.CreateArtistCommand;
 import com.gresk.modules.artist.application.port.in.CreateArtistPort;
 import com.gresk.modules.artist.application.port.in.DeleteArtistPort;
 import com.gresk.modules.artist.application.port.in.GetArtistByIdPort;
+import com.gresk.modules.artist.application.port.in.UpdateArtistStatusPort;
 import com.gresk.modules.artist.application.port.in.GetArtistsByPromoterPort;
 import com.gresk.modules.artist.application.dto.SpotifyArtistSuggestionDTO;
 import com.gresk.modules.artist.application.port.in.SearchSpotifyArtistsPort;
@@ -34,6 +35,7 @@ public class ArtistController {
     private final GetArtistsByPromoterPort  getArtistsByPromoterUseCase;
     private final GetArtistByIdPort         getArtistByIdUseCase;
     private final DeleteArtistPort          deleteArtistUseCase;
+    private final UpdateArtistStatusPort    updateArtistStatusUseCase;
     private final SearchSpotifyArtistsPort  searchSpotifyArtistsUseCase;
     private final GetArtistRidersUseCase    getArtistRidersUseCase;
     private final ArtistResponseMapper      mapper;
@@ -97,6 +99,17 @@ public class ArtistController {
         return ResponseEntity.ok(
                 mapper.toResponse(getArtistByIdUseCase.execute(id, promoterId))
         );
+    }
+
+    @PatchMapping("/{id}/status")
+    @PreAuthorize("hasRole('PROMOTER')")
+    public ResponseEntity<ArtistResponse> updateStatus(
+            @PathVariable String id,
+            @RequestBody @Valid UpdateArtistStatusRequest request,
+            @AuthenticationPrincipal String promoterId) {
+
+        Artist artist = updateArtistStatusUseCase.execute(id, promoterId, request.status());
+        return ResponseEntity.ok(mapper.toResponse(artist));
     }
 
     @DeleteMapping("/{id}")

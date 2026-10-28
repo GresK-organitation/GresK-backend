@@ -111,6 +111,10 @@ public final class Artist {
         this.tags      = tags      != null ? new LinkedHashSet<>(tags) : new LinkedHashSet<>();
     }
 
+    public void changeStatus(ArtistStatus status) {
+        this.status = Objects.requireNonNull(status, "Status is required");
+    }
+
     public void updateContact(ArtistContact contact, SocialLinks socialLinks) {
         this.contact     = Objects.requireNonNull(contact);
         this.socialLinks = socialLinks != null ? socialLinks : SocialLinks.empty();
