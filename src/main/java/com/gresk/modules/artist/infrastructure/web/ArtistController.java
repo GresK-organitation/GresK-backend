@@ -2,6 +2,7 @@ package com.gresk.modules.artist.infrastructure.web;
 
 import com.gresk.modules.artist.application.command.CreateArtistCommand;
 import com.gresk.modules.artist.application.port.in.CreateArtistPort;
+import com.gresk.modules.artist.application.port.in.DeleteArtistPort;
 import com.gresk.modules.artist.application.port.in.GetArtistByIdPort;
 import com.gresk.modules.artist.application.port.in.GetArtistsByPromoterPort;
 import com.gresk.modules.artist.application.dto.SpotifyArtistSuggestionDTO;
@@ -32,6 +33,7 @@ public class ArtistController {
     private final CreateArtistPort          createArtistUseCase;
     private final GetArtistsByPromoterPort  getArtistsByPromoterUseCase;
     private final GetArtistByIdPort         getArtistByIdUseCase;
+    private final DeleteArtistPort          deleteArtistUseCase;
     private final SearchSpotifyArtistsPort  searchSpotifyArtistsUseCase;
     private final GetArtistRidersUseCase    getArtistRidersUseCase;
     private final ArtistResponseMapper      mapper;
@@ -95,6 +97,16 @@ public class ArtistController {
         return ResponseEntity.ok(
                 mapper.toResponse(getArtistByIdUseCase.execute(id, promoterId))
         );
+    }
+
+    @DeleteMapping("/{id}")
+    @PreAuthorize("hasRole('PROMOTER')")
+    public ResponseEntity<Void> delete(
+            @PathVariable String id,
+            @AuthenticationPrincipal String promoterId) {
+
+        deleteArtistUseCase.execute(id, promoterId);
+        return ResponseEntity.noContent().build();
     }
 
     /**
