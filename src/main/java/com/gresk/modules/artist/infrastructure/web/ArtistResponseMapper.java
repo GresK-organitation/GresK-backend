@@ -1,6 +1,8 @@
 package com.gresk.modules.artist.infrastructure.web;
 
 import com.gresk.modules.artist.domain.model.Artist;
+import com.gresk.modules.artist.domain.model.ArtistSummary;
+import com.gresk.modules.artist.domain.model.valueobject.FeeRange;
 import com.gresk.shared.domain.port.out.ImageUrlResolverPort;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -14,6 +16,10 @@ public class ArtistResponseMapper {
     private final ImageUrlResolverPort imageUrlResolver;
 
     public ArtistResponse toResponse(Artist artist) {
+        return toResponse(artist, null);
+    }
+
+    public ArtistResponse toResponse(Artist artist, ArtistSummary summary) {
         var spotify = artist.getSpotifyProfile();
         return new ArtistResponse(
                 artist.getId().value().toString(),
@@ -25,6 +31,8 @@ public class ArtistResponseMapper {
                 artist.getBio().isEmpty()               ? null : artist.getBio().value(),
                 artist.getStatus().name(),
                 artist.getFee().isEmpty()               ? null : artist.getFee().value(),
+                artist.getFee().range().map(FeeRange::min).orElse(null),
+                artist.getFee().range().map(FeeRange::max).orElse(null),
                 artist.getFollowers().isEmpty()         ? null : artist.getFollowers().value(),
                 artist.getTags().stream().toList(),
                 artist.getContact().value(),
@@ -37,7 +45,21 @@ public class ArtistResponseMapper {
                 spotify.isLinked(),
                 artist.getEventsPlayed(),
                 artist.getAvgRating(),
-                artist.getCreatedAt().toString()
+                artist.getCreatedAt().toString(),
+                summary != null ? toSummaryResponse(summary) : null
+        );
+    }
+
+    private ArtistResponse.ArtistSummaryResponse toSummaryResponse(ArtistSummary s) {
+        return new ArtistResponse.ArtistSummaryResponse(
+                s.nextKind(),
+                s.nextRefId(),
+                s.nextTitle(),
+                s.nextCity(),
+                s.nextDate()      != null ? s.nextDate().toString()      : null,
+                s.lastEventDate() != null ? s.lastEventDate().toString() : null,
+                s.pendingDocAlerts(),
+                s.openContracts()
         );
     }
 }

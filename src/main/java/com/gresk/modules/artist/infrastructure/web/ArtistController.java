@@ -4,11 +4,13 @@ import com.gresk.modules.artist.application.command.CreateArtistCommand;
 import com.gresk.modules.artist.application.port.in.CreateArtistPort;
 import com.gresk.modules.artist.application.port.in.DeleteArtistPort;
 import com.gresk.modules.artist.application.port.in.GetArtistByIdPort;
+import com.gresk.modules.artist.application.port.in.GetArtistSummariesPort;
 import com.gresk.modules.artist.application.port.in.UpdateArtistStatusPort;
 import com.gresk.modules.artist.application.port.in.GetArtistsByPromoterPort;
 import com.gresk.modules.artist.application.dto.SpotifyArtistSuggestionDTO;
 import com.gresk.modules.artist.application.port.in.SearchSpotifyArtistsPort;
 import com.gresk.modules.artist.domain.model.Artist;
+import com.gresk.modules.artist.domain.model.ArtistSummary;
 import com.gresk.modules.rider.application.usecase.GetArtistRidersUseCase;
 import com.gresk.modules.rider.infrastructure.web.RiderResponse;
 import com.gresk.modules.rider.infrastructure.web.RiderResponseMapper;
@@ -35,6 +37,7 @@ public class ArtistController {
     private final GetArtistsByPromoterPort  getArtistsByPromoterUseCase;
     private final GetArtistByIdPort         getArtistByIdUseCase;
     private final DeleteArtistPort          deleteArtistUseCase;
+    private final GetArtistSummariesPort    getArtistSummariesUseCase;
     private final UpdateArtistStatusPort    updateArtistStatusUseCase;
     private final SearchSpotifyArtistsPort  searchSpotifyArtistsUseCase;
     private final GetArtistRidersUseCase    getArtistRidersUseCase;
@@ -81,10 +84,14 @@ public class ArtistController {
     public ResponseEntity<List<ArtistResponse>> listMyArtists(
             @AuthenticationPrincipal String promoterId) {
 
+        var summaries = getArtistSummariesUseCase.execute(promoterId);
+
         List<ArtistResponse> artists = getArtistsByPromoterUseCase
                 .execute(promoterId)
                 .stream()
-                .map(mapper::toResponse)
+                .map(artist -> mapper.toResponse(
+                        artist,
+                        summaries.getOrDefault(artist.getId().value().toString(), ArtistSummary.empty())))
                 .toList();
 
         return ResponseEntity.ok(artists);

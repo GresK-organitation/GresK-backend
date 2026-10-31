@@ -1,10 +1,13 @@
 package com.gresk.modules.artist.infrastructure.persistence;
 
+import com.gresk.modules.artist.domain.model.valueobject.ArtistFee;
 import com.gresk.modules.artist.domain.model.valueobject.ArtistStatus;
+import com.gresk.modules.artist.domain.model.valueobject.FeeRange;
 import com.gresk.shared.domain.MusicGenre;
 import jakarta.persistence.*;
 import lombok.*;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.HashSet;
 import java.util.List;
@@ -52,6 +55,13 @@ public class ArtistEntity {
 
     @Column(length = 100)
     private String fee;
+
+    /** Lectura numérica de `fee` en euros; se recalcula siempre que cambia el texto. */
+    @Column(name = "fee_min", precision = 12, scale = 2)
+    private BigDecimal feeMin;
+
+    @Column(name = "fee_max", precision = 12, scale = 2)
+    private BigDecimal feeMax;
 
     @Column(length = 50)
     private String followers;
@@ -128,6 +138,9 @@ public class ArtistEntity {
                                        String followers, Set<String> tags) {
         this.status    = status;
         this.fee       = fee;
+        FeeRange range = ArtistFee.of(fee).range().orElse(null);
+        this.feeMin    = range != null ? range.min() : null;
+        this.feeMax    = range != null ? range.max() : null;
         this.followers = followers;
         this.tags      = new HashSet<>(tags);
     }

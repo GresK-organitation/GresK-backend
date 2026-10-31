@@ -3,6 +3,7 @@ package com.gresk.modules.artist.infrastructure.persistence;
 import com.gresk.modules.artist.domain.model.Artist;
 import com.gresk.modules.artist.domain.model.valueobject.ArtistContact;
 import com.gresk.modules.artist.domain.model.valueobject.ArtistFee;
+import com.gresk.modules.artist.domain.model.valueobject.FeeRange;
 import com.gresk.modules.artist.domain.model.valueobject.ArtistId;
 import com.gresk.modules.artist.domain.model.valueobject.FollowerCount;
 import com.gresk.modules.artist.domain.model.valueobject.SocialLinks;
@@ -60,6 +61,8 @@ public class ArtistMapper {
                 .bio(artist.getBio().isEmpty() ? null : artist.getBio().value())
                 .status(artist.getStatus())
                 .fee(artist.getFee().isEmpty() ? null : artist.getFee().value())
+                .feeMin(artist.getFee().range().map(FeeRange::min).orElse(null))
+                .feeMax(artist.getFee().range().map(FeeRange::max).orElse(null))
                 .followers(artist.getFollowers().isEmpty() ? null : artist.getFollowers().value())
                 .tags(new HashSet<>(artist.getTags()))
                 .contact(artist.getContact().value())
