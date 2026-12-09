@@ -1,5 +1,6 @@
 package com.gresk.modules.promoter.application.usecase;
 
+import com.gresk.modules.discovery.domain.model.valueobject.CitySlug;
 import com.gresk.modules.promoter.application.dto.PromoterDashboardDTO;
 import com.gresk.modules.promoter.application.port.in.GetPromoterDashboardPort;
 import com.gresk.modules.promoter.domain.exception.PromoterNotActiveException;
@@ -9,12 +10,15 @@ import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
 import com.gresk.modules.promoter.domain.model.valueobject.PromoterStats;
 import com.gresk.modules.promoter.domain.port.out.PromoterRepositoryPort;
 import com.gresk.modules.promoter.domain.port.out.PromoterStatsProviderPort;
+import com.gresk.modules.promoter.infrastructure.persitence.PromoterCityDemandQueryRepository;
 import com.gresk.shared.domain.AccountStatus;
 import com.gresk.shared.domain.port.out.AccountStatusPort;
 import com.gresk.shared.domain.port.out.ImageUrlResolverPort;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -22,10 +26,13 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class GetPromoterDashboardUseCase implements GetPromoterDashboardPort {
 
+    private static final int LEAD_MIN_VOTES = 1;
+
     private final PromoterRepositoryPort promoterRepository;
     private final PromoterStatsProviderPort statsProvider;
     private final ImageUrlResolverPort imageUrlResolver;
     private final AccountStatusPort accountStatusPort;
+    private final PromoterCityDemandQueryRepository cityDemandQueryRepository;
 
     @Override
     public PromoterDashboardDTO execute(UUID accountId) {
@@ -39,6 +46,11 @@ public class GetPromoterDashboardUseCase implements GetPromoterDashboardPort {
                 .orElseThrow(() -> new PromoterNotFoundException(id.value().toString()));
 
         PromoterStats stats = statsProvider.getStatsByPromoterId(id);
+
+        String citySlug = CitySlug.fromRaw(promoter.getAddress().city().value()).value();
+        long bringThemLeadsInMyCity = cityDemandQueryRepository.countLeadsInCity(citySlug, LEAD_MIN_VOTES);
+        long bringThemNewVotesLast7Days = cityDemandQueryRepository.countNewVotesInCitySince(
+                citySlug, Instant.now().minus(7, ChronoUnit.DAYS));
 
         return new PromoterDashboardDTO(
                 promoter.getName().value(),
@@ -57,7 +69,9 @@ public class GetPromoterDashboardUseCase implements GetPromoterDashboardPort {
                 stats.sellThrough(),
                 stats.activeEvents(),
                 stats.pendingEvents(),
-                stats.avgTicketPrice()
+                stats.avgTicketPrice(),
+                bringThemLeadsInMyCity,
+                bringThemNewVotesLast7Days
         );
     }
 }

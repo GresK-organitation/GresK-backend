@@ -1,5 +1,7 @@
 package com.gresk.modules.rider.domain.model;
 
+import java.util.HashMap;
+import java.util.Map;
 import com.gresk.modules.event.domain.model.EventId;
 import com.gresk.modules.rider.domain.exception.ChecklistEntryNotFoundException;
 import com.gresk.modules.rider.domain.model.valueobject.*;
@@ -13,7 +15,7 @@ public final class EventRiderChecklist {
 
     private final ChecklistId id;
     private final EventId     eventId;
-    private final RiderId     riderId;
+    private RiderId           riderId;
     private final Instant     createdAt;
 
     private List<ChecklistEntry> items;
@@ -87,12 +89,56 @@ public final class EventRiderChecklist {
     }
 
     private static List<ChecklistEntry> generateEntries(TechnicalRider rider) {
-        List<ChecklistEntry> entries = new ArrayList<>();
+        return new ArrayList<>(rider.getLineItems().stream().map(ChecklistEntry::from).toList());
+    }
+
+    /** Empareja cada ítem con su línea: por id y, si el rider es otro, por categoría y descripción. */
+    private Map<UUID, ChecklistEntry> matches(TechnicalRider rider) {
+        Map<UUID, ChecklistEntry> matched = new HashMap<>();
+        List<ChecklistEntry> free = new ArrayList<>(items);
         for (RiderLineItem item : rider.getLineItems()) {
-            entries.add(new ChecklistEntry(UUID.randomUUID(), item.getCategory(), item.getDescription(),
-                    item.isRequired(), false, null, null));
+            free.stream().filter(e -> item.getId().equals(e.itemId())).findFirst()
+                    .ifPresent(e -> { matched.put(item.getId(), e); free.remove(e); });
         }
-        return entries;
+        for (RiderLineItem item : rider.getLineItems()) {
+            if (matched.containsKey(item.getId())) continue;
+            free.stream()
+                    .filter(e -> e.category() == item.getCategory() && e.description().equals(item.getDescription()))
+                    .findFirst()
+                    .ifPresent(e -> { matched.put(item.getId(), e); free.remove(e); });
+        }
+        return matched;
+    }
+
+    public ChecklistChanges changesAgainst(TechnicalRider rider) {
+        Map<UUID, ChecklistEntry> matched = matches(rider);
+        List<String> added = new ArrayList<>();
+        List<String> changed = new ArrayList<>();
+        for (RiderLineItem item : rider.getLineItems()) {
+            ChecklistEntry entry = matched.get(item.getId());
+            if (entry == null) added.add(item.getDescription());
+            else if (!entry.asksTheSame(item) || entry.required() != item.isRequired()) changed.add(item.getDescription());
+        }
+        List<String> removed = items.stream().filter(e -> !matched.containsValue(e)).map(ChecklistEntry::description).toList();
+        return new ChecklistChanges(added, changed, removed);
+    }
+
+    /** Pone el checklist al día con el rider (el mismo u otro) sin perder lo confirmado que no ha cambiado. */
+    public void syncWith(TechnicalRider rider) {
+        Map<UUID, ChecklistEntry> matched = matches(rider);
+        List<ChecklistEntry> next = new ArrayList<>();
+        for (RiderLineItem item : rider.getLineItems()) {
+            ChecklistEntry entry = matched.get(item.getId());
+            if (entry == null || !entry.asksTheSame(item)) {
+                next.add(ChecklistEntry.from(item));
+            } else {
+                next.add(new ChecklistEntry(entry.entryId(), item.getId(), entry.category(), entry.description(),
+                        entry.quantity(), item.isRequired(), entry.confirmed(), entry.confirmedAt(), entry.confirmedNotes()));
+            }
+        }
+        this.items     = next;
+        this.riderId   = rider.getId();
+        this.updatedAt = Instant.now();
     }
 
     // ── Getters ──────────────────────────────────────────────────────────────

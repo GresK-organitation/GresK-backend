@@ -132,6 +132,20 @@
 			<version>${zxing.version}</version>
 		</dependency>
 
+		<!-- Almacenamiento externo S3 (AWS, MinIO, R2…) para los adjuntos de los emails -->
+		<dependency>
+			<groupId>software.amazon.awssdk</groupId>
+			<artifactId>s3</artifactId>
+			<version>2.25.60</version>
+			<exclusions>
+				<!-- Solo se usa el cliente síncrono (apache-client); evita arrastrar netty -->
+				<exclusion>
+					<groupId>software.amazon.awssdk</groupId>
+					<artifactId>netty-nio-client</artifactId>
+				</exclusion>
+			</exclusions>
+		</dependency>
+
 		<dependency>
 			<groupId>com.cloudinary</groupId>
 			<artifactId>cloudinary-http5</artifactId>

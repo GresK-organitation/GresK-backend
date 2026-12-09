@@ -35,8 +35,8 @@ public class LinkRiderToEventUseCase {
         TechnicalRider rider = riderRepository.findById(riderId)
                 .orElseThrow(() -> new RiderNotFoundException(command.riderId()));
 
-        if (rider.getStatus() != RiderStatus.PUBLISHED) {
-            throw new RiderIncompletException("Rider must be PUBLISHED before linking to an event");
+        if (rider.getStatus() != RiderStatus.PUBLISHED || rider.isArchived()) {
+            throw new RiderIncompletException("márcalo como listo antes de vincularlo a un show");
         }
         if (!rider.getPromoterId().equals(promoterId)) {
             throw new RiderNotOwnedException(command.riderId());

@@ -16,14 +16,9 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 
 public final class TechnicalRider {
-
-    private static final Set<RiderItemCategory> ALLOWED_CATEGORIES = Set.of(
-            RiderItemCategory.SOUND_PA, RiderItemCategory.MICROPHONE, RiderItemCategory.BACKLINE,
-            RiderItemCategory.LIGHTING, RiderItemCategory.STAGE, RiderItemCategory.OTHER);
 
     private final RiderId id;
     private final ArtistId artistId;
@@ -42,6 +37,8 @@ public final class TechnicalRider {
     private String additionalNotes;
     private String shareToken;
     private Instant updatedAt;
+    private String hospitalityNotes;
+    private boolean archived;
 
     private TechnicalRider(RiderId id, ArtistId artistId, PromoterId promoterId, String name, RiderStatus status,
                             int version, List<StaffMember> staff, Integer soundCheckDurationMinutes,
@@ -86,13 +83,56 @@ public final class TechnicalRider {
 
     // ── Behavior ─────────────────────────────────────────────────────────────
 
+    /** Marca el rider como listo: ya se puede vincular a un show. */
     public void publish() {
         if (status == RiderStatus.PUBLISHED) throw new RiderAlreadyPublishedException();
-        if (stageDimensions == null) throw new RiderIncompletException("stageDimensions");
-        if (lineItems.isEmpty()) throw new RiderIncompletException("lineItems");
+        if (lineItems.isEmpty()) throw new RiderIncompletException("añade al menos un ítem");
+        boolean hasTechnical = lineItems.stream().anyMatch(i -> i.getCategory().isTechnical());
+        if (hasTechnical && (stageDimensions == null
+                || stageDimensions.widthMeters() == null || stageDimensions.depthMeters() == null)) {
+            throw new RiderIncompletException("indica el ancho y el fondo del escenario");
+        }
         this.status = RiderStatus.PUBLISHED;
         touch();
     }
+
+    public void archive() {
+        this.archived = true;
+        touch();
+    }
+
+    public void restore() {
+        this.archived = false;
+        touch();
+    }
+
+    /** Cambia un ítem sin cambiar su id; si cambia lo que se pide, la sustitución propuesta ya no vale. */
+    public void updateLineItem(UUID lineItemId, RiderItemCategory category, String description, int quantity,
+                               boolean required, Map<String, String> attributes, String notes) {
+        RiderLineItem current = lineItem(lineItemId);
+        RiderLineItem.create(category, description, quantity, required, attributes, notes);   // valida
+        boolean sameRequest = current.getDescription().equals(description) && current.getCategory() == category;
+        lineItems.set(lineItems.indexOf(current), RiderLineItem.reconstitute(
+                lineItemId, category, description, quantity, required, attributes,
+                current.getFulfillmentSource(), sameRequest ? current.getEquivalence().orElse(null) : null, notes));
+        touch();
+    }
+
+    public TechnicalRider withHospitalityNotes(String hospitalityNotes) {
+        this.hospitalityNotes = hospitalityNotes;
+        touch();
+        return this;
+    }
+
+    /** Solo para el mapper de persistencia y las copias. */
+    public TechnicalRider restoreState(String hospitalityNotes, boolean archived) {
+        this.hospitalityNotes = hospitalityNotes;
+        this.archived = archived;
+        return this;
+    }
+
+    public String getHospitalityNotes() { return hospitalityNotes; }
+    public boolean isArchived() { return archived; }
 
     public void incrementVersion() {
         this.version++;
@@ -107,10 +147,14 @@ public final class TechnicalRider {
         return shareToken;
     }
 
+    /** El enlace repartido deja de funcionar; el siguiente será otro. */
+    public void revokeShareToken() {
+        this.shareToken = null;
+        touch();
+    }
+
     public RiderLineItem addLineItem(RiderItemCategory category, String description, int quantity,
                                       boolean required, Map<String, String> attributes, String notes) {
-        if (!ALLOWED_CATEGORIES.contains(category))
-            throw new IllegalArgumentException(category + " is not a valid technical rider category");
         RiderLineItem item = RiderLineItem.create(category, description, quantity, required, attributes, notes);
         lineItems.add(item);
         touch();

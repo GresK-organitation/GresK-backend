@@ -13,6 +13,8 @@ public record CreateContractFromTemplateRequest(
         String partyASignatoryName,
         String partyASignatoryRole,
         String partyAEmail,
+        String partyACountry,
+        Boolean partyATaxResident,
         UUID linkedEventId,
         UUID linkedArtistId
 ) {}

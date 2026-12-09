@@ -6,6 +6,9 @@ import com.gresk.modules.email.domain.model.EmailMessage;
 import com.gresk.modules.email.domain.model.EmailMessageId;
 import com.gresk.modules.email.domain.model.EmailProcessingResult;
 import com.gresk.modules.email.domain.model.EventContext;
+import com.gresk.modules.email.domain.model.ThreadLink;
+import com.gresk.shared.domain.LinkStatus;
+import com.gresk.shared.domain.port.out.ShowEventLookupPort;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.gresk.modules.email.domain.model.EmailRiderVersion;
@@ -48,10 +51,12 @@ public class ProcessEmailUseCase {
     private final EmailDraftReplyRepositoryPort   draftRepository;
     private final EmailRiderVersionRepositoryPort riderVersionRepository;
     private final EventLinkerPort                 eventLinker;
+    private final com.gresk.shared.domain.port.out.ShowEventLookupPort showEventLookup;
     private final EmailClassificationPipeline     pipeline;
     private final DraftGenerationService          draftGenerationService;
     private final RiderVersioningService          riderVersioningService;
     private final ObjectMapper                    objectMapper;
+    private final org.springframework.context.ApplicationEventPublisher eventPublisher;
 
     @Value("${gresk.email.ai.max-attempts:3}")
     private int maxAttempts;
@@ -68,12 +73,15 @@ public class ProcessEmailUseCase {
         email.markProcessing();
 
         try {
-            if (email.getEventId() == null) {
-                eventLinker.findEventForThread(email.getPromoterId(), email.getExternalThreadId())
-                        .ifPresent(email::linkToEvent);
+            // Un correo nuevo sin asignar hereda el vínculo del hilo (producción y/o ficha pública)
+            if (email.getLinkStatus() == LinkStatus.UNASSIGNED
+                    && email.getEventId() == null && email.getShowId() == null) {
+                eventLinker.findLinkForThread(email.getPromoterId(), email.getExternalThreadId())
+                        .ifPresent(link -> inheritThreadLink(email, link));
             }
 
-            EventContext context = email.getEventId() != null
+            boolean linked = email.getEventId() != null || email.getShowId() != null;
+            EventContext context = linked
                     ? EventContext.forThread(email.getEventId(), email.getExternalThreadId())
                     : EventContext.empty();
 
@@ -84,18 +92,49 @@ public class ProcessEmailUseCase {
             draftGenerationService.generateFrom(email, result).ifPresent(draftRepository::save);
 
             email.completeProcessing(result.classification());
+            publishThreadActivity(email);
             log.info("Email {} classified as {} ({}, confidence {})", emailId,
                     result.classification().classification(),
                     result.classification().source(),
                     result.classification().confidence());
 
         } catch (Exception e) {
-            email.markFailed(maxAttempts);
+            email.markFailed(maxAttempts, describe(e));
             log.error("Processing failed for email {} (attempt {}, status {}): {}", emailId,
                     email.getProcessingAttempts(), email.getProcessingStatus(), e.getMessage());
         }
 
         emailRepository.save(email);
+    }
+
+    /** Un mensaje nuevo ya procesado puede cambiar la negociación de su hilo. */
+    private void publishThreadActivity(EmailMessage email) {
+        if (email.getExternalThreadId() != null && !email.getExternalThreadId().isBlank()) {
+            eventPublisher.publishEvent(new com.gresk.modules.email.application.event.ThreadActivityEvent(
+                    email.getPromoterId().value(), email.getExternalThreadId()));
+        }
+    }
+
+    private void inheritThreadLink(EmailMessage email, ThreadLink link) {
+        UUID promoter = email.getPromoterId().value();
+        if (link.showId() != null) {
+            UUID eventId = link.eventId() != null ? link.eventId()
+                    : showEventLookup.findShow(link.showId(), promoter)
+                            .map(ShowEventLookupPort.ShowRef::linkedEventId).orElse(null);
+            email.linkToShow(link.showId(), eventId);
+        } else if (link.eventId() != null) {
+            showEventLookup.findShowByEvent(link.eventId(), promoter)
+                    .ifPresentOrElse(show -> email.linkToShow(show.showId(), link.eventId()),
+                                     () -> email.linkToEvent(link.eventId()));
+        }
+    }
+
+    /** Causa raíz legible para mostrarla en la revisión del correo. */
+    private static String describe(Throwable e) {
+        Throwable root = e;
+        while (root.getCause() != null && root.getCause() != root) root = root.getCause();
+        String message = root.getMessage() != null ? root.getMessage() : root.getClass().getSimpleName();
+        return root.getClass().getSimpleName() + ": " + message;
     }
 
     /**

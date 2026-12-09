@@ -1,5 +1,6 @@
 package com.gresk.modules.venue.infrastructure.persistence.entity;
 
+import com.gresk.modules.venue.domain.model.valueobject.VerificationStatus;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.JdbcTypeCode;
@@ -24,8 +25,8 @@ public class VenueEntity {
     @Column(columnDefinition = "UUID", updatable = false, nullable = false)
     private UUID id;
 
-    @Column(name = "owner_id", nullable = false)
-    private UUID ownerId;
+    @Column(name = "created_by_promoter_id")
+    private UUID createdByPromoterId;
 
     @Column(nullable = false, length = 255)
     private String name;
@@ -33,6 +34,12 @@ public class VenueEntity {
     @Column(name = "address_street",  nullable = false, length = 255) private String addressStreet;
     @Column(name = "address_city",    nullable = false, length = 100) private String addressCity;
     @Column(name = "address_country", nullable = false, length = 100) private String addressCountry;
+
+    @Column(name = "latitude")  private Double latitude;
+    @Column(name = "longitude") private Double longitude;
+
+    @Column(name = "external_place_id", length = 255)
+    private String externalPlaceId;
 
     @Column(name = "capacity_configurations", columnDefinition = "jsonb", nullable = false)
     @JdbcTypeCode(SqlTypes.JSON)
@@ -50,7 +57,7 @@ public class VenueEntity {
     @Column(name = "evac_last_reviewed_at")                private LocalDate evacLastReviewedAt;
     @Column(name = "evac_reviewed_by", length = 255)       private String    evacReviewedBy;
 
-    @Column(columnDefinition = "jsonb", nullable = false)
+    @Column(name = "licenses", columnDefinition = "jsonb", nullable = false)
     @JdbcTypeCode(SqlTypes.JSON)
     private String licensesJson;
 
@@ -63,6 +70,13 @@ public class VenueEntity {
     @Column(name = "dock_notes", columnDefinition = "TEXT") private String dockNotes;
 
     @Column(nullable = false) private boolean active;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "verification_status", nullable = false, length = 30)
+    private VerificationStatus verificationStatus;
+
+    @Column(name = "verified_at")                  private Instant verifiedAt;
+    @Column(name = "verified_by", length = 255)    private String  verifiedBy;
 
     @Column(name = "created_at", nullable = false, updatable = false) private Instant createdAt;
     @Column(name = "updated_at", nullable = false)                    private Instant updatedAt;

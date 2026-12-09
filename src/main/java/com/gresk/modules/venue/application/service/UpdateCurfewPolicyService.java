@@ -18,7 +18,8 @@ public class UpdateCurfewPolicyService implements UpdateCurfewPolicyUseCase {
 
     @Override
     public Venue execute(UpdateCurfewPolicyCommand command) {
-        Venue venue = VenueLookup.findOwned(venueRepository, command.venueId(), command.promoterId());
+        Venue venue = VenueLookup.findEditableOrThrow(
+                venueRepository, command.venueId(), command.requesterId(), command.requesterIsAdmin());
         venue.updateCurfewPolicy(new CurfewPolicy(
                 command.hardCutoff(), command.maxDecibels(), command.restrictedDays(), command.notes()));
         return venueRepository.save(venue);

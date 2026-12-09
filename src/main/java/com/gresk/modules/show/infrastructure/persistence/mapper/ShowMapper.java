@@ -30,7 +30,9 @@ public class ShowMapper {
     public Show toDomain(ShowEntity e) {
         VenueBooking venueBooking = e.getVenueId() == null ? null : new VenueBooking(
                 new VenueId(e.getVenueId()), e.getVenueName(),
-                e.getCapacityConfigCode(), e.getCapacityConfigLabel(), e.getConfirmedCapacity());
+                e.getCapacityConfigCode(), e.getCapacityConfigLabel(), e.getConfirmedCapacity(),
+                e.getVenueStreet(), e.getVenueCity(), e.getVenueCountry(),
+                e.getVenueLatitude(), e.getVenueLongitude());
 
         HoldWindow holdWindow = e.getHoldPlacedAt() == null ? null
                 : new HoldWindow(e.getHoldPlacedAt(), e.getHoldExpiresAt());
@@ -69,6 +71,11 @@ public class ShowMapper {
                 .capacityConfigCode(venueBooking != null ? venueBooking.capacityConfigCode() : null)
                 .capacityConfigLabel(venueBooking != null ? venueBooking.capacityConfigLabel() : null)
                 .confirmedCapacity(venueBooking != null ? venueBooking.confirmedCapacity() : null)
+                .venueStreet(venueBooking != null ? venueBooking.street() : null)
+                .venueCity(venueBooking != null ? venueBooking.city() : null)
+                .venueCountry(venueBooking != null ? venueBooking.country() : null)
+                .venueLatitude(venueBooking != null ? venueBooking.latitude() : null)
+                .venueLongitude(venueBooking != null ? venueBooking.longitude() : null)
                 .holdPlacedAt(holdWindow != null ? holdWindow.placedAt() : null)
                 .holdExpiresAt(holdWindow != null ? holdWindow.expiresAt() : null)
                 .costLineItemsJson(simulation != null ? serialize(simulation.costLineItems()) : null)

@@ -18,6 +18,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
@@ -67,5 +68,19 @@ class IngestEmailUseCaseTest {
                 List.of("promotora@gresk.com"),
                 "Asunto", "Cuerpo", null, null,
                 Instant.now());
+    }
+
+    @Test
+    void unMensajeEnviadoSeGuardaSalienteSinLanzarElPipeline() {
+        IngestEmailCommand sent = new IngestEmailCommand(
+                UUID.randomUUID(), "sent-1", "thread-1", "me@gmail.com", null,
+                List.of("promotor@sala.com"), "Re: Asunto", "Respuesta", null, null, Instant.now(), true);
+        when(repository.save(any(EmailMessage.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        EmailMessage result = useCase.execute(sent);
+
+        assertTrue(result.isOutbound());
+        assertTrue(result.isProcessed());
+        verify(eventPublisher, never()).publishEvent(any());
     }
 }

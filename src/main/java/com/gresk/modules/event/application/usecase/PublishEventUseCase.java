@@ -47,14 +47,13 @@ public class PublishEventUseCase {
         event.publish();
         Event saved = eventRepository.save(event);
 
-        // Incrementar eventsPlayed en el Artist vinculado
-        if (saved.getArtistId() != null) {
-            artistRepository.findById(ArtistId.of(saved.getArtistId().toString()))
-                    .ifPresent(artist -> {
-                        artist.incrementEventsPlayed();
-                        artistRepository.save(artist);
-                    });
-        }
+        // Incrementar eventsPlayed en cada Artist del cartel
+        saved.getArtistIds().forEach(artistId ->
+                artistRepository.findById(ArtistId.of(artistId.toString()))
+                        .ifPresent(artist -> {
+                            artist.incrementEventsPlayed();
+                            artistRepository.save(artist);
+                        }));
 
         return saved;
     }

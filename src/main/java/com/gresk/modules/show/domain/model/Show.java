@@ -19,7 +19,7 @@ import java.util.UUID;
  * Es deliberadamente distinto del {@code Event} del módulo {@code event}: aquel es el listado
  * público de venta de entradas; este es el expediente operativo interno -- máquina de estados,
  * ficha de recinto elegida y P&amp;L -- que en algún punto de su ciclo de vida (transición
- * {@link #openSales(String)}) *produce* ese listado a través de un puerto anti-corrupción.
+ * {@link #openSales(UUID)}) *produce* ese listado a través de un puerto anti-corrupción.
  *
  * La bitácora ({@code ShowLogEntry}) vive en su propio repositorio (mismo patrón que
  * {@code contract.AuditTrailEntry} respecto a {@code Contract}), no como colección cargada
@@ -155,8 +155,27 @@ public final class Show {
     }
 
     /**
-     * Abre la venta. No publica el listado de marketplace: solo marca el show como listo para
-     * ello y guarda el id devuelto por el puerto anti-corrupción una vez el caso de uso lo invoque.
+     * Crea o actualiza el borrador de listado público (precio, aforo a la venta, ubicación,
+     * género...) vinculado a este show. A diferencia de {@link #openSales}, no cambia
+     * {@code status}: el listado queda en {@code DRAFT} en el módulo {@code event} hasta que
+     * el show llegue a {@code EN_VENTA}. Se puede llamar repetidas veces (cada vez que el
+     * promotor edita la ficha de venta pública en el formulario único de creación).
+     */
+    public void attachListingDraft(UUID marketplaceEventId) {
+        if (!status.allowsListingDraftEdits()) {
+            throw new InvalidShowStatusTransitionException(status, status);
+        }
+        if (marketplaceEventId == null) {
+            throw new IllegalArgumentException("marketplaceEventId must not be null");
+        }
+        this.linkedMarketplaceEventId = marketplaceEventId;
+        touch();
+    }
+
+    /**
+     * Abre la venta. No crea el listado de marketplace -- eso ya lo hizo
+     * {@link #attachListingDraft} al rellenar la ficha de venta -- solo lo publica: exige que
+     * {@code linkedMarketplaceEventId} ya exista.
      */
     public void openSales(UUID linkedMarketplaceEventId) {
         requireTransition(ShowStatus.EN_VENTA);

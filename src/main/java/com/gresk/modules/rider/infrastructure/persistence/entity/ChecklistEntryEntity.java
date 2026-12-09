@@ -23,6 +23,12 @@ public class ChecklistEntryEntity {
     @JoinColumn(name = "checklist_id", nullable = false)
     private EventRiderChecklistEntity checklist;
 
+    @Column(name = "item_id", columnDefinition = "UUID")
+    private UUID itemId;
+
+    @Column(name = "quantity", nullable = false)
+    private int quantity;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "category", length = 20, nullable = false)
     private RiderItemCategory category;
@@ -42,7 +48,11 @@ public class ChecklistEntryEntity {
     @Column(name = "confirmed_notes", columnDefinition = "TEXT")
     private String confirmedNotes;
 
-    public void update(boolean confirmed, Instant confirmedAt, String confirmedNotes) {
+    public void update(UUID itemId, int quantity, boolean required,
+                       boolean confirmed, Instant confirmedAt, String confirmedNotes) {
+        this.itemId         = itemId;
+        this.quantity       = quantity;
+        this.required       = required;
         this.confirmed      = confirmed;
         this.confirmedAt    = confirmedAt;
         this.confirmedNotes = confirmedNotes;

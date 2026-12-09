@@ -16,11 +16,13 @@ public record EventFilter(
         Optional<BigDecimal>  minPrice,
         Optional<BigDecimal>  maxPrice,
         Optional<String>      artistName,
+        Optional<String>      text,
         Optional<EventStatus> status,
         Optional<UUID>        artistId
 ) {
     public static EventFilter empty() {
         return new EventFilter(
+                Optional.empty(),
                 Optional.empty(),
                 Optional.empty(),
                 Optional.empty(),
@@ -36,8 +38,17 @@ public record EventFilter(
     public static EventFilter forArtist(UUID artistId, Instant from) {
         return new EventFilter(
                 Optional.empty(), Optional.empty(), Optional.of(from), Optional.empty(),
-                Optional.empty(), Optional.empty(), Optional.empty(),
+                Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(),
                 Optional.of(EventStatus.PUBLISHED), Optional.of(artistId)
+        );
+    }
+
+    /** Eventos del artista anteriores a `before`, sea cual sea su estado (el llamador descarta borradores/cancelados). */
+    public static EventFilter pastForArtist(UUID artistId, Instant before) {
+        return new EventFilter(
+                Optional.empty(), Optional.empty(), Optional.empty(), Optional.of(before),
+                Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(),
+                Optional.empty(), Optional.of(artistId)
         );
     }
 

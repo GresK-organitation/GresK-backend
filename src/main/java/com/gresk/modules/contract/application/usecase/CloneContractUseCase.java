@@ -56,6 +56,7 @@ public class CloneContractUseCase {
                 now, now
         );
 
+        cloned.restoreLayout(original.getLayout());
         return contractRepository.save(cloned);
     }
 }

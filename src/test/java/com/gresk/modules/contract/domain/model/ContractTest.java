@@ -27,7 +27,6 @@ class ContractTest {
         Contract contract = newDraft();
         assertEquals(ContractStatus.DRAFT, contract.getStatus());
         assertEquals(1, contract.getCurrentVersionNumber());
-        assertNull(contract.getActiveSignatureEnvelopeId());
     }
 
     @Test
@@ -93,13 +92,5 @@ class ContractTest {
 
         contract.advanceVersion();
         assertEquals(2, contract.getCurrentVersionNumber());
-    }
-
-    @Test
-    void attachSignatureEnvelopeGuardaLaReferencia() {
-        Contract contract = newDraft();
-        SignatureEnvelopeId envelopeId = SignatureEnvelopeId.generate();
-        contract.attachSignatureEnvelope(envelopeId);
-        assertEquals(envelopeId, contract.getActiveSignatureEnvelopeId());
     }
 }

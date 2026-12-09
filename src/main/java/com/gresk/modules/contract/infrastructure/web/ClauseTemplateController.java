@@ -57,7 +57,8 @@ public class ClauseTemplateController {
             @RequestBody @Valid UpdateClauseTemplateRequest request,
             @AuthenticationPrincipal String promoterId) {
 
-        var template = updateUseCase.execute(templateId, promoterId, request.title(), request.contentTemplate());
+        var template = updateUseCase.execute(templateId, promoterId, request.category(), request.title(),
+                request.contentTemplate(), request.applicableTypes(), request.jurisdictionScope());
         return ResponseEntity.ok(mapper.toResponse(template));
     }
 

@@ -1,6 +1,7 @@
 package com.gresk.modules.rider.infrastructure.persistence.adapter;
 
 import com.gresk.modules.artist.domain.model.valueobject.ArtistId;
+import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
 import com.gresk.modules.rider.domain.model.RiderId;
 import com.gresk.modules.rider.domain.model.TechnicalRider;
 import com.gresk.modules.rider.domain.port.out.RiderRepositoryPort;
@@ -40,6 +41,12 @@ public class JpaRiderRepositoryAdapter implements RiderRepositoryPort {
     @Override
     public List<TechnicalRider> findByArtistId(ArtistId artistId) {
         return repo.findByArtistId(artistId.value()).stream()
+                .map(mapper::toDomain).toList();
+    }
+
+    @Override
+    public List<TechnicalRider> findByPromoterId(PromoterId promoterId) {
+        return repo.findByPromoterIdOrderByUpdatedAtDesc(promoterId.value()).stream()
                 .map(mapper::toDomain).toList();
     }
 

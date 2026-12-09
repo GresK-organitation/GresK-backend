@@ -15,6 +15,7 @@ import com.gresk.modules.venue.infrastructure.persistence.entity.VenueEntity;
 import com.gresk.shared.domain.valueobject.Address;
 import com.gresk.shared.domain.valueobject.AssetId;
 import com.gresk.shared.domain.valueobject.City;
+import com.gresk.shared.domain.valueobject.Coordinates;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -31,6 +32,8 @@ public class VenueMapper {
 
     public Venue toDomain(VenueEntity e) {
         Address address = new Address(e.getAddressStreet(), City.of(e.getAddressCity()), e.getAddressCountry());
+        Coordinates coordinates = (e.getLatitude() != null && e.getLongitude() != null)
+                ? Coordinates.of(e.getLatitude(), e.getLongitude()) : null;
 
         CurfewPolicy curfew = e.getCurfewHardCutoff() == null ? null : new CurfewPolicy(
                 e.getCurfewHardCutoff(), e.getCurfewMaxDecibels(),
@@ -47,12 +50,15 @@ public class VenueMapper {
                 e.getDockCount(), e.getDockNotes());
 
         return Venue.reconstitute(
-                new VenueId(e.getId()), PromoterId.of(e.getOwnerId()), e.getCreatedAt(),
-                e.getName(), address,
+                new VenueId(e.getId()),
+                e.getCreatedByPromoterId() != null ? PromoterId.of(e.getCreatedByPromoterId()) : null,
+                e.getCreatedAt(),
+                e.getName(), address, coordinates, e.getExternalPlaceId(),
                 deserialize(e.getCapacityConfigurationsJson(), new TypeReference<List<CapacityConfiguration>>() {}),
                 curfew, evacuationPlan,
                 deserialize(e.getLicensesJson(), new TypeReference<List<MunicipalLicense>>() {}),
-                dockSpec, e.isActive(), e.getUpdatedAt()
+                dockSpec, e.isActive(), e.getVerificationStatus(), e.getVerifiedAt(), e.getVerifiedBy(),
+                e.getUpdatedAt()
         );
     }
 
@@ -63,11 +69,14 @@ public class VenueMapper {
 
         return VenueEntity.builder()
                 .id(v.getId().value())
-                .ownerId(v.getOwnerId().value())
+                .createdByPromoterId(v.getCreatedByPromoterId() != null ? v.getCreatedByPromoterId().value() : null)
                 .name(v.getName())
                 .addressStreet(v.getAddress().street())
                 .addressCity(v.getAddress().city().value())
                 .addressCountry(v.getAddress().country())
+                .latitude(v.getCoordinates() != null ? v.getCoordinates().latitude() : null)
+                .longitude(v.getCoordinates() != null ? v.getCoordinates().longitude() : null)
+                .externalPlaceId(v.getExternalPlaceId())
                 .capacityConfigurationsJson(serialize(v.getCapacityConfigurations()))
                 .curfewHardCutoff(curfew != null ? curfew.hardCutoff() : null)
                 .curfewMaxDecibels(curfew != null ? curfew.maxDecibels() : null)
@@ -86,6 +95,9 @@ public class VenueMapper {
                 .dockCount(dock != null ? dock.dockCount() : null)
                 .dockNotes(dock != null ? dock.notes() : null)
                 .active(v.isActive())
+                .verificationStatus(v.getVerificationStatus())
+                .verifiedAt(v.getVerifiedAt())
+                .verifiedBy(v.getVerifiedBy())
                 .createdAt(v.getCreatedAt())
                 .updatedAt(v.getUpdatedAt())
                 .build();

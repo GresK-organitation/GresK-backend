@@ -4,26 +4,23 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.List;
 
 public record CreateEventCommand(
         String     promoterId,
         String     title,
-        String     genre,
+        List<String> genres,
         BigDecimal amount,
         String     currency,
         Integer    totalCapacity,
         Instant    eventDate,
         Instant    revealAt,
-        String     street,
-        String     city,
-        String     country,
-        String     venue,
-        Double     latitude,
-        Double     longitude,
+        String     venueId,
         MultipartFile coverImageFile,
-        String     artistId,
+        List<String> artistIds,
         // Flash Deal (opcional — null si no se configura en la creación)
         Boolean    flashDealEnabled,
         Integer    flashDealHoursThreshold,
-        Integer    flashDealDiscountPercent
+        Integer    flashDealDiscountPercent,
+        String     description
 ) {}

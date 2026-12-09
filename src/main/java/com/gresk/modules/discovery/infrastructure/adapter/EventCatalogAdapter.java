@@ -2,7 +2,9 @@ package com.gresk.modules.discovery.infrastructure.adapter;
 
 import com.gresk.modules.artist.domain.model.valueobject.ArtistId;
 import com.gresk.modules.discovery.domain.port.out.EventCatalogPort;
+import com.gresk.modules.discovery.domain.port.out.PastEventInfo;
 import com.gresk.modules.discovery.domain.port.out.UpcomingEventInfo;
+import com.gresk.modules.event.domain.model.EventStatus;
 import com.gresk.modules.event.domain.model.Event;
 import com.gresk.modules.event.domain.port.out.EventFilter;
 import com.gresk.modules.event.domain.port.out.EventRepository;
@@ -31,19 +33,34 @@ public class EventCatalogAdapter implements EventCatalogPort {
     }
 
     @Override
+    public List<PastEventInfo> findPastEvents(ArtistId artistId, int limit) {
+        EventFilter filter = EventFilter.pastForArtist(artistId.value(), Instant.now());
+        PageRequest pageRequest = PageRequest.of(0, limit, Sort.by(Sort.Direction.DESC, "eventDate"));
+        return eventRepository.findAll(filter, pageRequest).stream()
+                .filter(e -> e.getStatus() != EventStatus.DRAFT && e.getStatus() != EventStatus.CANCELLED)
+                .map(this::toPastInfo)
+                .toList();
+    }
+
+    @Override
     public boolean hasEverHadEvents(ArtistId artistId) {
         EventFilter filter = new EventFilter(
                 Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(),
                 Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(),
-                Optional.of(artistId.value())
+                Optional.empty(), Optional.of(artistId.value())
         );
         return eventRepository.count(filter) > 0;
     }
 
     private UpcomingEventInfo toInfo(Event event) {
-        String city = event.getLocation() != null && event.getLocation().address() != null
-                ? event.getLocation().address().city().value() : null;
-        String venue = event.getLocation() != null ? event.getLocation().venue() : null;
+        String city  = event.getVenueSnapshot() != null ? event.getVenueSnapshot().city()      : null;
+        String venue = event.getVenueSnapshot() != null ? event.getVenueSnapshot().venueName() : null;
         return new UpcomingEventInfo(event.getId().toString(), event.getTitle(), event.getEventDate(), city, venue);
+    }
+
+    private PastEventInfo toPastInfo(Event event) {
+        String city  = event.getVenueSnapshot() != null ? event.getVenueSnapshot().city()      : null;
+        String venue = event.getVenueSnapshot() != null ? event.getVenueSnapshot().venueName() : null;
+        return new PastEventInfo(event.getId().toString(), event.getTitle(), event.getEventDate(), city, venue);
     }
 }

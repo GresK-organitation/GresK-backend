@@ -25,6 +25,11 @@ public record DiscoveryArtistSummary(
         int greskDemandCount,
         boolean hasUpcomingEvents,
         LocalDate nextEventDate,
-        String nextEventCity
+        String nextEventCity,
+        String city,
+        List<String> styleTags,
+        List<String> soundsLike,
+        String spotifyUrl,
+        String spotifyImageUrl
 ) {
 }

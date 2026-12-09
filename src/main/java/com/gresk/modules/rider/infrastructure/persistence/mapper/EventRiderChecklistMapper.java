@@ -19,8 +19,10 @@ public class EventRiderChecklistMapper {
         List<ChecklistEntry> items = e.getItems().stream()
                 .map(entry -> new ChecklistEntry(
                         entry.getEntryId(),
+                        entry.getItemId(),
                         entry.getCategory(),
                         entry.getDescription(),
+                        entry.getQuantity(),
                         entry.isRequired(),
                         entry.isConfirmed(),
                         entry.getConfirmedAt(),
@@ -60,6 +62,8 @@ public class EventRiderChecklistMapper {
         return ChecklistEntryEntity.builder()
                 .entryId(entry.entryId())
                 .checklist(parent)
+                .itemId(entry.itemId())
+                .quantity(entry.quantity())
                 .category(entry.category())
                 .description(entry.description())
                 .required(entry.required())

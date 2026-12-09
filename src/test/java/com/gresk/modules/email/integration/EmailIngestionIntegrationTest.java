@@ -9,12 +9,9 @@ import com.gresk.modules.email.domain.model.*;
 import com.gresk.modules.email.domain.model.EmailProcessingResult.ExtractedEntity;
 import com.gresk.modules.email.domain.port.out.*;
 import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
-import com.icegreen.greenmail.junit5.GreenMailExtension;
-import com.icegreen.greenmail.util.ServerSetupTest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.RegisterExtension;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -50,7 +47,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /**
  * E2E del Email Intelligence Engine sobre PostgreSQL real (Testcontainers):
  * ingesta → clasificación asíncrona (IA mockeada, 0 tokens) → entidades,
- * rider versionado con diff, borradores con envío SMTP real (GreenMail)
+ * rider versionado con diff, borradores enviados por Gmail (puerto mockeado)
  * y seguridad de los endpoints del panel.
  */
 @SpringBootTest
@@ -61,10 +58,6 @@ class EmailIngestionIntegrationTest {
 
     @Container
     static PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>("postgres:15-alpine");
-
-    @RegisterExtension
-    static GreenMailExtension greenMail = new GreenMailExtension(ServerSetupTest.SMTP)
-            .withPerMethodLifecycle(false);
 
     @DynamicPropertySource
     static void datasource(DynamicPropertyRegistry registry) {
@@ -79,6 +72,8 @@ class EmailIngestionIntegrationTest {
 
     @MockitoBean private LocalEmailClassifierPort localClassifier;
     @MockitoBean private AiEmailProcessorPort     aiProcessor;
+    @MockitoBean private EmailSenderPort          emailSender;
+    @MockitoBean private NegotiationSummarizerPort negotiationSummarizer;
 
     @Autowired private IngestEmailUseCase             ingest;
     @Autowired private GetEventEmailSummaryUseCase    summaryUseCase;
@@ -86,16 +81,20 @@ class EmailIngestionIntegrationTest {
     @Autowired private EmailEntityRecordRepositoryPort entityRepo;
     @Autowired private EmailRiderVersionRepositoryPort riderRepo;
     @Autowired private EmailDraftReplyRepositoryPort   draftRepo;
+    @Autowired private com.gresk.modules.email.application.usecase.StoreEmailAttachmentUseCase storeAttachment;
     @Autowired private JdbcTemplate jdbc;
     @Autowired private MockMvc      mvc;
     @Autowired private ObjectMapper objectMapper;
 
     @BeforeEach
     void setUp() {
+        jdbc.update("DELETE FROM thread_negotiations");
+        jdbc.update("DELETE FROM email_attachments");
         jdbc.update("DELETE FROM email_entities");
         jdbc.update("DELETE FROM email_draft_replies");
         jdbc.update("DELETE FROM email_rider_versions");
         jdbc.update("DELETE FROM email_messages");
+        jdbc.update("DELETE FROM shows WHERE name = 'Rock en la Rambla'");
         seedPromoter(PROMOTER_A, "promotora-a@gresk.com");
         seedPromoter(PROMOTER_B, "promotora-b@gresk.com");
         jdbc.update("""
@@ -190,11 +189,11 @@ class EmailIngestionIntegrationTest {
         verify(aiProcessor, times(1)).process(any(), any());
     }
 
-    // ── Borradores: aprobación → envío SMTP (GreenMail) ───────────────────────
+    // ── Borradores: aprobación → envío por Gmail (puerto mockeado) ────────────
 
     @Test
-    @DisplayName("Flujo borrador: aprobar → enviar por SMTP → estado SENT; reaprobar → 409")
-    void aprobarUnBorradorLoEnviaPorSmtp() throws Exception {
+    @DisplayName("Flujo borrador: aprobar → enviar por Gmail en el hilo → SENT + mensaje saliente; reaprobar → 409")
+    void aprobarUnBorradorLoEnviaPorGmail() throws Exception {
         EmailMessage original = emailRepo.save(EmailMessage.receive(
                 PromoterId.of(PROMOTER_A), "msg-draft-001", "thread-d",
                 "manager@artista.com", "Manager", List.of(), "Caché",
@@ -202,16 +201,23 @@ class EmailIngestionIntegrationTest {
         EmailDraftReply draft = draftRepo.save(EmailDraftReply.create(
                 original.getId(), PromoterId.of(PROMOTER_A),
                 "CACHE", "Re: Caché", "Confirmado: 1800 EUR por transferencia."));
+        when(emailSender.send(any())).thenReturn(new EmailSenderPort.SentEmail(
+                "gmail-sent-001", "thread-d", "promotora-a@gresk.com", "<sent-001@gresk>"));
 
         mvc.perform(post("/api/v1/promoters/me/drafts/" + draft.getId() + "/approve")
                         .with(authentication(promoterAuth(PROMOTER_A)))
                         .contentType(APPLICATION_JSON))
                 .andExpect(status().isOk());
 
-        assertThat(greenMail.getReceivedMessages()).hasSize(1);
-        var message = greenMail.getReceivedMessages()[0];
-        assertThat(message.getAllRecipients()[0].toString()).isEqualTo("manager@artista.com");
-        assertThat(message.getSubject()).isEqualTo("Re: Caché");
+        var sent = org.mockito.ArgumentCaptor.forClass(EmailSenderPort.OutgoingEmail.class);
+        verify(emailSender).send(sent.capture());
+        assertThat(sent.getValue().to()).isEqualTo("manager@artista.com");
+        assertThat(sent.getValue().subject()).isEqualTo("Re: Caché");
+        assertThat(sent.getValue().threadId()).isEqualTo("thread-d");
+
+        EmailMessage outbound = emailRepo.findByExternalMessageId("gmail-sent-001").orElseThrow();
+        assertThat(outbound.isOutbound()).isTrue();
+        assertThat(emailRepo.findByThread(PromoterId.of(PROMOTER_A), "thread-d")).hasSize(2);
 
         assertThat(draftRepo.findById(draft.getId()).orElseThrow().getStatus())
                 .isEqualTo(DraftReplyStatus.SENT);
@@ -221,6 +227,144 @@ class EmailIngestionIntegrationTest {
                         .with(authentication(promoterAuth(PROMOTER_A)))
                         .contentType(APPLICATION_JSON))
                 .andExpect(status().isConflict());
+    }
+
+    @Test
+    @DisplayName("Liquidación: el asunto la clasifica por reglas, escala a Claude y la BBDD admite la nueva categoría")
+    void unaLiquidacionSeClasificaYSeGuardaConSusImportes() {
+        when(aiProcessor.process(any(), any())).thenReturn(new EmailProcessingResult(
+                new ClassificationResult(EmailClassification.LIQUIDACION, 0.96, ClassificationSource.CLAUDE),
+                List.of(new ExtractedEntity(ExtractedEntityType.AMOUNT, "total_liquidacion", "12.480 EUR", null,
+                        0.95, "Total taquilla y bar", true)),
+                null, null, null));
+
+        ingest.execute(new IngestEmailCommand(PROMOTER_A, "msg-liq-001", "thread-liq",
+                "marina@costa.demo", "Marina Costa", List.of("promotora-a@gresk.com"),
+                "Liquidación Rock en la Rambla", "Adjunto liquidación final del bar y taquilla.", null, null,
+                Instant.now(), false, List.of("liquidacion_final.xlsx")));
+        awaitProcessed("msg-liq-001");
+
+        EmailMessage processed = emailRepo.findByExternalMessageId("msg-liq-001").orElseThrow();
+        assertThat(processed.getClassification()).isEqualTo(EmailClassification.LIQUIDACION);
+        assertThat(processed.getAttachmentNames()).containsExactly("liquidacion_final.xlsx");
+        assertThat(entityRepo.findByEmailId(processed.getId())).hasSize(1);
+        verify(localClassifier, never()).classify(any(), any()); // las reglas resolvieron sin Ollama
+    }
+
+    // ── Adjuntos: almacenamiento → documentos de la producción → validación ───
+
+    @Test
+    @DisplayName("Adjuntos: guardar → aparece en la producción → URL firmada → aceptar; otro promotor no accede")
+    void flujoDeAdjuntosDeUnaProduccion() throws Exception {
+        UUID showId = UUID.randomUUID();
+        jdbc.update("INSERT INTO shows (id, promoter_id, name) VALUES (?, ?, 'Rock en la Rambla')", showId, PROMOTER_A);
+
+        EmailMessage mail = EmailMessage.receive(PromoterId.of(PROMOTER_A), "msg-att-001", "thread-att",
+                "marina@costa.demo", "Marina Costa", List.of(), "Liquidación Rock en la Rambla",
+                "Adjunto liquidación final del bar y taquilla.", null, null, Instant.now());
+        mail = emailRepo.save(mail);
+
+        var stored = storeAttachment.execute(new com.gresk.modules.email.application.command.StoreAttachmentCommand(
+                mail.getId().value(), "0.1", "scan0001.pdf", "application/pdf", "%PDF-1.4 demo".getBytes()));
+        assertThat(stored).isPresent();
+        String attId = stored.get().getId().toString();
+
+        // Sin producción vinculada: no sale en la producción y no se puede aceptar (409)
+        mvc.perform(get("/api/v1/promoters/me/shows/" + showId + "/documents")
+                        .with(authentication(promoterAuth(PROMOTER_A))))
+                .andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.length()").value(0));
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                        .patch("/api/v1/promoters/me/attachments/" + attId + "/review")
+                        .with(authentication(promoterAuth(PROMOTER_A)))
+                        .contentType(APPLICATION_JSON).content("{\"decision\":\"ACCEPT\"}"))
+                .andExpect(status().isConflict());
+
+        // Al vincular el email a la producción, el adjunto pasa a su ficha como pendiente de validar
+        mail.linkToShow(showId, null);
+        emailRepo.save(mail);
+        mvc.perform(get("/api/v1/promoters/me/shows/" + showId + "/documents")
+                        .with(authentication(promoterAuth(PROMOTER_A))))
+                .andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$[0].filename").value("scan0001.pdf"))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$[0].kind").value("LIQUIDACION"))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$[0].reviewStatus").value("PENDING_REVIEW"))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$[0].sender").value("Marina Costa"));
+
+        mvc.perform(get("/api/v1/promoters/me/attachments/" + attId + "/download-url")
+                        .with(authentication(promoterAuth(PROMOTER_A))))
+                .andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.url").exists());
+
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                        .patch("/api/v1/promoters/me/attachments/" + attId + "/review")
+                        .with(authentication(promoterAuth(PROMOTER_A)))
+                        .contentType(APPLICATION_JSON).content("{\"decision\":\"ACCEPT\",\"kind\":\"LIQUIDACION\"}"))
+                .andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.reviewStatus").value("ACCEPTED"));
+
+        // Otro promotor: ni la producción (404) ni el fichero (403)
+        mvc.perform(get("/api/v1/promoters/me/shows/" + showId + "/documents")
+                        .with(authentication(promoterAuth(PROMOTER_B))))
+                .andExpect(status().isNotFound());
+        mvc.perform(get("/api/v1/promoters/me/attachments/" + attId + "/download-url")
+                        .with(authentication(promoterAuth(PROMOTER_B))))
+                .andExpect(status().isForbidden());
+    }
+
+    // ── Negociación por hilo ───────────────────────────────────────────────────
+
+    @Test
+    @DisplayName("Negociación: resumen del hilo → endpoint por email y por producción; otro promotor no accede")
+    void resumenDeNegociacionDeUnHilo() throws Exception {
+        UUID showId = UUID.randomUUID();
+        jdbc.update("INSERT INTO shows (id, promoter_id, name) VALUES (?, ?, 'Rock en la Rambla')", showId, PROMOTER_A);
+        EmailMessage m1 = emailRepo.save(EmailMessage.receive(PromoterId.of(PROMOTER_A), "neg-1", "thread-neg",
+                "sala@apolo.demo", "Sala Apolo", List.of(), "Alquiler", "El alquiler son 2.000 EUR.", null, null,
+                Instant.now().minusSeconds(3600)));
+        EmailMessage m2 = emailRepo.save(EmailMessage.receive(PromoterId.of(PROMOTER_A), "neg-2", "thread-neg",
+                "sala@apolo.demo", "Sala Apolo", List.of(), "Re: Alquiler", "Lo subimos a 2.400 EUR.", null, null, Instant.now()));
+        m2.linkToShow(showId, null);
+        emailRepo.save(m2);
+
+        when(negotiationSummarizer.summarize(any())).thenReturn(new NegotiationSummarizerPort.Analysis(
+                "La sala sube el alquiler de 2.000 a 2.400 EUR.", NegotiationStatus.OPEN,
+                List.of(new NegotiationSummarizerPort.Term("alquiler_sala", "Alquiler de sala", "2.400 EUR",
+                        "PROPOSED", "CONTRAPARTE", 2)),
+                List.of(new NegotiationSummarizerPort.Change("alquiler_sala", "Alquiler de sala", "2.000 EUR",
+                        "2.400 EUR", 2, "Sube 400 EUR")),
+                List.of("Responder a la sala")));
+
+        // Aún sin resumen: 204
+        mvc.perform(get("/api/v1/promoters/me/emails/" + m2.getId() + "/negotiation")
+                        .with(authentication(promoterAuth(PROMOTER_A))))
+                .andExpect(status().isNoContent());
+
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                        .post("/api/v1/promoters/me/emails/" + m2.getId() + "/negotiation/refresh")
+                        .with(authentication(promoterAuth(PROMOTER_A))))
+                .andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.terms[0].value").value("2.400 EUR"))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.changes[0].from").value("2.000 EUR"))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.messageCount").value(2));
+
+        mvc.perform(get("/api/v1/promoters/me/emails/" + m1.getId() + "/negotiation") // cualquier email del hilo
+                        .with(authentication(promoterAuth(PROMOTER_A))))
+                .andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.status").value("OPEN"));
+
+        mvc.perform(get("/api/v1/promoters/me/shows/" + showId + "/negotiations")
+                        .with(authentication(promoterAuth(PROMOTER_A))))
+                .andExpect(status().isOk())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.length()").value(1))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$[0].subject").value("Alquiler"));
+
+        mvc.perform(get("/api/v1/promoters/me/emails/" + m1.getId() + "/negotiation")
+                        .with(authentication(promoterAuth(PROMOTER_B))))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/api/v1/promoters/me/shows/" + showId + "/negotiations")
+                        .with(authentication(promoterAuth(PROMOTER_B))))
+                .andExpect(status().isNotFound());
     }
 
     // ── Seguridad ──────────────────────────────────────────────────────────────

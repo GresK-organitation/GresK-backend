@@ -1,11 +1,16 @@
 package com.gresk.modules.review.infrastructure.persistence;
 
+import com.gresk.modules.review.domain.model.AttendanceVerification;
 import com.gresk.modules.review.domain.model.ReviewStatus;
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.time.Instant;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
@@ -30,6 +35,10 @@ public class ReviewEntity {
     @Column(name = "ticket_id", nullable = false, unique = true)
     private UUID ticketId;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "attendance_verification", nullable = false, length = 20)
+    private AttendanceVerification attendanceVerification;
+
     @Column(name = "artist_rating", nullable = false)
     private int artistRating;
 
@@ -53,6 +62,11 @@ public class ReviewEntity {
 
     @Column(name = "photo_url", length = 512)
     private String photoUrl;
+
+    @Builder.Default
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "custom_attributes", columnDefinition = "jsonb", nullable = false)
+    private Map<String, String> customAttributes = new HashMap<>();
 
     @Column(name = "points_awarded", nullable = false)
     private int pointsAwarded;

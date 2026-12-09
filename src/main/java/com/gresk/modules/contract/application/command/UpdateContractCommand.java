@@ -8,15 +8,8 @@ import java.util.UUID;
 public record UpdateContractCommand(
         String             contractId,
         String             promoterId,
-        // Party B
-        String             partyBName,
-        String             partyBTaxId,
-        String             partyBAddress,
-        String             partyBSignatoryName,
-        String             partyBSignatoryRole,
-        String             partyBEmail,
-        String             partyBCountry,
-        Boolean            partyBTaxResident,
+        PartyData          partyA,   // null = no tocar
+        PartyData          partyB,   // null = no tocar
         // Performance details
         String             perfVenue,
         LocalDate          perfEventDate,
@@ -36,8 +29,11 @@ public record UpdateContractCommand(
         // Links
         UUID               linkedEventId,
         UUID               linkedArtistId,
-        UUID               linkedRiderId
+        UUID               linkedRiderId,
+        com.gresk.modules.contract.domain.model.valueobject.ContractLayout layout   // null = no tocar
 ) {
+    public record PartyData(String name, String taxId, String address, String signatoryName,
+                            String signatoryRole, String email, String country, Boolean taxResident) {}
     public record PaymentTermData(BigDecimal percentage, String description, String method, boolean paid) {}
     public record ClauseData(int order, String title, String content) {}
     public record WithholdingTaxData(String type, BigDecimal ratePercentage, BigDecimal taxBase,

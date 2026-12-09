@@ -18,7 +18,8 @@ public class UpdateLoadingDockSpecService implements UpdateLoadingDockSpecUseCas
 
     @Override
     public Venue execute(UpdateLoadingDockSpecCommand command) {
-        Venue venue = VenueLookup.findOwned(venueRepository, command.venueId(), command.promoterId());
+        Venue venue = VenueLookup.findEditableOrThrow(
+                venueRepository, command.venueId(), command.requesterId(), command.requesterIsAdmin());
         venue.updateLoadingDockSpec(new LoadingDockSpec(
                 command.accessHeightMeters(), command.accessWidthMeters(), command.maxVehicleWeightKg(),
                 command.windowStart(), command.windowEnd(), command.dockCount(), command.notes()));

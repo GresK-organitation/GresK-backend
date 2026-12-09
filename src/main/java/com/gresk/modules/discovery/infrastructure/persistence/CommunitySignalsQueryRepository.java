@@ -20,18 +20,19 @@ public interface CommunitySignalsQueryRepository extends Repository<ArtistEntity
           COUNT(*)                    AS reviewCount,
           COUNT(DISTINCT r.user_id)   AS verifiedAttendeesCount
         FROM reviews r
-        JOIN events e ON e.id = r.event_id
-        WHERE e.artist_id = :artistId
+        JOIN event_artists ea ON ea.event_id = r.event_id
+        WHERE ea.artist_id = :artistId
         """, nativeQuery = true)
     CommunitySignalsRow findReviewSignals(@Param("artistId") UUID artistId);
 
     @Query(value = """
         SELECT COUNT(*) FROM (
-          SELECT r.user_id FROM reviews r JOIN events e ON e.id = r.event_id WHERE e.artist_id = :artistId
+          SELECT r.user_id FROM reviews r
+            JOIN event_artists ea ON ea.event_id = r.event_id WHERE ea.artist_id = :artistId
           UNION
           SELECT je.user_id FROM journal_entries je WHERE je.artist_id = :artistId
           UNION
-          SELECT ds.user_id FROM artist_demand_signals ds WHERE ds.artist_id = :artistId
+          SELECT ds.user_id FROM artist_demand_signals ds WHERE ds.artist_id = :artistId AND ds.status = 'ACTIVE'
         ) combined
         """, nativeQuery = true)
     long countKnownBy(@Param("artistId") UUID artistId);

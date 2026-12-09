@@ -15,12 +15,10 @@ import com.gresk.modules.quotation.domain.model.QuoteLine;
 import com.gresk.modules.quotation.domain.model.valueobject.RiderItemReference;
 import com.gresk.modules.quotation.domain.model.valueobject.RiderType;
 import com.gresk.modules.quotation.domain.port.out.EventQuoteRepositoryPort;
-import com.gresk.modules.rider.domain.model.HospitalityRider;
 import com.gresk.modules.rider.domain.model.RiderItemCategory;
 import com.gresk.modules.rider.domain.model.RiderLineItem;
 import com.gresk.modules.rider.domain.model.RiderStatus;
 import com.gresk.modules.rider.domain.model.TechnicalRider;
-import com.gresk.modules.rider.domain.port.out.HospitalityRiderRepositoryPort;
 import com.gresk.modules.rider.domain.port.out.RiderRepositoryPort;
 import com.gresk.modules.supplier.domain.model.CatalogItem;
 import com.gresk.modules.supplier.domain.model.Supplier;
@@ -42,7 +40,6 @@ public class GenerateEventQuoteUseCase {
     private final EventQuoteRepositoryPort eventQuoteRepository;
     private final EventRepository eventRepository;
     private final RiderRepositoryPort technicalRiderRepository;
-    private final HospitalityRiderRepositoryPort hospitalityRiderRepository;
     private final SupplierRepositoryPort supplierRepository;
 
     @Transactional
@@ -55,34 +52,32 @@ public class GenerateEventQuoteUseCase {
         if (!event.getPromoterId().equals(promoterId)) {
             throw new ForbiddenOperationException("Event does not belong to this promoter");
         }
-        if (event.getArtistId() == null) {
+        if (event.getArtistIds().isEmpty()) {
             throw new EventHasNoArtistException(command.eventId());
         }
         if (eventQuoteRepository.findByEventId(eventId.value()).isPresent()) {
             throw new EventQuoteAlreadyExistsException(command.eventId());
         }
 
-        ArtistId artistId = ArtistId.of(event.getArtistId());
+        // Cotización sobre el cabeza de cartel -- mismo comportamiento que cuando el evento
+        // solo admitía un artista; desglosar cotización por artista queda fuera de este cambio.
+        ArtistId artistId = ArtistId.of(event.getArtistIds().get(0).toString());
         EventQuote quote = EventQuote.open(eventId.value(), promoterId, command.currency());
 
-        latestPublished(technicalRiderRepository.findByArtistId(artistId), TechnicalRider::getStatus,
-                TechnicalRider::getUpdatedAt)
+        technicalRiderRepository.findByArtistId(artistId).stream()
+                .filter(r -> r.getStatus() == RiderStatus.PUBLISHED && !r.isArchived())
+                .max(Comparator.comparing(TechnicalRider::getUpdatedAt))
                 .ifPresent(rider -> rider.getLineItems().forEach(item ->
-                        quote.addLine(buildQuoteLine(RiderType.TECHNICAL, rider.getId().value(), item, promoterId))));
-
-        latestPublished(hospitalityRiderRepository.findByArtistId(artistId), HospitalityRider::getStatus,
-                HospitalityRider::getUpdatedAt)
-                .ifPresent(rider -> rider.getLineItems().forEach(item ->
-                        quote.addLine(buildQuoteLine(RiderType.HOSPITALITY, rider.getId().value(), item, promoterId))));
+                        quote.addLine(buildQuoteLine(riderTypeOf(item), rider.getId().value(), item, promoterId))));
 
         return eventQuoteRepository.save(quote);
     }
 
-    private <T> Optional<T> latestPublished(List<T> riders, java.util.function.Function<T, RiderStatus> statusFn,
-                                             java.util.function.Function<T, java.time.Instant> updatedAtFn) {
-        return riders.stream()
-                .filter(r -> statusFn.apply(r) == RiderStatus.PUBLISHED)
-                .max(Comparator.comparing(updatedAtFn));
+    private RiderType riderTypeOf(RiderLineItem item) {
+        return switch (item.getCategory()) {
+            case CATERING, DRESSING_ROOM, DIET, ACCOMMODATION, TRANSPORT -> RiderType.HOSPITALITY;
+            default -> RiderType.TECHNICAL;
+        };
     }
 
     private QuoteLine buildQuoteLine(RiderType riderType, java.util.UUID riderId, RiderLineItem item, PromoterId promoterId) {

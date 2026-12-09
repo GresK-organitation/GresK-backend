@@ -1,5 +1,6 @@
 package com.gresk.modules.email.domain.model;
 
+import com.gresk.shared.domain.LinkStatus;
 import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
 
 import java.math.BigDecimal;
@@ -23,6 +24,8 @@ public final class EmailMessage {
     private final Instant        createdAt;
 
     private UUID                eventId;
+    private UUID                showId;
+    private LinkStatus          linkStatus = LinkStatus.UNASSIGNED;
     private String              externalThreadId;
     private String              fromAddress;
     private String              fromName;
@@ -37,6 +40,9 @@ public final class EmailMessage {
     private int                 processingAttempts;
     private Instant             lastAttemptAt;
     private Instant             processedAt;
+    private EmailDirection      direction = EmailDirection.INBOUND;
+    private String              lastError;
+    private List<String>        attachmentNames = new ArrayList<>();
 
     private EmailMessage(EmailMessageId id, PromoterId promoterId, UUID eventId,
                          String externalMessageId, String externalThreadId,
@@ -88,6 +94,28 @@ public final class EmailMessage {
         );
     }
 
+    /**
+     * Correo enviado por la promotora (desde la app o desde su Gmail). No entra al pipeline de IA:
+     * nace procesado y sin clasificar, solo para completar la conversación del hilo.
+     */
+    public static EmailMessage sent(PromoterId promoterId, String externalMessageId,
+                                    String externalThreadId, String fromAddress, String fromName,
+                                    List<String> toAddresses, String subject,
+                                    String bodyText, String bodyHtml, String rawHeadersJson,
+                                    Instant sentAt) {
+        EmailMessage message = new EmailMessage(
+                EmailMessageId.generate(), promoterId, null,
+                externalMessageId, externalThreadId,
+                fromAddress, fromName, toAddresses,
+                subject, bodyText, bodyHtml, rawHeadersJson,
+                null, null,
+                ProcessingStatus.DONE, 0,
+                null, Instant.now(),
+                sentAt, Instant.now());
+        message.direction = EmailDirection.OUTBOUND;
+        return message;
+    }
+
     public static EmailMessage reconstitute(
             EmailMessageId id, PromoterId promoterId, UUID eventId,
             String externalMessageId, String externalThreadId,
@@ -110,7 +138,35 @@ public final class EmailMessage {
     // ── Transiciones del pipeline ─────────────────────────────────────────────
 
     public void linkToEvent(UUID eventId) {
-        this.eventId = eventId;
+        this.eventId    = eventId;
+        this.linkStatus = LinkStatus.LINKED;
+    }
+
+    /** Vincula el correo a una producción (y a su ficha pública si ya existe). */
+    public void linkToShow(UUID showId, UUID linkedEventId) {
+        this.showId     = showId;
+        this.eventId    = linkedEventId;
+        this.linkStatus = LinkStatus.LINKED;
+    }
+
+    /** "No pertenece a ninguna producción": sale de la cola de pendientes. */
+    public void markGeneral() {
+        this.showId     = null;
+        this.eventId    = null;
+        this.linkStatus = LinkStatus.GENERAL;
+    }
+
+    /** Quita el vínculo y vuelve a la cola de pendientes. */
+    public void unlink() {
+        this.showId     = null;
+        this.eventId    = null;
+        this.linkStatus = LinkStatus.UNASSIGNED;
+    }
+
+    /** Solo para el mapper de persistencia: restaura el vínculo con la producción. */
+    public void restoreLink(UUID showId, LinkStatus linkStatus) {
+        this.showId     = showId;
+        this.linkStatus = linkStatus == null ? LinkStatus.UNASSIGNED : linkStatus;
     }
 
     /** El worker toma el correo: cuenta el intento y lo marca en curso. */
@@ -126,6 +182,7 @@ public final class EmailMessage {
                                                   .setScale(2, RoundingMode.HALF_UP);
         this.processingStatus = ProcessingStatus.DONE;
         this.processedAt      = Instant.now();
+        this.lastError        = null;
     }
 
     /** Marca el intento como fallido; pasa a DEAD_LETTER si se agotaron los reintentos. */
@@ -133,6 +190,43 @@ public final class EmailMessage {
         this.processingStatus = processingAttempts >= maxAttempts
                 ? ProcessingStatus.DEAD_LETTER
                 : ProcessingStatus.FAILED;
+    }
+
+    /** Igual que {@link #markFailed(int)}, guardando el motivo para mostrarlo en la revisión. */
+    public void markFailed(int maxAttempts, String reason) {
+        markFailed(maxAttempts);
+        this.lastError = reason == null ? null
+                : (reason.length() > 1000 ? reason.substring(0, 1000) : reason);
+    }
+
+    /**
+     * Reintento manual de un correo que falló o agotó los reintentos: vuelve a PENDING con los
+     * contadores a cero. Un correo ya procesado o en curso no se puede reprocesar.
+     */
+    public void resetForReprocessing() {
+        if (processingStatus != ProcessingStatus.FAILED
+                && processingStatus != ProcessingStatus.DEAD_LETTER) {
+            throw new IllegalStateException(
+                    "Only FAILED or DEAD_LETTER emails can be reprocessed (was " + processingStatus + ")");
+        }
+        if (direction == EmailDirection.OUTBOUND) {
+            throw new IllegalStateException("Outbound emails are not processed");
+        }
+        this.processingStatus   = ProcessingStatus.PENDING;
+        this.processingAttempts = 0;
+        this.lastAttemptAt      = null;
+        this.lastError          = null;
+    }
+
+    /** Nombres de los adjuntos (solo metadatos): señal para los clasificadores aunque el cuerpo esté vacío. */
+    public void declareAttachmentNames(List<String> names) {
+        this.attachmentNames = names == null ? new ArrayList<>() : new ArrayList<>(names);
+    }
+
+    /** Solo para el mapper de persistencia: restaura sentido y último error. */
+    public void restoreMeta(EmailDirection direction, String lastError) {
+        this.direction = direction == null ? EmailDirection.INBOUND : direction;
+        this.lastError = lastError;
     }
 
     /** Descarta el correo definitivamente: no se reintentará más. */
@@ -149,6 +243,8 @@ public final class EmailMessage {
     public EmailMessageId getId()                         { return id; }
     public PromoterId getPromoterId()                     { return promoterId; }
     public UUID getEventId()                              { return eventId; }
+    public UUID getShowId()                               { return showId; }
+    public LinkStatus getLinkStatus()                     { return linkStatus; }
     public String getExternalMessageId()                  { return externalMessageId; }
     public String getExternalThreadId()                   { return externalThreadId; }
     public String getFromAddress()                        { return fromAddress; }
@@ -166,4 +262,8 @@ public final class EmailMessage {
     public Instant getProcessedAt()                       { return processedAt; }
     public Instant getReceivedAt()                        { return receivedAt; }
     public Instant getCreatedAt()                         { return createdAt; }
+    public EmailDirection getDirection()                  { return direction; }
+    public String getLastError()                          { return lastError; }
+    public List<String> getAttachmentNames()              { return List.copyOf(attachmentNames); }
+    public boolean isOutbound()                           { return direction == EmailDirection.OUTBOUND; }
 }

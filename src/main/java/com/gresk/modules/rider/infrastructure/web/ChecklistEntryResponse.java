@@ -7,6 +7,7 @@ public record ChecklistEntryResponse(
         UUID entryId,
         String category,
         String description,
+        int quantity,
         boolean required,
         boolean confirmed,
         Instant confirmedAt,

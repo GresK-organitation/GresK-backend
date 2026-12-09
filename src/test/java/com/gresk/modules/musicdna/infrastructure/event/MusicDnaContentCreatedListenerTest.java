@@ -74,6 +74,6 @@ class MusicDnaContentCreatedListenerTest {
         UserMusicDna fresh = UserMusicDna.calculate(userId, signals);
         return UserMusicDna.reconstitute(fresh.getId(), userId, fresh.getIntensidad(), fresh.getDiversidad(),
                 fresh.getCriticidad(), fresh.getLocalismo(), fresh.getAntiguedad(), fresh.getAutenticidad(),
-                fresh.getSummaryPhrase(), calculatedAt);
+                fresh.getSummaryPhrase(), calculatedAt, fresh.getDataSufficiency());
     }
 }

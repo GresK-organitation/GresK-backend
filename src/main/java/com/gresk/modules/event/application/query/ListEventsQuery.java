@@ -11,6 +11,7 @@ public record ListEventsQuery(
         BigDecimal minPrice,
         BigDecimal maxPrice,
         String     artistName,
+        String     q,
         int        page,
         int        size
 ) {}

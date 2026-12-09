@@ -2,8 +2,9 @@ package com.gresk.modules.venue.infrastructure.web;
 
 import com.gresk.modules.venue.domain.exception.CapacityConfigurationNotFoundException;
 import com.gresk.modules.venue.domain.exception.DuplicateCapacityConfigurationException;
+import com.gresk.modules.venue.domain.exception.PromoterVenueProfileNotFoundException;
+import com.gresk.modules.venue.domain.exception.VenueNotEditableException;
 import com.gresk.modules.venue.domain.exception.VenueNotFoundException;
-import com.gresk.modules.venue.domain.exception.VenueNotOwnedException;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -18,9 +19,14 @@ public class VenueExceptionHandler {
         return ResponseEntity.status(404).body(Map.of("error", ex.getMessage()));
     }
 
-    @ExceptionHandler(VenueNotOwnedException.class)
-    ResponseEntity<Map<String, String>> handleNotOwned(VenueNotOwnedException ex) {
+    @ExceptionHandler(VenueNotEditableException.class)
+    ResponseEntity<Map<String, String>> handleNotEditable(VenueNotEditableException ex) {
         return ResponseEntity.status(403).body(Map.of("error", ex.getMessage()));
+    }
+
+    @ExceptionHandler(PromoterVenueProfileNotFoundException.class)
+    ResponseEntity<Map<String, String>> handleProfileNotFound(PromoterVenueProfileNotFoundException ex) {
+        return ResponseEntity.status(404).body(Map.of("error", ex.getMessage()));
     }
 
     @ExceptionHandler(DuplicateCapacityConfigurationException.class)

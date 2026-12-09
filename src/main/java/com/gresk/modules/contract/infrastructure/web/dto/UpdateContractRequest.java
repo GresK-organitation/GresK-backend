@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.UUID;
 
 public record UpdateContractRequest(
+        ContractPartyRequest partyA,
         ContractPartyRequest partyB,
         // Performance details
         String    perfVenue,
@@ -26,7 +27,8 @@ public record UpdateContractRequest(
         // Links
         UUID linkedEventId,
         UUID linkedArtistId,
-        UUID linkedRiderId
+        UUID linkedRiderId,
+        com.gresk.modules.contract.domain.model.valueobject.ContractLayout layout
 ) {
     public record PaymentTermRequest(BigDecimal percentage, String description, String method, boolean paid) {}
     public record ClauseRequest(int order, String title, String content) {}

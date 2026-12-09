@@ -39,6 +39,11 @@ public class ShowEntity {
     @Column(name = "capacity_config_code", length = 50)   private String capacityConfigCode;
     @Column(name = "capacity_config_label", length = 255) private String capacityConfigLabel;
     @Column(name = "confirmed_capacity")     private Integer confirmedCapacity;
+    @Column(name = "venue_street",  length = 255) private String venueStreet;
+    @Column(name = "venue_city",    length = 100) private String venueCity;
+    @Column(name = "venue_country", length = 100) private String venueCountry;
+    @Column(name = "venue_latitude")  private Double venueLatitude;
+    @Column(name = "venue_longitude") private Double venueLongitude;
 
     // ── Hold window ───────────────────────────────────────────────────────────
     @Column(name = "hold_placed_at")  private Instant holdPlacedAt;

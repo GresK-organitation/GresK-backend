@@ -21,6 +21,8 @@ public record RiderResponse(
         List<StaffMember> staff,
         List<RiderLineItemResponse> lineItems,
         String additionalNotes,
+        String hospitalityNotes,
+        boolean archived,
         Instant createdAt,
         Instant updatedAt
 ) {}

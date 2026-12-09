@@ -10,6 +10,7 @@ import java.util.UUID;
  */
 public interface PromoterEventSummary {
     UUID       getId();
+    UUID       getShowId();
     String     getTitle();
     Instant    getEventDate();
     String     getVenue();

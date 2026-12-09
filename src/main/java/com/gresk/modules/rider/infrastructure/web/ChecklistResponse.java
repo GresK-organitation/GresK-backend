@@ -11,5 +11,7 @@ public record ChecklistResponse(
         List<ChecklistEntryResponse> items,
         Instant alertSentAt,
         Instant createdAt,
-        Instant updatedAt
+        Instant updatedAt,
+        /** Qué ha cambiado en el rider desde que se generó o actualizó el checklist. */
+        com.gresk.modules.rider.domain.model.ChecklistChanges changes
 ) {}

@@ -1,6 +1,7 @@
 package com.gresk.modules.rider.domain.port.out;
 
 import com.gresk.modules.artist.domain.model.valueobject.ArtistId;
+import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
 import com.gresk.modules.rider.domain.model.TechnicalRider;
 import com.gresk.modules.rider.domain.model.RiderId;
 
@@ -16,6 +17,9 @@ public interface RiderRepositoryPort {
     Optional<TechnicalRider> findByShareToken(String shareToken);
 
     List<TechnicalRider> findByArtistId(ArtistId artistId);
+
+    /** Todos los riders de la promotora, el último actualizado primero. */
+    List<TechnicalRider> findByPromoterId(PromoterId promoterId);
 
     boolean existsById(RiderId id);
 }

@@ -1,6 +1,8 @@
 package com.gresk.modules.contract.domain.model;
 
+import com.gresk.modules.contract.domain.model.valueobject.ContractLayout;
 import com.gresk.modules.contract.domain.exception.ContractAlreadySignedException;
+import com.gresk.shared.domain.LinkStatus;
 import com.gresk.modules.contract.domain.exception.InvalidContractStatusTransitionException;
 import com.gresk.modules.contract.domain.model.valueobject.ContractClause;
 import com.gresk.modules.contract.domain.model.valueobject.ContractParty;
@@ -33,12 +35,14 @@ public final class Contract {
     private String               contractCity;
     private LocalDate            contractDate;
     private UUID                 linkedEventId;
+    private UUID                 linkedShowId;
+    private LinkStatus           linkStatus = LinkStatus.UNASSIGNED;
+    private ContractLayout       layout;
     private UUID                 linkedArtistId;
     private UUID                 linkedRiderId;
     private String               signedPdfAssetId;
     private String               shareToken;
     private Instant              updatedAt;
-    private SignatureEnvelopeId  activeSignatureEnvelopeId;
     private int                  currentVersionNumber;
 
     private Contract(ContractId id, PromoterId promoterId, ContractType type,
@@ -50,7 +54,7 @@ public final class Contract {
                      UUID linkedEventId, UUID linkedArtistId, UUID linkedRiderId,
                      String signedPdfAssetId, String shareToken,
                      Instant createdAt, Instant updatedAt,
-                     SignatureEnvelopeId activeSignatureEnvelopeId, int currentVersionNumber) {
+                     int currentVersionNumber) {
         this.id                 = id;
         this.promoterId         = promoterId;
         this.type               = type;
@@ -71,7 +75,6 @@ public final class Contract {
         this.shareToken         = shareToken;
         this.createdAt          = createdAt;
         this.updatedAt          = updatedAt;
-        this.activeSignatureEnvelopeId = activeSignatureEnvelopeId;
         this.currentVersionNumber      = currentVersionNumber == 0 ? 1 : currentVersionNumber;
     }
 
@@ -86,11 +89,11 @@ public final class Contract {
                 partyA, null, null, null,
                 List.of(), null, null, null,
                 null, null, null, null, null,
-                now, now, null, 1
+                now, now, 1
         );
     }
 
-    /** Compatibilidad: reconstituye sin envelope de firma activo y en versión 1. */
+    /** Compatibilidad: reconstituye en versión 1. */
     public static Contract reconstitute(
             ContractId id, PromoterId promoterId, ContractType type,
             String referenceNumber, ContractStatus status,
@@ -104,7 +107,7 @@ public final class Contract {
         return reconstitute(id, promoterId, type, referenceNumber, status, partyA, partyB,
                 performanceDetails, financialTerms, clauses, jurisdiction, contractCity, contractDate,
                 linkedEventId, linkedArtistId, linkedRiderId, signedPdfAssetId, shareToken,
-                createdAt, updatedAt, null, 1);
+                createdAt, updatedAt, 1);
     }
 
     public static Contract reconstitute(
@@ -117,13 +120,13 @@ public final class Contract {
             UUID linkedEventId, UUID linkedArtistId, UUID linkedRiderId,
             String signedPdfAssetId, String shareToken,
             Instant createdAt, Instant updatedAt,
-            SignatureEnvelopeId activeSignatureEnvelopeId, int currentVersionNumber) {
+                     int currentVersionNumber) {
         return new Contract(id, promoterId, type, referenceNumber, status,
                 partyA, partyB, performanceDetails, financialTerms, clauses,
                 jurisdiction, contractCity, contractDate,
                 linkedEventId, linkedArtistId, linkedRiderId,
                 signedPdfAssetId, shareToken, createdAt, updatedAt,
-                activeSignatureEnvelopeId, currentVersionNumber);
+                currentVersionNumber);
     }
 
     // ── Status transitions ────────────────────────────────────────────────────
@@ -183,6 +186,41 @@ public final class Contract {
         this.status    = ContractStatus.CANCELLED;
         this.updatedAt = Instant.now();
     }
+
+    /**
+     * Vuelve a borrador para corregir algo antes de firmar.
+     */
+    public void reopen() {
+        if (status != ContractStatus.SENT && status != ContractStatus.DELIVERED) {
+            throw new InvalidContractStatusTransitionException(
+                    "Solo se puede volver a borrador un contrato pendiente de firma");
+        }
+        this.status    = ContractStatus.DRAFT;
+        this.updatedAt = Instant.now();
+    }
+
+    /** El enlace repartido deja de funcionar; el siguiente será otro. */
+    public void revokeShareToken() {
+        this.shareToken = null;
+        this.updatedAt  = Instant.now();
+    }
+
+    // ── Aspecto ───────────────────────────────────────────────────────────────
+
+    public Contract withLayout(ContractLayout layout) {
+        guardEditable();
+        this.layout    = layout;
+        this.updatedAt = Instant.now();
+        return this;
+    }
+
+    /** Solo para el mapper de persistencia y las copias. */
+    public Contract restoreLayout(ContractLayout layout) {
+        this.layout = layout;
+        return this;
+    }
+
+    public ContractLayout getLayout() { return layout; }
 
     // ── Share token ───────────────────────────────────────────────────────────
 
@@ -255,7 +293,49 @@ public final class Contract {
     public Contract withLinkedEventId(UUID linkedEventId) {
         guardEditable();
         this.linkedEventId = linkedEventId;
+        if (linkedEventId != null) {
+            this.linkStatus = LinkStatus.LINKED;
+        } else if (linkedShowId == null && linkStatus == LinkStatus.LINKED) {
+            this.linkStatus = LinkStatus.UNASSIGNED;
+        }
+        this.updatedAt = Instant.now();
+        return this;
+    }
+
+    // Vincular, marcar general o desvincular es organización interna, no cambia el contenido del contrato:
+    // se permite en cualquier estado (incluso firmado o cancelado) para poder vaciar la cola "Sin asignar".
+
+    /** Vincula el contrato a una producción (y a su ficha pública si ya existe). */
+    public Contract linkToShow(UUID showId, UUID eventId) {
+        this.linkedShowId  = showId;
+        this.linkedEventId = eventId;
+        this.linkStatus    = LinkStatus.LINKED;
         this.updatedAt     = Instant.now();
+        return this;
+    }
+
+    /** "No pertenece a ninguna producción": sale de la cola de pendientes. */
+    public Contract markGeneral() {
+        this.linkedShowId  = null;
+        this.linkedEventId = null;
+        this.linkStatus    = LinkStatus.GENERAL;
+        this.updatedAt     = Instant.now();
+        return this;
+    }
+
+    /** Quita el vínculo con producción y evento y vuelve a la cola de pendientes. */
+    public Contract unlink() {
+        this.linkedShowId  = null;
+        this.linkedEventId = null;
+        this.linkStatus    = LinkStatus.UNASSIGNED;
+        this.updatedAt     = Instant.now();
+        return this;
+    }
+
+    /** Solo para el mapper de persistencia: restaura el vínculo con la producción. */
+    public Contract restoreLink(UUID showId, LinkStatus linkStatus) {
+        this.linkedShowId = showId;
+        this.linkStatus   = linkStatus == null ? LinkStatus.UNASSIGNED : linkStatus;
         return this;
     }
 
@@ -276,12 +356,6 @@ public final class Contract {
     public Contract withSignedPdfAssetId(String signedPdfAssetId) {
         this.signedPdfAssetId = signedPdfAssetId;
         this.updatedAt        = Instant.now();
-        return this;
-    }
-
-    public Contract attachSignatureEnvelope(SignatureEnvelopeId envelopeId) {
-        this.activeSignatureEnvelopeId = envelopeId;
-        this.updatedAt                 = Instant.now();
         return this;
     }
 
@@ -323,12 +397,13 @@ public final class Contract {
     public String                getContractCity()        { return contractCity; }
     public LocalDate             getContractDate()        { return contractDate; }
     public UUID                  getLinkedEventId()       { return linkedEventId; }
+    public UUID                  getLinkedShowId()        { return linkedShowId; }
+    public LinkStatus            getLinkStatus()          { return linkStatus; }
     public UUID                  getLinkedArtistId()      { return linkedArtistId; }
     public UUID                  getLinkedRiderId()       { return linkedRiderId; }
     public String                getSignedPdfAssetId()    { return signedPdfAssetId; }
     public String                getShareToken()          { return shareToken; }
     public Instant               getCreatedAt()           { return createdAt; }
     public Instant               getUpdatedAt()           { return updatedAt; }
-    public SignatureEnvelopeId   getActiveSignatureEnvelopeId() { return activeSignatureEnvelopeId; }
     public int                   getCurrentVersionNumber()      { return currentVersionNumber; }
 }

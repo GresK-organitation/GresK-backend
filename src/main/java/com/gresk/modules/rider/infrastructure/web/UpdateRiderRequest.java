@@ -11,7 +11,8 @@ public record UpdateRiderRequest(
         List<StaffData> staff,
         StageDimensionsData stageDimensions,
         List<StageElementData> stageElements,
-        String additionalNotes
+        String additionalNotes,
+        String hospitalityNotes
 ) {
     public record StaffData(String role, String name) {}
 

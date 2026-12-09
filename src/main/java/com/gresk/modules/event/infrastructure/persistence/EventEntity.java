@@ -7,6 +7,10 @@ import lombok.*;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 @Entity
@@ -24,6 +28,9 @@ public class EventEntity {
     @Column(nullable = false, length = 255)
     private String title;
 
+    @Column(columnDefinition = "TEXT")
+    private String description;
+
     @Column(name = "promoter_id", nullable = false)
     private UUID promoterId;
 
@@ -31,9 +38,12 @@ public class EventEntity {
     @Column(nullable = false, length = 20)
     private EventStatus status;
 
+    @ElementCollection(fetch = FetchType.EAGER)
+    @CollectionTable(name = "event_genres", joinColumns = @JoinColumn(name = "event_id"))
     @Enumerated(EnumType.STRING)
-    @Column(length = 20)
-    private MusicGenre genre;
+    @Column(name = "genre")
+    @Builder.Default
+    private Set<MusicGenre> genres = new HashSet<>();
 
     // ── Precio original ──────────────────────────────────────────────────────
     @Column(name = "amount", precision = 10, scale = 2)
@@ -79,32 +89,39 @@ public class EventEntity {
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
-    // ── Ubicación ────────────────────────────────────────────────────────────
-    @Column(name = "street", length = 255)
-    private String street;
+    // ── Ubicación (snapshot congelado del recinto del catálogo global) ───────
+    @Column(name = "venue_id")
+    private UUID venueId;
 
-    @Column(name = "city", length = 100)
-    private String city;
+    @Column(name = "venue_street_snapshot", length = 255)
+    private String venueStreetSnapshot;
 
-    @Column(name = "country", length = 100)
-    private String country;
+    @Column(name = "venue_city_snapshot", length = 100)
+    private String venueCitySnapshot;
 
-    @Column(name = "venue", length = 255)
-    private String venue;
+    @Column(name = "venue_country_snapshot", length = 100)
+    private String venueCountrySnapshot;
 
-    @Column(name = "latitude")
-    private Double latitude;
+    @Column(name = "venue_name_snapshot", length = 255)
+    private String venueNameSnapshot;
 
-    @Column(name = "longitude")
-    private Double longitude;
+    @Column(name = "venue_latitude_snapshot")
+    private Double venueLatitudeSnapshot;
+
+    @Column(name = "venue_longitude_snapshot")
+    private Double venueLongitudeSnapshot;
 
     // ── Imagen de portada ────────────────────────────────────────────────────
     @Column(name = "cover_image_asset_id", length = 512)
     private String coverImageAssetId;
 
-    // ── Artista (FK al agregado Artist; null si no hay artista asignado) ─────
+    // ── Artistas (FKs al agregado Artist; orden = orden de cartel) ───────────
+    @ElementCollection(fetch = FetchType.EAGER)
+    @CollectionTable(name = "event_artists", joinColumns = @JoinColumn(name = "event_id"))
+    @OrderColumn(name = "position")
     @Column(name = "artist_id")
-    private UUID artistId;
+    @Builder.Default
+    private List<UUID> artistIds = new ArrayList<>();
 
     // ── Rating stats (denormalized community averages) ───────────────────────
     @Column(name = "review_count")

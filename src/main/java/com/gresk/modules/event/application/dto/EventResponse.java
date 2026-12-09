@@ -2,14 +2,16 @@ package com.gresk.modules.event.application.dto;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.List;
 
 public record EventResponse(
         String     id,
         String     title,
+        String     description,
         String     promoterId,
         String     status,
-        // género
-        String     genre,
+        // géneros
+        List<String> genres,
         // precio original y precio con descuento (null si no hay descuento)
         BigDecimal amount,
         BigDecimal discountedAmount,
@@ -21,7 +23,8 @@ public record EventResponse(
         Instant    eventDate,
         Instant    revealAt,
         Instant    createdAt,
-        // ubicación
+        // ubicación (snapshot del recinto elegido en el catálogo global, congelado al crear/editar)
+        String     venueId,
         String     street,
         String     city,
         String     country,
@@ -30,13 +33,13 @@ public record EventResponse(
         Double     longitude,
         // imagen de portada
         String     coverImageUrl,
-        // artista (id para referencias + datos resueltos para display)
-        String     artistId,
-        String     artistName,
-        String     artistImageUrl,
+        // artistas (orden = orden de cartel, cabeza de cartel primero)
+        List<ArtistSummaryResponse> artists,
         // flash deal (null si no está configurado)
         Boolean    flashDealEnabled,
         Integer    flashDealHoursThreshold,
         Integer    flashDealDiscountPercent,
         Boolean    flashDealApplied
-) {}
+) {
+    public record ArtistSummaryResponse(String id, String name, String imageUrl) {}
+}

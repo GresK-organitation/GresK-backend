@@ -1,6 +1,7 @@
 package com.gresk.modules.musicdna.infrastructure.web;
 
 import com.gresk.infrastructure.security.SecurityContextService;
+import com.gresk.modules.musicdna.application.usecase.GetMyMusicDnaHistoryUseCase;
 import com.gresk.modules.musicdna.application.usecase.GetMyMusicDnaUseCase;
 import com.gresk.modules.musicdna.application.usecase.GetUserMusicDnaUseCase;
 import com.gresk.modules.musicdna.domain.model.UserMusicDna;
@@ -33,15 +34,16 @@ class MusicDnaControllerTest {
 
     private static final UUID USER_ID = UUID.randomUUID();
 
-    @Mock private GetMyMusicDnaUseCase   getMyMusicDnaUseCase;
-    @Mock private GetUserMusicDnaUseCase getUserMusicDnaUseCase;
+    @Mock private GetMyMusicDnaUseCase        getMyMusicDnaUseCase;
+    @Mock private GetUserMusicDnaUseCase      getUserMusicDnaUseCase;
+    @Mock private GetMyMusicDnaHistoryUseCase getMyMusicDnaHistoryUseCase;
 
     private MockMvc mvc;
 
     @BeforeEach
     void setUp() {
         mvc = MockMvcBuilders.standaloneSetup(new MusicDnaController(
-                        getMyMusicDnaUseCase, getUserMusicDnaUseCase,
+                        getMyMusicDnaUseCase, getUserMusicDnaUseCase, getMyMusicDnaHistoryUseCase,
                         new SecurityContextService(), new UserMusicDnaResponseMapper()))
                 .setControllerAdvice(new MusicDnaExceptionHandler())
                 .build();
@@ -89,5 +91,15 @@ class MusicDnaControllerTest {
 
         mvc.perform(get("/api/v1/users/" + otherUserId + "/music-dna"))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void getMyHistory_devuelve200ConLaListaDeSnapshots() throws Exception {
+        when(getMyMusicDnaHistoryUseCase.execute(UserId.of(USER_ID), 12))
+                .thenReturn(List.of(dna(UserId.of(USER_ID))));
+
+        mvc.perform(get("/api/v1/users/me/music-dna/history"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].summaryPhrase").exists());
     }
 }

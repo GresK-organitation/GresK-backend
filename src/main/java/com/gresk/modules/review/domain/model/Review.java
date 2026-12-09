@@ -24,6 +24,7 @@ public final class Review {
     private final UserId     userId;
     private final EventId    eventId;
     private final TicketId   ticketId;
+    private final AttendanceVerification attendanceVerification;
     private final int        pointsAwarded;
     private final Instant    createdAt;
 
@@ -32,13 +33,16 @@ public final class Review {
     private Rating         overallRating;
     private ReviewComment  comment;
     private ImageUrl       photoUrl;      // null = no photo
+    private ReviewCustomAttributes customAttributes;
     private ReviewStatus   status;
     private Instant        updatedAt;
     private Set<UserId>    likedBy;
 
     private Review(ReviewId id, UserId userId, EventId eventId, TicketId ticketId,
+                   AttendanceVerification attendanceVerification,
                    DetailedRating detailedRating, Rating overallRating,
                    ReviewComment comment, ImageUrl photoUrl,
+                   ReviewCustomAttributes customAttributes,
                    int pointsAwarded, ReviewStatus status,
                    Instant createdAt, Instant updatedAt,
                    Set<UserId> likedBy) {
@@ -46,10 +50,12 @@ public final class Review {
         this.userId         = Objects.requireNonNull(userId,         "UserId is required");
         this.eventId        = Objects.requireNonNull(eventId,        "EventId is required");
         this.ticketId       = Objects.requireNonNull(ticketId,       "TicketId is required");
+        this.attendanceVerification = Objects.requireNonNull(attendanceVerification, "AttendanceVerification is required");
         this.detailedRating = Objects.requireNonNull(detailedRating, "DetailedRating is required");
         this.overallRating  = Objects.requireNonNull(overallRating,  "OverallRating is required");
         this.comment        = comment != null ? comment : ReviewComment.empty();
         this.photoUrl       = photoUrl;
+        this.customAttributes = customAttributes != null ? customAttributes : ReviewCustomAttributes.empty();
         this.pointsAwarded  = pointsAwarded;
         this.status         = Objects.requireNonNull(status,         "ReviewStatus is required");
         this.createdAt      = Objects.requireNonNull(createdAt,      "CreatedAt is required");
@@ -60,17 +66,19 @@ public final class Review {
     // ── Factory: new review ───────────────────────────────────────────────────
 
     public static Review create(UserId userId, EventId eventId, TicketId ticketId,
+                                AttendanceVerification attendanceVerification,
                                 DetailedRating detailedRating,
-                                ReviewComment comment, ImageUrl photoUrl) {
+                                ReviewComment comment, ImageUrl photoUrl,
+                                ReviewCustomAttributes customAttributes) {
         int points = BASE_POINTS;
         if (comment != null && !comment.isEmpty())   points += COMMENT_POINTS;
         if (photoUrl != null && !photoUrl.isEmpty()) points += PHOTO_POINTS;
 
         Instant now = Instant.now();
         return new Review(
-            ReviewId.generate(), userId, eventId, ticketId,
+            ReviewId.generate(), userId, eventId, ticketId, attendanceVerification,
             detailedRating, detailedRating.overall(),
-            comment, photoUrl, points, ReviewStatus.PUBLISHED,
+            comment, photoUrl, customAttributes, points, ReviewStatus.PUBLISHED,
             now, now,
             new HashSet<>()
         );
@@ -79,13 +87,15 @@ public final class Review {
     // ── Factory: reconstitute from persistence ────────────────────────────────
 
     public static Review reconstitute(ReviewId id, UserId userId, EventId eventId,
-                                      TicketId ticketId, DetailedRating detailedRating,
+                                      TicketId ticketId, AttendanceVerification attendanceVerification,
+                                      DetailedRating detailedRating,
                                       Rating overallRating, ReviewComment comment,
-                                      ImageUrl photoUrl, int pointsAwarded,
+                                      ImageUrl photoUrl, ReviewCustomAttributes customAttributes,
+                                      int pointsAwarded,
                                       ReviewStatus status, Instant createdAt,
                                       Instant updatedAt, Set<UserId> likedBy) {
-        return new Review(id, userId, eventId, ticketId,
-            detailedRating, overallRating, comment, photoUrl,
+        return new Review(id, userId, eventId, ticketId, attendanceVerification,
+            detailedRating, overallRating, comment, photoUrl, customAttributes,
             pointsAwarded, status, createdAt, updatedAt, likedBy);
     }
 
@@ -96,11 +106,13 @@ public final class Review {
      * the reward was already granted on initial submission.
      */
     public void update(DetailedRating newRating, ReviewComment newComment,
-                       ImageUrl newPhotoUrl) {
+                       ImageUrl newPhotoUrl, ReviewCustomAttributes newCustomAttributes) {
         this.detailedRating = Objects.requireNonNull(newRating);
         this.overallRating  = newRating.overall();
         this.comment        = newComment != null ? newComment : ReviewComment.empty();
         this.photoUrl       = newPhotoUrl;
+        this.customAttributes = newCustomAttributes != null
+                ? newCustomAttributes : ReviewCustomAttributes.empty();
         this.updatedAt      = Instant.now();
     }
 
@@ -127,6 +139,8 @@ public final class Review {
     public UserId         getUserId()          { return userId; }
     public EventId        getEventId()         { return eventId; }
     public TicketId       getTicketId()        { return ticketId; }
+    public AttendanceVerification getAttendanceVerification() { return attendanceVerification; }
+    public ReviewCustomAttributes getCustomAttributes() { return customAttributes; }
     public DetailedRating getDetailedRating()  { return detailedRating; }
     public Rating         getOverallRating()   { return overallRating; }
     public ReviewComment  getComment()         { return comment; }

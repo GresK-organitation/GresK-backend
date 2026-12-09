@@ -11,8 +11,16 @@ final class EmailPromptFormatter {
 
     static String format(EmailMessage message) {
         return "De: " + nullSafe(message.getFromName()) + " <" + message.getFromAddress() + ">\n"
-                + "Asunto: " + nullSafe(message.getSubject()) + "\n\n"
+                + "Asunto: " + nullSafe(message.getSubject()) + "\n"
+                + attachments(message)
+                + "\n"
                 + truncate(nullSafe(message.getBodyText()));
+    }
+
+    /** Línea con los nombres de los adjuntos (solo metadatos), vacía si no hay. */
+    private static String attachments(EmailMessage message) {
+        return message.getAttachmentNames().isEmpty() ? ""
+                : "Adjuntos: " + String.join(", ", message.getAttachmentNames()) + "\n";
     }
 
     private static String truncate(String body) {

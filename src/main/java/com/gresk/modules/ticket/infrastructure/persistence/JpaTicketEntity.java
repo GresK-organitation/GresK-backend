@@ -34,4 +34,7 @@ public class JpaTicketEntity {
 
     @Column(name = "purchased_at", nullable = false)
     private ZonedDateTime purchasedAt;
+
+    @Column(name = "used_at")
+    private ZonedDateTime usedAt;
 }

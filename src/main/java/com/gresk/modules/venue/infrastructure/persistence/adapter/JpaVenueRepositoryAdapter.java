@@ -1,6 +1,5 @@
 package com.gresk.modules.venue.infrastructure.persistence.adapter;
 
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
 import com.gresk.modules.venue.domain.model.Venue;
 import com.gresk.modules.venue.domain.model.VenueId;
 import com.gresk.modules.venue.domain.port.out.VenueRepositoryPort;
@@ -33,7 +32,12 @@ public class JpaVenueRepositoryAdapter implements VenueRepositoryPort {
     }
 
     @Override
-    public List<Venue> findByOwner(PromoterId ownerId) {
-        return repo.findByOwnerId(ownerId.value()).stream().map(mapper::toDomain).toList();
+    public Optional<Venue> findByExternalPlaceId(String externalPlaceId) {
+        return repo.findByExternalPlaceId(externalPlaceId).map(mapper::toDomain);
+    }
+
+    @Override
+    public List<Venue> search(String query) {
+        return repo.search(query).stream().map(mapper::toDomain).toList();
     }
 }

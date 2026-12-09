@@ -39,7 +39,7 @@ public class ShowLogEntryEntity {
     @Column(name = "related_party", length = 255)
     private String relatedParty;
 
-    @Column(columnDefinition = "jsonb", nullable = false)
+    @Column(name = "attachments", columnDefinition = "jsonb", nullable = false)
     @JdbcTypeCode(SqlTypes.JSON)
     private String attachmentsJson;
 }

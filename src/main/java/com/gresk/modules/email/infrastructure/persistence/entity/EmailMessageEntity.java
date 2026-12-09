@@ -1,7 +1,9 @@
 package com.gresk.modules.email.infrastructure.persistence.entity;
 
 import com.gresk.modules.email.domain.model.EmailClassification;
+import com.gresk.modules.email.domain.model.EmailDirection;
 import com.gresk.modules.email.domain.model.ProcessingStatus;
+import com.gresk.shared.domain.LinkStatus;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.JdbcTypeCode;
@@ -29,6 +31,14 @@ public class EmailMessageEntity {
 
     @Column(name = "event_id")
     private UUID eventId;
+
+    @Column(name = "show_id")
+    private UUID showId;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "link_status", nullable = false, length = 12)
+    @Builder.Default
+    private LinkStatus linkStatus = LinkStatus.UNASSIGNED;
 
     // ── Identificadores del proveedor (Gmail) ─────────────────────────────────
     @Column(name = "message_id_external", nullable = false, unique = true, length = 500)
@@ -82,6 +92,18 @@ public class EmailMessageEntity {
 
     @Column(name = "processed_at")
     private Instant processedAt;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "direction", nullable = false, length = 10)
+    @Builder.Default
+    private EmailDirection direction = EmailDirection.INBOUND;
+
+    @Column(name = "attachment_names", columnDefinition = "jsonb")
+    @JdbcTypeCode(SqlTypes.JSON)
+    private String attachmentNamesJson;
+
+    @Column(name = "last_error", length = 1000)
+    private String lastError;
 
     @Column(name = "received_at", nullable = false)
     private Instant receivedAt;

@@ -14,6 +14,11 @@ public enum SizeTier {
     GROWING,      // popularity 45-60 (100K-500K)
     ESTABLISHED;  // popularity > 60
 
+    /** Convierte el valor de texto tal y como llega de una fila de SQL nativo (columna sizeTier). */
+    public static SizeTier fromDbValue(String value) {
+        return SizeTier.valueOf(value);
+    }
+
     public static SizeTier fromPopularity(Integer popularity) {
         if (popularity == null) return NO_SPOTIFY;
         if (popularity < 15) return MICRO;
@@ -21,5 +26,20 @@ public enum SizeTier {
         if (popularity < 45) return EMERGING;
         if (popularity < 60) return GROWING;
         return ESTABLISHED;
+    }
+
+    /** Nivel de profundidad de "El Descenso": 0 Superficie, 1 En ascenso, 2 Emergentes, 3 Subsuelo. */
+    public int depthLevel() {
+        return switch (this) {
+            case ESTABLISHED -> 0;
+            case GROWING -> 1;
+            case EMERGING -> 2;
+            case SMALL, MICRO, NO_SPOTIFY -> 3;
+        };
+    }
+
+    /** El voto de demanda solo tiene sentido para artistas que todavía no han llegado — no para los ya consolidados. */
+    public boolean isDemandVoteEligible() {
+        return this != ESTABLISHED;
     }
 }

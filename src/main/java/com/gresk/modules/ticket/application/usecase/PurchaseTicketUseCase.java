@@ -4,6 +4,7 @@ import com.gresk.modules.event.domain.exception.EventNotFoundException;
 import com.gresk.modules.event.domain.model.Event;
 import com.gresk.modules.event.domain.model.EventId;
 import com.gresk.modules.event.domain.port.out.EventRepository;
+import com.gresk.modules.ticket.application.event.TicketPurchasedEvent;
 import com.gresk.modules.ticket.application.port.in.PurchaseTicketPort;
 import com.gresk.modules.ticket.domain.exception.DuplicateTicketException;
 import com.gresk.modules.ticket.domain.exception.PaymentFailedException;
@@ -16,8 +17,11 @@ import com.gresk.modules.ticket.domain.port.out.QrCodeGenerator;
 import com.gresk.modules.ticket.domain.port.out.TicketRepository;
 import com.gresk.modules.user.domain.model.UserId;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -27,6 +31,7 @@ public class PurchaseTicketUseCase implements PurchaseTicketPort {
     private final EventRepository eventRepository;
     private final PaymentGateway paymentGateway;
     private final QrCodeGenerator qrCodeGenerator;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -57,6 +62,13 @@ public class PurchaseTicketUseCase implements PurchaseTicketPort {
 
         ticketRepository.save(ticket);
         eventRepository.save(event);
+
+        UUID referralRecommendationId = command.referralRecommendationId() != null
+                ? UUID.fromString(command.referralRecommendationId())
+                : null;
+        eventPublisher.publishEvent(new TicketPurchasedEvent(this,
+                ticket.getId().value(), ticket.getUserId().value(), ticket.getEventId().value(),
+                referralRecommendationId));
 
         return ticket;
     }

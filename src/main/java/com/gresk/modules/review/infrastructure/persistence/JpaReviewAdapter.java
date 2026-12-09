@@ -3,11 +3,13 @@ package com.gresk.modules.review.infrastructure.persistence;
 import com.gresk.modules.event.domain.model.EventId;
 import com.gresk.modules.review.domain.model.Review;
 import com.gresk.modules.review.domain.model.ReviewId;
+import com.gresk.modules.review.domain.model.ReviewStatus;
 import com.gresk.modules.review.domain.port.out.ReviewRepository;
 import com.gresk.modules.review.infrastructure.persistence.SpringDataReviewRepository.LikeCountProjection;
 import com.gresk.modules.ticket.domain.model.TicketId;
 import com.gresk.modules.user.domain.model.UserId;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -55,6 +57,16 @@ public class JpaReviewAdapter implements ReviewRepository {
     @Override
     public List<Review> findByEventId(EventId eventId) {
         return repo.findByEventId(eventId.value()).stream()
+                .map(mapper::toDomain)
+                .toList();
+    }
+
+    @Override
+    public List<Review> findPublishedByUserIds(List<UserId> userIds, int page, int size) {
+        if (userIds.isEmpty()) return List.of();
+        List<UUID> uuids = userIds.stream().map(UserId::value).toList();
+        return repo.findByUserIdInAndStatusOrderByCreatedAtDesc(uuids, ReviewStatus.PUBLISHED, PageRequest.of(page, size))
+                .stream()
                 .map(mapper::toDomain)
                 .toList();
     }

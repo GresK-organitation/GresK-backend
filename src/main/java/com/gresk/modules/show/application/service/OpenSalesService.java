@@ -7,16 +7,12 @@ import com.gresk.modules.show.domain.exception.InvalidShowStatusTransitionExcept
 import com.gresk.modules.show.domain.model.Show;
 import com.gresk.modules.show.domain.model.ShowLogEntry;
 import com.gresk.modules.show.domain.model.ShowStatus;
-import com.gresk.modules.show.domain.model.valueobject.FinancialSimulation;
-import com.gresk.modules.show.domain.model.valueobject.VenueBooking;
 import com.gresk.modules.show.domain.port.out.MarketplaceListingPort;
 import com.gresk.modules.show.domain.port.out.ShowLogRepositoryPort;
 import com.gresk.modules.show.domain.port.out.ShowRepositoryPort;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -35,18 +31,16 @@ public class OpenSalesService implements OpenSalesUseCase {
         if (!from.canTransitionTo(ShowStatus.EN_VENTA)) {
             throw new InvalidShowStatusTransitionException(from, ShowStatus.EN_VENTA);
         }
-        VenueBooking venueBooking = show.getVenueBooking();
-        FinancialSimulation simulation = show.getFinancialSimulation();
-        if (venueBooking == null || simulation == null) {
+        if (show.getVenueBooking() == null || show.getFinancialSimulation() == null) {
             throw new IncompleteShowException("Cannot open sales: venue/capacity or viability simulation is missing");
         }
+        if (show.getLinkedMarketplaceEventId() == null) {
+            throw new IncompleteShowException(
+                    "Cannot open sales: fill in the public listing (price, capacity, location) first");
+        }
 
-        UUID marketplaceEventId = marketplaceListingPort.publishListing(new MarketplaceListingPort.PublishListingRequest(
-                show.getId().value(), command.promoterId(), show.getName(), command.genre().name(),
-                show.getScheduledDate(), venueBooking.confirmedCapacity(),
-                simulation.revenueAssumptions().avgTicketPrice(), simulation.revenueAssumptions().currency()));
-
-        show.openSales(marketplaceEventId);
+        marketplaceListingPort.publish(show.getLinkedMarketplaceEventId(), command.promoterId());
+        show.openSales(show.getLinkedMarketplaceEventId());
         Show saved = showRepository.save(show);
 
         showLogRepository.save(ShowLogEntry.statusChange(saved.getId(), command.promoterId(), from, saved.getStatus()));

@@ -27,7 +27,14 @@ public class VenueTechnicalFileQueryAdapter implements VenueTechnicalFileQueryPo
     @Override
     public Optional<VenueSummary> findVenueSummary(UUID venueId) {
         return venueRepository.findById(new VenueId(venueId))
-                .map(v -> new VenueSummary(venueId, v.getName(), v.isActive()));
+                .map(v -> new VenueSummary(
+                        venueId, v.getName(), v.isActive(),
+                        v.getAddress() != null ? v.getAddress().street()        : null,
+                        v.getAddress() != null ? v.getAddress().city().value()  : null,
+                        v.getAddress() != null ? v.getAddress().country()       : null,
+                        v.getCoordinates() != null ? v.getCoordinates().latitude()  : null,
+                        v.getCoordinates() != null ? v.getCoordinates().longitude() : null
+                ));
     }
 
     @Override
@@ -36,6 +43,11 @@ public class VenueTechnicalFileQueryAdapter implements VenueTechnicalFileQueryPo
                 .flatMap(v -> v.getCapacityConfigurations().stream()
                         .filter(c -> c.code().equalsIgnoreCase(capacityConfigCode))
                         .findFirst());
+    }
+
+    @Override
+    public boolean isVerified(UUID venueId) {
+        return venueRepository.findById(new VenueId(venueId)).map(Venue::isVerified).orElse(false);
     }
 
     @Override

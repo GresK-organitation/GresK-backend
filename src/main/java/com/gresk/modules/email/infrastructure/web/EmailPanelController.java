@@ -5,6 +5,7 @@ import com.gresk.modules.email.application.usecase.*;
 import com.gresk.modules.email.infrastructure.web.dto.EmailDetailResponse;
 import com.gresk.modules.email.infrastructure.web.dto.EmailResponse;
 import com.gresk.modules.email.infrastructure.web.dto.LinkEmailRequest;
+import com.gresk.modules.email.infrastructure.web.dto.ReplyEmailRequest;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.ExampleObject;
@@ -32,7 +33,10 @@ public class EmailPanelController {
     private final GetEventEmailSummaryUseCase  summary;
     private final GetPromoterEmailsUseCase     promoterEmails;
     private final GetEmailDetailUseCase        emailDetail;
-    private final LinkEmailToEventUseCase      linkToEvent;
+    private final LinkEmailUseCase             linkEmail;
+    private final ReplyToEmailUseCase          replyToEmail;
+    private final ReprocessEmailUseCase        reprocessEmail;
+    private final GetEmailThreadUseCase        emailThread;
     private final EmailResponseMapper          mapper;
 
     @Operation(summary = "Timeline paginado de emails de un evento",
@@ -86,14 +90,76 @@ public class EmailPanelController {
                 emailDetail.execute(emailId, UUID.fromString(promoterId))));
     }
 
-    @Operation(summary = "Vincular manualmente un email a un evento",
-            description = "Para correos que el pipeline no pudo asociar automáticamente.")
-    @ApiResponse(responseCode = "404", description = "El evento no existe o no pertenece al promotor")
+    @Operation(summary = "Vincular manualmente un email a una producción, a un evento o marcarlo como general",
+            description = "Indica exactamente una opción: eventId, showId o general=true.")
+    @ApiResponse(responseCode = "404", description = "La producción o el evento no existe o no pertenece al promotor")
+    @ApiResponse(responseCode = "422", description = "No se indicó exactamente una opción")
     @PatchMapping("/emails/{emailId}/link")
     public ResponseEntity<EmailDetailResponse> linkEmail(@PathVariable UUID emailId,
                                                          @RequestBody @Valid LinkEmailRequest request,
                                                          @AuthenticationPrincipal String promoterId) {
         return ResponseEntity.ok(mapper.toDetailResponse(
-                linkToEvent.execute(emailId, request.eventId(), UUID.fromString(promoterId))));
+                linkEmail.execute(emailId, UUID.fromString(promoterId), request.eventId(), request.showId(),
+                        Boolean.TRUE.equals(request.general()))));
+    }
+
+    @Operation(summary = "Quitar el vínculo de un email",
+            description = "Lo devuelve a la cola 'Sin asignar'.")
+    @DeleteMapping("/emails/{emailId}/link")
+    public ResponseEntity<EmailDetailResponse> unlinkEmail(@PathVariable UUID emailId,
+                                                           @AuthenticationPrincipal String promoterId) {
+        return ResponseEntity.ok(mapper.toDetailResponse(linkEmail.unlink(emailId, UUID.fromString(promoterId))));
+    }
+
+    @Operation(summary = "Responder a un email desde el Gmail de la promotora",
+            description = "Envía dentro del mismo hilo y guarda el mensaje enviado con el vínculo del original.")
+    @ApiResponse(responseCode = "409", description = "Gmail no conectado o sin permiso de envío")
+    @ApiResponse(responseCode = "502", description = "Gmail no pudo enviar el mensaje")
+    @PostMapping(value = "/emails/{emailId}/reply", consumes = org.springframework.http.MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<EmailDetailResponse> reply(@PathVariable UUID emailId,
+                                                     @RequestBody @Valid ReplyEmailRequest request,
+                                                     @AuthenticationPrincipal String promoterId) {
+        return ResponseEntity.ok(mapper.toDetailResponse(
+                replyToEmail.execute(emailId, UUID.fromString(promoterId), request.subject(), request.body())));
+    }
+
+    @Operation(summary = "Responder a un email adjuntando ficheros",
+            description = "multipart/form-data: parte 'data' (JSON con subject y body) y partes 'files'. "
+                    + "Cada fichero pasa por formato, comprobación de contenido y antivirus antes de enviarse.")
+    @ApiResponse(responseCode = "422", description = "Algún fichero no cumple las reglas de seguridad")
+    @ApiResponse(responseCode = "503", description = "El antivirus no respondió")
+    @PostMapping(value = "/emails/{emailId}/reply", consumes = org.springframework.http.MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<EmailDetailResponse> replyWithFiles(
+            @PathVariable UUID emailId,
+            @RequestPart("data") @Valid ReplyEmailRequest request,
+            @RequestPart(value = "files", required = false) List<org.springframework.web.multipart.MultipartFile> files,
+            @AuthenticationPrincipal String promoterId) throws java.io.IOException {
+        List<ReplyToEmailUseCase.ReplyFile> replyFiles = new java.util.ArrayList<>();
+        for (var file : files == null ? List.<org.springframework.web.multipart.MultipartFile>of() : files) {
+            if (file.isEmpty()) continue;
+            replyFiles.add(new ReplyToEmailUseCase.ReplyFile(
+                    file.getOriginalFilename(), file.getContentType(), file.getBytes()));
+        }
+        return ResponseEntity.ok(mapper.toDetailResponse(replyToEmail.execute(
+                emailId, UUID.fromString(promoterId), request.subject(), request.body(), replyFiles)));
+    }
+
+    @Operation(summary = "Reintentar el procesado IA de un email fallido",
+            description = "Solo para emails FAILED o DEAD_LETTER: reinicia los reintentos y relanza el pipeline.")
+    @ApiResponse(responseCode = "409", description = "El email no está en un estado reprocesable")
+    @PostMapping("/emails/{emailId}/reprocess")
+    public ResponseEntity<EmailDetailResponse> reprocess(@PathVariable UUID emailId,
+                                                         @AuthenticationPrincipal String promoterId) {
+        return ResponseEntity.ok(mapper.toDetailResponse(
+                reprocessEmail.execute(emailId, UUID.fromString(promoterId))));
+    }
+
+    @Operation(summary = "Conversación completa de un email",
+            description = "Recibidos y enviados del mismo hilo, de más antiguo a más reciente.")
+    @GetMapping("/emails/{emailId}/thread")
+    public ResponseEntity<List<EmailDetailResponse>> thread(@PathVariable UUID emailId,
+                                                            @AuthenticationPrincipal String promoterId) {
+        return ResponseEntity.ok(emailThread.execute(emailId, UUID.fromString(promoterId))
+                .stream().map(mapper::toDetailResponse).toList());
     }
 }

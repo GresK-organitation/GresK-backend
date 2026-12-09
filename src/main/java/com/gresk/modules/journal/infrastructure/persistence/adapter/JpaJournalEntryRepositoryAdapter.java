@@ -1,5 +1,11 @@
 package com.gresk.modules.journal.infrastructure.persistence.adapter;
 
+import com.gresk.modules.journal.domain.model.JournalEntrySource;
+import com.gresk.modules.journal.domain.model.JournalReportStatus;
+import com.gresk.modules.journal.domain.model.JournalVisibility;
+import com.gresk.modules.user.domain.model.UserId;
+import org.springframework.data.domain.Limit;
+import java.time.Instant;
 import com.gresk.modules.journal.domain.model.JournalEntry;
 import com.gresk.modules.journal.domain.model.JournalEntryId;
 import com.gresk.modules.journal.domain.port.out.JournalEntryFilter;
@@ -45,6 +51,17 @@ public class JpaJournalEntryRepositoryAdapter implements JournalEntryRepository 
     @Override
     public long count(JournalEntryFilter filter) {
         return repo.count(JournalEntrySpecifications.fromFilter(filter));
+    }
+
+    @Override
+    public List<JournalEntry> findRecentPublicWithMedia(List<UserId> authors, Instant since, UserId viewer, int limit) {
+        return repo.findRecentWithMedia(
+                        authors.stream().map(UserId::value).toList(), since, viewer.value(),
+                        JournalVisibility.PUBLIC, JournalEntrySource.MANUAL, JournalReportStatus.REMOVED,
+                        Limit.of(limit))
+                .stream()
+                .map(mapper::toDomain)
+                .toList();
     }
 
     @Override

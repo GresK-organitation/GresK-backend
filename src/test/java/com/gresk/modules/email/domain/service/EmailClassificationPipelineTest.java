@@ -71,6 +71,21 @@ class EmailClassificationPipelineTest {
     }
 
     @Test
+    void unaLiquidacionResueltaPorReglasEscalaAClaudeParaExtraerImportes() {
+        when(ruleClassifier.classify(any(), any()))
+                .thenReturn(ClassificationResult.of(EmailClassification.LIQUIDACION, 0.92));
+        when(aiProcessor.process(any(), any())).thenReturn(
+                EmailProcessingResult.classificationOnly(
+                        new ClassificationResult(EmailClassification.LIQUIDACION, 0.95, ClassificationSource.CLAUDE)));
+
+        EmailProcessingResult result = pipeline.process(email, EventContext.empty());
+
+        assertEquals(ClassificationSource.CLAUDE, result.classification().source());
+        verify(localClassifier, never()).classify(any(), any());
+        verify(aiProcessor).process(any(), any());
+    }
+
+    @Test
     void siLasReglasNoResuelven_yOllamaSupera_claudeNoSeLlama() {
         when(ruleClassifier.classify(any(), any()))
                 .thenReturn(ClassificationResult.lowConfidence());

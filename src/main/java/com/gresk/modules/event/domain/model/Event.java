@@ -10,25 +10,28 @@ import com.gresk.shared.domain.valueobject.Percentage;
 import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 public final class Event {
 
     private final EventId      id;
-    private final String       title;
     private final PromoterId   promoterId;
     private final Instant      createdAt;
 
+    private String            title;
+    private String            description;       // null mientras no se rellene la ficha de venta
     private EventStatus      status;
-    private MusicGenre       genre;
+    private Set<MusicGenre>  genres;
     private Price            price;
     private Price            discountedPrice;   // null mientras no se aplique descuento
     private Capacity         capacity;
     private Instant          eventDate;
-    private Location         location;
+    private VenueSnapshot    venueSnapshot;
     private Instant          revealAt;
     private AssetId          coverImage;
-    private UUID             artistId;          // FK al agregado Artist (nullable)
+    private List<UUID>       artistIds;         // FKs al agregado Artist; orden = orden de cartel (cabeza primero)
     private EventRatingStats ratingStats;
 
     // ── Flash Deal ───────────────────────────────────────────────────────────
@@ -38,26 +41,28 @@ public final class Event {
     private boolean flashDealApplied;          // true una vez aplicado por el scheduler
 
     private Event(EventId id, String title, PromoterId promoterId,
-                  MusicGenre genre, Price price, Price discountedPrice,
+                  Set<MusicGenre> genres, Price price, Price discountedPrice,
                   Capacity capacity, Instant eventDate,
-                  Location location, Instant revealAt,
-                  AssetId coverImage, UUID artistId,
+                  VenueSnapshot venueSnapshot, Instant revealAt,
+                  AssetId coverImage, List<UUID> artistIds,
                   EventStatus status, Instant createdAt,
                   EventRatingStats ratingStats,
                   boolean flashDealEnabled, Integer flashDealHoursThreshold,
-                  Integer flashDealDiscountPercent, boolean flashDealApplied) {
+                  Integer flashDealDiscountPercent, boolean flashDealApplied,
+                  String description) {
         this.id                       = id;
         this.title                    = title;
+        this.description              = description;
         this.promoterId               = promoterId;
-        this.genre                    = genre;
+        this.genres                   = genres != null ? new java.util.HashSet<>(genres) : new java.util.HashSet<>();
         this.price                    = price;
         this.discountedPrice          = discountedPrice;
         this.capacity                 = capacity;
         this.eventDate                = eventDate;
-        this.location                 = location;
+        this.venueSnapshot            = venueSnapshot;
         this.revealAt                 = revealAt;
         this.coverImage               = coverImage;
-        this.artistId                 = artistId;
+        this.artistIds                = artistIds != null ? new java.util.ArrayList<>(artistIds) : new java.util.ArrayList<>();
         this.status                   = status;
         this.createdAt                = createdAt;
         this.ratingStats              = ratingStats != null ? ratingStats : EventRatingStats.empty();
@@ -74,31 +79,32 @@ public final class Event {
                 EventId.generate(), title, promoterId,
                 null, null, null, null, null, null, null, null, null,
                 EventStatus.DRAFT, Instant.now(), EventRatingStats.empty(),
-                false, null, null, false
+                false, null, null, false, null
         );
     }
 
     /** Reconstitución completa incluyendo stats de valoración y flash deal. */
     public static Event reconstitute(EventId id, String title, PromoterId promoterId,
-                                     MusicGenre genre, Price price, Price discountedPrice,
+                                     Set<MusicGenre> genres, Price price, Price discountedPrice,
                                      Capacity capacity, Instant eventDate,
-                                     Location location, Instant revealAt,
-                                     AssetId coverImage, UUID artistId,
+                                     VenueSnapshot venueSnapshot, Instant revealAt,
+                                     AssetId coverImage, List<UUID> artistIds,
                                      EventStatus status, Instant createdAt,
                                      EventRatingStats ratingStats,
                                      boolean flashDealEnabled, Integer flashDealHoursThreshold,
-                                     Integer flashDealDiscountPercent, boolean flashDealApplied) {
-        return new Event(id, title, promoterId, genre, price, discountedPrice,
-                capacity, eventDate, location, revealAt,
-                coverImage, artistId, status, createdAt, ratingStats,
+                                     Integer flashDealDiscountPercent, boolean flashDealApplied,
+                                     String description) {
+        return new Event(id, title, promoterId, genres, price, discountedPrice,
+                capacity, eventDate, venueSnapshot, revealAt,
+                coverImage, artistIds, status, createdAt, ratingStats,
                 flashDealEnabled, flashDealHoursThreshold,
-                flashDealDiscountPercent, flashDealApplied);
+                flashDealDiscountPercent, flashDealApplied, description);
     }
 
     // ── Comportamientos ──────────────────────────────────────────────────────
 
     public void publish() {
-        if (genre == null) {
+        if (genres == null || genres.isEmpty()) {
             throw new IncompleteEventException("Cannot publish event: genre is missing");
         }
         if (price == null) {
@@ -131,6 +137,35 @@ public final class Event {
                     "Cannot transition from " + status + " to CANCELLED");
         }
         this.status = EventStatus.CANCELLED;
+    }
+
+    public void rename(String title) {
+        if (title == null || title.isBlank()) {
+            throw new IllegalArgumentException("Event title must not be blank");
+        }
+        this.title = title;
+    }
+
+    public void withDescription(String description) {
+        this.description = description;
+    }
+
+    /**
+     * Cambia el aforo total conservando las entradas ya vendidas: {@code available} se
+     * recalcula como {@code newTotal - sold}, nunca se resetea a {@code newTotal} sin más
+     * (eso borraría el conteo de ventas reales de un evento ya publicado).
+     */
+    public void updateTotalCapacity(int newTotal) {
+        if (capacity == null) {
+            this.capacity = Capacity.of(newTotal);
+            return;
+        }
+        int sold = capacity.total() - capacity.available();
+        if (newTotal < sold) {
+            throw new IllegalArgumentException(
+                    "New totalCapacity (" + newTotal + ") cannot be less than tickets already sold (" + sold + ")");
+        }
+        this.capacity = new Capacity(newTotal, newTotal - sold);
     }
 
     public void decrementCapacity() {
@@ -231,8 +266,8 @@ public final class Event {
 
     // ── Builder de estado (fluent setters) ───────────────────────────────────
 
-    public Event withGenre(MusicGenre genre) {
-        this.genre = genre;
+    public Event withGenres(Set<MusicGenre> genres) {
+        this.genres = genres != null ? new java.util.HashSet<>(genres) : new java.util.HashSet<>();
         return this;
     }
 
@@ -251,8 +286,8 @@ public final class Event {
         return this;
     }
 
-    public Event withLocation(Location location) {
-        this.location = location;
+    public Event withVenue(VenueSnapshot venueSnapshot) {
+        this.venueSnapshot = venueSnapshot;
         return this;
     }
 
@@ -266,8 +301,8 @@ public final class Event {
         return this;
     }
 
-    public Event withArtistId(UUID artistId) {
-        this.artistId = artistId;
+    public Event withArtistIds(List<UUID> artistIds) {
+        this.artistIds = artistIds != null ? new java.util.ArrayList<>(artistIds) : new java.util.ArrayList<>();
         return this;
     }
 
@@ -275,18 +310,19 @@ public final class Event {
 
     public EventId       getId()              { return id; }
     public String        getTitle()           { return title; }
+    public String        getDescription()     { return description; }
     public PromoterId    getPromoterId()      { return promoterId; }
     public EventStatus   getStatus()          { return status; }
     public Instant       getCreatedAt()       { return createdAt; }
-    public MusicGenre    getGenre()           { return genre; }
+    public Set<MusicGenre> getGenres()        { return java.util.Set.copyOf(genres); }
     public Price         getPrice()           { return price; }
     public Price         getDiscountedPrice() { return discountedPrice; }
     public Capacity      getCapacity()        { return capacity; }
     public Instant       getEventDate()       { return eventDate; }
-    public Location      getLocation()        { return location; }
+    public VenueSnapshot getVenueSnapshot()   { return venueSnapshot; }
     public Instant       getRevealAt()        { return revealAt; }
     public AssetId       getCoverImage()      { return coverImage; }
-    public UUID          getArtistId()        { return artistId; }
+    public List<UUID>    getArtistIds()       { return List.copyOf(artistIds); }
 
     // Flash Deal getters
     public boolean isFlashDealEnabled()          { return flashDealEnabled; }

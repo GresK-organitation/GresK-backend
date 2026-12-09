@@ -12,6 +12,7 @@ import java.util.Set;
  * real, consistente con {@code users.city} (texto libre).
  */
 public record DiscoveryFilters(
+        Optional<String> name,
         Set<SizeTier> sizeTiers,
         Optional<String> city,
         Optional<String> country,
@@ -30,7 +31,7 @@ public record DiscoveryFilters(
 ) {
     public static DiscoveryFilters defaults() {
         return new DiscoveryFilters(
-                Set.of(), Optional.empty(), Optional.empty(), Set.of(), Set.of(),
+                Optional.empty(), Set.of(), Optional.empty(), Optional.empty(), Set.of(), Set.of(),
                 Optional.empty(), Optional.empty(), false, false, Optional.empty(),
                 false, false, DiscoverySortOption.GRESK_SCORE, 0, 20
         );

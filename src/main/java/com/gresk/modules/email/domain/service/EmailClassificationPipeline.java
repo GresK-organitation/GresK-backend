@@ -53,7 +53,9 @@ public class EmailClassificationPipeline {
      */
     private static final java.util.Set<EmailClassification> NEEDS_DEEP_EXTRACTION =
             java.util.Set.of(EmailClassification.RIDER, EmailClassification.CAMBIO,
-                             EmailClassification.CONTINUATION);
+                             EmailClassification.CONTINUATION,
+                             // importes y fechas de liquidaciones y facturas: poco volumen y mucho valor
+                             EmailClassification.LIQUIDACION, EmailClassification.FACTURA);
 
     public EmailProcessingResult process(EmailMessage message, EventContext context) {
 

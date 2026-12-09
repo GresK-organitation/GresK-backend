@@ -56,6 +56,7 @@ public class CloneRiderUseCase {
                 now
         );
 
+        clone.restoreState(source.getHospitalityNotes(), false);
         return riderRepository.save(clone);
     }
 }

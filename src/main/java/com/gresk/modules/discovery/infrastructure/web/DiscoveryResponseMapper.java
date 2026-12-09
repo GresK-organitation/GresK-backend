@@ -1,7 +1,6 @@
 package com.gresk.modules.discovery.infrastructure.web;
 
 import com.gresk.modules.discovery.application.dto.ArtistDiscoveryDetail;
-import com.gresk.modules.discovery.domain.port.out.ArtistConnection;
 import com.gresk.modules.discovery.domain.port.out.DiscoveryArtistSummary;
 import com.gresk.modules.discovery.domain.port.out.UpcomingEventInfo;
 import org.springframework.stereotype.Component;
@@ -14,7 +13,9 @@ public class DiscoveryResponseMapper {
                 summary.artistId(), summary.name(), summary.origin(), summary.genres(), summary.imageAssetId(),
                 summary.sizeTier().name(), summary.spotifyPopularity(), summary.greskScore(), summary.avgRating(),
                 summary.greskReviewCount(), summary.greskDemandCount(), summary.hasUpcomingEvents(),
-                summary.nextEventDate(), summary.nextEventCity()
+                summary.nextEventDate(), summary.nextEventCity(),
+                summary.city(), summary.styleTags(), summary.soundsLike(),
+                summary.spotifyUrl(), summary.spotifyImageUrl()
         );
     }
 
@@ -28,17 +29,29 @@ public class DiscoveryResponseMapper {
                 detail.bio(), detail.avgRating(), detail.spotifyUrl(), detail.bandcampUrl(),
                 detail.sizeTier().name(), detail.spotifyPopularity(), detail.greskScore(),
                 detail.greskReviewCount(), detail.greskDemandCount(), detail.greskVerifiedAttendees(),
-                detail.knownByCount(), nextEvent
+                detail.knownByCount(), nextEvent,
+                toBreakdownResponse(detail), detail.pastEvents().stream().map(this::toPastResponse).toList()
         );
-    }
-
-    public ArtistConnectionResponse toResponse(ArtistConnection connection) {
-        return new ArtistConnectionResponse(
-                connection.artistId(), connection.name(), connection.imageAssetId(), connection.coReviewCount());
     }
 
     private ArtistDiscoveryDetailResponse.UpcomingEventResponse toEventResponse(UpcomingEventInfo info) {
         return new ArtistDiscoveryDetailResponse.UpcomingEventResponse(
                 info.eventId(), info.title(), info.eventDate().toString(), info.city(), info.venue());
+    }
+
+    private ArtistDiscoveryDetailResponse.RatingBreakdownResponse toBreakdownResponse(ArtistDiscoveryDetail detail) {
+        var b = detail.ratingBreakdown();
+        return new ArtistDiscoveryDetailResponse.RatingBreakdownResponse(
+                b.reviewCount(), b.avgArtist(), b.avgSound(), b.avgAmbience(),
+                b.avgVenue(), b.avgSetlist(), b.avgOverall());
+    }
+
+    private ArtistDiscoveryDetailResponse.PastEventResponse toPastResponse(
+            ArtistDiscoveryDetail.PastEventWithRating p) {
+        var e = p.event();
+        return new ArtistDiscoveryDetailResponse.PastEventResponse(
+                e.eventId(), e.title(), e.eventDate().toString(), e.city(), e.venue(),
+                p.rating().map(r -> r.avgOverall()).orElse(null),
+                p.rating().map(r -> r.reviewCount()).orElse(0));
     }
 }

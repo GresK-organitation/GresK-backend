@@ -33,7 +33,7 @@ import java.util.concurrent.ConcurrentHashMap;
 @RequiredArgsConstructor
 public class GmailOAuthService {
 
-    private static final List<String> SCOPES = List.of(GmailScopes.GMAIL_READONLY);
+    private static final List<String> SCOPES = List.of(GmailScopes.GMAIL_READONLY, GmailScopes.GMAIL_SEND);
     private static final long STATE_TTL_SECONDS = 600;
 
     private final GmailProperties                  properties;

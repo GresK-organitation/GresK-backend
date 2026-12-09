@@ -16,7 +16,7 @@ public final class ClauseTemplate {
     private final ClauseTemplateId     id;
     private final PromoterId           promoterId;   // null = plantilla de sistema
     private final String               code;
-    private final ClauseCategory       category;
+    private ClauseCategory             category;
     private String                     title;
     private String                     contentTemplate;
     private List<ContractType>        applicableTypes;
@@ -45,7 +45,7 @@ public final class ClauseTemplate {
                                                String title, String contentTemplate,
                                                List<ContractType> applicableTypes, String jurisdictionScope) {
         return new ClauseTemplate(ClauseTemplateId.generate(), promoterId, code, category, title,
-                contentTemplate, applicableTypes, jurisdictionScope, false, 1, true);
+                contentTemplate, applicableTypes, scopeOrAny(jurisdictionScope), false, 1, true);
     }
 
     public static ClauseTemplate reconstitute(ClauseTemplateId id, PromoterId promoterId, String code,
@@ -56,10 +56,18 @@ public final class ClauseTemplate {
                 applicableTypes, jurisdictionScope, systemDefault, version, active);
     }
 
-    public void reviseContent(String newTitle, String newContent) {
-        this.title           = newTitle;
-        this.contentTemplate = newContent;
-        this.version          = version + 1;
+    public void revise(ClauseCategory newCategory, String newTitle, String newContent,
+                       List<ContractType> newTypes, String newJurisdictionScope) {
+        this.category          = newCategory;
+        this.title             = newTitle;
+        this.contentTemplate   = newContent;
+        this.applicableTypes   = List.copyOf(newTypes);
+        this.jurisdictionScope = scopeOrAny(newJurisdictionScope);
+        this.version           = version + 1;
+    }
+
+    private static String scopeOrAny(String scope) {
+        return scope == null || scope.isBlank() ? "ANY" : scope.trim();
     }
 
     public void deactivate() { this.active = false; }

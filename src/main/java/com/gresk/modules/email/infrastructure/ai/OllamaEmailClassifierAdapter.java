@@ -31,7 +31,9 @@ public class OllamaEmailClassifierAdapter implements LocalEmailClassifierPort {
             RIDER (requisitos técnicos/hospitality), CACHE (honorarios y pagos),
             HORARIO (horarios y llegadas), CONTRATO (contratos y firmas),
             LOGISTICA (transporte y alojamiento), CONFIRMACION (confirmaciones),
-            CAMBIO (cambios sobre lo acordado), OTRO (cualquier otra cosa).
+            CAMBIO (cambios sobre lo acordado), LIQUIDACION (liquidaciones de bar, taquilla o evento),
+            FACTURA (facturas y albaranes), OTRO (cualquier otra cosa).
+            Si el email lista adjuntos, úsalos como pista.
             Responde SOLO con JSON válido, sin texto adicional:
             {"classification": "<CATEGORIA>", "confidence": <0.0-1.0>}
             """;

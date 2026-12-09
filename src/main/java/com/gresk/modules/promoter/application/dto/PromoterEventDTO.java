@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 
 public record PromoterEventDTO(
         String     id,
+        String     showId,
         String     title,
         String     eventDate,
         String     venue,

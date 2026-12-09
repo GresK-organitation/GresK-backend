@@ -6,6 +6,7 @@ import com.gresk.modules.contract.domain.model.ContractType;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.UUID;
 
 public record ContractSummaryResponse(
         String         id,
@@ -16,5 +17,9 @@ public record ContractSummaryResponse(
         BigDecimal     feeAmount,
         String         feeCurrency,
         LocalDate      contractDate,
-        Instant        updatedAt
+        Instant        updatedAt,
+        UUID           linkedShowId,
+        String         linkStatus,
+        UUID           linkedArtistId,
+        LocalDate      perfEventDate
 ) {}

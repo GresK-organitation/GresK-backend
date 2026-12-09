@@ -17,15 +17,15 @@ import java.util.UUID;
 public interface TendenciasVenueQueryRepository extends Repository<EventEntity, UUID> {
 
     @Query(value = """
-        SELECT MIN(e.venue) AS venueName,
+        SELECT MIN(e.venue_name_snapshot) AS venueName,
                COUNT(DISTINCT t.id) AS attendeeCount,
                COUNT(DISTINCT e.id) AS eventCount
         FROM events e
         JOIN tickets t ON t.event_id = e.id AND t.status = 'PURCHASED'
-        WHERE e.venue IS NOT NULL AND TRIM(e.venue) <> ''
+        WHERE e.venue_name_snapshot IS NOT NULL AND TRIM(e.venue_name_snapshot) <> ''
           AND e.status IN ('PUBLISHED', 'FINISHED')
           AND e.event_date BETWEEN :from AND :to
-        GROUP BY LOWER(TRIM(e.venue))
+        GROUP BY LOWER(TRIM(e.venue_name_snapshot))
         ORDER BY attendeeCount DESC
         LIMIT :limit
         """, nativeQuery = true)

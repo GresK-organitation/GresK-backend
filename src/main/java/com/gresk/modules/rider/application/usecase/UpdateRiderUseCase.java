@@ -30,27 +30,22 @@ public class UpdateRiderUseCase {
             throw new RiderNotOwnedException(command.riderId());
         }
 
-        boolean changed = false;
+        // Reemplaza los datos generales: un campo vacío se borra. Si no se envían, se conservan
+        // el nombre, el personal, las dimensiones y el plano.
+        if (command.name() != null && !command.name().isBlank()) rider.withName(command.name().trim());
+        rider.withSoundCheck(command.soundCheckDurationMinutes(), blankToNull(command.soundCheckNotes()));
+        rider.withAdditionalNotes(blankToNull(command.additionalNotes()));
+        rider.withHospitalityNotes(blankToNull(command.hospitalityNotes()));
 
-        if (command.name() != null) {
-            rider.withName(command.name());
-            changed = true;
-        }
-        if (command.soundCheckDurationMinutes() != null || command.soundCheckNotes() != null) {
-            rider.withSoundCheck(command.soundCheckDurationMinutes(), command.soundCheckNotes());
-            changed = true;
-        }
         if (command.staff() != null) {
             rider.withStaff(command.staff().stream()
                     .map(s -> new StaffMember(s.role(), s.name())).toList());
-            changed = true;
         }
         if (command.stageDimensions() != null) {
             UpdateRiderCommand.StageDimensionsData sd = command.stageDimensions();
             rider.withStageDimensions(new StageDimensions(
                     sd.widthMeters(), sd.depthMeters(), sd.minHeightMeters(),
                     sd.powerOutlets(), Boolean.TRUE.equals(sd.hasDrumRiser())));
-            changed = true;
         }
         if (command.stageElements() != null) {
             rider.withStageElements(command.stageElements().stream()
@@ -58,15 +53,12 @@ public class UpdateRiderUseCase {
                             StageElementType.valueOf(e.type()),
                             e.xPercent(), e.yPercent(),
                             e.rotationDegrees(), e.label())).toList());
-            changed = true;
         }
-        if (command.additionalNotes() != null) {
-            rider.withAdditionalNotes(command.additionalNotes());
-            changed = true;
-        }
-
-        if (changed) rider.incrementVersion();
 
         return riderRepository.save(rider);
+    }
+
+    private static String blankToNull(String s) {
+        return s == null || s.isBlank() ? null : s;
     }
 }

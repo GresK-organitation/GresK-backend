@@ -24,7 +24,8 @@ public class TechnicalRiderMapper {
 
     public TechnicalRider toDomain(TechnicalRiderEntity e) {
         StageDimensions stageDimensions = null;
-        if (e.getStageWidthMeters() != null || e.getStageDepthMeters() != null) {
+        if (e.getStageWidthMeters() != null || e.getStageDepthMeters() != null || e.getStageMinHeightMeters() != null
+                || e.getPowerOutlets() != null || e.isHasDrumRiser()) {
             stageDimensions = new StageDimensions(
                     e.getStageWidthMeters(), e.getStageDepthMeters(), e.getStageMinHeightMeters(),
                     e.getPowerOutlets(), e.isHasDrumRiser());
@@ -46,7 +47,7 @@ public class TechnicalRiderMapper {
                 stageDimensions, stageElements, lineItems,
                 e.getAdditionalNotes(), e.getShareToken(),
                 e.getCreatedAt(), e.getUpdatedAt()
-        );
+        ).restoreState(e.getHospitalityNotes(), e.isArchived());
     }
 
     public TechnicalRiderEntity toEntity(TechnicalRider r) {
@@ -66,6 +67,8 @@ public class TechnicalRiderMapper {
                 .hasDrumRiser(r.getStageDimensions() != null && r.getStageDimensions().hasDrumRiser())
                 .stageElementsJson(serializeStageElements(r.getStageElements()))
                 .additionalNotes(r.getAdditionalNotes())
+                .hospitalityNotes(r.getHospitalityNotes())
+                .archived(r.isArchived())
                 .shareToken(r.getShareToken())
                 .staff(r.getStaff().stream()
                         .map(s -> StaffMemberEmbeddable.builder().role(s.role()).name(s.name()).build())

@@ -27,6 +27,17 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(401).body(Map.of("error", ex.getMessage()));
     }
 
+    // Envío desde el Gmail de la promotora fuera de la pantalla de Emails (contratos, riders)
+    @ExceptionHandler(com.gresk.modules.email.domain.exception.GmailNotConnectedException.class)
+    ResponseEntity<Map<String, String>> handleGmailNotConnected(RuntimeException ex) {
+        return ResponseEntity.status(409).body(Map.of("error", ex.getMessage()));
+    }
+
+    @ExceptionHandler(com.gresk.modules.email.domain.exception.EmailSendFailedException.class)
+    ResponseEntity<Map<String, String>> handleEmailSendFailed(RuntimeException ex) {
+        return ResponseEntity.status(502).body(Map.of("error", ex.getMessage()));
+    }
+
     // User exceptions
     @ExceptionHandler(UserNotFoundException.class)
     ResponseEntity<Map<String, String>> handleUserNotFound(UserNotFoundException ex) {

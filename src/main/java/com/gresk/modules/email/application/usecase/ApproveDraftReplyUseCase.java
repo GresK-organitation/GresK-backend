@@ -9,7 +9,6 @@ import com.gresk.modules.email.domain.model.EmailDraftReplyId;
 import com.gresk.modules.email.domain.model.EmailMessage;
 import com.gresk.modules.email.domain.port.out.EmailDraftReplyRepositoryPort;
 import com.gresk.modules.email.domain.port.out.EmailMessageRepositoryPort;
-import com.gresk.modules.email.domain.port.out.EmailSenderPort;
 import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -17,7 +16,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * La promotora aprueba un borrador (opcionalmente editado) y se envía como
- * respuesta al remitente del correo original. Si el envío falla, la
+ * respuesta al remitente del correo original, desde el Gmail de la promotora y dentro del
+ * mismo hilo. Si el envío falla, la
  * transacción revierte y el borrador sigue en PENDING_REVIEW.
  */
 @Service
@@ -27,7 +27,7 @@ public class ApproveDraftReplyUseCase {
 
     private final EmailDraftReplyRepositoryPort draftRepository;
     private final EmailMessageRepositoryPort    emailRepository;
-    private final EmailSenderPort               emailSender;
+    private final ReplyToEmailUseCase           replyToEmail;
 
     public EmailDraftReply execute(ApproveDraftReplyCommand cmd) {
         EmailDraftReplyId draftId = EmailDraftReplyId.of(cmd.draftId());
@@ -43,7 +43,7 @@ public class ApproveDraftReplyUseCase {
                 .orElseThrow(() -> new EmailMessageNotFoundException(draft.getEmailId()));
 
         draft.approve(cmd.editedBody());
-        emailSender.send(original.getFromAddress(), draft.getSubject(), draft.effectiveBody());
+        replyToEmail.send(original, draft.getSubject(), draft.effectiveBody());
         draft.markSent();
 
         return draftRepository.save(draft);

@@ -18,7 +18,7 @@ public class UpdateMunicipalLicenseService implements UpdateMunicipalLicenseUseC
 
     @Override
     public Venue execute(UpdateMunicipalLicenseCommand command) {
-        Venue venue = VenueLookup.findOwned(venueRepository, command.venueId(), command.promoterId());
+        Venue venue = VenueLookup.findOrThrow(venueRepository, command.venueId());
         venue.registerLicense(new MunicipalLicense(
                 command.licenseNumber(), command.type(), command.issuingAuthority(),
                 command.validFrom(), command.validUntil()));

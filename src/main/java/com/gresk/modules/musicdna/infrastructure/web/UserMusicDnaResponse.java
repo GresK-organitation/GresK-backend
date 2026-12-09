@@ -9,5 +9,6 @@ public record UserMusicDnaResponse(
         DimensionScoreResponse  antiguedad,
         DimensionScoreResponse  autenticidad,
         String                  summaryPhrase,
-        String                  calculatedAt
+        String                  calculatedAt,
+        String                  dataSufficiency
 ) {}

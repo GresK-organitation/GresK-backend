@@ -4,14 +4,17 @@ import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.List;
 
 public record CreateEventRequest(
         @NotBlank String  title,
-        @NotNull  String  genre,
+        String            description,
+        @NotEmpty List<String> genres,
 
         @NotNull @DecimalMin("0.01") BigDecimal price,
         @NotBlank String  currency,
@@ -21,14 +24,9 @@ public record CreateEventRequest(
         @NotNull Instant eventDate,
         Instant          revealAt,
 
-        @NotBlank String  street,
-        @NotBlank String  city,
-        @NotBlank String  country,
-        String            venue,
-        @NotNull Double   latitude,
-        @NotNull Double   longitude,
+        @NotBlank String  venueId,
 
-        String            artistId,
+        List<String>      artistIds,
 
         // Flash Deal (opcional — omitir o enviar null para no activarlo)
         Boolean           flashDealEnabled,

@@ -19,5 +19,8 @@ public record PromoterDashboardDTO(
         double sellThrough,
         long activeEvents,
         long pendingEvents,
-        BigDecimal avgTicketPrice
+        BigDecimal avgTicketPrice,
+        // ── Bring Them (demanda comunitaria en mi ciudad) ───────────────────
+        long bringThemLeadsInMyCity,
+        long bringThemNewVotesLast7Days
 ) {}

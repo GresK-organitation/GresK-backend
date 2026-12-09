@@ -19,8 +19,19 @@ public interface EmailMessageJpaRepository extends JpaRepository<EmailMessageEnt
     List<EmailMessageEntity> findByEventIdAndPromoterIdOrderByReceivedAtDesc(
             UUID eventId, UUID promoterId, org.springframework.data.domain.Pageable pageable);
 
-    Optional<EmailMessageEntity> findFirstByPromoterIdAndExternalThreadIdAndEventIdIsNotNullOrderByReceivedAtDesc(
-            UUID promoterId, String externalThreadId);
+    /** Mensajes del hilo ya vinculados a una producción o a una ficha pública, el más reciente primero. */
+    @org.springframework.data.jpa.repository.Query("""
+            select e from EmailMessageEntity e
+             where e.promoterId = :promoterId and e.externalThreadId = :threadId
+               and (e.showId is not null or e.eventId is not null)
+             order by e.receivedAt desc
+            """)
+    List<EmailMessageEntity> findLinkedInThread(
+            @org.springframework.data.repository.query.Param("promoterId") UUID promoterId,
+            @org.springframework.data.repository.query.Param("threadId") String externalThreadId,
+            org.springframework.data.domain.Pageable pageable);
+
+    List<EmailMessageEntity> findByPromoterIdAndExternalThreadIdOrderByReceivedAtAsc(UUID promoterId, String externalThreadId);
 
     boolean existsByExternalMessageId(String externalMessageId);
 

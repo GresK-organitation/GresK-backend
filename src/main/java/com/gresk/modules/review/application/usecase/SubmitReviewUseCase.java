@@ -6,15 +6,18 @@ import com.gresk.modules.review.application.port.in.SubmitReviewPort;
 import com.gresk.modules.review.domain.exception.ReviewAlreadyExistsException;
 import com.gresk.modules.review.domain.exception.ReviewForbiddenException;
 import com.gresk.modules.review.domain.exception.ReviewNotFoundException;
+import com.gresk.modules.review.domain.model.AttendanceVerification;
 import com.gresk.modules.review.domain.model.DetailedRating;
 import com.gresk.modules.review.domain.model.Review;
 import com.gresk.modules.review.domain.model.ReviewComment;
+import com.gresk.modules.review.domain.model.ReviewCustomAttributes;
 import com.gresk.modules.review.domain.port.out.ArtistRatingPort;
 import com.gresk.modules.review.domain.port.out.EventRatingPort;
 import com.gresk.modules.review.domain.port.out.ReviewRepository;
 import com.gresk.modules.review.domain.port.out.UserPointsPort;
 import com.gresk.modules.ticket.domain.model.Ticket;
 import com.gresk.modules.ticket.domain.model.TicketId;
+import com.gresk.modules.ticket.domain.model.TicketStatus;
 import com.gresk.modules.ticket.domain.port.out.TicketRepository;
 import com.gresk.modules.user.domain.model.UserId;
 import com.gresk.shared.domain.valueobject.ImageUrl;
@@ -61,7 +64,13 @@ public class SubmitReviewUseCase implements SubmitReviewPort {
                     "A review already exists for ticket: " + command.ticketId());
         }
 
-        // 3. Build value objects
+        // 3. Attendance verification — solo un ticket USED da el badge y pondera
+        // en las medias públicas del evento (mitiga brigading con tickets sin canjear).
+        AttendanceVerification attendanceVerification = ticket.getStatus() == TicketStatus.USED
+                ? AttendanceVerification.TICKET_VERIFIED
+                : AttendanceVerification.UNVERIFIED;
+
+        // 4. Build value objects
         DetailedRating detailedRating = DetailedRating.of(
                 command.artistRating(),  command.soundRating(),
                 command.ambienceRating(), command.venueRating(),
@@ -71,26 +80,29 @@ public class SubmitReviewUseCase implements SubmitReviewPort {
         ImageUrl      photoUrl = (command.photoUrl() != null && !command.photoUrl().isBlank())
                 ? ImageUrl.of(command.photoUrl()) : null;
 
-        // 4. Create and persist the review
-        Review review = Review.create(userId, eventId, ticketId,
-                detailedRating, comment, photoUrl);
+        // 5. Create and persist the review
+        Review review = Review.create(userId, eventId, ticketId, attendanceVerification,
+                detailedRating, comment, photoUrl,
+                ReviewCustomAttributes.of(command.customAttributes()));
         reviewRepository.save(review);
 
-        // 5. Side effects
+        // 6. Side effects
         userPointsPort.addPoints(userId, review.getPointsAwarded());
 
-        eventRatingPort.addRating(
-                eventId,
-                detailedRating.artistRating().value(),
-                detailedRating.soundRating().value(),
-                detailedRating.ambienceRating().value(),
-                detailedRating.venueRating().value(),
-                detailedRating.setlistRating().value(),
-                review.getOverallRating().value()
-        );
+        if (attendanceVerification == AttendanceVerification.TICKET_VERIFIED) {
+            eventRatingPort.addRating(
+                    eventId,
+                    detailedRating.artistRating().value(),
+                    detailedRating.soundRating().value(),
+                    detailedRating.ambienceRating().value(),
+                    detailedRating.venueRating().value(),
+                    detailedRating.setlistRating().value(),
+                    review.getOverallRating().value()
+            );
 
-        // Recalcular avgRating en el Artist vinculado (sólo artist_rating)
-        artistRatingPort.recalculateForEvent(eventId);
+            // Recalcular avgRating en el Artist vinculado (sólo artist_rating)
+            artistRatingPort.recalculateForEvent(eventId);
+        }
 
         eventPublisher.publishEvent(new ReviewSubmittedEvent(userId.value()));
 

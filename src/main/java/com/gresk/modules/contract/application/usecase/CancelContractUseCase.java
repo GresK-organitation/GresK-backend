@@ -1,5 +1,7 @@
 package com.gresk.modules.contract.application.usecase;
 
+import com.gresk.modules.contract.domain.model.valueobject.AuditAction;
+import com.gresk.modules.contract.domain.service.ContractHistory;
 import com.gresk.modules.contract.domain.exception.ContractNotFoundException;
 import com.gresk.modules.contract.domain.exception.ContractNotOwnedException;
 import com.gresk.modules.contract.domain.model.Contract;
@@ -16,6 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class CancelContractUseCase {
 
     private final ContractRepositoryPort contractRepository;
+    private final ContractHistory history;
 
     public Contract execute(String contractId, String promoterId) {
         Contract contract = contractRepository.findById(ContractId.of(contractId))
@@ -24,6 +27,7 @@ public class CancelContractUseCase {
             throw new ContractNotOwnedException();
         }
         contract.cancel();
+        history.record(contract, AuditAction.CANCELLED, promoterId);
         return contractRepository.save(contract);
     }
 }

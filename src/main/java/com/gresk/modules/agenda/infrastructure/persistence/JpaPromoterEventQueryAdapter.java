@@ -40,14 +40,17 @@ public class JpaPromoterEventQueryAdapter implements PromoterEventQueryPort {
                     (e.getTotalCapacity() - available) / (double) e.getTotalCapacity() * 100
             );
         }
+        String genres = e.getGenres().isEmpty() ? null
+                : e.getGenres().stream().map(Enum::name).sorted().collect(java.util.stream.Collectors.joining(", "));
+
         return new AgendaGresKEvent(
                 e.getId().toString(),
                 e.getTitle(),
                 e.getEventDate(),
                 e.getStatus()  != null ? e.getStatus().name()  : null,
-                e.getGenre()   != null ? e.getGenre().name()   : null,
-                e.getCity(),
-                e.getVenue(),
+                genres,
+                e.getVenueCitySnapshot(),
+                e.getVenueNameSnapshot(),
                 soldPercentage
         );
     }

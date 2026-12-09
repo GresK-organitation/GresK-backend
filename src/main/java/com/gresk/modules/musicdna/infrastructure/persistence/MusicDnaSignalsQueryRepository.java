@@ -48,8 +48,9 @@ public interface MusicDnaSignalsQueryRepository extends Repository<UserEntity, U
     @Query(value = """
         SELECT COUNT(*) FROM (
           SELECT genre FROM (
-            SELECT e.genre AS genre FROM reviews r JOIN events e ON e.id = r.event_id
-              WHERE r.user_id = :userId AND e.genre IS NOT NULL
+            SELECT eg.genre AS genre FROM reviews r
+              JOIN event_genres eg ON eg.event_id = r.event_id
+              WHERE r.user_id = :userId
             UNION ALL
             SELECT je.genre AS genre FROM journal_entries je
               WHERE je.user_id = :userId AND je.genre IS NOT NULL
@@ -84,8 +85,9 @@ public interface MusicDnaSignalsQueryRepository extends Repository<UserEntity, U
 
     @Query(value = """
         SELECT genre FROM (
-          SELECT e.genre AS genre FROM reviews r JOIN events e ON e.id = r.event_id
-            WHERE r.user_id = :userId AND e.genre IS NOT NULL
+          SELECT eg.genre AS genre FROM reviews r
+            JOIN event_genres eg ON eg.event_id = r.event_id
+            WHERE r.user_id = :userId
           UNION ALL
           SELECT je.genre AS genre FROM journal_entries je
             WHERE je.user_id = :userId AND je.genre IS NOT NULL

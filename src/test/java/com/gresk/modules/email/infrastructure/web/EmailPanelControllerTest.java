@@ -25,7 +25,9 @@ import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
+import static org.springframework.http.MediaType.APPLICATION_JSON;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -37,7 +39,10 @@ class EmailPanelControllerTest {
     @Mock private GetEventEmailSummaryUseCase  summary;
     @Mock private GetPromoterEmailsUseCase     promoterEmails;
     @Mock private GetEmailDetailUseCase        emailDetail;
-    @Mock private LinkEmailToEventUseCase      linkToEvent;
+    @Mock private LinkEmailUseCase             linkToEvent;
+    @Mock private ReplyToEmailUseCase          replyToEmail;
+    @Mock private ReprocessEmailUseCase        reprocessEmail;
+    @Mock private GetEmailThreadUseCase        emailThread;
 
     private MockMvc mvc;
 
@@ -45,6 +50,7 @@ class EmailPanelControllerTest {
     void setUp() {
         mvc = MockMvcBuilders.standaloneSetup(new EmailPanelController(
                         timeline, summary, promoterEmails, emailDetail, linkToEvent,
+                        replyToEmail, reprocessEmail, emailThread,
                         new EmailResponseMapper(new ObjectMapper())))
                 .setControllerAdvice(new EmailExceptionHandler())
                 .setCustomArgumentResolvers(new AuthenticationPrincipalArgumentResolver())
@@ -95,6 +101,83 @@ class EmailPanelControllerTest {
                         .param("page", "1").param("size", "5"))
                 .andExpect(status().isOk())
                 .andExpect(content().json("[]"));
+    }
+
+    @Test
+    void responderDevuelveElMensajeEnviado() throws Exception {
+        UUID emailId = UUID.randomUUID();
+        when(replyToEmail.execute(emailId, PROMOTER_ID, "Re: Rider", "Confirmado"))
+                .thenReturn(email("Re: Rider"));
+
+        mvc.perform(post("/api/v1/promoters/me/emails/" + emailId + "/reply")
+                        .contentType(APPLICATION_JSON)
+                        .content("{\"subject\":\"Re: Rider\",\"body\":\"Confirmado\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.subject").value("Re: Rider"))
+                .andExpect(jsonPath("$.direction").value("INBOUND"));
+    }
+
+    @Test
+    void responderSinGmailConectadoDevuelve409() throws Exception {
+        when(replyToEmail.execute(any(), any(), any(), any()))
+                .thenThrow(new com.gresk.modules.email.domain.exception.GmailNotConnectedException("Conecta tu Gmail"));
+
+        mvc.perform(post("/api/v1/promoters/me/emails/" + UUID.randomUUID() + "/reply")
+                        .contentType(APPLICATION_JSON)
+                        .content("{\"body\":\"Hola\"}"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.error").value("Conecta tu Gmail"));
+    }
+
+    @Test
+    void reprocesarUnEmailYaProcesadoDevuelve409() throws Exception {
+        when(reprocessEmail.execute(any(), any()))
+                .thenThrow(new com.gresk.modules.email.domain.exception.InvalidEmailStateException("ya procesado"));
+
+        mvc.perform(post("/api/v1/promoters/me/emails/" + UUID.randomUUID() + "/reprocess"))
+                .andExpect(status().isConflict());
+    }
+
+    @Test
+    void elHiloDevuelveLaConversacion() throws Exception {
+        UUID emailId = UUID.randomUUID();
+        when(emailThread.execute(emailId, PROMOTER_ID)).thenReturn(List.of(email("Uno"), email("Dos")));
+
+        mvc.perform(get("/api/v1/promoters/me/emails/" + emailId + "/thread"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[1].subject").value("Dos"));
+    }
+
+    @Test
+    void responderConFicherosPasaLosAdjuntosAlCasoDeUso() throws Exception {
+        UUID emailId = UUID.randomUUID();
+        when(replyToEmail.execute(any(), any(), any(), any(), any())).thenReturn(email("Re: Rider"));
+
+        var data = new org.springframework.mock.web.MockMultipartFile(
+                "data", "", "application/json", "{\"body\":\"Adjunto\"}".getBytes());
+        var file = new org.springframework.mock.web.MockMultipartFile(
+                "files", "propuesta.pdf", "application/pdf", "%PDF-1.4".getBytes());
+
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                        .multipart("/api/v1/promoters/me/emails/" + emailId + "/reply").file(data).file(file))
+                .andExpect(status().isOk());
+
+        var captor = org.mockito.ArgumentCaptor.forClass(java.util.List.class);
+        org.mockito.Mockito.verify(replyToEmail).execute(any(), any(), any(), any(), captor.capture());
+        org.junit.jupiter.api.Assertions.assertEquals(1, captor.getValue().size());
+    }
+
+    @Test
+    void unAdjuntoRechazadoDevuelve422() throws Exception {
+        when(replyToEmail.execute(any(), any(), any(), any(), any()))
+                .thenThrow(new com.gresk.modules.email.domain.exception.AttachmentRejectedException("«a.exe»: Tipo no permitido"));
+        var data = new org.springframework.mock.web.MockMultipartFile(
+                "data", "", "application/json", "{\"body\":\"Hola\"}".getBytes());
+
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                        .multipart("/api/v1/promoters/me/emails/" + UUID.randomUUID() + "/reply").file(data))
+                .andExpect(status().isUnprocessableEntity());
     }
 
     private EmailMessage email(String subject) {

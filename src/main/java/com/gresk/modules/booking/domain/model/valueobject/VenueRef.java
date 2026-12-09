@@ -3,9 +3,10 @@ package com.gresk.modules.booking.domain.model.valueobject;
 import java.util.UUID;
 
 /**
- * Referencia débil a un recinto/venue. No existe (todavía) un aggregate {@code Venue}
- * propio en el sistema, así que {@code venueId} es opcional y {@code venueName}/{@code territory}
- * van denormalizados en el propio Booking, igual patrón que {@code Contract.linkedEventId}.
+ * Referencia débil a un recinto del catálogo global {@code venue}. {@code venueId} es opcional
+ * porque un booking puede negociarse antes de que el recinto exista en el catálogo (o ni siquiera
+ * llegue a confirmarse); {@code venueName}/{@code territory} van denormalizados en el propio
+ * Booking porque una negociación no debe romperse si el venue se edita o desaparece después.
  */
 public record VenueRef(UUID venueId, String venueName, Territory territory) {
 

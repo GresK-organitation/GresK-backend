@@ -1,10 +1,14 @@
 package com.gresk.modules.venue.application.command;
 
 public record RegisterVenueCommand(
-        String promoterId,
+        String requesterId,
+        boolean requesterIsAdmin,
         String name,
         String street,
         String city,
-        String country
+        String country,
+        Double latitude,
+        Double longitude,
+        String externalPlaceId
 ) {
 }

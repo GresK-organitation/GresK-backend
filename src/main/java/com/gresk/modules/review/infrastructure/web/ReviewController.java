@@ -8,6 +8,7 @@ import com.gresk.modules.review.application.usecase.AddReviewLikeCommand;
 import com.gresk.modules.review.application.usecase.GetEventRatingStatsQuery;
 import com.gresk.modules.review.application.usecase.GetEventRatingStatsUseCase;
 import com.gresk.modules.review.application.usecase.GetEventReviewsUseCase;
+import com.gresk.modules.review.application.usecase.GetFollowingReviewsUseCase;
 import com.gresk.modules.review.application.usecase.GetUserReviewsQuery;
 import com.gresk.modules.review.application.usecase.GetUserReviewsUseCase;
 import com.gresk.modules.review.application.usecase.RemoveReviewLikeCommand;
@@ -31,6 +32,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
@@ -48,6 +50,7 @@ public class ReviewController {
     private final GetUserReviewsUseCase         getUserReviewsUseCase;
     private final GetEventRatingStatsUseCase    getEventRatingStatsUseCase;
     private final GetEventReviewsUseCase        getEventReviewsUseCase;
+    private final GetFollowingReviewsUseCase    getFollowingReviewsUseCase;
     private final ReviewResponseMapper          mapper;
     private final EventRatingStatsResponseMapper statsMapper;
 
@@ -75,7 +78,8 @@ public class ReviewController {
                 request.venueRating(),
                 request.setlistRating(),
                 request.comment(),
-                request.photoUrl()
+                request.photoUrl(),
+                request.customAttributes()
         );
 
         Review review = submitReviewPort.execute(command);
@@ -101,7 +105,8 @@ public class ReviewController {
                 request.artistRating(),   request.soundRating(),
                 request.ambienceRating(), request.venueRating(),
                 request.setlistRating(),
-                request.comment(), request.photoUrl()
+                request.comment(), request.photoUrl(),
+                request.customAttributes()
         );
 
         return ResponseEntity.ok(mapper.toResponse(updateReviewPort.execute(command), userId));
@@ -139,6 +144,31 @@ public class ReviewController {
                 .execute(eventId, userId)
                 .stream()
                 .map(mapper::toResponse)
+                .toList();
+
+        return ResponseEntity.ok(responses);
+    }
+
+    // ── GET /api/v1/reviews/following ────────────────────────────────────────
+
+    @GetMapping("/following")
+    @PreAuthorize("isAuthenticated()")
+    @Operation(summary = "Reseñas publicadas por las personas a las que sigues, de más reciente a más antigua")
+    @ApiResponse(responseCode = "200", description = "Reseñas con autor y evento (vacío si no sigues a nadie)")
+    public ResponseEntity<List<FollowingReviewResponse>> listFollowingReviews(
+            @AuthenticationPrincipal String userId,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+
+        List<FollowingReviewResponse> responses = getFollowingReviewsUseCase
+                .execute(userId, Math.max(page, 0), Math.min(Math.max(size, 1), 50))
+                .stream()
+                .map(f -> new FollowingReviewResponse(
+                        mapper.toResponse(f.context()),
+                        f.authorId(),
+                        f.authorName(),
+                        f.eventTitle(),
+                        f.eventCoverImage()))
                 .toList();
 
         return ResponseEntity.ok(responses);

@@ -39,6 +39,7 @@ public class ListEventsUseCase {
                 Optional.ofNullable(query.minPrice()),
                 Optional.ofNullable(query.maxPrice()),
                 Optional.ofNullable(query.artistName()),
+                Optional.ofNullable(query.q()).map(String::trim).filter(s -> !s.isEmpty()),
                 Optional.of(EventStatus.PUBLISHED),
                 Optional.empty()
         );

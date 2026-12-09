@@ -20,7 +20,17 @@ public record ArtistDiscoveryDetailResponse(
         int greskDemandCount,
         int greskVerifiedAttendees,
         int knownByCount,
-        UpcomingEventResponse nextEvent
+        UpcomingEventResponse nextEvent,
+        RatingBreakdownResponse ratingBreakdown,
+        List<PastEventResponse> pastEvents
 ) {
     public record UpcomingEventResponse(String eventId, String title, String eventDate, String city, String venue) {}
+
+    public record RatingBreakdownResponse(
+            int reviewCount, double avgArtist, double avgSound, double avgAmbience,
+            double avgVenue, double avgSetlist, double avgOverall) {}
+
+    public record PastEventResponse(
+            String eventId, String title, String eventDate, String city, String venue,
+            Double avgOverallRating, int reviewCount) {}
 }

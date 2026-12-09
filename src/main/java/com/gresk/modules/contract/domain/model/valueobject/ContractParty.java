@@ -14,4 +14,10 @@ public record ContractParty(
                           String signatoryName, String signatoryRole, String email) {
         this(name, taxId, address, signatoryName, signatoryRole, email, null, true);
     }
+
+    /** Sin ningún dato que merezca guardarse (ser residente fiscal es el valor por defecto). */
+    public boolean isEmpty() {
+        return name == null && taxId == null && address == null && signatoryName == null
+                && signatoryRole == null && email == null && country == null && taxResident;
+    }
 }

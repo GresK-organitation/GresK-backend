@@ -1,6 +1,10 @@
 spring:
   application:
     name: gresk-backend
+  servlet:
+    multipart:
+      max-file-size: 25MB       # adjuntos de las respuestas por email
+      max-request-size: 30MB
 
   # CONFIGURACIÓN CRUCIAL: Debe estar al mismo nivel que 'application'
   datasource:
@@ -75,10 +79,13 @@ cloudinary:
 gresk:
   cors:
     allowed-origins: "http://localhost:3000,http://localhost:3001,http://localhost:8080"
-  contract:
-    # Token compartido que el proveedor de firma (Signaturit/DocuSign/stub) añade
-    # como query param al webhook de cambio de estado
-    signature-webhook-token: ${CONTRACT_SIGNATURE_WEBHOOK_TOKEN:}
+  frontend:
+    public-url: ${FRONTEND_PUBLIC_URL:http://localhost:3000}
+  demand-vote:
+    city-thresholds: [25, 50, 100, 250]
+    daily-vote-cap-per-user: 10
+    heatmap-window-days: 28
+    default-country-code: ES
   email:
     ai:
       confidence-threshold: 0.85
@@ -92,12 +99,31 @@ gresk:
       pubsub-verification-token: ${GMAIL_PUBSUB_TOKEN:}
     encryption:
       key: ${EMAIL_TOKEN_ENCRYPTION_KEY:}   # 256-bit en base64 (openssl rand -base64 32)
+  security:
+    malware-scan:
+      provider: ${MALWARE_SCAN_PROVIDER:off}   # off (solo desarrollo) | clamav — activar en producción
+      host: ${CLAMAV_HOST:localhost}
+      port: ${CLAMAV_PORT:3310}
+      timeout-millis: 20000
+  storage:
+    s3:
+      bucket: ${S3_BUCKET:gresk-attachments}
+      region: ${S3_REGION:eu-west-1}
+      endpoint: ${S3_ENDPOINT:}               # vacío = AWS S3; MinIO local: http://localhost:9000
+      access-key: ${S3_ACCESS_KEY:}           # vacío = credenciales por defecto de AWS
+      secret-key: ${S3_SECRET_KEY:}
+      path-style: ${S3_PATH_STYLE:false}      # true para MinIO
+      create-bucket-if-missing: ${S3_CREATE_BUCKET:false}
   images:
     default-url: "https://res.cloudinary.com/dzfgoh6hu/image/upload/c_fill,g_auto,w_1200,h_675/arde-bogota_98.jpg_bmbxtw.png"
     # Añadimos la extensión al final del template para asegurar que el navegador la lea bien
     asset-url-template: "https://res.cloudinary.com/dzfgoh6hu/image/upload/c_fill,g_auto,w_1200,h_675/{assetId}.png"
   videos:
     asset-url-template: "https://res.cloudinary.com/dzfgoh6hu/video/upload/{assetId}.mp4"
+  musicdna:
+    # Umbral de k-anonimato: por debajo de este nº de asistentes verificados
+    # no se devuelve el agregado de ADN musical a la promotora.
+    b2b-min-sample-size: ${MUSICDNA_B2B_MIN_SAMPLE_SIZE:5}
   tendencias:
     chronicle:
       polling-interval-ms: 1800000   # 30 min

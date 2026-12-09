@@ -35,6 +35,7 @@ class UserMusicDnaTest {
         assertEquals(userId, dna.getUserId());
         assertEquals("Obsesivo", dna.getIntensidad().label());     // 4 docs / 1 mes = 4.0 -> satura en Obsesivo
         assertEquals("Omnívoro", dna.getDiversidad().label());     // 2 géneros / sqrt(4) = 1.0 -> por encima de 0.8
+        assertEquals(DnaDataSufficiency.EMERGING, dna.getDataSufficiency()); // 4 docs -> [3,9]
         // La frase resumen contiene exactamente 3 adjetivos separados por " · "
         List<String> phraseParts = List.of(dna.getSummaryPhrase().split(" · "));
         assertEquals(3, phraseParts.size());
@@ -49,6 +50,7 @@ class UserMusicDnaTest {
 
         assertEquals("Sin datos suficientes", dna.getSummaryPhrase());
         assertEquals(0, dna.getIntensidad().score().compareTo(java.math.BigDecimal.ZERO));
+        assertEquals(DnaDataSufficiency.INSUFFICIENT, dna.getDataSufficiency());
     }
 
     @Test

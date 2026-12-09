@@ -15,7 +15,7 @@ public class GetVenueService implements GetVenueUseCase {
     private final VenueRepositoryPort venueRepository;
 
     @Override
-    public Venue execute(String venueId, String promoterId) {
-        return VenueLookup.findOwned(venueRepository, venueId, promoterId);
+    public Venue execute(String venueId) {
+        return VenueLookup.findOrThrow(venueRepository, venueId);
     }
 }

@@ -47,6 +47,10 @@ public class CreateRiderFromTemplateUseCase {
     }
 
     private void applyRockBandTemplate(TechnicalRider rider) {
+        rider.addLineItem(RiderItemCategory.CATERING, "Agua mineral en escenario (botellas)", 12, true, null, null);
+        rider.addLineItem(RiderItemCategory.CATERING, "Comida caliente para banda y equipo", 1, true, null, null);
+        rider.addLineItem(RiderItemCategory.DRESSING_ROOM, "Camerino privado con espejo y toallas", 1, true, null, null);
+        rider.addLineItem(RiderItemCategory.TRANSPORT, "Aparcamiento junto a la zona de carga", 1, false, null, null);
         rider.withSoundCheck(45, "Prueba de sonido mínima 45 min sin público antes del show.");
         rider.addLineItem(RiderItemCategory.SOUND_PA, "Mesa FOH profesional", 1, true,
                 Map.of("channels", "32", "monitorMixes", "6"),
@@ -69,6 +73,9 @@ public class CreateRiderFromTemplateUseCase {
     }
 
     private void applyDjSetTemplate(TechnicalRider rider) {
+        rider.addLineItem(RiderItemCategory.CATERING, "Agua y bebidas en cabina", 6, true, null, null);
+        rider.addLineItem(RiderItemCategory.TRANSPORT, "Traslado hotel - sala - hotel", 1, false, null, null);
+        rider.addLineItem(RiderItemCategory.ACCOMMODATION, "Habitación individual", 1, false, null, null);
         rider.withSoundCheck(20, "20 min de prueba de líneas y monitoraje antes del show.");
         rider.addLineItem(RiderItemCategory.SOUND_PA, "Sistema PA adecuado a la sala + subwoofers", 1, true,
                 Map.of("channels", "4", "monitorMixes", "1"), null);
@@ -81,6 +88,8 @@ public class CreateRiderFromTemplateUseCase {
     }
 
     private void applyAcousticDuoTemplate(TechnicalRider rider) {
+        rider.addLineItem(RiderItemCategory.CATERING, "Agua mineral en escenario (botellas)", 4, true, null, null);
+        rider.addLineItem(RiderItemCategory.DRESSING_ROOM, "Camerino o espacio privado", 1, true, null, null);
         rider.withSoundCheck(30, "30 min de prueba de sonido acústico.");
         rider.addLineItem(RiderItemCategory.SOUND_PA, "Sistema PA pequeño adecuado al venue", 1, true,
                 Map.of("channels", "8", "monitorMixes", "2"), null);

@@ -1,5 +1,7 @@
 package com.gresk.modules.contract.infrastructure.web;
 
+import com.gresk.shared.infrastructure.share.SendByEmailRequest;
+import com.gresk.shared.infrastructure.share.ShareLinks;
 import com.gresk.modules.contract.application.command.CreateContractCommand;
 import com.gresk.modules.contract.application.command.CreateContractFromTemplateCommand;
 import com.gresk.modules.contract.application.command.UpdateContractCommand;
@@ -33,13 +35,16 @@ public class ContractController {
     private final GetContractUseCase                 getUseCase;
     private final GetPromoterContractsUseCase        listUseCase;
     private final UpdateContractUseCase              updateUseCase;
+    private final UnlinkContractEventUseCase         unlinkEventUseCase;
+    private final LinkContractToShowUseCase          linkToShowUseCase;
     private final SendContractUseCase                sendUseCase;
     private final SignContractUseCase                signUseCase;
     private final ArchiveContractUseCase             archiveUseCase;
     private final CancelContractUseCase              cancelUseCase;
+    private final ReopenContractUseCase              reopenUseCase;
+    private final SendContractByEmailUseCase         sendByEmailUseCase;
     private final CloneContractUseCase               cloneUseCase;
     private final GenerateContractPdfUseCase         pdfUseCase;
-    private final RenderContractFromTemplateUseCase  renderFromTemplateUseCase;
     private final UploadSignedPdfUseCase             uploadPdfUseCase;
     private final GenerateShareLinkUseCase           shareLinkUseCase;
     private final GetContractStatsUseCase            statsUseCase;
@@ -74,7 +79,8 @@ public class ContractController {
                 promoterId, request.type(),
                 request.partyAName(), request.partyATaxId(), request.partyAAddress(),
                 request.partyASignatoryName(), request.partyASignatoryRole(), request.partyAEmail(),
-                request.linkedEventId(), request.linkedArtistId()));
+                request.linkedEventId(), request.linkedArtistId(),
+                request.partyACountry(), request.partyATaxResident()));
 
         return ResponseEntity
                 .created(URI.create("/api/v1/contracts/" + contract.getId()))
@@ -111,6 +117,8 @@ public class ContractController {
     }
 
     // ── PUT /api/v1/contracts/{id} ────────────────────────────────────────────
+    // Reemplaza el contenido editable: un campo vacío se borra. Excepciones, que se conservan si no
+    // se envían: partyA, partyB, clauses y linkedEventId (se desvincula con DELETE .../linked-event).
     @PutMapping("/{contractId}")
     @PreAuthorize("hasRole('PROMOTER')")
     public ResponseEntity<ContractResponse> update(
@@ -120,6 +128,26 @@ public class ContractController {
 
         UpdateContractCommand cmd = buildUpdateCommand(contractId, promoterId, request);
         return ResponseEntity.ok(mapper.toResponse(updateUseCase.execute(cmd)));
+    }
+
+    // ── PUT /api/v1/contracts/{id}/link ───────────────────────────────────────
+    @PutMapping("/{contractId}/link")
+    @PreAuthorize("hasRole('PROMOTER')")
+    public ResponseEntity<ContractResponse> link(
+            @PathVariable String contractId,
+            @RequestBody LinkContractRequest request,
+            @AuthenticationPrincipal String promoterId) {
+        return ResponseEntity.ok(mapper.toResponse(linkToShowUseCase.execute(
+                contractId, promoterId, request.showId(), Boolean.TRUE.equals(request.general()))));
+    }
+
+    // ── DELETE /api/v1/contracts/{id}/linked-event ────────────────────────────
+    @DeleteMapping("/{contractId}/linked-event")
+    @PreAuthorize("hasRole('PROMOTER')")
+    public ResponseEntity<ContractResponse> unlinkEvent(
+            @PathVariable String contractId,
+            @AuthenticationPrincipal String promoterId) {
+        return ResponseEntity.ok(mapper.toResponse(unlinkEventUseCase.execute(contractId, promoterId)));
     }
 
     // ── POST /api/v1/contracts/{id}/send ──────────────────────────────────────
@@ -158,6 +186,25 @@ public class ContractController {
         return ResponseEntity.ok(mapper.toResponse(cancelUseCase.execute(contractId, promoterId)));
     }
 
+    // ── POST /api/v1/contracts/{id}/email ─────────────────────────────────────
+    @PostMapping("/{contractId}/email")
+    @PreAuthorize("hasRole('PROMOTER')")
+    public ResponseEntity<ContractResponse> sendByEmail(
+            @PathVariable String contractId,
+            @RequestBody @Valid SendByEmailRequest request,
+            @AuthenticationPrincipal String promoterId) {
+        return ResponseEntity.ok(mapper.toResponse(sendByEmailUseCase.execute(contractId, promoterId, request)));
+    }
+
+    // ── POST /api/v1/contracts/{id}/reopen ────────────────────────────────────
+    @PostMapping("/{contractId}/reopen")
+    @PreAuthorize("hasRole('PROMOTER')")
+    public ResponseEntity<ContractResponse> reopen(
+            @PathVariable String contractId,
+            @AuthenticationPrincipal String promoterId) {
+        return ResponseEntity.ok(mapper.toResponse(reopenUseCase.execute(contractId, promoterId)));
+    }
+
     // ── POST /api/v1/contracts/{id}/clone ─────────────────────────────────────
     @PostMapping("/{contractId}/clone")
     @PreAuthorize("hasRole('PROMOTER')")
@@ -186,43 +233,52 @@ public class ContractController {
                 .body(pdf);
     }
 
-    // ── GET /api/v1/contracts/{id}/pdf/template/{templateId} ─────────────────
-    @GetMapping("/{contractId}/pdf/template/{templateId}")
-    @PreAuthorize("hasRole('PROMOTER')")
-    public ResponseEntity<byte[]> downloadTemplatePdf(
-            @PathVariable String contractId,
-            @PathVariable String templateId,
-            @AuthenticationPrincipal String promoterId) {
-
-        byte[] pdf = renderFromTemplateUseCase.execute(contractId, templateId, promoterId);
-        String filename = "contract-" + contractId + "-template.pdf";
-        return ResponseEntity.ok()
-                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + filename + "\"")
-                .contentType(MediaType.APPLICATION_PDF)
-                .body(pdf);
-    }
-
     // ── POST /api/v1/contracts/{id}/signed-pdf ────────────────────────────────
     @PostMapping(value = "/{contractId}/signed-pdf", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @PreAuthorize("hasRole('PROMOTER')")
     public ResponseEntity<ContractResponse> uploadSignedPdf(
             @PathVariable String contractId,
             @RequestParam("file") MultipartFile file,
-            @AuthenticationPrincipal String promoterId) {
+            @AuthenticationPrincipal String promoterId) throws java.io.IOException {
 
         return ResponseEntity.ok(mapper.toResponse(
-                uploadPdfUseCase.execute(contractId, promoterId, file)));
+                uploadPdfUseCase.execute(contractId, promoterId, file.getBytes())));
     }
 
-    // ── POST /api/v1/contracts/{id}/share-link ────────────────────────────────
+    // ── GET /api/v1/contracts/{id}/signed-pdf ─────────────────────────────────
+    @GetMapping("/{contractId}/signed-pdf")
+    @PreAuthorize("hasRole('PROMOTER')")
+    public ResponseEntity<Map<String, String>> signedPdf(
+            @PathVariable String contractId,
+            @AuthenticationPrincipal String promoterId) {
+        return ResponseEntity.ok(Map.of("url", uploadPdfUseCase.downloadUrl(contractId, promoterId)));
+    }
+
+    // ── Enlace público: ver, crear o renovar, y revocar ──────────────────────
+    @GetMapping("/{contractId}/share-link")
+    @PreAuthorize("hasRole('PROMOTER')")
+    public ResponseEntity<ShareLinks.Info> shareInfo(@PathVariable String contractId,
+            @AuthenticationPrincipal String promoterId) {
+        return ResponseEntity.ok(shareLinkUseCase.info(contractId, promoterId));
+    }
+
     @PostMapping("/{contractId}/share-link")
     @PreAuthorize("hasRole('PROMOTER')")
     public ResponseEntity<Map<String, String>> generateShareLink(
             @PathVariable String contractId,
+            @RequestBody(required = false) Map<String, Integer> body,
             @AuthenticationPrincipal String promoterId) {
 
-        String token = shareLinkUseCase.execute(contractId, promoterId);
+        String token = shareLinkUseCase.execute(contractId, promoterId, body != null ? body.get("expiresInDays") : null);
         return ResponseEntity.ok(Map.of("shareToken", token));
+    }
+
+    @DeleteMapping("/{contractId}/share-link")
+    @PreAuthorize("hasRole('PROMOTER')")
+    public ResponseEntity<Void> revokeShareLink(@PathVariable String contractId,
+            @AuthenticationPrincipal String promoterId) {
+        shareLinkUseCase.revoke(contractId, promoterId);
+        return ResponseEntity.noContent().build();
     }
 
     // ── Helpers ───────────────────────────────────────────────────────────────
@@ -248,19 +304,17 @@ public class ContractController {
 
         return new UpdateContractCommand(
                 contractId, promoterId,
-                r.partyB() != null ? r.partyB().name()          : null,
-                r.partyB() != null ? r.partyB().taxId()         : null,
-                r.partyB() != null ? r.partyB().address()       : null,
-                r.partyB() != null ? r.partyB().signatoryName() : null,
-                r.partyB() != null ? r.partyB().signatoryRole() : null,
-                r.partyB() != null ? r.partyB().email()         : null,
-                r.partyB() != null ? r.partyB().country()       : null,
-                r.partyB() != null ? r.partyB().taxResident()   : null,
+                toPartyData(r.partyA()), toPartyData(r.partyB()),
                 r.perfVenue(), r.perfEventDate(), r.perfDurationMinutes(), r.perfShowTime(),
                 r.feeAmount(), r.feeCurrency(), terms, wht,
                 clauses,
                 r.jurisdiction(), r.contractCity(), r.contractDate(),
-                r.linkedEventId(), r.linkedArtistId(), r.linkedRiderId()
+                r.linkedEventId(), r.linkedArtistId(), r.linkedRiderId(), r.layout()
         );
+    }
+
+    private UpdateContractCommand.PartyData toPartyData(ContractPartyRequest p) {
+        return p == null ? null : new UpdateContractCommand.PartyData(p.name(), p.taxId(), p.address(),
+                p.signatoryName(), p.signatoryRole(), p.email(), p.country(), p.taxResident());
     }
 }

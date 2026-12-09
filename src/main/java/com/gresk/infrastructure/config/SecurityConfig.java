@@ -54,8 +54,6 @@ public class SecurityConfig {
                         // (verificados por clientStateSecret propio de cada cuenta, no un token compartido)
                         .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/agenda/calendar-sync/*/callback").permitAll()
                         .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/v1/agenda/calendar-sync/webhook/**").permitAll()
-                        // Firma digital: webhook del proveedor (Signaturit/DocuSign/stub), protegido por token compartido
-                        .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/v1/webhooks/signature/**").permitAll()
                         .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/events").permitAll()
                         .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/events/last-minute").permitAll()
                         .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/events/{id}").permitAll()
@@ -66,6 +64,14 @@ public class SecurityConfig {
                         .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/tendencias/venues/**").permitAll()
                         .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/tendencias/genres/**").permitAll()
                         .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/tendencias/events/**").permitAll()
+                        // Carta compartible del ADN Musical: pensada para abrirse fuera de la
+                        // app (Instagram Stories, etc.) — el token es opaco, no expone al usuario
+                        .requestMatchers(org.springframework.http.HttpMethod.GET, "/api/v1/music-dna/cards/*").permitAll()
+                        .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/v1/music-dna/cards/*/shares").permitAll()
+                        // Enlaces compartidos de contratos y riders: se abren sin cuenta; el token es la llave
+                        .requestMatchers(org.springframework.http.HttpMethod.GET,
+                                "/api/v1/contracts/public/*",
+                                "/api/v1/riders/*/public/*").permitAll()
                         .anyRequest().authenticated()
                 )
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)

@@ -11,5 +11,7 @@ public interface TechnicalRiderJpaRepository extends JpaRepository<TechnicalRide
 
     List<TechnicalRiderEntity> findByArtistId(UUID artistId);
 
+    List<TechnicalRiderEntity> findByPromoterIdOrderByUpdatedAtDesc(UUID promoterId);
+
     Optional<TechnicalRiderEntity> findByShareToken(String shareToken);
 }

@@ -19,8 +19,8 @@ public interface ArtistRatingQueryRepository extends Repository<ReviewEntity, UU
     @Query(value = """
             SELECT COALESCE(AVG(r.artist_rating), 0.0)
             FROM reviews r
-            JOIN events e ON r.event_id = e.id
-            WHERE e.artist_id = :artistId
+            JOIN event_artists ea ON ea.event_id = r.event_id
+            WHERE ea.artist_id = :artistId
             """, nativeQuery = true)
     Double getAvgArtistRatingByArtistId(@Param("artistId") UUID artistId);
 }

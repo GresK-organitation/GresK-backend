@@ -10,6 +10,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 
 @Repository
@@ -35,5 +37,11 @@ public class JpaMusicDnaRepositoryAdapter implements MusicDnaRepository {
     @Override
     public Optional<UserMusicDna> findByUserId(UserId userId) {
         return repo.findByUserId(userId.value()).map(mapper::toDomain);
+    }
+
+    @Override
+    public List<UserMusicDna> findByUserIds(Collection<UserId> userIds) {
+        List<java.util.UUID> ids = userIds.stream().map(UserId::value).toList();
+        return repo.findByUserIdIn(ids).stream().map(mapper::toDomain).toList();
     }
 }

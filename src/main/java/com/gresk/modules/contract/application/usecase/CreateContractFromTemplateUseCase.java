@@ -1,11 +1,14 @@
 package com.gresk.modules.contract.application.usecase;
 
+import com.gresk.modules.contract.domain.service.ContractLinkGuard;
 import com.gresk.modules.contract.application.command.CreateContractFromTemplateCommand;
+import com.gresk.modules.contract.domain.exception.ContractEventNotOwnedException;
 import com.gresk.modules.contract.domain.model.Contract;
 import com.gresk.modules.contract.domain.model.valueobject.ContractParty;
 import com.gresk.modules.contract.domain.port.out.ContractRepositoryPort;
 import com.gresk.modules.contract.domain.service.ContractTemplateFactory;
 import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.port.out.ShowEventLookupPort;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -19,18 +22,29 @@ public class CreateContractFromTemplateUseCase {
 
     private final ContractRepositoryPort contractRepository;
     private final ContractTemplateFactory templateFactory;
+    private final ShowEventLookupPort lookup;
+    private final ContractLinkGuard linkGuard;
 
     public Contract execute(CreateContractFromTemplateCommand cmd) {
         PromoterId promoterId = PromoterId.of(cmd.promoterId());
+        if (cmd.linkedEventId() != null && !lookup.eventBelongsTo(cmd.linkedEventId(), promoterId.value())) {
+            throw new ContractEventNotOwnedException(cmd.linkedEventId());
+        }
+        linkGuard.requireOwnArtist(cmd.linkedArtistId(), promoterId.value());
         String referenceNumber = generateReferenceNumber(promoterId);
 
         ContractParty partyA = new ContractParty(
                 cmd.partyAName(), cmd.partyATaxId(), cmd.partyAAddress(),
-                cmd.partyASignatoryName(), cmd.partyASignatoryRole(), cmd.partyAEmail());
+                cmd.partyASignatoryName(), cmd.partyASignatoryRole(), cmd.partyAEmail(),
+                cmd.partyACountry(), cmd.partyATaxResident() == null || cmd.partyATaxResident());
 
         Contract contract = templateFactory.createFromTemplate(cmd.type(), promoterId, partyA, referenceNumber);
 
-        if (cmd.linkedEventId() != null)  contract.withLinkedEventId(cmd.linkedEventId());
+        if (cmd.linkedEventId() != null) {
+            lookup.findShowByEvent(cmd.linkedEventId(), promoterId.value())
+                    .ifPresentOrElse(s -> contract.linkToShow(s.showId(), cmd.linkedEventId()),
+                                     () -> contract.withLinkedEventId(cmd.linkedEventId()));
+        }
         if (cmd.linkedArtistId() != null) contract.withLinkedArtistId(cmd.linkedArtistId());
 
         return contractRepository.save(contract);

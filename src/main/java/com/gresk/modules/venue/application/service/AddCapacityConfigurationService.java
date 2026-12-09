@@ -18,7 +18,8 @@ public class AddCapacityConfigurationService implements AddCapacityConfiguration
 
     @Override
     public Venue execute(AddCapacityConfigurationCommand command) {
-        Venue venue = VenueLookup.findOwned(venueRepository, command.venueId(), command.promoterId());
+        Venue venue = VenueLookup.findEditableOrThrow(
+                venueRepository, command.venueId(), command.requesterId(), command.requesterIsAdmin());
         venue.addCapacityConfiguration(new CapacityConfiguration(
                 command.code(), command.label(), command.layout(), command.maxCapacity()));
         return venueRepository.save(venue);

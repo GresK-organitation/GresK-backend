@@ -6,10 +6,11 @@ import java.util.Set;
 
 public record UpdateCurfewPolicyCommand(
         String venueId,
-        String promoterId,
         LocalTime hardCutoff,
         Integer maxDecibels,
         Set<DayOfWeek> restrictedDays,
-        String notes
+        String notes,
+        String requesterId,
+        boolean requesterIsAdmin
 ) {
 }

@@ -2,14 +2,11 @@ package com.gresk.modules.event.infrastructure.persistence;
 
 import com.gresk.modules.event.domain.model.*;
 import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
-import com.gresk.shared.domain.valueobject.Address;
+import com.gresk.modules.venue.domain.model.VenueId;
 import com.gresk.shared.domain.valueobject.AssetId;
-import com.gresk.shared.domain.valueobject.City;
-import com.gresk.shared.domain.valueobject.Coordinates;
 import org.springframework.stereotype.Component;
 
 import java.time.Instant;
-import java.util.UUID;
 
 @Component
 public class EventMapper {
@@ -24,19 +21,14 @@ public class EventMapper {
         Capacity capacity = e.getTotalCapacity() != null
                 ? new Capacity(e.getTotalCapacity(), e.getAvailableCapacity()) : null;
 
-        Location location = null;
-        if (e.getStreet() != null && e.getCity() != null
-                && e.getCountry() != null
-                && e.getLatitude() != null && e.getLongitude() != null) {
-            Address address = new Address(e.getStreet(), City.of(e.getCity()), e.getCountry());
-            Coordinates coords = Coordinates.of(e.getLatitude(), e.getLongitude());
-            location = new Location(address, coords, e.getVenue());
-        }
+        VenueSnapshot venueSnapshot = e.getVenueId() != null
+                ? new VenueSnapshot(new VenueId(e.getVenueId()), e.getVenueNameSnapshot(), e.getVenueStreetSnapshot(),
+                        e.getVenueCitySnapshot(), e.getVenueCountrySnapshot(), e.getVenueLatitudeSnapshot(),
+                        e.getVenueLongitudeSnapshot())
+                : null;
 
         AssetId coverImage = (e.getCoverImageAssetId() != null && !e.getCoverImageAssetId().isBlank())
                 ? AssetId.reconstitute(e.getCoverImageAssetId()) : null;
-
-        UUID artistId = e.getArtistId();
 
         EventRatingStats ratingStats = (e.getReviewCount() != null && e.getReviewCount() > 0)
                 ? new EventRatingStats(
@@ -53,34 +45,36 @@ public class EventMapper {
                 EventId.of(e.getId().toString()),
                 e.getTitle(),
                 PromoterId.of(e.getPromoterId().toString()),
-                e.getGenre(),
+                e.getGenres(),
                 price,
                 discountedPrice,
                 capacity,
                 e.getEventDate(),
-                location,
+                venueSnapshot,
                 e.getRevealAt(),
                 coverImage,
-                artistId,
+                e.getArtistIds(),
                 e.getStatus(),
                 e.getCreatedAt(),
                 ratingStats,
                 e.isFlashDealEnabled(),
                 e.getFlashDealHoursThreshold(),
                 e.getFlashDealDiscountPercent(),
-                e.isFlashDealApplied()
+                e.isFlashDealApplied(),
+                e.getDescription()
         );
     }
 
     public EventEntity toEntity(Event event) {
-        Location loc = event.getLocation();
+        VenueSnapshot venue = event.getVenueSnapshot();
 
         return EventEntity.builder()
                 .id(event.getId().value())
                 .title(event.getTitle())
+                .description(event.getDescription())
                 .promoterId(event.getPromoterId().value())
                 .status(event.getStatus())
-                .genre(event.getGenre())
+                .genres(event.getGenres())
                 // precio
                 .amount(event.getPrice() != null ? event.getPrice().amount()   : null)
                 .currency(event.getPrice() != null ? event.getPrice().currency() : null)
@@ -94,18 +88,19 @@ public class EventMapper {
                 .revealAt(event.getRevealAt())
                 .createdAt(event.getCreatedAt() != null ? event.getCreatedAt() : Instant.now())
                 .updatedAt(Instant.now())
-                // ubicación
-                .street(loc != null ? loc.address().street()        : null)
-                .city(loc != null ? loc.address().city().value()  : null)
-                .country(loc != null ? loc.address().country()      : null)
-                .venue(loc != null ? loc.venue()                   : null)
-                .latitude(loc != null ? loc.coordinates().latitude()  : null)
-                .longitude(loc != null ? loc.coordinates().longitude() : null)
+                // ubicación (snapshot del recinto)
+                .venueId(venue != null ? venue.venueId().value() : null)
+                .venueStreetSnapshot(venue != null ? venue.street()    : null)
+                .venueCitySnapshot(venue != null ? venue.city()        : null)
+                .venueCountrySnapshot(venue != null ? venue.country()  : null)
+                .venueNameSnapshot(venue != null ? venue.venueName()   : null)
+                .venueLatitudeSnapshot(venue != null ? venue.latitude()   : null)
+                .venueLongitudeSnapshot(venue != null ? venue.longitude() : null)
                 // imagen (public_id de Cloudinary)
                 .coverImageAssetId(event.getCoverImage() != null && !event.getCoverImage().isEmpty()
                         ? event.getCoverImage().value() : null)
-                // artista (solo FK)
-                .artistId(event.getArtistId())
+                // artistas (solo FKs, orden de cartel)
+                .artistIds(event.getArtistIds())
                 // flash deal
                 .flashDealEnabled(event.isFlashDealEnabled())
                 .flashDealHoursThreshold(event.getFlashDealHoursThreshold())

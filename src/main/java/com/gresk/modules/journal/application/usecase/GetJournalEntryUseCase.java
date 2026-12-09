@@ -6,6 +6,7 @@ import com.gresk.modules.journal.domain.model.JournalEntry;
 import com.gresk.modules.journal.domain.model.JournalEntryId;
 import com.gresk.modules.journal.domain.model.JournalVisibility;
 import com.gresk.modules.journal.domain.port.out.JournalEntryRepository;
+import com.gresk.modules.journal.domain.port.out.JournalReportRepository;
 import com.gresk.modules.user.domain.model.UserId;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -15,7 +16,8 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class GetJournalEntryUseCase {
 
-    private final JournalEntryRepository repository;
+    private final JournalEntryRepository  repository;
+    private final JournalReportRepository reportRepository;
 
     @Transactional(readOnly = true)
     public JournalEntry execute(String entryId, String requesterUserId) {
@@ -25,6 +27,10 @@ public class GetJournalEntryUseCase {
         boolean isOwner = entry.getUserId().equals(UserId.from(requesterUserId));
         if (!isOwner && entry.getVisibility() != JournalVisibility.PUBLIC) {
             throw new JournalEntryForbiddenException("Journal entry is private");
+        }
+
+        if (!isOwner && reportRepository.isRemoved(entry.getId())) {
+            throw new JournalEntryForbiddenException("Journal entry was removed");
         }
 
         return entry;

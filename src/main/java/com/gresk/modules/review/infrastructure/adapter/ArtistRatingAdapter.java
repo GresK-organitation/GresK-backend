@@ -13,7 +13,7 @@ import org.springframework.stereotype.Component;
  * Actualiza el avgRating del Artist vinculado al evento tras una review.
  * Sólo usa artist_rating de todas las reviews de los eventos de ese artista.
  */
-@Component
+@Component("reviewArtistRatingAdapter")
 @RequiredArgsConstructor
 public class ArtistRatingAdapter implements ArtistRatingPort {
 
@@ -23,19 +23,16 @@ public class ArtistRatingAdapter implements ArtistRatingPort {
 
     @Override
     public void recalculateForEvent(EventId eventId) {
-        eventRepository.findById(eventId).ifPresent(event -> {
-            if (event.getArtistId() == null) return;
+        eventRepository.findById(eventId).ifPresent(event ->
+                event.getArtistIds().forEach(artistId -> {
+                    Double avg = artistRatingQueryRepository.getAvgArtistRatingByArtistId(artistId);
+                    double avgRating = avg != null ? avg : 0.0;
 
-            Double avg = artistRatingQueryRepository
-                    .getAvgArtistRatingByArtistId(event.getArtistId());
-            if (avg == null) avg = 0.0;
-
-            final double avgRating = avg;
-            artistRepository.findById(ArtistId.of(event.getArtistId().toString()))
-                    .ifPresent(artist -> {
-                        artist.updateAvgRating(avgRating);
-                        artistRepository.save(artist);
-                    });
-        });
+                    artistRepository.findById(ArtistId.of(artistId.toString()))
+                            .ifPresent(artist -> {
+                                artist.updateAvgRating(avgRating);
+                                artistRepository.save(artist);
+                            });
+                }));
     }
 }

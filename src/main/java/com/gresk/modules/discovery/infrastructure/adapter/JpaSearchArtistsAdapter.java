@@ -1,19 +1,21 @@
 package com.gresk.modules.discovery.infrastructure.adapter;
 
 import com.gresk.modules.discovery.domain.model.SizeTier;
+import com.gresk.modules.discovery.domain.model.valueobject.CitySlug;
 import com.gresk.modules.discovery.domain.port.out.DiscoveryArtistSummary;
 import com.gresk.modules.discovery.domain.port.out.DiscoveryFilters;
 import com.gresk.modules.discovery.domain.port.out.SearchArtistsPort;
 import com.gresk.modules.discovery.infrastructure.persistence.DiscoveryArtistQueryRepository;
 import com.gresk.modules.discovery.infrastructure.persistence.DiscoveryArtistRow;
+import com.gresk.modules.discovery.infrastructure.persistence.support.EnumSetSqlFilter;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
-import java.util.stream.Collectors;
 
 @Component
 @RequiredArgsConstructor
@@ -27,28 +29,11 @@ public class JpaSearchArtistsAdapter implements SearchArtistsPort {
         int limit = filters.size();
         long offset = (long) filters.page() * filters.size();
 
-        List<DiscoveryArtistRow> rows = switch (filters.sort()) {
-            case SMALLEST -> queryRepository.searchBySmallest(
-                    sizeTiersCsv(filters), city(filters), country(filters), genresCsv(filters.genres()),
-                    genresCsv(filters.excludeGenres()), filters.onlyWithReviews(), filters.onlyWithDemandInMyCity(),
-                    demandCity(filters), filters.onlyNewOnPlatform(), filters.onlyWithMusicBrainz(),
-                    liveFilter(filters), liveCity(filters), limit, offset);
-            case MOST_RECENT -> queryRepository.searchByMostRecent(
-                    sizeTiersCsv(filters), city(filters), country(filters), genresCsv(filters.genres()),
-                    genresCsv(filters.excludeGenres()), filters.onlyWithReviews(), filters.onlyWithDemandInMyCity(),
-                    demandCity(filters), filters.onlyNewOnPlatform(), filters.onlyWithMusicBrainz(),
-                    liveFilter(filters), liveCity(filters), limit, offset);
-            case EARLIEST_DISCOVERY -> queryRepository.searchByEarliestDiscovery(
-                    sizeTiersCsv(filters), city(filters), country(filters), genresCsv(filters.genres()),
-                    genresCsv(filters.excludeGenres()), filters.onlyWithReviews(), filters.onlyWithDemandInMyCity(),
-                    demandCity(filters), filters.onlyNewOnPlatform(), filters.onlyWithMusicBrainz(),
-                    liveFilter(filters), liveCity(filters), limit, offset);
-            case GRESK_SCORE -> queryRepository.searchByGreskScore(
-                    sizeTiersCsv(filters), city(filters), country(filters), genresCsv(filters.genres()),
-                    genresCsv(filters.excludeGenres()), filters.onlyWithReviews(), filters.onlyWithDemandInMyCity(),
-                    demandCity(filters), filters.onlyNewOnPlatform(), filters.onlyWithMusicBrainz(),
-                    liveFilter(filters), liveCity(filters), limit, offset);
-        };
+        List<DiscoveryArtistRow> rows = queryRepository.search(
+                filters.name().orElse(null), sizeTiersCsv(filters), city(filters), country(filters), genresCsv(filters.genres()),
+                genresCsv(filters.excludeGenres()), filters.onlyWithReviews(), filters.onlyWithDemandInMyCity(),
+                demandCity(filters), filters.onlyNewOnPlatform(), filters.onlyWithMusicBrainz(),
+                liveFilter(filters), liveCity(filters), filters.sort().name(), limit, offset);
 
         return rows.stream().map(this::toSummary).toList();
     }
@@ -56,7 +41,7 @@ public class JpaSearchArtistsAdapter implements SearchArtistsPort {
     @Override
     public long count(DiscoveryFilters filters) {
         return queryRepository.count(
-                sizeTiersCsv(filters), city(filters), country(filters), genresCsv(filters.genres()),
+                filters.name().orElse(null), sizeTiersCsv(filters), city(filters), country(filters), genresCsv(filters.genres()),
                 genresCsv(filters.excludeGenres()), filters.onlyWithReviews(), filters.onlyWithDemandInMyCity(),
                 demandCity(filters), filters.onlyNewOnPlatform(), filters.onlyWithMusicBrainz(),
                 liveFilter(filters), liveCity(filters));
@@ -67,24 +52,26 @@ public class JpaSearchArtistsAdapter implements SearchArtistsPort {
                 ? List.of() : Arrays.asList(row.getGenres().split(","));
         return new DiscoveryArtistSummary(
                 row.getArtistId(), row.getName(), row.getOrigin(), genres, row.getImageAssetId(),
-                SizeTier.valueOf(row.getSizeTier()), row.getSpotifyPopularity(), row.getGreskScore(),
+                SizeTier.fromDbValue(row.getSizeTier()), row.getSpotifyPopularity(), row.getGreskScore(),
                 row.getAvgRating() != null ? row.getAvgRating() : 0.0,
                 row.getGreskReviewCount() != null ? row.getGreskReviewCount() : 0,
                 row.getGreskDemandCount() != null ? row.getGreskDemandCount() : 0,
-                Boolean.TRUE.equals(row.getHasUpcomingEvents()), row.getNextEventDate(), row.getNextEventCity()
+                Boolean.TRUE.equals(row.getHasUpcomingEvents()), row.getNextEventDate(), row.getNextEventCity(),
+                row.getCity(), csv(row.getStyleTags()), csv(row.getSoundsLike()),
+                row.getSpotifyUrl(), row.getSpotifyImageUrl()
         );
     }
 
+    private static List<String> csv(String value) {
+        return value == null || value.isBlank() ? List.of() : Arrays.asList(value.split(","));
+    }
+
     private String sizeTiersCsv(DiscoveryFilters filters) {
-        return csv(filters.sizeTiers().stream().map(SizeTier::name).collect(Collectors.toSet()));
+        return EnumSetSqlFilter.toCsv(filters.sizeTiers());
     }
 
     private String genresCsv(Set<com.gresk.shared.domain.MusicGenre> genres) {
-        return csv(genres.stream().map(Enum::name).collect(Collectors.toSet()));
-    }
-
-    private String csv(Set<String> values) {
-        return values.isEmpty() ? "" : String.join(",", values);
+        return EnumSetSqlFilter.toCsv(genres);
     }
 
     private String city(DiscoveryFilters filters) {
@@ -96,7 +83,15 @@ public class JpaSearchArtistsAdapter implements SearchArtistsPort {
     }
 
     private String demandCity(DiscoveryFilters filters) {
-        return filters.userCityForDemandFilter().orElse(null);
+        return filters.userCityForDemandFilter()
+                .flatMap(raw -> {
+                    try {
+                        return Optional.of(CitySlug.fromRaw(raw).value());
+                    } catch (IllegalArgumentException e) {
+                        return Optional.<String>empty();
+                    }
+                })
+                .orElse(null);
     }
 
     private String liveFilter(DiscoveryFilters filters) {

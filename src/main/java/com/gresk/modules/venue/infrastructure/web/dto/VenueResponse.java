@@ -2,6 +2,7 @@ package com.gresk.modules.venue.infrastructure.web.dto;
 
 import com.gresk.modules.venue.domain.model.valueobject.CapacityLayout;
 import com.gresk.modules.venue.domain.model.valueobject.LicenseType;
+import com.gresk.modules.venue.domain.model.valueobject.VerificationStatus;
 
 import java.time.DayOfWeek;
 import java.time.Instant;
@@ -12,15 +13,20 @@ import java.util.Set;
 
 public record VenueResponse(
         String  id,
-        String  ownerId,
+        String  createdByPromoterId,
         String  name,
         AddressResponse address,
+        Double  latitude,
+        Double  longitude,
+        String  externalPlaceId,
         List<CapacityConfigurationResponse> capacityConfigurations,
         CurfewPolicyResponse   curfewPolicy,
         EvacuationPlanResponse evacuationPlan,
         List<MunicipalLicenseResponse> licenses,
         LoadingDockSpecResponse loadingDockSpec,
         boolean active,
+        VerificationStatus verificationStatus,
+        Instant verifiedAt,
         Instant createdAt,
         Instant updatedAt
 ) {

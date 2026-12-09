@@ -56,10 +56,23 @@ public class GmailApiAdapter {
         }
     }
 
-    /** Descarga un email por messageId y lo convierte en comando de ingesta. */
+    /**
+     * Descarga un email por messageId y lo convierte en comando de ingesta. Devuelve null para
+     * borradores de Gmail. Los mensajes con etiqueta SENT se marcan como salientes.
+     */
     public IngestEmailCommand fetchMessage(Gmail gmail, UUID promoterId, String messageId) {
+        FetchedMessage fetched = fetchMessageWithAttachments(gmail, promoterId, messageId);
+        return fetched == null ? null : fetched.command();
+    }
+
+    /** Como {@link #fetchMessage} pero también devuelve los adjuntos (solo metadatos; el contenido se baja aparte). */
+    public FetchedMessage fetchMessageWithAttachments(Gmail gmail, UUID promoterId, String messageId) {
         try {
             Message message = gmail.users().messages().get(ME, messageId).setFormat("full").execute();
+            List<String> labels = message.getLabelIds() != null ? message.getLabelIds() : List.of();
+            if (labels.contains("DRAFT")) {
+                return null; // un borrador de Gmail no es ni recibido ni enviado
+            }
             MessagePart payload = message.getPayload();
             Map<String, String> headers = headerMap(payload);
 
@@ -68,7 +81,9 @@ public class GmailApiAdapter {
                     ? Arrays.stream(headers.get("to").split(",")).map(String::trim).toList()
                     : List.of();
 
-            return new IngestEmailCommand(
+            List<AttachmentRef> attachments = new ArrayList<>();
+            collectAttachments(payload, attachments);
+            IngestEmailCommand command = new IngestEmailCommand(
                     promoterId,
                     message.getId(),
                     message.getThreadId(),
@@ -81,11 +96,53 @@ public class GmailApiAdapter {
                     objectMapper.writeValueAsString(headers),
                     message.getInternalDate() != null
                             ? Instant.ofEpochMilli(message.getInternalDate())
-                            : Instant.now()
+                            : Instant.now(),
+                    labels.contains("SENT"),
+                    attachments.stream().map(AttachmentRef::filename).toList()
             );
+            return new FetchedMessage(command, attachments);
         } catch (Exception e) {
             throw new IllegalStateException("Cannot fetch Gmail message " + messageId, e);
         }
+    }
+
+    /** Contenido de un adjunto de Gmail (la API lo entrega en base64url). */
+    public byte[] downloadAttachment(Gmail gmail, String messageId, String attachmentId) {
+        try {
+            return gmail.users().messages().attachments().get(ME, messageId, attachmentId).execute().decodeData();
+        } catch (Exception e) {
+            throw new IllegalStateException("Cannot download attachment of Gmail message " + messageId, e);
+        }
+    }
+
+    public record FetchedMessage(IngestEmailCommand command, List<AttachmentRef> attachments) {}
+
+    /** Referencia a un adjunto de Gmail: partId es estable entre llamadas, attachmentId no tiene por qué serlo. */
+    public record AttachmentRef(String partId, String attachmentId, String filename, String mimeType, long size) {}
+
+    /** Recorre las partes MIME buscando ficheros adjuntos; ignora imágenes incrustadas (firmas, logos). */
+    private void collectAttachments(MessagePart part, List<AttachmentRef> out) {
+        if (part == null) return;
+        boolean hasFile = part.getFilename() != null && !part.getFilename().isBlank()
+                && part.getBody() != null && part.getBody().getAttachmentId() != null;
+        if (hasFile && !isInlineImage(part)) {
+            out.add(new AttachmentRef(
+                    part.getPartId() != null ? part.getPartId() : part.getBody().getAttachmentId(),
+                    part.getBody().getAttachmentId(),
+                    part.getFilename(),
+                    part.getMimeType(),
+                    part.getBody().getSize() != null ? part.getBody().getSize() : 0));
+        }
+        if (part.getParts() != null) {
+            for (MessagePart child : part.getParts()) collectAttachments(child, out);
+        }
+    }
+
+    private static boolean isInlineImage(MessagePart part) {
+        if (part.getMimeType() == null || !part.getMimeType().startsWith("image/") || part.getHeaders() == null) {
+            return false;
+        }
+        return part.getHeaders().stream().anyMatch(h -> "Content-ID".equalsIgnoreCase(h.getName()));
     }
 
     /** Ids de los N mensajes más recientes (sin historyId — para sync manual en dev). */

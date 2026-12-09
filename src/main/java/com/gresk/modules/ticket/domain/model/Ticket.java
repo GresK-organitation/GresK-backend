@@ -14,15 +14,17 @@ public final class Ticket {
     private final QrCode qrCode;
     private TicketStatus status;
     private final ZonedDateTime purchasedAt;
+    private ZonedDateTime usedAt;
 
     private Ticket(TicketId id, UserId userId, EventId eventId,
-                   QrCode qrCode, TicketStatus status, ZonedDateTime purchasedAt) {
+                   QrCode qrCode, TicketStatus status, ZonedDateTime purchasedAt, ZonedDateTime usedAt) {
         this.id = id;
         this.userId = userId;
         this.eventId = eventId;
         this.qrCode = qrCode;
         this.status = status;
         this.purchasedAt = purchasedAt;
+        this.usedAt = usedAt;
     }
 
     public static Ticket purchase(UserId userId, EventId eventId, QrCode qrCode) {
@@ -32,13 +34,20 @@ public final class Ticket {
                 eventId,
                 qrCode,
                 TicketStatus.PURCHASED,
-                ZonedDateTime.now()
+                ZonedDateTime.now(),
+                null
         );
     }
 
     public static Ticket reconstitute(TicketId id, UserId userId, EventId eventId,
                                       QrCode qrCode, TicketStatus status, ZonedDateTime purchasedAt) {
-        return new Ticket(id, userId, eventId, qrCode, status, purchasedAt);
+        return new Ticket(id, userId, eventId, qrCode, status, purchasedAt, null);
+    }
+
+    public static Ticket reconstitute(TicketId id, UserId userId, EventId eventId,
+                                      QrCode qrCode, TicketStatus status, ZonedDateTime purchasedAt,
+                                      ZonedDateTime usedAt) {
+        return new Ticket(id, userId, eventId, qrCode, status, purchasedAt, usedAt);
     }
 
     public void markAsUsed() {
@@ -47,6 +56,7 @@ public final class Ticket {
                     "Cannot mark ticket as used: current status is " + status);
         }
         this.status = TicketStatus.USED;
+        this.usedAt = ZonedDateTime.now();
     }
 
     public void cancel() {
@@ -67,4 +77,5 @@ public final class Ticket {
     public QrCode getQrCode() { return qrCode; }
     public TicketStatus getStatus() { return status; }
     public ZonedDateTime getPurchasedAt() { return purchasedAt; }
+    public ZonedDateTime getUsedAt() { return usedAt; }
 }

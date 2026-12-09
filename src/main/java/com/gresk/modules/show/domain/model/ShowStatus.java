@@ -55,4 +55,15 @@ public enum ShowStatus {
     public boolean isEditable() {
         return this == BORRADOR || this == OPCION_HOLD;
     }
+
+    /**
+     * Estados en los que aún se puede crear o actualizar el borrador de la ficha de venta
+     * pública ({@code Show.attachListingDraft}). Deliberadamente más amplio que
+     * {@link #isEditable()}: género/precio/ubicación no forman parte de
+     * {@code assertReadyToConfirm()}, así que seguir editables en {@code CONFIRMADO} -- mientras
+     * el show no ha abierto venta todavía -- es seguro.
+     */
+    public boolean allowsListingDraftEdits() {
+        return this == BORRADOR || this == OPCION_HOLD || this == CONFIRMADO;
+    }
 }

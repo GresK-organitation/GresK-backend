@@ -1,8 +1,8 @@
 package com.gresk.modules.rider.infrastructure.web;
 
+import com.gresk.modules.rider.domain.model.ChecklistChanges;
 import com.gresk.modules.rider.application.dto.PendingRiderDto;
 import com.gresk.modules.rider.domain.model.EventRiderChecklist;
-import com.gresk.modules.rider.domain.model.HospitalityRider;
 import com.gresk.modules.rider.domain.model.RiderAlert;
 import com.gresk.modules.rider.domain.model.RiderLineItem;
 import com.gresk.modules.rider.domain.model.TechnicalRider;
@@ -31,22 +31,8 @@ public class RiderResponseMapper {
                 rider.getStaff(),
                 rider.getLineItems().stream().map(this::toLineItemResponse).toList(),
                 rider.getAdditionalNotes(),
-                rider.getCreatedAt(),
-                rider.getUpdatedAt()
-        );
-    }
-
-    public HospitalityRiderResponse toResponse(HospitalityRider rider) {
-        return new HospitalityRiderResponse(
-                rider.getId().toString(),
-                rider.getArtistId().toString(),
-                rider.getPromoterId().value().toString(),
-                rider.getName(),
-                rider.getStatus().name(),
-                rider.getVersion(),
-                rider.getShareToken(),
-                rider.getLineItems().stream().map(this::toLineItemResponse).toList(),
-                rider.getAdditionalNotes(),
+                rider.getHospitalityNotes(),
+                rider.isArchived(),
                 rider.getCreatedAt(),
                 rider.getUpdatedAt()
         );
@@ -76,6 +62,10 @@ public class RiderResponseMapper {
     }
 
     public ChecklistResponse toChecklistResponse(EventRiderChecklist checklist) {
+        return toChecklistResponse(checklist, new ChecklistChanges(List.of(), List.of(), List.of()));
+    }
+
+    public ChecklistResponse toChecklistResponse(EventRiderChecklist checklist, ChecklistChanges changes) {
         List<ChecklistEntryResponse> entries = checklist.getItems().stream()
                 .map(this::toEntryResponse)
                 .toList();
@@ -87,7 +77,8 @@ public class RiderResponseMapper {
                 entries,
                 checklist.getAlertSentAt(),
                 checklist.getCreatedAt(),
-                checklist.getUpdatedAt()
+                checklist.getUpdatedAt(),
+                changes
         );
     }
 
@@ -121,6 +112,7 @@ public class RiderResponseMapper {
                 entry.entryId(),
                 entry.category().name(),
                 entry.description(),
+                entry.quantity(),
                 entry.required(),
                 entry.confirmed(),
                 entry.confirmedAt(),

@@ -8,6 +8,8 @@ import java.util.UUID;
 public record EmailDetailResponse(
         UUID id,
         UUID eventId,
+        UUID showId,
+        String linkStatus,
         String messageIdExternal,
         String threadIdExternal,
         String fromAddress,
@@ -20,5 +22,8 @@ public record EmailDetailResponse(
         BigDecimal classificationConfidence,
         String processingStatus,
         Instant receivedAt,
-        Instant processedAt
+        Instant processedAt,
+        String direction,
+        /** Motivo del último fallo de procesado (null si no hubo). */
+        String lastError
 ) {}

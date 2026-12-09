@@ -18,6 +18,8 @@ import com.gresk.modules.event.application.usecase.GetHeatmapUseCase;
 import com.gresk.modules.event.application.usecase.GetLastMinuteEventsUseCase;
 import com.gresk.modules.event.application.usecase.ListEventsUseCase;
 import com.gresk.modules.event.application.usecase.PublishEventUseCase;
+import com.gresk.modules.event.application.usecase.UpdateEventCommand;
+import com.gresk.modules.event.application.usecase.UpdateEventUseCase;
 import com.gresk.modules.event.application.usecase.UpdateFlashDealCommand;
 import com.gresk.modules.event.application.usecase.UpdateFlashDealUseCase;
 import jakarta.validation.Valid;
@@ -45,6 +47,7 @@ import java.util.List;
 public class EventController {
 
     private final CreateEventUseCase         createUseCase;
+    private final UpdateEventUseCase         updateUseCase;
     private final PublishEventUseCase        publishUseCase;
     private final GetEventUseCase            getUseCase;
     private final ListEventsUseCase          listUseCase;
@@ -66,25 +69,40 @@ public class EventController {
         CreateEventCommand command = new CreateEventCommand(
                 promoterId,
                 request.title(),
-                request.genre(),
+                request.genres(),
                 request.price(),
                 request.currency(),
                 request.totalCapacity(),
                 request.eventDate(),
                 request.revealAt(),
-                request.street(),
-                request.city(),
-                request.country(),
-                request.venue(),
-                request.latitude(),
-                request.longitude(),
+                request.venueId(),
                 coverImage,
-                request.artistId(),
+                request.artistIds(),
                 request.flashDealEnabled(),
                 request.flashDealHoursThreshold(),
-                request.flashDealDiscountPercent()
+                request.flashDealDiscountPercent(),
+                request.description()
         );
         return ResponseEntity.status(201).body(mapper.toResponse(createUseCase.execute(command)));
+    }
+
+    // ── PUT /api/v1/events/{id} ──────────────────────────────────────────────
+    @PutMapping(path = "/{id}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PreAuthorize("hasRole('PROMOTER')")
+    public ResponseEntity<EventResponse> update(
+            @PathVariable String id,
+            @RequestPart("data") @Valid UpdateEventRequest request,
+            @RequestPart(value = "coverImage", required = false) MultipartFile coverImage,
+            @AuthenticationPrincipal String promoterId) {
+
+        UpdateEventCommand command = new UpdateEventCommand(
+                id, promoterId,
+                request.title(), request.description(), request.genres(),
+                request.price(), request.currency(), request.totalCapacity(), request.eventDate(),
+                request.venueId(),
+                coverImage, request.artistIds()
+        );
+        return ResponseEntity.ok(mapper.toResponse(updateUseCase.execute(command)));
     }
 
     // ── PUT /api/v1/events/{id}/publish ──────────────────────────────────────
@@ -112,11 +130,12 @@ public class EventController {
             @RequestParam(required = false) BigDecimal minPrice,
             @RequestParam(required = false) BigDecimal maxPrice,
             @RequestParam(required = false) String     artistName,
+            @RequestParam(required = false) String     q,
             @RequestParam(defaultValue = "0")  int    page,
             @RequestParam(defaultValue = "20") int    size) {
 
         ListEventsQuery query = new ListEventsQuery(
-                genre, city, dateFrom, dateTo, minPrice, maxPrice, artistName, page, size);
+                genre, city, dateFrom, dateTo, minPrice, maxPrice, artistName, q, page, size);
 
         List<EventResponse> content = listUseCase.execute(query)
                 .stream().map(mapper::toResponse).toList();

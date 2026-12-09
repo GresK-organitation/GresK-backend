@@ -24,7 +24,9 @@ public record ShowResponse(
         Instant    updatedAt
 ) {
     public record VenueBookingResponse(String venueId, String venueName, String capacityConfigCode,
-                                        String capacityConfigLabel, int confirmedCapacity) {}
+                                        String capacityConfigLabel, int confirmedCapacity,
+                                        String street, String city, String country,
+                                        Double latitude, Double longitude) {}
 
     public record HoldWindowResponse(Instant placedAt, Instant expiresAt, boolean expired) {}
 

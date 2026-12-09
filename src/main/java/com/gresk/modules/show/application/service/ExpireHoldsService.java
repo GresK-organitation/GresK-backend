@@ -13,7 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Instant;
 import java.util.List;
 
-@Service
+@Service("showExpireHoldsService")
 @RequiredArgsConstructor
 @Transactional
 public class ExpireHoldsService implements ExpireHoldsUseCase {

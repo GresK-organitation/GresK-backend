@@ -17,7 +17,8 @@ public class UserMusicDnaResponseMapper {
                 toResponse(dna.getAntiguedad()),
                 toResponse(dna.getAutenticidad()),
                 dna.getSummaryPhrase(),
-                dna.getCalculatedAt().toString()
+                dna.getCalculatedAt().toString(),
+                dna.getDataSufficiency().name()
         );
     }
 

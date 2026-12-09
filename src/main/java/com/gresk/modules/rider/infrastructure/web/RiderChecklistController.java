@@ -1,5 +1,7 @@
 package com.gresk.modules.rider.infrastructure.web;
 
+import com.gresk.modules.rider.application.usecase.UpdateChecklistUseCase;
+import java.util.Map;
 import com.gresk.modules.rider.application.command.ConfirmChecklistItemCommand;
 import com.gresk.modules.rider.application.command.LinkRiderToEventCommand;
 import com.gresk.modules.rider.application.usecase.ConfirmChecklistItemUseCase;
@@ -23,6 +25,7 @@ public class RiderChecklistController {
     private final LinkRiderToEventUseCase    linkUseCase;
     private final GetEventChecklistUseCase   getChecklistUseCase;
     private final ConfirmChecklistItemUseCase confirmUseCase;
+    private final UpdateChecklistUseCase     updateChecklistUseCase;
     private final RiderResponseMapper        mapper;
 
     // ── POST /api/v1/events/{eventId}/rider ──────────────────────────────────
@@ -43,8 +46,10 @@ public class RiderChecklistController {
     // ── GET /api/v1/events/{eventId}/checklist ───────────────────────────────
     @GetMapping("/api/v1/events/{eventId}/checklist")
     @PreAuthorize("hasRole('PROMOTER')")
-    public ResponseEntity<ChecklistResponse> getChecklist(@PathVariable String eventId) {
-        return ResponseEntity.ok(mapper.toChecklistResponse(getChecklistUseCase.execute(eventId)));
+    public ResponseEntity<ChecklistResponse> getChecklist(@PathVariable String eventId,
+            @AuthenticationPrincipal String promoterId) {
+        var result = getChecklistUseCase.execute(eventId, promoterId);
+        return ResponseEntity.ok(mapper.toChecklistResponse(result.checklist(), result.changes()));
     }
 
     // ── PATCH /api/v1/events/{eventId}/checklist/{entryId}/confirm ───────────
@@ -60,5 +65,19 @@ public class RiderChecklistController {
         var checklist = confirmUseCase.execute(
                 new ConfirmChecklistItemCommand(promoterId, eventId, entryId, notes));
         return ResponseEntity.ok(mapper.toChecklistResponse(checklist));
+    }
+
+    // ── PUT /api/v1/events/{eventId}/checklist ───────────────────────────────
+    // Actualiza el checklist con el rider actual, o lo cambia por otro si llega riderId.
+    @PutMapping("/api/v1/events/{eventId}/checklist")
+    @PreAuthorize("hasRole('PROMOTER')")
+    public ResponseEntity<ChecklistResponse> updateChecklist(
+            @PathVariable String eventId,
+            @RequestBody(required = false) Map<String, String> body,
+            @AuthenticationPrincipal String promoterId) {
+
+        String riderId = body != null ? body.get("riderId") : null;
+        return ResponseEntity.ok(mapper.toChecklistResponse(
+                updateChecklistUseCase.execute(eventId, riderId, promoterId)));
     }
 }

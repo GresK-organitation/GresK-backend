@@ -9,5 +9,6 @@ public record UpdateReviewCommand(
         int    venueRating,
         int    setlistRating,
         String comment,   // nullable
-        String photoUrl   // nullable
+        String photoUrl,  // nullable
+    java.util.Map<String, String> customAttributes // nullable
 ) {}

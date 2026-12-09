@@ -1,46 +1,52 @@
 package com.gresk.modules.event.application.dto;
 
-import com.gresk.modules.artist.domain.model.Artist;
-import com.gresk.modules.artist.domain.model.valueobject.ArtistId;
-import com.gresk.modules.artist.domain.port.out.ArtistRepositoryPort;
 import com.gresk.modules.event.domain.model.Event;
-import com.gresk.modules.event.domain.model.Location;
+import com.gresk.modules.event.domain.model.VenueSnapshot;
+import com.gresk.modules.event.domain.port.out.EventArtistQueryPort;
 import com.gresk.shared.domain.port.out.ImageUrlResolverPort;
+import com.gresk.shared.domain.valueobject.AssetId;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
+
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
 
 @Component
 @RequiredArgsConstructor
 public class EventResponseMapper {
 
     private final ImageUrlResolverPort imageUrlResolver;
-    private final ArtistRepositoryPort artistRepository;
+    private final EventArtistQueryPort eventArtistQueryPort;
 
     public EventResponse toResponse(Event event) {
-        Artist artist = null;
-        if (event.getArtistId() != null) {
-            artist = artistRepository.findById(ArtistId.of(event.getArtistId().toString()))
-                    .orElse(null);
-        }
-        Location loc = event.getLocation();
+        VenueSnapshot venue = event.getVenueSnapshot();
 
         String coverImageUrl = imageUrlResolver.resolveOrDefault(event.getCoverImage());
 
-        String artistId       = event.getArtistId() != null ? event.getArtistId().toString() : null;
-        String artistName     = artist != null ? artist.getName().value() : null;
-        String artistImageUrl = null;
-        if (artist != null && artist.getImageAssetId() != null
-                && !artist.getImageAssetId().isEmpty()) {
-            artistImageUrl = imageUrlResolver.resolveOrDefault(artist.getImageAssetId());
-        }
+        Map<UUID, EventArtistQueryPort.ArtistSummary> artistSummaries =
+                eventArtistQueryPort.findArtistSummaries(Set.copyOf(event.getArtistIds()));
+
+        List<EventResponse.ArtistSummaryResponse> artists = event.getArtistIds().stream()
+                .map(artistSummaries::get)
+                .filter(java.util.Objects::nonNull)
+                .map(a -> new EventResponse.ArtistSummaryResponse(
+                        a.artistId().toString(),
+                        a.name(),
+                        (a.imageAssetId() != null && !a.imageAssetId().isBlank())
+                                ? imageUrlResolver.resolveOrDefault(AssetId.of(a.imageAssetId()))
+                                : null))
+                .toList();
 
         return new EventResponse(
                 event.getId().toString(),
                 event.getTitle(),
+                event.getDescription(),
                 event.getPromoterId().toString(),
                 event.getStatus().name(),
-                // genre
-                event.getGenre() != null ? event.getGenre().name() : null,
+                // genres
+                event.getGenres().stream().map(Enum::name).toList(),
                 // precio original
                 event.getPrice() != null ? event.getPrice().amount()   : null,
                 // precio con descuento
@@ -55,18 +61,17 @@ public class EventResponseMapper {
                 event.getRevealAt(),
                 event.getCreatedAt(),
                 // ubicación
-                loc != null ? loc.address().street()        : null,
-                loc != null ? loc.address().city().value()  : null,
-                loc != null ? loc.address().country()       : null,
-                loc != null ? loc.venue()                   : null,
-                loc != null ? loc.coordinates().latitude()  : null,
-                loc != null ? loc.coordinates().longitude() : null,
+                venue != null ? venue.venueId().toString() : null,
+                venue != null ? venue.street()    : null,
+                venue != null ? venue.city()      : null,
+                venue != null ? venue.country()   : null,
+                venue != null ? venue.venueName() : null,
+                venue != null ? venue.latitude()  : null,
+                venue != null ? venue.longitude() : null,
                 // imagen de portada
                 coverImageUrl,
-                // artista
-                artistId,
-                artistName,
-                artistImageUrl,
+                // artistas
+                artists,
                 // flash deal
                 event.isFlashDealEnabled(),
                 event.getFlashDealHoursThreshold(),

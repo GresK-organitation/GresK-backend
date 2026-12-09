@@ -14,5 +14,7 @@ public record CreateContractFromTemplateCommand(
         String       partyASignatoryRole,
         String       partyAEmail,
         UUID         linkedEventId,
-        UUID         linkedArtistId
+        UUID         linkedArtistId,
+        String       partyACountry,
+        Boolean      partyATaxResident
 ) {}

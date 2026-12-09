@@ -33,7 +33,9 @@ public class ShowResponseMapper {
                 venueBooking == null ? null : new ShowResponse.VenueBookingResponse(
                         venueBooking.venueId().toString(), venueBooking.venueName(),
                         venueBooking.capacityConfigCode(), venueBooking.capacityConfigLabel(),
-                        venueBooking.confirmedCapacity()),
+                        venueBooking.confirmedCapacity(),
+                        venueBooking.street(), venueBooking.city(), venueBooking.country(),
+                        venueBooking.latitude(), venueBooking.longitude()),
                 holdWindow == null ? null : new ShowResponse.HoldWindowResponse(
                         holdWindow.placedAt(), holdWindow.expiresAt(), holdWindow.isExpired(Instant.now())),
                 simulation == null ? null : new ShowResponse.FinancialSimulationResponse(

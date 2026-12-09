@@ -60,6 +60,13 @@ public class JpaEmailMessageRepositoryAdapter implements EmailMessageRepositoryP
     }
 
     @Override
+    public List<EmailMessage> findByThread(PromoterId promoterId, String externalThreadId) {
+        if (externalThreadId == null || externalThreadId.isBlank()) return List.of();
+        return repo.findByPromoterIdAndExternalThreadIdOrderByReceivedAtAsc(promoterId.value(), externalThreadId)
+                .stream().map(mapper::toDomain).toList();
+    }
+
+    @Override
     public boolean existsByExternalMessageId(String externalMessageId) {
         return repo.existsByExternalMessageId(externalMessageId);
     }

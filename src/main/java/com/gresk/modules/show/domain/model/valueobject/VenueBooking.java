@@ -9,7 +9,9 @@ import com.gresk.modules.venue.domain.model.VenueId;
  * bajo sus pies.
  */
 public record VenueBooking(VenueId venueId, String venueName, String capacityConfigCode,
-                            String capacityConfigLabel, int confirmedCapacity) {
+                            String capacityConfigLabel, int confirmedCapacity,
+                            String street, String city, String country,
+                            Double latitude, Double longitude) {
 
     public VenueBooking {
         if (venueId == null) {

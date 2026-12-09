@@ -1,5 +1,9 @@
 package com.gresk.modules.contract.application.usecase;
 
+import com.gresk.modules.contract.domain.model.valueobject.ContractLayout;
+import com.gresk.modules.contract.domain.port.out.BrandingRepositoryPort;
+import com.gresk.modules.contract.domain.model.valueobject.AuditAction;
+import com.gresk.modules.contract.domain.service.ContractHistory;
 import com.gresk.modules.contract.application.command.CreateContractCommand;
 import com.gresk.modules.contract.domain.model.Contract;
 import com.gresk.modules.contract.domain.model.valueobject.ContractParty;
@@ -17,6 +21,8 @@ import java.time.Year;
 public class CreateContractUseCase {
 
     private final ContractRepositoryPort contractRepository;
+    private final ContractHistory history;
+    private final BrandingRepositoryPort branding;
 
     public Contract execute(CreateContractCommand cmd) {
         PromoterId promoterId = PromoterId.of(cmd.promoterId());
@@ -28,7 +34,10 @@ public class CreateContractUseCase {
                 cmd.partyACountry(), cmd.partyATaxResident() == null || cmd.partyATaxResident());
 
         Contract contract = Contract.create(cmd.type(), promoterId, partyA, referenceNumber);
-        return contractRepository.save(contract);
+        contract.withLayout(ContractLayout.branded(branding.branding(promoterId)));
+        Contract saved = contractRepository.save(contract);
+        history.record(saved, AuditAction.CREATED, cmd.promoterId());
+        return saved;
     }
 
     private String generateReferenceNumber(PromoterId promoterId) {

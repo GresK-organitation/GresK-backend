@@ -4,9 +4,11 @@ import com.gresk.modules.event.domain.model.EventId;
 import com.gresk.modules.review.application.port.in.UpdateReviewPort;
 import com.gresk.modules.review.domain.exception.ReviewForbiddenException;
 import com.gresk.modules.review.domain.exception.ReviewNotFoundException;
+import com.gresk.modules.review.domain.model.AttendanceVerification;
 import com.gresk.modules.review.domain.model.DetailedRating;
 import com.gresk.modules.review.domain.model.Review;
 import com.gresk.modules.review.domain.model.ReviewComment;
+import com.gresk.modules.review.domain.model.ReviewCustomAttributes;
 import com.gresk.modules.review.domain.model.ReviewId;
 import com.gresk.modules.review.domain.port.out.ArtistRatingPort;
 import com.gresk.modules.review.domain.port.out.EventRatingPort;
@@ -54,11 +56,15 @@ public class UpdateReviewUseCase implements UpdateReviewPort {
         ImageUrl      newPhotoUrl = (command.photoUrl() != null && !command.photoUrl().isBlank())
                 ? ImageUrl.of(command.photoUrl()) : null;
 
-        review.update(newRating, newComment, newPhotoUrl);
+        review.update(newRating, newComment, newPhotoUrl,
+                ReviewCustomAttributes.of(command.customAttributes()));
         reviewRepository.save(review);
 
-        // 3. Recalculate event community stats from all current reviews
-        List<Review> allReviews = reviewRepository.findByEventId(eventId);
+        // 3. Recalculate event community stats from verified reviews only —
+        // mismo criterio anti-brigading que SubmitReviewUseCase.
+        List<Review> allReviews = reviewRepository.findByEventId(eventId).stream()
+                .filter(r -> r.getAttendanceVerification() == AttendanceVerification.TICKET_VERIFIED)
+                .toList();
         int    count       = allReviews.size();
         double avgOverall  = avg(allReviews, r -> r.getOverallRating().value());
         double avgArtist   = avg(allReviews, r -> r.getDetailedRating().artistRating().value());

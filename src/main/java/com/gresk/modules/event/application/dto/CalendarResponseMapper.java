@@ -16,7 +16,7 @@ public class CalendarResponseMapper {
                 event.eventDate() != null ? event.eventDate().toString() : null,
                 event.status() != null ? event.status().name() : null,
                 event.soldPercentage(),
-                event.genre() != null ? event.genre().name() : null,
+                event.genre(),
                 event.city(),
                 event.venue()
         );

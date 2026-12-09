@@ -19,7 +19,7 @@ public class EmailMessageMapper {
     private final ObjectMapper objectMapper;
 
     public EmailMessage toDomain(EmailMessageEntity e) {
-        return EmailMessage.reconstitute(
+        EmailMessage message = EmailMessage.reconstitute(
                 EmailMessageId.of(e.getId()),
                 PromoterId.of(e.getPromoterId()),
                 e.getEventId(),
@@ -41,6 +41,10 @@ public class EmailMessageMapper {
                 e.getReceivedAt(),
                 e.getCreatedAt()
         );
+        message.restoreLink(e.getShowId(), e.getLinkStatus());
+        message.restoreMeta(e.getDirection(), e.getLastError());
+        message.declareAttachmentNames(deserializeAddresses(e.getAttachmentNamesJson()));
+        return message;
     }
 
     public EmailMessageEntity toEntity(EmailMessage m) {
@@ -48,6 +52,8 @@ public class EmailMessageMapper {
                 .id(m.getId().value())
                 .promoterId(m.getPromoterId().value())
                 .eventId(m.getEventId())
+                .showId(m.getShowId())
+                .linkStatus(m.getLinkStatus())
                 .externalMessageId(m.getExternalMessageId())
                 .externalThreadId(m.getExternalThreadId())
                 .fromAddress(m.getFromAddress())
@@ -63,6 +69,9 @@ public class EmailMessageMapper {
                 .processingAttempts(m.getProcessingAttempts())
                 .lastAttemptAt(m.getLastAttemptAt())
                 .processedAt(m.getProcessedAt())
+                .direction(m.getDirection())
+                .lastError(m.getLastError())
+                .attachmentNamesJson(serializeAddresses(m.getAttachmentNames()))
                 .receivedAt(m.getReceivedAt())
                 .createdAt(m.getCreatedAt())
                 .build();

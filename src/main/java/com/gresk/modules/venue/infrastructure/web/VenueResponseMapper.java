@@ -20,9 +20,12 @@ public class VenueResponseMapper {
 
         return new VenueResponse(
                 v.getId().toString(),
-                v.getOwnerId().toString(),
+                v.getCreatedByPromoterId() != null ? v.getCreatedByPromoterId().toString() : null,
                 v.getName(),
                 new VenueResponse.AddressResponse(v.getAddress().street(), v.getAddress().city().value(), v.getAddress().country()),
+                v.getCoordinates() != null ? v.getCoordinates().latitude()  : null,
+                v.getCoordinates() != null ? v.getCoordinates().longitude() : null,
+                v.getExternalPlaceId(),
                 v.getCapacityConfigurations().stream()
                         .map(c -> new VenueResponse.CapacityConfigurationResponse(c.code(), c.label(), c.layout(), c.maxCapacity()))
                         .toList(),
@@ -39,6 +42,8 @@ public class VenueResponseMapper {
                         dock.accessHeightMeters(), dock.accessWidthMeters(), dock.maxVehicleWeightKg(),
                         dock.windowStart(), dock.windowEnd(), dock.dockCount(), dock.notes()),
                 v.isActive(),
+                v.getVerificationStatus(),
+                v.getVerifiedAt(),
                 v.getCreatedAt(),
                 v.getUpdatedAt()
         );

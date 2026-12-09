@@ -48,7 +48,7 @@ public class ArtistTourHistoryAdapter implements ArtistTourHistoryPort {
     public List<TourPerformanceRecord> findPastPerformances(ArtistId artistId) {
         EventFilter filter = new EventFilter(
                 Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(),
-                Optional.empty(), Optional.empty(), Optional.empty(),
+                Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(),
                 Optional.of(EventStatus.FINISHED), Optional.of(artistId.value())
         );
         PageRequest pageRequest = PageRequest.of(0, 500, Sort.by(Sort.Direction.DESC, "eventDate"));
@@ -83,9 +83,8 @@ public class ArtistTourHistoryAdapter implements ArtistTourHistoryPort {
             estimatedMargin = grossRevenue.subtract(feePaid);
         }
 
-        String city  = event.getLocation() != null && event.getLocation().address() != null
-                ? event.getLocation().address().city().value() : null;
-        String venue = event.getLocation() != null ? event.getLocation().venue() : null;
+        String city  = event.getVenueSnapshot() != null ? event.getVenueSnapshot().city()      : null;
+        String venue = event.getVenueSnapshot() != null ? event.getVenueSnapshot().venueName() : null;
 
         return new TourPerformanceRecord(
                 event.getId().toString(),

@@ -8,7 +8,7 @@ import jakarta.validation.constraints.NotNull;
 import java.util.List;
 
 public record CreateClauseTemplateRequest(
-        @NotBlank String     code,
+        String               code,   // opcional: si no llega, se genera
         @NotNull ClauseCategory category,
         @NotBlank String     title,
         @NotBlank String     contentTemplate,

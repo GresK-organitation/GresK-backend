@@ -58,9 +58,9 @@ public class EventRecommendationProviderAdapter implements EventRecommendationPr
                 : e.getAmount();
 
         // Ubicación legible: nombre de sala si existe, ciudad si no
-        String location = (e.getVenue() != null && !e.getVenue().isBlank())
-                ? e.getVenue()
-                : e.getCity();
+        String location = (e.getVenueNameSnapshot() != null && !e.getVenueNameSnapshot().isBlank())
+                ? e.getVenueNameSnapshot()
+                : e.getVenueCitySnapshot();
 
         String imageUrl = null;
         if (e.getCoverImageAssetId() != null && !e.getCoverImageAssetId().isBlank()) {
@@ -73,7 +73,9 @@ public class EventRecommendationProviderAdapter implements EventRecommendationPr
                 location,
                 e.getEventDate().atZone(ZoneId.systemDefault()).toLocalDateTime(),
                 imageUrl,
-                e.getGenre() != null ? e.getGenre().name() : null,
+                e.getGenres().isEmpty() ? null
+                        : e.getGenres().stream().map(Enum::name).sorted()
+                                .collect(java.util.stream.Collectors.joining(", ")),
                 effectivePrice
         );
     }

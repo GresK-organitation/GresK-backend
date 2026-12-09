@@ -34,5 +34,8 @@ public record UpdateReviewRequest(
         @Size(max = 300, message = "comment must not exceed 300 characters")
         String comment,
 
-        String photoUrl
+        String photoUrl,
+
+        @Size(max = 5, message = "customAttributes must not exceed 5 entries")
+        java.util.Map<String, String> customAttributes
 ) {}

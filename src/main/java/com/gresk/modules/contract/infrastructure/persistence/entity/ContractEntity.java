@@ -2,6 +2,7 @@ package com.gresk.modules.contract.infrastructure.persistence.entity;
 
 import com.gresk.modules.contract.domain.model.ContractStatus;
 import com.gresk.modules.contract.domain.model.ContractType;
+import com.gresk.shared.domain.LinkStatus;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.JdbcTypeCode;
@@ -91,14 +92,23 @@ public class ContractEntity {
 
     // ── Cross-aggregate links ─────────────────────────────────────────────────
     @Column(name = "linked_event_id")  private UUID linkedEventId;
+    @Column(name = "show_id")          private UUID linkedShowId;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "link_status", nullable = false, length = 12)
+    @Builder.Default
+    private LinkStatus linkStatus = LinkStatus.UNASSIGNED;
+
     @Column(name = "linked_artist_id") private UUID linkedArtistId;
     @Column(name = "linked_rider_id")  private UUID linkedRiderId;
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "layout", columnDefinition = "jsonb")
+    private String layoutJson;
 
     // ── Files & sharing ───────────────────────────────────────────────────────
     @Column(name = "signed_pdf_asset_id", length = 512) private String signedPdfAssetId;
     @Column(name = "share_token",         length = 36, unique = true) private String shareToken;
-
-    @Column(name = "active_signature_envelope_id") private UUID activeSignatureEnvelopeId;
     @Column(name = "current_version_number", nullable = false)  private int currentVersionNumber = 1;
 
     @Column(name = "created_at", nullable = false, updatable = false) private Instant createdAt;

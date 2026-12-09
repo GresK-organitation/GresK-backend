@@ -15,7 +15,8 @@ public class TicketMapper {
                 new EventId(entity.getEventId()),
                 QrCode.of(entity.getQrCode()),
                 entity.getStatus(),
-                entity.getPurchasedAt()
+                entity.getPurchasedAt(),
+                entity.getUsedAt()
         );
     }
 
@@ -27,6 +28,7 @@ public class TicketMapper {
                 .qrCode(ticket.getQrCode().value())
                 .status(ticket.getStatus())
                 .purchasedAt(ticket.getPurchasedAt())
+                .usedAt(ticket.getUsedAt())
                 .build();
     }
 }

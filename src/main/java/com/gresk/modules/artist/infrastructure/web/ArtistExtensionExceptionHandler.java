@@ -74,4 +74,14 @@ public class ArtistExtensionExceptionHandler {
     ResponseEntity<Map<String, String>> handleTractionNotFound(ArtistTractionNotFoundException ex) {
         return ResponseEntity.status(404).body(Map.of("error", ex.getMessage()));
     }
+
+    @ExceptionHandler(ArtistMetricsNotFoundException.class)
+    ResponseEntity<Map<String, String>> handleMetricsNotFound(ArtistMetricsNotFoundException ex) {
+        return ResponseEntity.status(404).body(Map.of("error", ex.getMessage()));
+    }
+
+    @ExceptionHandler(ArtistNotFoundException.class)
+    ResponseEntity<Map<String, String>> handleArtistNotFound(ArtistNotFoundException ex) {
+        return ResponseEntity.status(404).body(Map.of("error", ex.getMessage()));
+    }
 }

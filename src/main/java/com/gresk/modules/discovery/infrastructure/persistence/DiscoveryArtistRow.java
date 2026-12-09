@@ -19,4 +19,9 @@ public interface DiscoveryArtistRow {
     Boolean getHasUpcomingEvents();
     LocalDate getNextEventDate();
     String getNextEventCity();
+    String getCity();
+    String getStyleTags();
+    String getSoundsLike();
+    String getSpotifyUrl();
+    String getSpotifyImageUrl();
 }

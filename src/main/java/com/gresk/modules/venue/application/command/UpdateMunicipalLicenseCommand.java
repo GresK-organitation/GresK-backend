@@ -6,7 +6,6 @@ import java.time.LocalDate;
 
 public record UpdateMunicipalLicenseCommand(
         String venueId,
-        String promoterId,
         String licenseNumber,
         LicenseType type,
         String issuingAuthority,

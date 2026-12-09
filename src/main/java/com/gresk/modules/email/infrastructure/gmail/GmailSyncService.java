@@ -2,7 +2,10 @@ package com.gresk.modules.email.infrastructure.gmail;
 
 import com.google.api.services.gmail.Gmail;
 import com.gresk.modules.email.application.command.IngestEmailCommand;
+import com.gresk.modules.email.application.command.StoreAttachmentCommand;
 import com.gresk.modules.email.application.usecase.IngestEmailUseCase;
+import com.gresk.modules.email.application.usecase.StoreEmailAttachmentUseCase;
+import com.gresk.modules.email.domain.model.EmailMessage;
 import com.gresk.modules.email.domain.model.PromoterGmailToken;
 import com.gresk.modules.email.domain.port.out.PromoterGmailTokenRepositoryPort;
 import lombok.RequiredArgsConstructor;
@@ -29,6 +32,7 @@ public class GmailSyncService {
     private final PromoterGmailTokenRepositoryPort tokenRepository;
     private final GmailApiAdapter                  gmailApiAdapter;
     private final IngestEmailUseCase               ingestEmailUseCase;
+    private final StoreEmailAttachmentUseCase      storeAttachment;
 
     /** Ingesta los N emails más recientes del promoter sin necesitar historyId (dev/test). */
     public int syncRecent(PromoterId promoterId, int maxMessages) {
@@ -39,10 +43,7 @@ public class GmailSyncService {
                     int count = 0;
                     for (String messageId : ids) {
                         try {
-                            IngestEmailCommand cmd = gmailApiAdapter.fetchMessage(
-                                    gmail, token.getPromoterId().value(), messageId);
-                            ingestEmailUseCase.execute(cmd);
-                            count++;
+                            if (ingestMessage(gmail, token, messageId)) count++;
                         } catch (Exception e) {
                             log.error("Manual sync: failed to ingest message {}: {}", messageId, e.getMessage());
                         }
@@ -73,9 +74,7 @@ public class GmailSyncService {
 
             for (String messageId : messageIds) {
                 try {
-                    IngestEmailCommand cmd = gmailApiAdapter.fetchMessage(
-                            gmail, token.getPromoterId().value(), messageId);
-                    ingestEmailUseCase.execute(cmd);
+                    ingestMessage(gmail, token, messageId);
                 } catch (Exception e) {
                     log.error("Failed to ingest Gmail message {}: {}", messageId, e.getMessage());
                 }
@@ -92,5 +91,30 @@ public class GmailSyncService {
             token.trackHistory(notifiedHistoryId);
             tokenRepository.save(token);
         }
+    }
+
+    /**
+     * Ingesta un mensaje y guarda sus adjuntos. Un fallo en un adjunto no tumba el correo, y como
+     * se deduplica por (email, parte MIME), volver a sincronizar recupera los que faltaran.
+     *
+     * @return false si el mensaje se ignoró (borrador de Gmail)
+     */
+    private boolean ingestMessage(Gmail gmail, PromoterGmailToken token, String messageId) {
+        GmailApiAdapter.FetchedMessage fetched = gmailApiAdapter.fetchMessageWithAttachments(
+                gmail, token.getPromoterId().value(), messageId);
+        if (fetched == null) return false;
+
+        EmailMessage email = ingestEmailUseCase.execute(fetched.command());
+        for (GmailApiAdapter.AttachmentRef ref : fetched.attachments()) {
+            try {
+                byte[] content = gmailApiAdapter.downloadAttachment(gmail, messageId, ref.attachmentId());
+                storeAttachment.execute(new StoreAttachmentCommand(
+                        email.getId().value(), ref.partId(), ref.filename(), ref.mimeType(), content));
+            } catch (Exception e) {
+                log.error("Failed to store attachment '{}' of Gmail message {}: {}",
+                        ref.filename(), messageId, e.getMessage());
+            }
+        }
+        return true;
     }
 }

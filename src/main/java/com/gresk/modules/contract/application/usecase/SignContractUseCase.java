@@ -1,5 +1,7 @@
 package com.gresk.modules.contract.application.usecase;
 
+import com.gresk.modules.contract.domain.model.valueobject.AuditAction;
+import com.gresk.modules.contract.domain.service.ContractHistory;
 import com.gresk.modules.contract.domain.exception.ContractNotFoundException;
 import com.gresk.modules.contract.domain.exception.ContractNotOwnedException;
 import com.gresk.modules.contract.domain.model.Contract;
@@ -18,6 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class SignContractUseCase {
 
     private final ContractRepositoryPort   contractRepository;
+    private final ContractHistory history;
     private final ApplicationEventPublisher eventPublisher;
 
     public Contract execute(String contractId, String promoterId) {
@@ -28,6 +31,7 @@ public class SignContractUseCase {
         }
         contract.sign();
         Contract saved = contractRepository.save(contract);
+        history.record(saved, AuditAction.SIGNED, promoterId);
 
         eventPublisher.publishEvent(new ContractSignedEvent(
                 this,

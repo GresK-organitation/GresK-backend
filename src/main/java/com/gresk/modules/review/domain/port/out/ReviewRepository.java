@@ -17,6 +17,9 @@ public interface ReviewRepository {
     Optional<Review> findByTicketId(TicketId ticketId);
     List<Review> findByUserId(UserId userId);
     List<Review> findByEventId(EventId eventId);
+
+    /** Reseñas PUBLISHED de los usuarios dados, de más reciente a más antigua. */
+    List<Review> findPublishedByUserIds(List<UserId> userIds, int page, int size);
     boolean existsByTicketId(TicketId ticketId);
 
     // ── Batch like queries (for list responses — avoids N+1) ─────────────────

@@ -4,7 +4,6 @@ import java.time.LocalDate;
 
 public record UpdateEvacuationPlanCommand(
         String venueId,
-        String promoterId,
         String documentAssetId,
         int certifiedCapacity,
         LocalDate lastReviewedAt,

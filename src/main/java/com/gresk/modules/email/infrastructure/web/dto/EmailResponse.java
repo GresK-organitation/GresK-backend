@@ -7,6 +7,8 @@ import java.util.UUID;
 public record EmailResponse(
         UUID id,
         UUID eventId,
+        UUID showId,
+        String linkStatus,
         String threadIdExternal,
         String fromAddress,
         String fromName,
@@ -15,5 +17,7 @@ public record EmailResponse(
         BigDecimal classificationConfidence,
         String processingStatus,
         Instant receivedAt,
-        Instant processedAt
+        Instant processedAt,
+        /** INBOUND (recibido) o OUTBOUND (enviado por la promotora). */
+        String direction
 ) {}

@@ -13,12 +13,12 @@ public interface TendenciasGenreQueryRepository extends Repository<EventEntity, 
 
     /** Cuenta de eventos por género en una ventana temporal; se llama dos veces (actual y previa) desde el use case. */
     @Query(value = """
-        SELECT genre AS genre, COUNT(*) AS eventCount
-        FROM events
-        WHERE genre IS NOT NULL
-          AND status IN ('PUBLISHED', 'FINISHED')
-          AND event_date BETWEEN :from AND :to
-        GROUP BY genre
+        SELECT eg.genre AS genre, COUNT(*) AS eventCount
+        FROM events e
+        JOIN event_genres eg ON eg.event_id = e.id
+        WHERE e.status IN ('PUBLISHED', 'FINISHED')
+          AND e.event_date BETWEEN :from AND :to
+        GROUP BY eg.genre
         """, nativeQuery = true)
     List<GenreCountRow> countEventsByGenre(@Param("from") Instant from, @Param("to") Instant to);
 }

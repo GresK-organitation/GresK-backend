@@ -1,13 +1,14 @@
 package com.gresk.modules.contract.infrastructure.web;
 
+import com.gresk.modules.contract.domain.model.valueobject.CompanyBranding;
+import com.gresk.modules.contract.domain.model.valueobject.ContractLayout;
+import com.gresk.modules.contract.domain.service.ContractTokens;
 import com.gresk.modules.contract.domain.model.AuditTrailEntry;
 import com.gresk.modules.contract.domain.model.Contract;
 import com.gresk.modules.contract.domain.model.ContractVersion;
-import com.gresk.modules.contract.domain.model.SignatureEnvelope;
 import com.gresk.modules.contract.domain.model.valueobject.ContractParty;
 import com.gresk.modules.contract.domain.model.valueobject.FinancialTerms;
 import com.gresk.modules.contract.domain.model.valueobject.PerformanceDetails;
-import com.gresk.modules.contract.domain.model.valueobject.Signer;
 import com.gresk.modules.contract.domain.port.out.ContractStats;
 import com.gresk.modules.contract.infrastructure.web.dto.*;
 import org.springframework.stereotype.Component;
@@ -37,15 +38,33 @@ public class ContractResponseMapper {
                 c.getContractCity(),
                 c.getContractDate(),
                 c.getLinkedEventId(),
+                c.getLinkedShowId(),
+                c.getLinkStatus().name(),
                 c.getLinkedArtistId(),
                 c.getLinkedRiderId(),
                 c.getSignedPdfAssetId(),
                 c.getShareToken(),
-                c.getActiveSignatureEnvelopeId() != null ? c.getActiveSignatureEnvelopeId().toString() : null,
                 c.getCurrentVersionNumber(),
                 c.getCreatedAt(),
-                c.getUpdatedAt()
+                c.getUpdatedAt(),
+                c.getLayout()
         );
+    }
+
+    /** @param logoDataUrl logo del contrato ya incrustado, o null */
+    public PublicContractResponse toPublicResponse(Contract c, String artistName, String logoDataUrl) {
+        ContractResponse full = toResponse(c);
+        ContractLayout layout = c.getLayout() != null ? c.getLayout() : ContractLayout.branded(CompanyBranding.none());
+        var clauses = full.clauses().stream()
+                .map(cl -> new ContractResponse.ClauseResponse(cl.order(),
+                        ContractTokens.resolve(cl.title(), c, artistName), ContractTokens.resolve(cl.content(), c, artistName)))
+                .toList();
+        return new PublicContractResponse(
+                full.referenceNumber(), full.type(), full.status(), full.partyA(), full.partyB(),
+                full.performanceDetails(), full.feeAmount(), full.feeCurrency(), full.paymentTerms(),
+                clauses, full.jurisdiction(), full.contractCity(), full.contractDate(),
+                new PublicContractResponse.Look(layout.title(), ContractTokens.resolve(layout.intro(), c, artistName),
+                        layout.footer(), logoDataUrl, layout.logoPosition(), layout.logoSize(), layout.accentColor()));
     }
 
     public ContractSummaryResponse toSummary(Contract c) {
@@ -58,7 +77,11 @@ public class ContractResponseMapper {
                 c.getFinancialTerms() != null ? c.getFinancialTerms().feeAmount()  : null,
                 c.getFinancialTerms() != null ? c.getFinancialTerms().feeCurrency() : "EUR",
                 c.getContractDate(),
-                c.getUpdatedAt()
+                c.getUpdatedAt(),
+                c.getLinkedShowId(),
+                c.getLinkStatus().name(),
+                c.getLinkedArtistId(),
+                c.getPerformanceDetails() != null ? c.getPerformanceDetails().eventDate() : null
         );
     }
 
@@ -68,19 +91,6 @@ public class ContractResponseMapper {
                 s.archivedCount(), s.cancelledCount(), s.voidedCount(),
                 s.totalSignedFeeValue(), s.countByType()
         );
-    }
-
-    public SignatureEnvelopeResponse toSignatureEnvelopeResponse(SignatureEnvelope e) {
-        return new SignatureEnvelopeResponse(
-                e.getId().toString(), e.getContractId().toString(), e.getProvider(),
-                e.getProviderEnvelopeId(), e.getStatus(), e.getDocumentHash(),
-                e.getSigners().stream().map(this::toSignerResponse).toList(),
-                e.getSentAt(), e.getCompletedAt(), e.getCreatedAt());
-    }
-
-    private SignatureEnvelopeResponse.SignerResponse toSignerResponse(Signer s) {
-        return new SignatureEnvelopeResponse.SignerResponse(
-                s.signerId(), s.role(), s.fullName(), s.email(), s.signOrder(), s.status());
     }
 
     public ContractVersionResponse toVersionResponse(ContractVersion v) {

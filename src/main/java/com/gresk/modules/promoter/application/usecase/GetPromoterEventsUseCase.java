@@ -50,6 +50,7 @@ public class GetPromoterEventsUseCase implements GetPromoterEventsPort {
 
         return new PromoterEventDTO(
                 s.getId().toString(),
+                s.getShowId() != null ? s.getShowId().toString() : null,
                 s.getTitle(),
                 s.getEventDate() != null ? s.getEventDate().toString() : null,
                 s.getVenue(),

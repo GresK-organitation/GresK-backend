@@ -19,6 +19,8 @@ public class EmailResponseMapper {
         return new EmailResponse(
                 m.getId().value(),
                 m.getEventId(),
+                m.getShowId(),
+                m.getLinkStatus().name(),
                 m.getExternalThreadId(),
                 m.getFromAddress(),
                 m.getFromName(),
@@ -27,13 +29,16 @@ public class EmailResponseMapper {
                 m.getClassificationConfidence(),
                 m.getProcessingStatus().name(),
                 m.getReceivedAt(),
-                m.getProcessedAt());
+                m.getProcessedAt(),
+                m.getDirection().name());
     }
 
     public EmailDetailResponse toDetailResponse(EmailMessage m) {
         return new EmailDetailResponse(
                 m.getId().value(),
                 m.getEventId(),
+                m.getShowId(),
+                m.getLinkStatus().name(),
                 m.getExternalMessageId(),
                 m.getExternalThreadId(),
                 m.getFromAddress(),
@@ -46,7 +51,9 @@ public class EmailResponseMapper {
                 m.getClassificationConfidence(),
                 m.getProcessingStatus().name(),
                 m.getReceivedAt(),
-                m.getProcessedAt());
+                m.getProcessedAt(),
+                m.getDirection().name(),
+                m.getLastError());
     }
 
     public RiderVersionResponse toResponse(EmailRiderVersion v) {

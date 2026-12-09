@@ -54,10 +54,12 @@ public class ReviewMapper {
                 UserId.of(entity.getUserId()),
                 new EventId(entity.getEventId()),
                 new TicketId(entity.getTicketId()),
+                entity.getAttendanceVerification(),
                 detailedRating,
                 Rating.reconstitute(entity.getOverallRating()),
                 ReviewComment.reconstitute(entity.getComment()),
                 photoUrl,
+                ReviewCustomAttributes.reconstitute(entity.getCustomAttributes()),
                 entity.getPointsAwarded(),
                 entity.getStatus(),
                 entity.getCreatedAt(),
@@ -76,6 +78,7 @@ public class ReviewMapper {
                 .userId(review.getUserId().value())
                 .eventId(review.getEventId().value())
                 .ticketId(review.getTicketId().value())
+                .attendanceVerification(review.getAttendanceVerification())
                 .artistRating(review.getDetailedRating().artistRating().value())
                 .soundRating(review.getDetailedRating().soundRating().value())
                 .ambienceRating(review.getDetailedRating().ambienceRating().value())
@@ -84,6 +87,7 @@ public class ReviewMapper {
                 .overallRating(review.getOverallRating().value())
                 .comment(review.getComment().isEmpty() ? null : review.getComment().value())
                 .photoUrl(review.getPhotoUrl() != null ? review.getPhotoUrl().value() : null)
+                .customAttributes(new java.util.LinkedHashMap<>(review.getCustomAttributes().asMap()))
                 .pointsAwarded(review.getPointsAwarded())
                 .status(review.getStatus())
                 .createdAt(review.getCreatedAt())

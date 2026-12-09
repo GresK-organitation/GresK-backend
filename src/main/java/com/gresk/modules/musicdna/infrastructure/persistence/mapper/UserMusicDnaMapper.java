@@ -1,6 +1,7 @@
 package com.gresk.modules.musicdna.infrastructure.persistence.mapper;
 
 import com.gresk.modules.musicdna.domain.model.DimensionScore;
+import com.gresk.modules.musicdna.domain.model.DnaDataSufficiency;
 import com.gresk.modules.musicdna.domain.model.UserMusicDna;
 import com.gresk.modules.musicdna.domain.model.UserMusicDnaId;
 import com.gresk.modules.musicdna.infrastructure.persistence.entity.UserMusicDnaEntity;
@@ -24,7 +25,8 @@ public class UserMusicDnaMapper {
                 new DimensionScore(e.getAntiguedadScore(), e.getAntiguedadScore(), e.getAntiguedadLabel()),
                 new DimensionScore(e.getAutenticidadScore(), e.getAutenticidadScore(), e.getAutenticidadLabel()),
                 e.getSummaryPhrase(),
-                e.getCalculatedAt()
+                e.getCalculatedAt(),
+                DnaDataSufficiency.valueOf(e.getDataSufficiency())
         );
     }
 
@@ -46,6 +48,7 @@ public class UserMusicDnaMapper {
                 .autenticidadLabel(dna.getAutenticidad().label())
                 .summaryPhrase(dna.getSummaryPhrase())
                 .calculatedAt(dna.getCalculatedAt())
+                .dataSufficiency(dna.getDataSufficiency().name())
                 .build();
     }
 }

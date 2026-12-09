@@ -15,6 +15,8 @@ public interface EmailMessageRepositoryPort {
     List<EmailMessage>     findByPromoterId(PromoterId promoterId);
     List<EmailMessage>     findByEventIdAndPromoterId(UUID eventId, PromoterId promoterId);
     List<EmailMessage>     findByEventIdAndPromoterId(UUID eventId, PromoterId promoterId, int page, int size);
+    /** Correos del hilo (recibidos y enviados) de la promotora, del más antiguo al más reciente. */
+    List<EmailMessage>     findByThread(PromoterId promoterId, String externalThreadId);
     boolean                existsByExternalMessageId(String externalMessageId);
 
     /** FAILED con intentos restantes: candidatos a reintento. */

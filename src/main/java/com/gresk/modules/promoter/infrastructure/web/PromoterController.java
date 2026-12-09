@@ -2,13 +2,18 @@ package com.gresk.modules.promoter.infrastructure.web;
 
 import com.gresk.infrastructure.security.SecurityContextService;
 import com.gresk.modules.promoter.application.command.UpdatePromoterProfileCommand;
+import com.gresk.modules.promoter.application.dto.CityDemandLeadDTO;
 import com.gresk.modules.promoter.application.dto.PromoterDashboardDTO;
 import com.gresk.modules.promoter.application.dto.PromoterEventDTO;
+import com.gresk.modules.promoter.application.dto.RecentArtistDTO;
+import com.gresk.modules.promoter.application.port.in.GetBringThemBoardPort;
 import com.gresk.modules.promoter.application.port.in.GetPromoterByAccountIdPort;
 import com.gresk.modules.promoter.application.port.in.GetPromoterDashboardPort;
 import com.gresk.modules.promoter.application.port.in.GetPromoterEventsPort;
+import com.gresk.modules.promoter.application.port.in.GetRecentArtistsPort;
 import com.gresk.modules.promoter.application.port.in.UpdatePromoterLogoPort;
 import com.gresk.modules.promoter.application.port.in.UpdatePromoterProfilePort;
+import com.gresk.modules.promoter.application.query.BringThemBoardQuery;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.MediaType;
@@ -27,6 +32,8 @@ public class PromoterController {
     private final GetPromoterByAccountIdPort getByAccountIdUseCase;
     private final GetPromoterDashboardPort getDashboardUseCase;
     private final GetPromoterEventsPort getEventsUseCase;
+    private final GetRecentArtistsPort getRecentArtistsUseCase;
+    private final GetBringThemBoardPort getBringThemBoardUseCase;
     private final UpdatePromoterProfilePort updateUseCase;
     private final UpdatePromoterLogoPort updateLogoUseCase;
     private final SecurityContextService securityContextService;
@@ -47,6 +54,22 @@ public class PromoterController {
     public ResponseEntity<List<PromoterEventDTO>> getMyEvents() {
         UUID accountId = securityContextService.currentUserId();
         return ResponseEntity.ok(getEventsUseCase.execute(accountId));
+    }
+
+    @GetMapping("/me/artists/recent")
+    public ResponseEntity<List<RecentArtistDTO>> getRecentArtists() {
+        UUID accountId = securityContextService.currentUserId();
+        return ResponseEntity.ok(getRecentArtistsUseCase.execute(accountId));
+    }
+
+    @GetMapping("/me/bring-them/demand")
+    public ResponseEntity<List<CityDemandLeadDTO>> getBringThemDemand(
+            @RequestParam(required = false) String citySlug,
+            @RequestParam(required = false, defaultValue = "1") int minVotes,
+            @RequestParam(required = false, defaultValue = "20") int limit) {
+        UUID accountId = securityContextService.currentUserId();
+        return ResponseEntity.ok(getBringThemBoardUseCase.execute(
+                new BringThemBoardQuery(accountId, citySlug, minVotes, limit)));
     }
 
     @PutMapping("/me")

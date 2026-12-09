@@ -6,5 +6,8 @@ public record RegisterVenueRequest(
         @NotBlank String name,
         @NotBlank String street,
         @NotBlank String city,
-        @NotBlank String country
+        @NotBlank String country,
+        Double latitude,
+        Double longitude,
+        String externalPlaceId
 ) {}

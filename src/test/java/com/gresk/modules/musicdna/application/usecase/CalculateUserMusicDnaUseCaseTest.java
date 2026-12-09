@@ -1,6 +1,7 @@
 package com.gresk.modules.musicdna.application.usecase;
 
 import com.gresk.modules.musicdna.domain.model.UserMusicDna;
+import com.gresk.modules.musicdna.domain.port.out.MusicDnaHistoryRepository;
 import com.gresk.modules.musicdna.domain.port.out.MusicDnaRepository;
 import com.gresk.modules.musicdna.domain.port.out.MusicDnaSignals;
 import com.gresk.modules.musicdna.domain.port.out.MusicDnaSignalsPort;
@@ -23,14 +24,15 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class CalculateUserMusicDnaUseCaseTest {
 
-    @Mock private MusicDnaSignalsPort signalsPort;
-    @Mock private MusicDnaRepository  repository;
+    @Mock private MusicDnaSignalsPort       signalsPort;
+    @Mock private MusicDnaRepository        repository;
+    @Mock private MusicDnaHistoryRepository historyRepository;
 
     private CalculateUserMusicDnaUseCase useCase;
 
     @BeforeEach
     void setUp() {
-        useCase = new CalculateUserMusicDnaUseCase(signalsPort, repository);
+        useCase = new CalculateUserMusicDnaUseCase(signalsPort, repository, historyRepository);
     }
 
     @Test

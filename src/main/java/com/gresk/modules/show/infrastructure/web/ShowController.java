@@ -3,16 +3,19 @@ package com.gresk.modules.show.infrastructure.web;
 import com.gresk.modules.show.application.command.AddLogEntryCommand;
 import com.gresk.modules.show.application.command.CancelShowCommand;
 import com.gresk.modules.show.application.command.CreateShowCommand;
+import com.gresk.modules.show.application.command.DuplicateShowCommand;
 import com.gresk.modules.show.application.command.OpenSalesCommand;
 import com.gresk.modules.show.application.command.PlaceHoldCommand;
 import com.gresk.modules.show.application.command.RunViabilitySimulationCommand;
 import com.gresk.modules.show.application.command.SelectVenueCommand;
+import com.gresk.modules.show.application.command.SetListingDraftCommand;
 import com.gresk.modules.show.application.command.SettleShowCommand;
 import com.gresk.modules.show.application.command.UpdateShowDetailsCommand;
 import com.gresk.modules.show.application.port.in.AddLogEntryUseCase;
 import com.gresk.modules.show.application.port.in.CancelShowUseCase;
 import com.gresk.modules.show.application.port.in.ConfirmShowUseCase;
 import com.gresk.modules.show.application.port.in.CreateShowUseCase;
+import com.gresk.modules.show.application.port.in.DuplicateShowUseCase;
 import com.gresk.modules.show.application.port.in.FinishShowUseCase;
 import com.gresk.modules.show.application.port.in.GetShowTimelineUseCase;
 import com.gresk.modules.show.application.port.in.GetShowUseCase;
@@ -21,6 +24,7 @@ import com.gresk.modules.show.application.port.in.OpenSalesUseCase;
 import com.gresk.modules.show.application.port.in.PlaceHoldUseCase;
 import com.gresk.modules.show.application.port.in.RunViabilitySimulationUseCase;
 import com.gresk.modules.show.application.port.in.SelectVenueUseCase;
+import com.gresk.modules.show.application.port.in.SetListingDraftUseCase;
 import com.gresk.modules.show.application.port.in.SettleShowUseCase;
 import com.gresk.modules.show.application.port.in.StartExecutionUseCase;
 import com.gresk.modules.show.application.port.in.UpdateShowDetailsUseCase;
@@ -30,10 +34,12 @@ import com.gresk.modules.show.infrastructure.web.dto.*;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.net.URI;
 import java.util.List;
@@ -45,8 +51,10 @@ import java.util.List;
 public class ShowController {
 
     private final CreateShowUseCase createShowUseCase;
+    private final DuplicateShowUseCase duplicateShowUseCase;
     private final UpdateShowDetailsUseCase updateShowDetailsUseCase;
     private final SelectVenueUseCase selectVenueUseCase;
+    private final SetListingDraftUseCase setListingDraftUseCase;
     private final RunViabilitySimulationUseCase runViabilitySimulationUseCase;
     private final PlaceHoldUseCase placeHoldUseCase;
     private final ConfirmShowUseCase confirmShowUseCase;
@@ -66,6 +74,14 @@ public class ShowController {
                                                 @Valid @RequestBody CreateShowRequest request) {
         var show = createShowUseCase.execute(new CreateShowCommand(promoterId, request.name(), request.tentativeDate()));
         return ResponseEntity.created(URI.create("/api/v1/shows/" + show.getId())).body(mapper.toResponse(show));
+    }
+
+    // ── Duplicar producción (reduce el trabajo repetitivo en shows recurrentes) ──
+    @PostMapping("/{showId}/duplicate")
+    public ResponseEntity<ShowResponse> duplicate(@AuthenticationPrincipal String promoterId, @PathVariable String showId,
+                                                   @Valid @RequestBody DuplicateShowRequest request) {
+        var clone = duplicateShowUseCase.execute(new DuplicateShowCommand(showId, promoterId, request.name()));
+        return ResponseEntity.created(URI.create("/api/v1/shows/" + clone.getId())).body(mapper.toResponse(clone));
     }
 
     @GetMapping
@@ -92,6 +108,17 @@ public class ShowController {
                                      @Valid @RequestBody SelectVenueRequest request) {
         var command = new SelectVenueCommand(showId, promoterId, request.venueId(), request.capacityConfigCode());
         return mapper.toResponse(selectVenueUseCase.execute(command));
+    }
+
+    // ── Ficha de venta pública (crea/actualiza el Event en DRAFT, nunca publica) ─
+    @PutMapping(path = "/{showId}/listing", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ShowResponse setListingDraft(@AuthenticationPrincipal String promoterId, @PathVariable String showId,
+                                         @RequestPart("data") @Valid SetListingDraftRequest request,
+                                         @RequestPart(value = "coverImage", required = false) MultipartFile coverImage) {
+        var command = new SetListingDraftCommand(showId, promoterId, request.genres(),
+                request.ticketPrice(), request.currency(), request.totalCapacity(),
+                request.description(), coverImage, request.artistIds());
+        return mapper.toResponse(setListingDraftUseCase.execute(command));
     }
 
     // ── Simulador de viabilidad (P&L Borrador) ────────────────────────────────
@@ -122,9 +149,8 @@ public class ShowController {
     }
 
     @PostMapping("/{showId}/open-sales")
-    public ShowResponse openSales(@AuthenticationPrincipal String promoterId, @PathVariable String showId,
-                                   @Valid @RequestBody OpenSalesRequest request) {
-        return mapper.toResponse(openSalesUseCase.execute(new OpenSalesCommand(showId, promoterId, request.genre())));
+    public ShowResponse openSales(@AuthenticationPrincipal String promoterId, @PathVariable String showId) {
+        return mapper.toResponse(openSalesUseCase.execute(new OpenSalesCommand(showId, promoterId)));
     }
 
     @PostMapping("/{showId}/start-execution")

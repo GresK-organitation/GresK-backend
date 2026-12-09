@@ -32,17 +32,19 @@ public record ContractResponse(
         LocalDate      contractDate,
         // Links
         UUID           linkedEventId,
+        UUID           linkedShowId,
+        String         linkStatus,
         UUID           linkedArtistId,
         UUID           linkedRiderId,
         // Files & sharing
         String         signedPdfAssetId,
         String         shareToken,
-        // Firma digital y versionado
-        String         activeSignatureEnvelopeId,
+        // Versionado
         int            currentVersionNumber,
         // Timestamps
         Instant        createdAt,
-        Instant        updatedAt
+        Instant        updatedAt,
+        com.gresk.modules.contract.domain.model.valueobject.ContractLayout layout
 ) {
     public record PartyResponse(
             String name, String taxId, String address,

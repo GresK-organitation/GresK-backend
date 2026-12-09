@@ -12,17 +12,18 @@ public class AttendedEventResponseMapper {
         boolean pending = review == null;
 
         String venue = null;
-        if (event.getLocation() != null) {
-            venue = event.getLocation().venue() != null
-                    ? event.getLocation().venue()
-                    : (event.getLocation().address() != null
-                    ? event.getLocation().address().city().value() : null);
+        if (event.getVenueSnapshot() != null) {
+            venue = event.getVenueSnapshot().venueName() != null
+                    ? event.getVenueSnapshot().venueName()
+                    : event.getVenueSnapshot().city();
         }
 
         String coverImageUrl = event.getCoverImage() != null && !event.getCoverImage().isEmpty()
                 ? event.getCoverImage().value() : null;
 
-        String genre = event.getGenre() != null ? event.getGenre().name() : null;
+        String genre = event.getGenres().isEmpty() ? null
+                : event.getGenres().stream().map(Enum::name).sorted()
+                        .collect(java.util.stream.Collectors.joining(", "));
 
         String date = event.getEventDate() != null
                 ? event.getEventDate().toString().substring(0, 10) : null;

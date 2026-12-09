@@ -17,6 +17,11 @@ public interface VenueTechnicalFileQueryPort {
     Optional<CapacityConfiguration> findCapacityConfiguration(UUID venueId, String capacityConfigCode);
     boolean hasValidLicenseOn(UUID venueId, LocalDate date);
 
-    record VenueSummary(UUID venueId, String name, boolean active) {
+    /** {@code true} si el equipo de Gresk ya revisó la ficha técnica del recinto. */
+    boolean isVerified(UUID venueId);
+
+    record VenueSummary(UUID venueId, String name, boolean active,
+                         String street, String city, String country,
+                         Double latitude, Double longitude) {
     }
 }

@@ -63,4 +63,7 @@ public class UserMusicDnaEntity {
 
     @Column(name = "calculated_at", nullable = false)
     private Instant calculatedAt;
+
+    @Column(name = "data_sufficiency", nullable = false, length = 20)
+    private String dataSufficiency;
 }

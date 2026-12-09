@@ -16,11 +16,12 @@ import java.util.stream.Collectors;
 public class DiscoveryFilterQueryMapper {
 
     public DiscoveryFilters toFilters(
-            Set<String> sizeTiers, String city, String country, Set<String> genres, Set<String> excludeGenres,
+            String name, Set<String> sizeTiers, String city, String country, Set<String> genres, Set<String> excludeGenres,
             String liveFilter, String myCity, boolean onlyWithReviews, boolean onlyWithDemandInMyCity,
             boolean onlyNewOnPlatform, boolean onlyWithMusicBrainz, String sort, int page, int size) {
 
         return new DiscoveryFilters(
+                Optional.ofNullable(name).map(String::trim).filter(n -> !n.isEmpty()),
                 toSizeTiers(sizeTiers),
                 Optional.ofNullable(city),
                 Optional.ofNullable(country),

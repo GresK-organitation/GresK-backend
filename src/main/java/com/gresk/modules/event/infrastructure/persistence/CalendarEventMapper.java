@@ -15,15 +15,18 @@ public class CalendarEventMapper {
                     (e.getTotalCapacity() - available) / (double) e.getTotalCapacity() * 100
             );
         }
+        String genres = e.getGenres().isEmpty() ? null
+                : e.getGenres().stream().map(Enum::name).sorted().collect(java.util.stream.Collectors.joining(", "));
+
         return new CalendarEvent(
                 EventId.of(e.getId().toString()),
                 e.getTitle(),
                 e.getEventDate(),
                 e.getStatus(),
                 soldPercentage,
-                e.getGenre(),
-                e.getCity(),
-                e.getVenue()
+                genres,
+                e.getVenueCitySnapshot(),
+                e.getVenueNameSnapshot()
         );
     }
 }

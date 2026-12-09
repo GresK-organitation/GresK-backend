@@ -70,6 +70,12 @@ public class TechnicalRiderEntity {
     @Column(name = "additional_notes", columnDefinition = "TEXT")
     private String additionalNotes;
 
+    @Column(name = "hospitality_notes", columnDefinition = "TEXT")
+    private String hospitalityNotes;
+
+    @Column(name = "archived", nullable = false)
+    private boolean archived;
+
     @Column(name = "share_token", length = 36, unique = true)
     private String shareToken;
 

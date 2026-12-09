@@ -1,11 +1,11 @@
 package com.gresk.modules.contract.infrastructure.persistence.mapper;
 
+import com.gresk.modules.contract.domain.model.valueobject.ContractLayout;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.gresk.modules.contract.domain.model.Contract;
 import com.gresk.modules.contract.domain.model.ContractId;
-import com.gresk.modules.contract.domain.model.SignatureEnvelopeId;
 import com.gresk.modules.contract.domain.model.valueobject.*;
 import com.gresk.modules.contract.infrastructure.persistence.entity.ContractEntity;
 import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
@@ -21,31 +21,29 @@ public class ContractMapper {
     private final ObjectMapper objectMapper;
 
     public Contract toDomain(ContractEntity e) {
-        ContractParty partyA = null;
-        if (e.getPartyAName() != null) {
-            partyA = new ContractParty(
-                    e.getPartyAName(), e.getPartyATaxId(), e.getPartyAAddress(),
-                    e.getPartyASignatoryName(), e.getPartyASignatoryRole(), e.getPartyAEmail(),
-                    e.getPartyACountry(), e.isPartyATaxResident());
-        }
+        ContractParty partyA = party(new ContractParty(
+                e.getPartyAName(), e.getPartyATaxId(), e.getPartyAAddress(),
+                e.getPartyASignatoryName(), e.getPartyASignatoryRole(), e.getPartyAEmail(),
+                e.getPartyACountry(), e.isPartyATaxResident()));
 
-        ContractParty partyB = null;
-        if (e.getPartyBName() != null) {
-            partyB = new ContractParty(
-                    e.getPartyBName(), e.getPartyBTaxId(), e.getPartyBAddress(),
-                    e.getPartyBSignatoryName(), e.getPartyBSignatoryRole(), e.getPartyBEmail(),
-                    e.getPartyBCountry(), e.isPartyBTaxResident());
-        }
+        ContractParty partyB = party(new ContractParty(
+                e.getPartyBName(), e.getPartyBTaxId(), e.getPartyBAddress(),
+                e.getPartyBSignatoryName(), e.getPartyBSignatoryRole(), e.getPartyBEmail(),
+                e.getPartyBCountry(), e.isPartyBTaxResident()));
 
         PerformanceDetails performanceDetails = null;
-        if (e.getPerfVenue() != null || e.getPerfEventDate() != null) {
+        if (e.getPerfVenue() != null || e.getPerfEventDate() != null
+                || e.getPerfDurationMinutes() != null || e.getPerfShowTime() != null) {
             performanceDetails = new PerformanceDetails(
                     e.getPerfVenue(), e.getPerfEventDate(),
                     e.getPerfDurationMinutes(), e.getPerfShowTime());
         }
 
         FinancialTerms financialTerms = null;
-        if (e.getFeeAmount() != null) {
+        List<PaymentTerm> paymentTerms = deserializePaymentTerms(e.getPaymentTermsJson());
+        boolean hasWithholding = e.getWhtType() != null
+                && WithholdingTaxType.valueOf(e.getWhtType()) != WithholdingTaxType.NONE;
+        if (e.getFeeAmount() != null || !paymentTerms.isEmpty() || hasWithholding) {
             WithholdingTax wht = e.getWhtType() != null
                     ? new WithholdingTax(WithholdingTaxType.valueOf(e.getWhtType()), e.getWhtRatePercentage(),
                         e.getWhtTaxBase(), e.getWhtWithheldAmount(), e.getWhtExemptionReason())
@@ -53,7 +51,7 @@ public class ContractMapper {
             financialTerms = new FinancialTerms(
                     e.getFeeAmount(),
                     e.getFeeCurrency() != null ? e.getFeeCurrency() : "EUR",
-                    deserializePaymentTerms(e.getPaymentTermsJson()),
+                    paymentTerms,
                     wht);
         }
 
@@ -70,9 +68,13 @@ public class ContractMapper {
                 e.getLinkedEventId(), e.getLinkedArtistId(), e.getLinkedRiderId(),
                 e.getSignedPdfAssetId(), e.getShareToken(),
                 e.getCreatedAt(), e.getUpdatedAt(),
-                e.getActiveSignatureEnvelopeId() != null ? SignatureEnvelopeId.of(e.getActiveSignatureEnvelopeId()) : null,
                 e.getCurrentVersionNumber()
-        );
+        ).restoreLink(e.getLinkedShowId(), e.getLinkStatus())
+                .restoreLayout(readLayout(e.getLayoutJson()));
+    }
+
+    private static ContractParty party(ContractParty candidate) {
+        return candidate.isEmpty() ? null : candidate;
     }
 
     public ContractEntity toEntity(Contract c) {
@@ -117,17 +119,19 @@ public class ContractMapper {
                 .whtWithheldAmount(    whtOrNone(c).withheldAmount())
                 .whtExemptionReason(   whtOrNone(c).exemptionReason())
                 // Admin
+                .layoutJson(writeLayout(c.getLayout()))
                 .jurisdiction(c.getJurisdiction())
                 .contractCity(c.getContractCity())
                 .contractDate(c.getContractDate())
                 // Links
                 .linkedEventId(c.getLinkedEventId())
+                .linkedShowId(c.getLinkedShowId())
+                .linkStatus(c.getLinkStatus())
                 .linkedArtistId(c.getLinkedArtistId())
                 .linkedRiderId(c.getLinkedRiderId())
                 // Files
                 .signedPdfAssetId(c.getSignedPdfAssetId())
                 .shareToken(c.getShareToken())
-                .activeSignatureEnvelopeId(c.getActiveSignatureEnvelopeId() != null ? c.getActiveSignatureEnvelopeId().value() : null)
                 .currentVersionNumber(c.getCurrentVersionNumber())
                 // Timestamps
                 .createdAt(c.getCreatedAt())
@@ -140,6 +144,24 @@ public class ContractMapper {
             return WithholdingTax.none();
         }
         return c.getFinancialTerms().withholdingTax();
+    }
+
+    private ContractLayout readLayout(String json) {
+        if (json == null || json.isBlank()) return null;
+        try {
+            return objectMapper.readValue(json, ContractLayout.class);
+        } catch (JsonProcessingException e) {
+            return null;
+        }
+    }
+
+    private String writeLayout(ContractLayout layout) {
+        if (layout == null) return null;
+        try {
+            return objectMapper.writeValueAsString(layout);
+        } catch (JsonProcessingException e) {
+            throw new IllegalStateException("No se pudo guardar el aspecto del contrato", e);
+        }
     }
 
     // ── JSON helpers ──────────────────────────────────────────────────────────

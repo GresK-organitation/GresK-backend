@@ -45,11 +45,13 @@ public class ClaudeEmailProcessorAdapter implements AiEmailProcessorPort {
             - LOGISTICA: Alojamiento, transporte, dietas, camerino, acreditaciones
             - CONFIRMACION: Confirmación de cualquier dato previamente acordado
             - CAMBIO: Modificación de algo ya acordado
+            - LIQUIDACION: Liquidación de bar, taquilla o evento (cierre de cuentas, recaudación, reparto)
+            - FACTURA: Factura, albarán o reclamación de pago de un proveedor o de la sala
             - OTRO: Emails que no encajan en ninguna categoría anterior
 
             TIPOS DE ENTIDADES A EXTRAER:
             - DATE: Cualquier fecha o hora relevante
-            - AMOUNT: Cualquier importe económico con su moneda
+            - AMOUNT: Cualquier importe económico con su moneda (en liquidaciones y facturas: total, IVA, retenciones)
             - RIDER_ITEM: Cada ítem técnico o de hospitalidad del rider
             - ARTIST_NAME: Nombre del artista o grupo
             - VENUE_NAME: Nombre de la sala o recinto
@@ -86,6 +88,9 @@ public class ClaudeEmailProcessorAdapter implements AiEmailProcessorPort {
             4. Para RIDER_ITEM usa entity_key en snake_case consistente.
             5. Si detectas un cambio respecto al contexto del evento, añade entidad CHANGE_DETECTED.
             6. Genera suggested_reply solo para RIDER, CACHE, HORARIO o CONFIRMACION rutinarios.
+               Nunca para LIQUIDACION ni FACTURA: los importes los revisa siempre una persona.
+            7. En LIQUIDACION y FACTURA marca requires_action: true en los importes y en las fechas de vencimiento.
+            8. Si el email lista adjuntos, úsalos como pista de la clasificación aunque el cuerpo sea breve.
             """;
 
     private final AnthropicChatModel chatModel;

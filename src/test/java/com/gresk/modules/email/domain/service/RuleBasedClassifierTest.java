@@ -61,6 +61,61 @@ class RuleBasedClassifierTest {
         assertEquals(1.0, result.confidence());
     }
 
+    @Test
+    void liquidacionEnElAsunto_seClasificaConAltaConfianzaAunqueElCuerpoSeaMinimo() {
+        EmailMessage email = email("Liquidación Rock en la Rambla", "Adjunto liquidación final del bar y taquilla.");
+
+        ClassificationResult result = classifier.classify(email, EventContext.empty());
+
+        assertEquals(EmailClassification.LIQUIDACION, result.classification());
+        assertTrue(result.confidence() >= 0.85);
+    }
+
+    @Test
+    void sinTildesNiMayusculasTambienReconoce() {
+        assertEquals(EmailClassification.LIQUIDACION,
+                classifier.classify(email("LIQUIDACION FINAL", ""), EventContext.empty()).classification());
+        assertEquals(EmailClassification.FACTURA,
+                classifier.classify(email("Factura 0042", "Os la paso"), EventContext.empty()).classification());
+        assertEquals(EmailClassification.FACTURA,
+                classifier.classify(email("Material backstage", "Adjunto albarán"), EventContext.empty()).classification());
+    }
+
+    @Test
+    void unEmailSinCuerpoSeClasificaPorElNombreDelAdjunto() {
+        EmailMessage email = email("(sin asunto)", "");
+        email.declareAttachmentNames(List.of("Liquidacion_bar_sala.xlsx"));
+
+        ClassificationResult result = classifier.classify(email, EventContext.empty());
+
+        assertEquals(EmailClassification.LIQUIDACION, result.classification());
+        assertTrue(result.confidence() >= 0.85);
+    }
+
+    @Test
+    void facturaSoloEnElCuerpoEsProbablePeroNoDefinitiva() {
+        EmailMessage email = email("Novedades", "Cuando podáis os enviaré la factura de la producción.");
+
+        ClassificationResult result = classifier.classify(email, EventContext.empty());
+
+        assertEquals(EmailClassification.FACTURA, result.classification());
+        assertTrue(result.confidence() < 0.85, "debe confirmarla otra capa");
+    }
+
+    @Test
+    void unaFacturaQueMencionaElPagoSigueSiendoFactura() {
+        EmailMessage email = email("Factura 2026-014", "Pendiente de pago, vence el día 30.");
+
+        assertEquals(EmailClassification.FACTURA, classifier.classify(email, EventContext.empty()).classification());
+    }
+
+    @Test
+    void laCachéConTildeSigueReconociendose() {
+        EmailMessage email = email("Propuesta", "El caché sería de 1.800 EUR.");
+
+        assertEquals(EmailClassification.CACHE, classifier.classify(email, EventContext.empty()).classification());
+    }
+
     private EmailMessage email(String subject, String body) {
         return EmailMessage.receive(
                 PromoterId.of(UUID.randomUUID()),

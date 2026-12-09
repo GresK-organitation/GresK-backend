@@ -28,11 +28,12 @@ public final class UserMusicDna {
     private final DimensionScore autenticidad;
     private final String         summaryPhrase;
     private final Instant        calculatedAt;
+    private final DnaDataSufficiency dataSufficiency;
 
     private UserMusicDna(UserMusicDnaId id, UserId userId,
                           DimensionScore intensidad, DimensionScore diversidad, DimensionScore criticidad,
                           DimensionScore localismo, DimensionScore antiguedad, DimensionScore autenticidad,
-                          String summaryPhrase, Instant calculatedAt) {
+                          String summaryPhrase, Instant calculatedAt, DnaDataSufficiency dataSufficiency) {
         this.id            = Objects.requireNonNull(id, "UserMusicDnaId is required");
         this.userId        = Objects.requireNonNull(userId, "UserId is required");
         this.intensidad    = Objects.requireNonNull(intensidad, "intensidad is required");
@@ -43,6 +44,7 @@ public final class UserMusicDna {
         this.autenticidad  = Objects.requireNonNull(autenticidad, "autenticidad is required");
         this.summaryPhrase = Objects.requireNonNull(summaryPhrase, "summaryPhrase is required");
         this.calculatedAt  = Objects.requireNonNull(calculatedAt, "calculatedAt is required");
+        this.dataSufficiency = Objects.requireNonNull(dataSufficiency, "dataSufficiency is required");
     }
 
     /**
@@ -53,10 +55,12 @@ public final class UserMusicDna {
     public static UserMusicDna calculate(UserId userId, MusicDnaSignals signals) {
         Objects.requireNonNull(signals, "MusicDnaSignals is required");
 
+        DnaDataSufficiency dataSufficiency = DnaDataSufficiency.fromTotalDocumented(signals.totalDocumented());
+
         if (signals.totalDocumented() == 0) {
             DimensionScore zero = DimensionScore.zero();
             return new UserMusicDna(UserMusicDnaId.generate(), userId,
-                    zero, zero, zero, zero, zero, zero, NO_DATA_SUMMARY, Instant.now());
+                    zero, zero, zero, zero, zero, zero, NO_DATA_SUMMARY, Instant.now(), dataSufficiency);
         }
 
         DimensionScore intensidad   = DimensionScore.fromRatio(MusicDnaDimension.INTENSIDAD,   MusicDnaFormulas.intensidad(signals));
@@ -70,15 +74,15 @@ public final class UserMusicDna {
 
         return new UserMusicDna(UserMusicDnaId.generate(), userId,
                 intensidad, diversidad, criticidad, localismo, antiguedad, autenticidad,
-                summaryPhrase, Instant.now());
+                summaryPhrase, Instant.now(), dataSufficiency);
     }
 
     public static UserMusicDna reconstitute(UserMusicDnaId id, UserId userId,
                                              DimensionScore intensidad, DimensionScore diversidad, DimensionScore criticidad,
                                              DimensionScore localismo, DimensionScore antiguedad, DimensionScore autenticidad,
-                                             String summaryPhrase, Instant calculatedAt) {
+                                             String summaryPhrase, Instant calculatedAt, DnaDataSufficiency dataSufficiency) {
         return new UserMusicDna(id, userId, intensidad, diversidad, criticidad,
-                localismo, antiguedad, autenticidad, summaryPhrase, calculatedAt);
+                localismo, antiguedad, autenticidad, summaryPhrase, calculatedAt, dataSufficiency);
     }
 
     private static String buildSummaryPhrase(DimensionScore... scores) {
@@ -99,4 +103,5 @@ public final class UserMusicDna {
     public DimensionScore getAutenticidad()  { return autenticidad; }
     public String         getSummaryPhrase() { return summaryPhrase; }
     public Instant         getCalculatedAt() { return calculatedAt; }
+    public DnaDataSufficiency getDataSufficiency() { return dataSufficiency; }
 }

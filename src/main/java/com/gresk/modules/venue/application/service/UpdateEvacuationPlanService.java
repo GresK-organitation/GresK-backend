@@ -19,7 +19,7 @@ public class UpdateEvacuationPlanService implements UpdateEvacuationPlanUseCase 
 
     @Override
     public Venue execute(UpdateEvacuationPlanCommand command) {
-        Venue venue = VenueLookup.findOwned(venueRepository, command.venueId(), command.promoterId());
+        Venue venue = VenueLookup.findOrThrow(venueRepository, command.venueId());
         venue.updateEvacuationPlan(new EvacuationPlan(
                 AssetId.of(command.documentAssetId()), command.certifiedCapacity(),
                 command.lastReviewedAt(), command.reviewedBy()));

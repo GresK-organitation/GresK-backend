@@ -36,7 +36,9 @@ public class SelectVenueService implements SelectVenueUseCase {
 
         show.selectVenue(new VenueBooking(
                 new com.gresk.modules.venue.domain.model.VenueId(venueSummary.venueId()),
-                venueSummary.name(), config.code(), config.label(), config.maxCapacity()));
+                venueSummary.name(), config.code(), config.label(), config.maxCapacity(),
+                venueSummary.street(), venueSummary.city(), venueSummary.country(),
+                venueSummary.latitude(), venueSummary.longitude()));
 
         return showRepository.save(show);
     }

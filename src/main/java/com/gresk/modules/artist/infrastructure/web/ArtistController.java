@@ -145,9 +145,10 @@ public class ArtistController {
     @GetMapping("/{artistId}/riders")
     @PreAuthorize("hasRole('PROMOTER')")
     public ResponseEntity<List<RiderResponse>> getArtistRiders(
-            @PathVariable String artistId) {
+            @PathVariable String artistId,
+            @AuthenticationPrincipal String promoterId) {
 
-        List<RiderResponse> riders = getArtistRidersUseCase.execute(artistId).stream()
+        List<RiderResponse> riders = getArtistRidersUseCase.execute(artistId, promoterId).stream()
                 .map(riderMapper::toResponse)
                 .toList();
         return ResponseEntity.ok(riders);

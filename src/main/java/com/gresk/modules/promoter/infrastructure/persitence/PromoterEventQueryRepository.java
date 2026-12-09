@@ -17,15 +17,18 @@ public interface PromoterEventQueryRepository extends Repository<EventEntity, UU
 
     @Query(value = """
             SELECT e.id,
+                   (SELECT s.id FROM shows s
+                     WHERE s.linked_marketplace_event_id = e.id LIMIT 1) AS show_id,
                    e.title,
                    e.event_date,
-                   e.venue,
-                   e.city,
+                   e.venue_name_snapshot AS venue,
+                   e.venue_city_snapshot AS city,
                    e.status::text          AS status,
                    e.total_capacity,
                    e.amount,
                    e.discounted_amount,
-                   e.genre::text           AS genre,
+                   (SELECT STRING_AGG(genre::text, ', ' ORDER BY genre)
+                      FROM event_genres WHERE event_id = e.id) AS genre,
                    e.cover_image_asset_id AS cover_image_url,
                    e.avg_overall_rating,
                    COUNT(t.id)             AS tickets_sold

@@ -29,8 +29,8 @@ public interface UserEventQueryRepository extends Repository<EventEntity, UUID> 
             SELECT e FROM EventEntity e
             WHERE e.status = :status
               AND e.eventDate >= :now
-              AND e.city = :city
-              AND e.genre IN :genres
+              AND e.venueCitySnapshot = :city
+              AND EXISTS (SELECT 1 FROM e.genres g WHERE g IN :genres)
             ORDER BY e.eventDate ASC
             """)
     List<EventEntity> findRecommendedEvents(
@@ -49,7 +49,7 @@ public interface UserEventQueryRepository extends Repository<EventEntity, UUID> 
             SELECT e FROM EventEntity e
             WHERE e.status = :status
               AND e.eventDate >= :now
-              AND e.genre IN :genres
+              AND EXISTS (SELECT 1 FROM e.genres g WHERE g IN :genres)
             ORDER BY e.eventDate ASC
             """)
     List<EventEntity> findRecommendedEventsByGenres(
@@ -62,8 +62,8 @@ public interface UserEventQueryRepository extends Repository<EventEntity, UUID> 
     @Query("""
             SELECT CASE WHEN COUNT(e) > 0 THEN true ELSE false END
             FROM EventEntity e
-            WHERE e.artistId = :artistId
-              AND e.city     = :city
+            WHERE :artistId MEMBER OF e.artistIds
+              AND e.venueCitySnapshot     = :city
               AND e.eventDate BETWEEN :from AND :to
               AND e.status   = :status
             """)
