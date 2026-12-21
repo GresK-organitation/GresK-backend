@@ -8,7 +8,7 @@ Las normas están en [`conventions.md`](conventions.md). Se actualiza al cerrar 
 | Fase | Nombre | Estado | Fecha | Commits |
 |---|---|---|---|---|
 | 1 | Higiene de repos, configuración y normas del proyecto | Hecha | 2026-12-21 | Ver «Fase 1» |
-| 2 | Fase 2 (por definir) | Pendiente | — | — |
+| 2 | Integración continua y red de seguridad de tests | Hecha | 2026-12-21 | Ver «Fase 2» |
 | 3 | Fase 3 (por definir) | Pendiente | — | — |
 | 4 | Fase 4 (por definir) | Pendiente | — | — |
 | 5 | Fase 5 (por definir) | Pendiente | — | — |
@@ -56,7 +56,91 @@ Pendientes que deja la fase (sin fase asignada todavía):
 - **Smoke test:** 13 de 90 comprobaciones apuntan a rutas o flujos antiguos (detalle en su cabecera).
 - **Frontend:** `npm run lint` (39 errores) y `npm run typecheck` (componentes de `components/ui` sin sus dependencias)
   ya fallaban antes de la fase. `ignoreBuildErrors` se quita en la Fase 19.
-- **CI:** no hay GitHub Actions en ninguno de los dos repositorios.
+
+## Fase 2
+
+Commits principales:
+
+| Repositorio | Commit | Qué hace |
+|---|---|---|
+| backend | `0068e17` | Propiedad `gresk.scheduling.enabled` para apagar los jobs en los tests |
+| backend | `cec1e3b` | Unitarios (`*Test`) e integración (`*IT`) separados, `AbstractIntegrationTest`, dobles externos y JaCoCo |
+| backend | `653c19c` | `ArchitectureTest` con las violaciones congeladas en `archunit_store` |
+| backend | `aeafa88` | `EndpointSecurityInventoryTest` |
+| backend | `0de2685` | Workflows `CI` y `Seguridad`, Dependabot |
+| frontend | `6f8f888`, `fffba6a`, `b8922df` | Node 24, errores de ESLint congelados, workflows y Dependabot |
+
+459 tests: 408 unitarios y 51 de integración, todos en verde. Todas las migraciones Flyway (hasta la V89) se aplican
+sobre una base vacía.
+
+### Bug detectado, sin corregir
+
+- **El enlace público del EPK pide iniciar sesión** (`artist`): `GET /api/v1/public/epk/{token}` está pensado para abrirse
+  desde un email o WhatsApp, pero no está en la lista blanca de `SecurityConfig`. Lo detectó `EndpointSecurityInventoryTest`.
+
+### Violaciones congeladas
+
+| Regla | Violaciones |
+|---|--:|
+| Un módulo solo usa la `api` de otro | 2631 |
+| `application` no depende de `infrastructure` | 154 |
+| Los controllers no usan repositorios ni entidades | 54 |
+| `domain` no depende de Spring, JPA ni `infrastructure` | 31 |
+| `shared` no depende de `modules` | 30 |
+| `@ControllerAdvice` solo en `shared.infrastructure.web` | 24 |
+| `domain` no depende de `application` | 7 |
+| `@Entity` solo en `infrastructure.persistence` | 2 |
+| `@RestController` solo en `infrastructure.web` | 1 |
+| **Total** | **2934** |
+
+Además, 16 endpoints sin `@PreAuthorize` en la lista `SIN_ROL_DECLARADO` de `EndpointSecurityInventoryTest`: 7 de
+`promoter`, 5 de `discovery`, 3 de `user` y el enlace del EPK. Exigen sesión, pero no un rol.
+
+En el frontend, 39 errores de ESLint en `eslint-suppressions.json`.
+
+### Cobertura inicial (JaCoCo, unitarios e integración)
+
+| Módulo | Líneas | Ramas | Líneas de `domain` + `application` |
+|---|--:|--:|--:|
+| **Total** | 37,1 % | 33,3 % | 41,2 % |
+| `account` | 3,2 % | 2,2 % | 3,1 % |
+| `agenda` | 3,4 % | 0,4 % | 3,2 % |
+| `artist` | 20,7 % | 25,0 % | 19,4 % |
+| `booking` | 25,8 % | 26,5 % | 33,0 % |
+| `contract` | 83,4 % | 62,6 % | 83,7 % |
+| `curation` | 36,7 % | 70,4 % | 62,9 % |
+| `discovery` | 33,9 % | 25,6 % | 39,2 % |
+| `email` | 70,2 % | 54,9 % | 83,6 % |
+| `event` | 28,4 % | 25,3 % | 33,8 % |
+| `expense` | 87,2 % | 66,3 % | 86,1 % |
+| `finance` | 40,7 % | 28,0 % | 41,3 % |
+| `infrastructure` (paquete raíz) y arranque | 48,3 % | 23,1 % | — |
+| `journal` | 50,7 % | 48,6 % | 68,6 % |
+| `logistics` | 1,1 % | 0,0 % | 0,6 % |
+| `musicdna` | 57,9 % | 68,6 % | 91,9 % |
+| `overview` | 36,6 % | 51,8 % | 62,9 % |
+| `passport` | 1,5 % | 0,0 % | 0,0 % |
+| `promoter` | 2,2 % | 1,2 % | 3,0 % |
+| `quotation` | 3,2 % | 0,0 % | 3,6 % |
+| `review` | 8,0 % | 10,1 % | 7,0 % |
+| `rider` | 72,7 % | 55,1 % | 69,9 % |
+| `setlist` | 2,9 % | 0,0 % | 2,4 % |
+| `shared` | 46,6 % | 31,2 % | 50,0 % |
+| `show` | 24,9 % | 14,0 % | 22,7 % |
+| `social` | 25,7 % | 43,8 % | 44,3 % |
+| `supplier` | 8,3 % | 0,0 % | 12,2 % |
+| `tastemaker` | 31,2 % | 47,8 % | 54,7 % |
+| `tendencias` | 34,6 % | 51,5 % | 46,4 % |
+| `ticket` | 43,0 % | 56,9 % | 57,1 % |
+| `user` | 2,7 % | 0,7 % | 4,2 % |
+| `venue` | 9,4 % | 5,6 % | 16,1 % |
+
+### Pendientes que deja la fase
+
+- **Umbral de cobertura:** configurado al 80 % y desactivado (`jacoco.check.skip` en el `pom.xml`) hasta el final del plan.
+- **`typecheck` del frontend:** se ejecuta en la CI sin bloquear, hasta la Fase 19.
+- **Conexiones externas con URL fija en el código** (Gmail, Google Calendar, Outlook, Google Places y RSS): en los tests son
+  mocks. Para probarlas con WireMock, la URL tiene que ser configurable.
 
 ## Módulos
 
