@@ -15,7 +15,7 @@ import com.gresk.shared.domain.valueobject.VideoUploadResult;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.multipart.MultipartFile;
+import com.gresk.shared.domain.FileUpload;
 
 @Service
 @RequiredArgsConstructor
@@ -29,7 +29,7 @@ public class AddJournalMediaUseCase {
     private final VideoStoragePort       videoStoragePort;
 
     @Transactional
-    public JournalEntry execute(String entryId, String userId, JournalMediaType mediaType, MultipartFile file) {
+    public JournalEntry execute(String entryId, String userId, JournalMediaType mediaType, FileUpload file) {
         JournalEntry entry = repository.findById(JournalEntryId.of(entryId))
                 .orElseThrow(() -> new JournalEntryNotFoundException("Journal entry not found: " + entryId));
 
@@ -46,11 +46,11 @@ public class AddJournalMediaUseCase {
         return repository.save(entry);
     }
 
-    private AssetId uploadPhoto(MultipartFile file) {
+    private AssetId uploadPhoto(FileUpload file) {
         return imageStoragePort.upload(file, PHOTO_FOLDER);
     }
 
-    private JournalMedia uploadVideo(MultipartFile file, int displayOrder) {
+    private JournalMedia uploadVideo(FileUpload file, int displayOrder) {
         VideoUploadResult result = videoStoragePort.upload(file, VIDEO_FOLDER);
         return JournalMedia.video(result.assetId(), displayOrder, result.durationSeconds());
     }

@@ -1,6 +1,6 @@
 package com.gresk.modules.event.application.usecase;
 
-import org.springframework.web.multipart.MultipartFile;
+import com.gresk.shared.domain.FileUpload;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -16,7 +16,7 @@ public record CreateEventCommand(
         Instant    eventDate,
         Instant    revealAt,
         String     venueId,
-        MultipartFile coverImageFile,
+        FileUpload coverImageFile,
         List<String> artistIds,
         // Flash Deal (opcional — null si no se configura en la creación)
         Boolean    flashDealEnabled,

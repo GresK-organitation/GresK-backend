@@ -1,5 +1,6 @@
 package com.gresk.modules.artist.infrastructure.web;
 
+import com.gresk.shared.infrastructure.web.FileUploads;
 import com.gresk.modules.artist.application.command.CreateArtistCommand;
 import com.gresk.modules.artist.application.port.in.CreateArtistPort;
 import com.gresk.modules.artist.application.port.in.DeleteArtistPort;
@@ -56,7 +57,7 @@ public class ArtistController {
                 request.name(),
                 request.origin(),
                 request.genres(),
-                image,
+                FileUploads.from(image),
                 request.bio(),
                 request.status(),
                 request.fee(),

@@ -1,6 +1,6 @@
 package com.gresk.modules.artist.application.command;
 
-import org.springframework.web.multipart.MultipartFile;
+import com.gresk.shared.domain.FileUpload;
 
 import java.util.List;
 import java.util.Set;
@@ -10,7 +10,7 @@ public record CreateArtistCommand(
         String        name,
         String        origin,
         Set<String>   genres,
-        MultipartFile imageAssetId,
+        FileUpload imageAssetId,
         String        bio,
         String        status,
         String        fee,

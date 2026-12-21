@@ -32,9 +32,9 @@ public class UploadEpkAssetUseCase implements UploadEpkAssetPort {
                 EpkAssetType.valueOf(command.type()),
                 command.label(),
                 storedFile,
-                command.file().getOriginalFilename(),
-                command.file().getContentType(),
-                command.file().getSize(),
+                command.file().filename(),
+                command.file().contentType(),
+                command.file().size(),
                 command.uploadedByUserId()
         );
         return epkAssetRepository.save(asset);

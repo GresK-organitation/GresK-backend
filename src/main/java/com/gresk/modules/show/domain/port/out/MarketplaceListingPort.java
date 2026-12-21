@@ -1,6 +1,6 @@
 package com.gresk.modules.show.domain.port.out;
 
-import org.springframework.web.multipart.MultipartFile;
+import com.gresk.shared.domain.FileUpload;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -54,7 +54,7 @@ public interface MarketplaceListingPort {
             Integer totalCapacity,
             String venueId,
             String description,
-            MultipartFile coverImageFile,
+            FileUpload coverImageFile,
             List<String> artistIds
     ) {
     }

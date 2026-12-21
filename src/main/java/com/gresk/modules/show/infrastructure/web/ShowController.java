@@ -1,5 +1,6 @@
 package com.gresk.modules.show.infrastructure.web;
 
+import com.gresk.shared.infrastructure.web.FileUploads;
 import com.gresk.modules.show.application.command.AddLogEntryCommand;
 import com.gresk.modules.show.application.command.CancelShowCommand;
 import com.gresk.modules.show.application.command.CreateShowCommand;
@@ -117,7 +118,7 @@ public class ShowController {
                                          @RequestPart(value = "coverImage", required = false) MultipartFile coverImage) {
         var command = new SetListingDraftCommand(showId, promoterId, request.genres(),
                 request.ticketPrice(), request.currency(), request.totalCapacity(),
-                request.description(), coverImage, request.artistIds());
+                request.description(), FileUploads.from(coverImage), request.artistIds());
         return mapper.toResponse(setListingDraftUseCase.execute(command));
     }
 

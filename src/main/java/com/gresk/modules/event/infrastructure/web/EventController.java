@@ -1,5 +1,6 @@
 package com.gresk.modules.event.infrastructure.web;
 
+import com.gresk.shared.infrastructure.web.FileUploads;
 import com.gresk.modules.event.application.dto.CalendarEventsResponse;
 import com.gresk.modules.event.application.dto.CalendarResponseMapper;
 import com.gresk.modules.event.application.dto.EventResponse;
@@ -74,7 +75,7 @@ public class EventController {
                 request.eventDate(),
                 request.revealAt(),
                 request.venueId(),
-                coverImage,
+                FileUploads.from(coverImage),
                 request.artistIds(),
                 request.flashDealEnabled(),
                 request.flashDealHoursThreshold(),
@@ -98,7 +99,7 @@ public class EventController {
                 request.title(), request.description(), request.genres(),
                 request.price(), request.currency(), request.totalCapacity(), request.eventDate(),
                 request.venueId(),
-                coverImage, request.artistIds()
+                FileUploads.from(coverImage), request.artistIds()
         );
         return ResponseEntity.ok(mapper.toResponse(updateUseCase.execute(command)));
     }

@@ -1,10 +1,10 @@
 package com.gresk.modules.artist.application.command;
 
-import org.springframework.web.multipart.MultipartFile;
+import com.gresk.shared.domain.FileUpload;
 
 public record AddEpkAssetVersionCommand(
         String epkAssetId,
         String promoterId,
-        MultipartFile file,
+        FileUpload file,
         String uploadedByUserId
 ) {}

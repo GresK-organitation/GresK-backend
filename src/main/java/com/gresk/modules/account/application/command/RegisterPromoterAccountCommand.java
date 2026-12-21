@@ -1,7 +1,7 @@
 package com.gresk.modules.account.application.command;
 
 import lombok.Builder;
-import org.springframework.web.multipart.MultipartFile;
+import com.gresk.shared.domain.FileUpload;
 
 import java.util.Set;
 
@@ -15,7 +15,7 @@ public record RegisterPromoterAccountCommand(
         String city,
         String description,
         Set<String> musicalGenres,
-        MultipartFile logo,
+        FileUpload logo,
         String phone,
         String website
 ) {

@@ -17,7 +17,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.mock.web.MockMultipartFile;
+import com.gresk.shared.domain.FileUpload;
 
 import java.util.List;
 import java.util.Optional;
@@ -52,7 +52,7 @@ class AddJournalMediaUseCaseTest {
     @Test
     void subeUnaFotoYLaAnadeALaEntrada() {
         JournalEntry entry = newEntry();
-        MockMultipartFile file = new MockMultipartFile("file", "pic.jpg", "image/jpeg", new byte[]{1});
+        FileUpload file = new FileUpload("pic.jpg", "image/jpeg", new byte[]{1});
         when(repository.findById(entry.getId())).thenReturn(Optional.of(entry));
         when(imageStoragePort.upload(eq(file), any())).thenReturn(AssetId.of("journal/photos/pic1"));
         when(repository.save(any())).thenAnswer(inv -> inv.getArgument(0));
@@ -65,7 +65,7 @@ class AddJournalMediaUseCaseTest {
     @Test
     void subeUnVideoYLaAnadeConLaDuracionDevueltaPorElAdapter() {
         JournalEntry entry = newEntry();
-        MockMultipartFile file = new MockMultipartFile("file", "clip.mp4", "video/mp4", new byte[]{1});
+        FileUpload file = new FileUpload("clip.mp4", "video/mp4", new byte[]{1});
         when(repository.findById(entry.getId())).thenReturn(Optional.of(entry));
         when(videoStoragePort.upload(eq(file), any()))
                 .thenReturn(new VideoUploadResult(AssetId.of("journal/videos/clip1"), 12));
@@ -80,7 +80,7 @@ class AddJournalMediaUseCaseTest {
     @Test
     void rechazaSiLaEntradaNoPerteneceAlUsuario() {
         JournalEntry entry = newEntry();
-        MockMultipartFile file = new MockMultipartFile("file", "pic.jpg", "image/jpeg", new byte[]{1});
+        FileUpload file = new FileUpload("pic.jpg", "image/jpeg", new byte[]{1});
         when(repository.findById(entry.getId())).thenReturn(Optional.of(entry));
 
         String otherUserId = UserId.of(UUID.randomUUID()).toString();

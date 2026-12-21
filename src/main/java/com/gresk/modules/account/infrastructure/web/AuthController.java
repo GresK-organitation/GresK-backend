@@ -1,5 +1,6 @@
 package com.gresk.modules.account.infrastructure.web;
 
+import com.gresk.shared.infrastructure.web.FileUploads;
 import com.gresk.infrastructure.port.AuthToken;
 import com.gresk.modules.account.application.command.LoginCommand;
 import com.gresk.modules.account.application.command.RegisterPromoterAccountCommand;
@@ -51,7 +52,7 @@ public class AuthController {
                         .description(request.description())
                         .city(request.city())
                         .musicGenres(request.musicGenres())
-                        .avatar(avatar)
+                        .avatar(FileUploads.from(avatar))
                         .build()
         );
         return ResponseEntity.status(201).body(Map.of(
@@ -74,7 +75,7 @@ public class AuthController {
                         .country(request.country())
                         .description(request.description())
                         .musicalGenres(request.musicalGenres())
-                        .logo(logo)
+                        .logo(FileUploads.from(logo))
                         .phone(request.phone())
                         .website(request.website())
                         .build()

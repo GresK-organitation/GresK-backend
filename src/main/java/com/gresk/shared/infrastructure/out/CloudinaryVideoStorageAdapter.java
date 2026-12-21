@@ -9,7 +9,7 @@ import com.gresk.shared.domain.valueobject.AssetId;
 import com.gresk.shared.domain.valueobject.VideoUploadResult;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
-import org.springframework.web.multipart.MultipartFile;
+import com.gresk.shared.domain.FileUpload;
 
 import java.io.IOException;
 import java.util.List;
@@ -31,14 +31,14 @@ public class CloudinaryVideoStorageAdapter implements VideoStoragePort {
     private final Cloudinary cloudinary;
 
     @Override
-    public VideoUploadResult upload(MultipartFile file, String folder) {
+    public VideoUploadResult upload(FileUpload file, String folder) {
         if (file.isEmpty()) {
             throw new InvalidFileException("El archivo está vacío.");
         }
 
         Map<?, ?> result;
         try {
-            result = cloudinary.uploader().upload(file.getBytes(), ObjectUtils.asMap(
+            result = cloudinary.uploader().upload(file.content(), ObjectUtils.asMap(
                     "folder", folder,
                     "resource_type", "video",
                     "eager", List.of(ObjectUtils.asMap(

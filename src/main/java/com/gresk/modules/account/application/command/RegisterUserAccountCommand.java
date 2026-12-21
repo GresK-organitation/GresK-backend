@@ -2,7 +2,7 @@ package com.gresk.modules.account.application.command;
 
 import com.gresk.shared.domain.Role;
 import lombok.Builder;
-import org.springframework.web.multipart.MultipartFile;
+import com.gresk.shared.domain.FileUpload;
 
 import java.util.Set;
 
@@ -14,7 +14,7 @@ public record RegisterUserAccountCommand(
         String description,
         String city,
         Set<String> musicGenres,
-        MultipartFile avatar
+        FileUpload avatar
 ) {
     public Set<Role> roles() {
         return Set.of(Role.USER);

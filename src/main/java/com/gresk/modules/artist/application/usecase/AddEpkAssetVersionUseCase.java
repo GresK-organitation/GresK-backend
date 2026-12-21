@@ -30,8 +30,8 @@ public class AddEpkAssetVersionUseCase implements AddEpkAssetVersionPort {
                 .orElseThrow(() -> new EpkAssetNotFoundException(command.epkAssetId()));
 
         AssetId storedFile = rawFileStorage.upload(command.file(), "artists/epk/" + asset.getArtistId().value());
-        asset.addVersion(storedFile, command.file().getOriginalFilename(),
-                command.file().getContentType(), command.file().getSize(), command.uploadedByUserId());
+        asset.addVersion(storedFile, command.file().filename(),
+                command.file().contentType(), command.file().size(), command.uploadedByUserId());
 
         return epkAssetRepository.save(asset);
     }

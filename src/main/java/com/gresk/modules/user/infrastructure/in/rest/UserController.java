@@ -1,5 +1,6 @@
 package com.gresk.modules.user.infrastructure.in.rest;
 
+import com.gresk.shared.infrastructure.web.FileUploads;
 import com.gresk.infrastructure.security.SecurityContextService;
 import com.gresk.modules.review.application.usecase.GetUserAttendedEventsUseCase;
 import com.gresk.modules.review.infrastructure.web.AttendedEventResponse;
@@ -56,7 +57,7 @@ public class UserController {
     @PatchMapping(value = "/me/avatar", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<Void> updateAvatar(@RequestPart("file") MultipartFile file) {
         UUID id = securityContextService.currentUserId();
-        updateAvatarUseCase.execute(id, file);
+        updateAvatarUseCase.execute(id, FileUploads.from(file));
         return ResponseEntity.noContent().build();
     }
 }

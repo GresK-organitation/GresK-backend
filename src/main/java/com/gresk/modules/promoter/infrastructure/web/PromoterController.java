@@ -1,5 +1,6 @@
 package com.gresk.modules.promoter.infrastructure.web;
 
+import com.gresk.shared.infrastructure.web.FileUploads;
 import com.gresk.infrastructure.security.SecurityContextService;
 import com.gresk.modules.promoter.application.command.UpdatePromoterProfileCommand;
 import com.gresk.modules.promoter.application.dto.CityDemandLeadDTO;
@@ -91,7 +92,7 @@ public class PromoterController {
     @PatchMapping(value = "/me/logo", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<Void> updateLogo(@RequestPart("file") MultipartFile file) {
         UUID accountId = securityContextService.currentUserId();
-        updateLogoUseCase.execute(accountId, file);
+        updateLogoUseCase.execute(accountId, FileUploads.from(file));
         return ResponseEntity.noContent().build();
     }
 }

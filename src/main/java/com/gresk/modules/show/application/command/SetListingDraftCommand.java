@@ -1,7 +1,7 @@
 package com.gresk.modules.show.application.command;
 
 import com.gresk.shared.domain.MusicGenre;
-import org.springframework.web.multipart.MultipartFile;
+import com.gresk.shared.domain.FileUpload;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -21,7 +21,7 @@ public record SetListingDraftCommand(
         String currency,
         Integer totalCapacity,
         String description,
-        MultipartFile coverImageFile,
+        FileUpload coverImageFile,
         List<String> artistIds
 ) {
 }

@@ -10,7 +10,7 @@ import com.gresk.shared.domain.valueobject.AssetId;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.multipart.MultipartFile;
+import com.gresk.shared.domain.FileUpload;
 
 import java.util.UUID;
 
@@ -23,7 +23,7 @@ public class UpdateUserAvatarUseCaseImpl implements UpdateUserAvatarUseCase {
 
     @Transactional
     @Override
-    public void execute(UUID userId, MultipartFile file) {
+    public void execute(UUID userId, FileUpload file) {
         UserId id = UserId.of(userId);
 
         User user = userRepository.findById(id)

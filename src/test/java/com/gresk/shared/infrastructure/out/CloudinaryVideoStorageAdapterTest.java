@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.mock.web.MockMultipartFile;
+import com.gresk.shared.domain.FileUpload;
 
 import java.io.IOException;
 import java.util.List;
@@ -29,8 +29,8 @@ class CloudinaryVideoStorageAdapterTest {
 
     private CloudinaryVideoStorageAdapter adapter;
 
-    private final MockMultipartFile file =
-            new MockMultipartFile("file", "clip.mp4", "video/mp4", new byte[]{1, 2, 3});
+    private final FileUpload file =
+            new FileUpload("clip.mp4", "video/mp4", new byte[]{1, 2, 3});
 
     @BeforeEach
     void setUp() {
@@ -65,7 +65,7 @@ class CloudinaryVideoStorageAdapterTest {
 
     @Test
     void rechazaFicheroVacio() {
-        MockMultipartFile empty = new MockMultipartFile("file", "empty.mp4", "video/mp4", new byte[0]);
+        FileUpload empty = new FileUpload("empty.mp4", "video/mp4", new byte[0]);
 
         assertThrows(InvalidFileException.class, () -> adapter.upload(empty, "journal/videos"));
     }
