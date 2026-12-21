@@ -46,7 +46,7 @@ public class PurchaseTicketUseCase implements PurchaseTicketPort {
                     "User already has a ticket for this event");
         }
 
-        Event event = (Event) eventRepository.findByIdForUpdate(eventId)
+        Event event = eventRepository.findByIdForUpdate(eventId)
                 .orElseThrow(() -> new EventNotFoundException(
                         "Event not found with ID: " + eventId.value()
                 ));
