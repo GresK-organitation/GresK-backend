@@ -6,6 +6,16 @@ spring:
         max-page-size: 100   # el mismo tope que PageQuery.MAX_SIZE
   application:
     name: gresk-backend
+  task:
+    execution:
+      thread-name-prefix: gresk-async-
+      pool:                         # los hilos por encima de core solo se crean con la cola llena
+        core-size: 8
+        max-size: 16
+        queue-capacity: 500
+      shutdown:
+        await-termination: true     # al apagar, termina lo que ya está en marcha
+        await-termination-period: 20s
   cloud:
     openfeign:
       client:

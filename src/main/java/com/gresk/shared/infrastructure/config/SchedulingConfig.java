@@ -8,7 +8,6 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.Ordered;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.scheduling.annotation.EnableAsync;
 import org.springframework.scheduling.annotation.EnableScheduling;
 
 import javax.sql.DataSource;
@@ -22,7 +21,6 @@ import javax.sql.DataSource;
  * de scheduling es una responsabilidad de infraestructura independiente.
  */
 @Configuration
-@EnableAsync
 public class SchedulingConfig {
 
     /**
