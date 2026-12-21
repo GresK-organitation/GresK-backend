@@ -1,8 +1,11 @@
 # ADR-005: Event Module — Rich Domain Model, State Machine y R2DBC Dynamic Filtering
 
+> **Vigente solo en parte.** El modelo de dominio rico y la máquina de estados siguen en uso. Lo relativo a R2DBC y
+> WebFlux quedó sustituido por Spring MVC + JPA (ver [ADR-002](ADR-002-arquitectura-hexagonal.md)).
+
 | Campo        | Valor                                        |
 |--------------|----------------------------------------------|
-| **Estado**   | Aceptado                                     |
+| **Estado**   | Aceptado en parte (ver nota)                 |
 | **Fecha**    | 2026-03-31                                   |
 | **Autores**  | Equipo GresK Backend                         |
 | **Afecta a** | Módulo `event` — todas las capas             |

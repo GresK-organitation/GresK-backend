@@ -1,8 +1,11 @@
 # ADR-004: Reactive Stack (WebFlux + R2DBC) for the Promoter Module
 
+> **Sustituido por [ADR-002](ADR-002-arquitectura-hexagonal.md).** El backend usa Spring MVC + JPA; no queda código
+> WebFlux ni R2DBC. Se conserva como registro histórico.
+
 | Campo        | Valor                                   |
 |--------------|-----------------------------------------|
-| **Estado**   | Aceptado                                |
+| **Estado**   | Sustituido por ADR-002                  |
 | **Fecha**    | 2026-03-30                              |
 | **Autores**  | Equipo GresK Backend                   |
 | **Afecta a** | Módulo `promoter` — todas las capas     |
