@@ -149,6 +149,11 @@ class PurchaseTicketUseCaseTest {
         public void releaseSeat(UUID eventId) {
             taken--;
         }
+
+        @Override
+        public boolean isOwnedBy(UUID eventId, UUID promoterId) {
+            throw new UnsupportedOperationException("La compra no lo usa");
+        }
     }
 
     private static final class FakeGateway implements PaymentGateway {

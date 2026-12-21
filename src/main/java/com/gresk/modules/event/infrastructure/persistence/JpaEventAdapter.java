@@ -14,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 @Repository
 @RequiredArgsConstructor
@@ -100,5 +101,10 @@ public class JpaEventAdapter implements EventRepository {
                 .stream()
                 .map(calendarMapper::toDomain)
                 .toList();
+    }
+
+    @Override
+    public boolean existsByIdAndPromoter(UUID eventId, UUID promoterId) {
+        return repo.existsByIdAndPromoterId(eventId, promoterId);
     }
 }

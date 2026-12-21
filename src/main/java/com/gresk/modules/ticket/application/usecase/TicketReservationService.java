@@ -70,6 +70,6 @@ public class TicketReservationService {
 
     private Ticket findForUpdate(TicketId id) {
         return ticketRepository.findByIdForUpdate(id)
-                .orElseThrow(() -> new TicketNotFoundException("Ticket not found: " + id.value()));
+                .orElseThrow(TicketNotFoundException::new);
     }
 }

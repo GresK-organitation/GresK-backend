@@ -9,6 +9,7 @@ import org.springframework.data.domain.PageRequest;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 public interface EventRepository {
     Event save(Event event);
@@ -38,4 +39,7 @@ public interface EventRepository {
     List<Event> findEligibleForFlashDeal();
     List<Event> findWithExpiredDiscount();
     List<CalendarEvent> findCalendarEventsByPromoter(PromoterId promoterId, Instant from, Instant to);
+
+    /** Si el evento existe y es de esa promotora. */
+    boolean existsByIdAndPromoter(UUID eventId, UUID promoterId);
 }

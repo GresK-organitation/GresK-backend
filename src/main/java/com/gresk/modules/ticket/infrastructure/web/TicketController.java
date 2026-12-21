@@ -77,9 +77,8 @@ public class TicketController {
     @PreAuthorize("hasRole('PROMOTER')")
     @Operation(summary = "Scan a ticket at the venue door to mark it as used")
     @ApiResponse(responseCode = "200", description = "Ticket marked as used")
-    @ApiResponse(responseCode = "403", description = "Promoter does not own the event for this ticket")
-    @ApiResponse(responseCode = "404", description = "Ticket not found")
-    @ApiResponse(responseCode = "409", description = "Ticket already used or cancelled")
+    @ApiResponse(responseCode = "404", description = "Ticket not found, or its event belongs to another promoter")
+    @ApiResponse(responseCode = "409", description = "Ticket already used, cancelled or pending payment (see code)")
     public ResponseEntity<TicketResponse> scan(
             @PathVariable String id,
             @AuthenticationPrincipal String promoterId) {

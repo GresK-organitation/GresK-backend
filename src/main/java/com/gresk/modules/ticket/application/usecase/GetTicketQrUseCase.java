@@ -24,7 +24,7 @@ public class GetTicketQrUseCase {
         UserId requestingUserId = UserId.from(query.userId());
 
         Ticket ticket = ticketRepository.findById(ticketId)
-                .orElseThrow(() -> new TicketNotFoundException("Ticket not found: " + query.ticketId()));
+                .orElseThrow(TicketNotFoundException::new);
 
         if (!ticket.getUserId().equals(requestingUserId)) {
             throw new UnauthorizedTicketAccessException(

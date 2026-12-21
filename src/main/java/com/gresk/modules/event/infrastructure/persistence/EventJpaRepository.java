@@ -98,4 +98,6 @@ public interface EventJpaRepository
             @Param("from") Instant from,
             @Param("to") Instant to
     );
+
+    boolean existsByIdAndPromoterId(UUID id, UUID promoterId);
 }

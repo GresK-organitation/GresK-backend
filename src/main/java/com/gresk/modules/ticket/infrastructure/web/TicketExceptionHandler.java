@@ -13,11 +13,6 @@ import java.util.Map;
 @RestControllerAdvice
 public class TicketExceptionHandler {
 
-    @ExceptionHandler(TicketNotFoundException.class)
-    ResponseEntity<Map<String, String>> handleNotFound(TicketNotFoundException ex) {
-        return ResponseEntity.status(404).body(Map.of("error", ex.getMessage()));
-    }
-
     @ExceptionHandler(UnauthorizedTicketAccessException.class)
     ResponseEntity<Map<String, String>> handleUnauthorized(UnauthorizedTicketAccessException ex) {
         return ResponseEntity.status(403).body(Map.of("error", ex.getMessage()));

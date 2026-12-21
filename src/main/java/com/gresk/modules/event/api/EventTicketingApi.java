@@ -16,4 +16,7 @@ public interface EventTicketingApi {
 
     /** Libera una plaza ocupada con {@link #reserveSeat}. Participa en la transacción de quien llama. */
     void releaseSeat(UUID eventId);
+
+    /** Si el evento existe y es de esa promotora. */
+    boolean isOwnedBy(UUID eventId, UUID promoterId);
 }

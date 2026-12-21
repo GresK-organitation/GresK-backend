@@ -42,4 +42,9 @@ public class EventTicketingService implements EventTicketingApi {
     public void releaseSeat(UUID eventId) {
         eventRepository.releaseSeats(new EventId(eventId), 1);
     }
+
+    @Override
+    public boolean isOwnedBy(UUID eventId, UUID promoterId) {
+        return eventRepository.existsByIdAndPromoter(eventId, promoterId);
+    }
 }
