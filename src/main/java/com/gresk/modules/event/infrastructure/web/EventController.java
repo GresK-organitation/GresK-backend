@@ -24,7 +24,6 @@ import com.gresk.modules.event.application.usecase.ManageDiscountUseCase;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -136,11 +135,7 @@ public class EventController {
         ListEventsQuery query = new ListEventsQuery(
                 genre, city, dateFrom, dateTo, minPrice, maxPrice, artistName, q, page, size);
 
-        List<EventResponse> content = listUseCase.execute(query)
-                .stream().map(mapper::toResponse).toList();
-        long total = listUseCase.count(query);
-
-        return ResponseEntity.ok(PageResponse.of(content, total, PageRequest.of(page, size)));
+        return ResponseEntity.ok(PageResponse.of(listUseCase.execute(query).map(mapper::toResponse)));
     }
 
     // ── GET /api/v1/events/last-minute ───────────────────────────────────────

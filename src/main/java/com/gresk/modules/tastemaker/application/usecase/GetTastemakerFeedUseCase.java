@@ -1,12 +1,12 @@
 package com.gresk.modules.tastemaker.application.usecase;
 
+import com.gresk.shared.domain.PageQuery;
 import com.gresk.modules.tastemaker.domain.model.Recommendation;
 import com.gresk.modules.tastemaker.domain.model.TastemakerId;
 import com.gresk.modules.tastemaker.domain.port.out.RecommendationRepository;
 import com.gresk.modules.tastemaker.domain.port.out.TastemakerFollowerRepository;
 import com.gresk.shared.domain.id.UserId;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -28,10 +28,10 @@ public class GetTastemakerFeedUseCase {
     @Transactional(readOnly = true)
     public List<Recommendation> execute(String userId, int page, int size) {
         List<TastemakerId> followed = followerRepository.findFollowedTastemakerIds(
-                UserId.from(userId), PageRequest.of(0, MAX_FOLLOWED_TASTEMAKERS));
+                UserId.from(userId), PageQuery.first(MAX_FOLLOWED_TASTEMAKERS));
         if (followed.isEmpty()) {
             return List.of();
         }
-        return recommendationRepository.findPublishedByTastemakerIds(followed, PageRequest.of(page, size));
+        return recommendationRepository.findPublishedByTastemakerIds(followed, PageQuery.of(page, size));
     }
 }

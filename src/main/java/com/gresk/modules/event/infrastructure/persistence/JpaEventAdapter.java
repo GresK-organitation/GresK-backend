@@ -1,5 +1,9 @@
 package com.gresk.modules.event.infrastructure.persistence;
 
+import org.springframework.data.domain.Sort;
+import com.gresk.shared.domain.PageResult;
+import com.gresk.shared.infrastructure.persistence.Pages;
+import com.gresk.shared.domain.PageQuery;
 import com.gresk.modules.event.domain.model.CalendarEvent;
 import com.gresk.modules.event.domain.model.Event;
 import com.gresk.shared.domain.id.EventId;
@@ -7,7 +11,6 @@ import com.gresk.modules.event.domain.port.out.EventFilter;
 import com.gresk.modules.event.domain.port.out.EventRepository;
 import com.gresk.shared.domain.id.PromoterId;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -71,12 +74,25 @@ public class JpaEventAdapter implements EventRepository {
     }
 
     @Override
-    public List<Event> findAll(EventFilter filter, PageRequest pageRequest) {
-        return repo.findAll(EventSpecifications.fromFilter(filter), pageRequest)
-                .getContent()
-                .stream()
+    public PageResult<Event> findAll(EventFilter filter, PageQuery page) {
+        return Pages.toResult(repo.findAll(EventSpecifications.fromFilter(filter), Pages.toPageable(page)), page, mapper::toDomain);
+    }
+
+    @Override
+    public Optional<Event> findEarliest(EventFilter filter) {
+        return byDate(filter, 1, Sort.Direction.ASC).stream().findFirst();
+    }
+
+    @Override
+    public List<Event> findLatest(EventFilter filter, int limit) {
+        return byDate(filter, limit, Sort.Direction.DESC);
+    }
+
+    private List<Event> byDate(EventFilter filter, int limit, Sort.Direction direction) {
+        return repo.findAll(EventSpecifications.fromFilter(filter),
+                        Pages.toPageable(PageQuery.first(limit), Sort.by(direction, "eventDate")))
                 .map(mapper::toDomain)
-                .toList();
+                .getContent();
     }
 
     @Override

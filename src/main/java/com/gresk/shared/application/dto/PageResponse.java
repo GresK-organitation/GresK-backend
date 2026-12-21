@@ -1,6 +1,6 @@
 package com.gresk.shared.application.dto;
 
-import org.springframework.data.domain.PageRequest;
+import com.gresk.shared.domain.PageResult;
 
 import java.util.List;
 
@@ -11,15 +11,9 @@ public record PageResponse<T>(
         int size,
         int totalPages
 ) {
-    public static <T> PageResponse<T> of(List<T> content, long totalElements, PageRequest pageRequest) {
-        int totalPages = pageRequest.getPageSize() == 0 ? 0
-                : (int) Math.ceil((double) totalElements / pageRequest.getPageSize());
-        return new PageResponse<>(
-                content,
-                totalElements,
-                pageRequest.getPageNumber(),
-                pageRequest.getPageSize(),
-                totalPages
-        );
+    public static <T> PageResponse<T> of(PageResult<T> result) {
+        int size = result.query().size();
+        return new PageResponse<>(result.content(), result.total(), result.query().page(), size,
+                (int) Math.ceil((double) result.total() / size));
     }
 }

@@ -1,10 +1,11 @@
 package com.gresk.modules.event.domain.port.out;
 
+import com.gresk.shared.domain.PageResult;
+import com.gresk.shared.domain.PageQuery;
 import com.gresk.modules.event.domain.model.CalendarEvent;
 import com.gresk.modules.event.domain.model.Event;
 import com.gresk.shared.domain.id.EventId;
 import com.gresk.shared.domain.id.PromoterId;
-import org.springframework.data.domain.PageRequest;
 
 import java.time.Instant;
 import java.util.List;
@@ -32,7 +33,13 @@ public interface EventRepository {
     /** Devuelve plazas ocupadas; un evento {@code SOLD_OUT} vuelve a {@code PUBLISHED}. */
     void releaseSeats(EventId id, int seats);
 
-    List<Event> findAll(EventFilter filter, PageRequest pageRequest);
+    PageResult<Event> findAll(EventFilter filter, PageQuery page);
+
+    /** El primero por fecha de los que cumplen el filtro. */
+    Optional<Event> findEarliest(EventFilter filter);
+
+    /** Los {@code limit} más recientes por fecha, de nuevo a antiguo. */
+    List<Event> findLatest(EventFilter filter, int limit);
     long count(EventFilter filter);
     boolean     existsById(EventId id);
     List<Event> findLastMinute();

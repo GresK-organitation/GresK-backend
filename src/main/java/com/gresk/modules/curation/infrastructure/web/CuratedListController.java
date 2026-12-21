@@ -21,7 +21,6 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -110,11 +109,7 @@ public class CuratedListController {
             @AuthenticationPrincipal String userId) {
 
         ListMyCuratedListsQuery query = new ListMyCuratedListsQuery(userId, page, size);
-        List<CuratedListResponse> content = listMyCuratedListsUseCase.execute(query)
-                .stream().map(mapper::toResponse).toList();
-        long total = listMyCuratedListsUseCase.count(query);
-
-        return ResponseEntity.ok(PageResponse.of(content, total, PageRequest.of(page, size)));
+        return ResponseEntity.ok(PageResponse.of(listMyCuratedListsUseCase.execute(query).map(mapper::toResponse)));
     }
 
     // ── GET /api/v1/lists/discover ────────────────────────────────────────────
@@ -127,11 +122,7 @@ public class CuratedListController {
             @RequestParam(defaultValue = "20") int size) {
 
         DiscoverCuratedListsQuery query = new DiscoverCuratedListsQuery(page, size);
-        List<CuratedListResponse> content = discoverPublicCuratedListsUseCase.execute(query)
-                .stream().map(mapper::toResponse).toList();
-        long total = discoverPublicCuratedListsUseCase.count(query);
-
-        return ResponseEntity.ok(PageResponse.of(content, total, PageRequest.of(page, size)));
+        return ResponseEntity.ok(PageResponse.of(discoverPublicCuratedListsUseCase.execute(query).map(mapper::toResponse)));
     }
 
     // ── POST /api/v1/lists/{id}/items ─────────────────────────────────────────
@@ -207,11 +198,7 @@ public class CuratedListController {
             @RequestParam(defaultValue = "20") int size,
             @AuthenticationPrincipal String userId) {
 
-        List<String> content = listFollowersUseCase.execute(id, userId, page, size).stream()
-                .map(UserId::toString).toList();
-        long total = listFollowersUseCase.count(id, userId);
-
-        return ResponseEntity.ok(PageResponse.of(content, total, PageRequest.of(page, size)));
+        return ResponseEntity.ok(PageResponse.of(listFollowersUseCase.execute(id, userId, page, size).map(UserId::toString)));
     }
 
     // ── GET /api/v1/users/me/following-lists ──────────────────────────────────
@@ -224,10 +211,6 @@ public class CuratedListController {
             @RequestParam(defaultValue = "20") int size,
             @AuthenticationPrincipal String userId) {
 
-        List<CuratedListResponse> content = listFollowedListsUseCase.execute(userId, page, size)
-                .stream().map(mapper::toResponse).toList();
-        long total = listFollowedListsUseCase.count(userId);
-
-        return ResponseEntity.ok(PageResponse.of(content, total, PageRequest.of(page, size)));
+        return ResponseEntity.ok(PageResponse.of(listFollowedListsUseCase.execute(userId, page, size).map(mapper::toResponse)));
     }
 }

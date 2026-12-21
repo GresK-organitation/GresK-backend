@@ -1,10 +1,10 @@
 package com.gresk.modules.tastemaker.application.usecase;
 
+import com.gresk.shared.domain.PageQuery;
 import com.gresk.modules.tastemaker.domain.model.TastemakerProfile;
 import com.gresk.modules.tastemaker.domain.model.TastemakerStatus;
 import com.gresk.modules.tastemaker.domain.port.out.TastemakerRepository;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,6 +19,6 @@ public class ListTastemakersUseCase {
 
     @Transactional(readOnly = true)
     public List<TastemakerProfile> execute(TastemakerStatus status, int page, int size) {
-        return tastemakerRepository.findByStatus(status, PageRequest.of(page, size));
+        return tastemakerRepository.findByStatus(status, PageQuery.of(page, size));
     }
 }

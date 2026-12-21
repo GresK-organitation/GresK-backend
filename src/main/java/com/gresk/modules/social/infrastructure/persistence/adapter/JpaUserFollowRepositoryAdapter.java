@@ -1,11 +1,12 @@
 package com.gresk.modules.social.infrastructure.persistence.adapter;
 
+import com.gresk.shared.infrastructure.persistence.Pages;
+import com.gresk.shared.domain.PageQuery;
 import com.gresk.modules.social.domain.port.out.UserFollowRepository;
 import com.gresk.modules.social.infrastructure.persistence.entity.UserFollowEntity;
 import com.gresk.modules.social.infrastructure.persistence.repository.UserFollowJpaRepository;
 import com.gresk.shared.domain.id.UserId;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -54,15 +55,15 @@ public class JpaUserFollowRepositoryAdapter implements UserFollowRepository {
     }
 
     @Override
-    public List<UserId> findFollowerIds(UserId userId, PageRequest pageRequest) {
-        return repo.findByFolloweeId(userId.value(), pageRequest).stream()
+    public List<UserId> findFollowerIds(UserId userId, PageQuery page) {
+        return repo.findByFolloweeId(userId.value(), Pages.toPageable(page)).stream()
                 .map(f -> UserId.of(f.getFollowerId()))
                 .toList();
     }
 
     @Override
-    public List<UserId> findFollowingIds(UserId userId, PageRequest pageRequest) {
-        return repo.findByFollowerId(userId.value(), pageRequest).stream()
+    public List<UserId> findFollowingIds(UserId userId, PageQuery page) {
+        return repo.findByFollowerId(userId.value(), Pages.toPageable(page)).stream()
                 .map(f -> UserId.of(f.getFolloweeId()))
                 .toList();
     }

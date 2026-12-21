@@ -16,8 +16,6 @@ import com.gresk.modules.ticket.domain.model.TicketRevenue;
 import com.gresk.modules.ticket.domain.model.TicketStatus;
 import com.gresk.modules.ticket.domain.port.out.TicketRepository;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
@@ -40,6 +38,8 @@ import java.util.Optional;
 @RequiredArgsConstructor
 public class ArtistTourHistoryAdapter implements ArtistTourHistoryPort {
 
+    private static final int MAX_PERFORMANCES = 500;
+
     private final EventRepository        eventRepository;
     private final TicketRepository       ticketRepository;
     private final ContractRepositoryPort contractRepository;
@@ -51,8 +51,7 @@ public class ArtistTourHistoryAdapter implements ArtistTourHistoryPort {
                 Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(),
                 Optional.of(EventStatus.FINISHED), Optional.of(artistId.value())
         );
-        PageRequest pageRequest = PageRequest.of(0, 500, Sort.by(Sort.Direction.DESC, "eventDate"));
-        List<Event> pastEvents = eventRepository.findAll(filter, pageRequest);
+        List<Event> pastEvents = eventRepository.findLatest(filter, MAX_PERFORMANCES);
 
         return pastEvents.stream()
                 .map(this::toRecord)

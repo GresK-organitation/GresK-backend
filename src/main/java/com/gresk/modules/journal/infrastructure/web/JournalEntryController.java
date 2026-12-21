@@ -28,7 +28,6 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -154,11 +153,7 @@ public class JournalEntryController {
                 userId, artistId, genre != null ? MusicGenre.valueOf(genre) : null,
                 dateFrom, dateTo, page, size);
 
-        List<JournalEntryResponse> content = listMyJournalEntriesUseCase.execute(query)
-                .stream().map(mapper::toResponse).toList();
-        long total = listMyJournalEntriesUseCase.count(query);
-
-        return ResponseEntity.ok(PageResponse.of(content, total, PageRequest.of(page, size)));
+        return ResponseEntity.ok(PageResponse.of(listMyJournalEntriesUseCase.execute(query).map(mapper::toResponse)));
     }
 
     // ── POST /api/v1/journal/entries/{id}/media ──────────────────────────────

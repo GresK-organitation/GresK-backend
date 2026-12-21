@@ -1,5 +1,7 @@
 package com.gresk.modules.journal.infrastructure.web;
 
+import com.gresk.shared.domain.PageResult;
+import com.gresk.shared.domain.PageQuery;
 import com.gresk.support.ErrorHandling;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.gresk.modules.journal.application.dto.BulkCreateFailure;
@@ -132,8 +134,7 @@ class JournalEntryControllerTest {
 
     @Test
     void listarMisEntradasDevuelvePaginado() throws Exception {
-        when(listMyJournalEntriesUseCase.execute(any())).thenReturn(List.of(entry()));
-        when(listMyJournalEntriesUseCase.count(any())).thenReturn(1L);
+        when(listMyJournalEntriesUseCase.execute(any())).thenReturn(new PageResult<>(List.of(entry()), PageQuery.of(0, 20), 1));
 
         mvc.perform(get("/api/v1/journal/entries/mine").param("page", "0").param("size", "20"))
                 .andExpect(status().isOk())

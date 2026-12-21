@@ -1,5 +1,7 @@
 package com.gresk.modules.social.infrastructure.persistence.adapter;
 
+import com.gresk.shared.infrastructure.persistence.Pages;
+import com.gresk.shared.domain.PageQuery;
 import com.gresk.modules.social.domain.model.FollowRequest;
 import com.gresk.modules.social.domain.model.valueobject.FollowRequestStatus;
 import com.gresk.modules.social.domain.port.out.FollowRequestRepository;
@@ -7,7 +9,6 @@ import com.gresk.modules.social.infrastructure.persistence.mapper.FollowRequestM
 import com.gresk.modules.social.infrastructure.persistence.repository.FollowRequestJpaRepository;
 import com.gresk.shared.domain.id.UserId;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -36,8 +37,8 @@ public class JpaFollowRequestRepositoryAdapter implements FollowRequestRepositor
     }
 
     @Override
-    public List<FollowRequest> findPendingIncoming(UserId targetId, PageRequest pageRequest) {
-        return repo.findByTargetIdAndStatus(targetId.value(), PENDING, pageRequest).stream()
+    public List<FollowRequest> findPendingIncoming(UserId targetId, PageQuery page) {
+        return repo.findByTargetIdAndStatus(targetId.value(), PENDING, Pages.toPageable(page)).stream()
                 .map(mapper::toDomain)
                 .toList();
     }

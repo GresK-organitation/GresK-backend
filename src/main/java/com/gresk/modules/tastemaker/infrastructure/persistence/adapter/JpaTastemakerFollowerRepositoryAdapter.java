@@ -1,5 +1,7 @@
 package com.gresk.modules.tastemaker.infrastructure.persistence.adapter;
 
+import com.gresk.shared.infrastructure.persistence.Pages;
+import com.gresk.shared.domain.PageQuery;
 import com.gresk.modules.tastemaker.domain.model.TastemakerId;
 import com.gresk.modules.tastemaker.domain.port.out.TastemakerFollowerRepository;
 import com.gresk.modules.tastemaker.infrastructure.persistence.entity.TastemakerFollowerEntity;
@@ -8,7 +10,6 @@ import com.gresk.modules.tastemaker.infrastructure.persistence.repository.Tastem
 import com.gresk.modules.tastemaker.infrastructure.persistence.repository.TastemakerProfileJpaRepository;
 import com.gresk.shared.domain.id.UserId;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -54,15 +55,15 @@ public class JpaTastemakerFollowerRepositoryAdapter implements TastemakerFollowe
     }
 
     @Override
-    public List<UserId> findFollowerUserIds(TastemakerId tastemakerId, PageRequest pageRequest) {
-        return followerRepo.findByTastemaker_Id(tastemakerId.value(), pageRequest).stream()
+    public List<UserId> findFollowerUserIds(TastemakerId tastemakerId, PageQuery page) {
+        return followerRepo.findByTastemaker_Id(tastemakerId.value(), Pages.toPageable(page)).stream()
                 .map(f -> UserId.of(f.getUserId()))
                 .toList();
     }
 
     @Override
-    public List<TastemakerId> findFollowedTastemakerIds(UserId userId, PageRequest pageRequest) {
-        return followerRepo.findByUserId(userId.value(), pageRequest).stream()
+    public List<TastemakerId> findFollowedTastemakerIds(UserId userId, PageQuery page) {
+        return followerRepo.findByUserId(userId.value(), Pages.toPageable(page)).stream()
                 .map(f -> TastemakerId.of(f.getTastemaker().getId()))
                 .toList();
     }

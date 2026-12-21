@@ -1,5 +1,6 @@
 package com.gresk.modules.social.application.usecase;
 
+import com.gresk.shared.domain.PageQuery;
 import com.gresk.modules.social.application.dto.UserSearchResultView;
 import com.gresk.modules.social.domain.model.UserSummary;
 import com.gresk.modules.social.domain.port.out.FollowRequestRepository;
@@ -8,7 +9,6 @@ import com.gresk.modules.social.domain.port.out.UserFollowRepository;
 import com.gresk.modules.social.domain.port.out.UserPrivacyRepository;
 import com.gresk.shared.domain.id.UserId;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -25,7 +25,7 @@ public class SearchUsersService {
     private final UserPrivacyRepository userPrivacyRepository;
 
     public List<UserSearchResultView> execute(UserId viewerId, String query, int page, int size) {
-        return userDirectoryPort.search(query, PageRequest.of(page, size)).stream()
+        return userDirectoryPort.search(query, PageQuery.of(page, size)).stream()
                 .filter(u -> !u.id().equals(viewerId))
                 .map(u -> toView(viewerId, u))
                 .toList();

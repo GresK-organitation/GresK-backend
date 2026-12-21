@@ -9,8 +9,6 @@ import com.gresk.modules.event.domain.model.Event;
 import com.gresk.modules.event.domain.port.out.EventFilter;
 import com.gresk.modules.event.domain.port.out.EventRepository;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Component;
 
 import java.time.Instant;
@@ -27,16 +25,13 @@ public class EventCatalogAdapter implements EventCatalogPort {
     @Override
     public Optional<UpcomingEventInfo> findNextUpcomingEvent(ArtistId artistId) {
         EventFilter filter = EventFilter.forArtist(artistId.value(), Instant.now());
-        PageRequest pageRequest = PageRequest.of(0, 1, Sort.by(Sort.Direction.ASC, "eventDate"));
-        List<Event> events = eventRepository.findAll(filter, pageRequest);
-        return events.stream().findFirst().map(this::toInfo);
+        return eventRepository.findEarliest(filter).map(this::toInfo);
     }
 
     @Override
     public List<PastEventInfo> findPastEvents(ArtistId artistId, int limit) {
         EventFilter filter = EventFilter.pastForArtist(artistId.value(), Instant.now());
-        PageRequest pageRequest = PageRequest.of(0, limit, Sort.by(Sort.Direction.DESC, "eventDate"));
-        return eventRepository.findAll(filter, pageRequest).stream()
+        return eventRepository.findLatest(filter, limit).stream()
                 .filter(e -> e.getStatus() != EventStatus.DRAFT && e.getStatus() != EventStatus.CANCELLED)
                 .map(this::toPastInfo)
                 .toList();

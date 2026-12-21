@@ -1,11 +1,12 @@
 package com.gresk.modules.journal.domain.port.out;
 
+import com.gresk.shared.domain.PageResult;
+import com.gresk.shared.domain.PageQuery;
 import com.gresk.shared.domain.id.EventId;
 import com.gresk.shared.domain.id.UserId;
 import java.time.Instant;
 import com.gresk.modules.journal.domain.model.JournalEntry;
 import com.gresk.shared.domain.id.JournalEntryId;
-import org.springframework.data.domain.PageRequest;
 
 import java.util.List;
 import java.util.Optional;
@@ -13,8 +14,7 @@ import java.util.Optional;
 public interface JournalEntryRepository {
     JournalEntry save(JournalEntry entry);
     Optional<JournalEntry> findById(JournalEntryId id);
-    List<JournalEntry> findAll(JournalEntryFilter filter, PageRequest pageRequest);
-    long count(JournalEntryFilter filter);
+    PageResult<JournalEntry> findAll(JournalEntryFilter filter, PageQuery page);
     /**
      * Entradas públicas, escritas a mano y con fotos o vídeos, publicadas desde {@code since} por
      * {@code authors}. Excluye las que {@code viewer} ha reportado y las retiradas. De nueva a antigua.

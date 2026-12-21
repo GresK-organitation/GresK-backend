@@ -1,5 +1,6 @@
 package com.gresk.modules.review.application.usecase;
 
+import com.gresk.shared.domain.PageQuery;
 import com.gresk.modules.event.domain.model.Event;
 import com.gresk.shared.domain.id.EventId;
 import com.gresk.modules.event.domain.port.out.EventRepository;
@@ -11,7 +12,6 @@ import com.gresk.modules.social.domain.port.out.UserDirectoryPort;
 import com.gresk.modules.social.domain.port.out.UserFollowRepository;
 import com.gresk.shared.domain.id.UserId;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -41,7 +41,7 @@ public class GetFollowingReviewsUseCase {
     public List<FollowingReview> execute(String currentUserId, int page, int size) {
         UserId me = UserId.from(currentUserId);
 
-        List<UserId> followingIds = userFollowRepository.findFollowingIds(me, PageRequest.of(0, MAX_FOLLOWING));
+        List<UserId> followingIds = userFollowRepository.findFollowingIds(me, PageQuery.first(MAX_FOLLOWING));
         if (followingIds.isEmpty()) return List.of();
 
         List<Review> reviews = reviewRepository.findPublishedByUserIds(followingIds, page, size);

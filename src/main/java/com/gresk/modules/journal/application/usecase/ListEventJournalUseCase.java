@@ -1,5 +1,6 @@
 package com.gresk.modules.journal.application.usecase;
 
+import com.gresk.shared.domain.PageQuery;
 import com.gresk.shared.domain.id.EventId;
 import com.gresk.modules.journal.domain.model.JournalEntry;
 import com.gresk.modules.journal.domain.port.out.JournalEntryRepository;
@@ -8,7 +9,6 @@ import com.gresk.modules.social.domain.port.out.UserDirectoryPort;
 import com.gresk.modules.social.domain.port.out.UserFollowRepository;
 import com.gresk.shared.domain.id.UserId;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -34,7 +34,7 @@ public class ListEventJournalUseCase {
     @Transactional(readOnly = true)
     public List<FollowingJournalEntry> execute(String eventId, String currentUserId) {
         UserId me = UserId.from(currentUserId);
-        List<UserId> following = userFollowRepository.findFollowingIds(me, PageRequest.of(0, MAX_FOLLOWING));
+        List<UserId> following = userFollowRepository.findFollowingIds(me, PageQuery.first(MAX_FOLLOWING));
         List<JournalEntry> entries = journalEntryRepository.findEventMedia(
                 EventId.of(eventId), following.isEmpty() ? List.of(me) : following, me, MAX_ENTRIES);
         if (entries.isEmpty()) return List.of();

@@ -1,10 +1,11 @@
 package com.gresk.modules.curation.application.usecase;
 
+import com.gresk.shared.domain.PageResult;
+import com.gresk.shared.domain.PageQuery;
 import com.gresk.modules.curation.domain.model.CuratedListId;
 import com.gresk.modules.curation.domain.port.out.ListFollowerRepository;
 import com.gresk.shared.domain.id.UserId;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -18,16 +19,10 @@ public class ListFollowersUseCase {
     private final CuratedListAccessGuard accessGuard;
 
     @Transactional(readOnly = true)
-    public List<UserId> execute(String listId, String requesterUserId, int page, int size) {
+    public PageResult<UserId> execute(String listId, String requesterUserId, int page, int size) {
         CuratedListId id = CuratedListId.of(listId);
         accessGuard.requireVisible(id, UserId.from(requesterUserId));
-        return followerRepository.findFollowerUserIds(id, PageRequest.of(page, size));
-    }
-
-    @Transactional(readOnly = true)
-    public long count(String listId, String requesterUserId) {
-        CuratedListId id = CuratedListId.of(listId);
-        accessGuard.requireVisible(id, UserId.from(requesterUserId));
-        return followerRepository.countFollowers(id);
+        PageQuery query = PageQuery.of(page, size);
+        return new PageResult<>(followerRepository.findFollowerUserIds(id, query), query, followerRepository.countFollowers(id));
     }
 }

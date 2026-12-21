@@ -1,5 +1,6 @@
 package com.gresk.modules.social.application.usecase;
 
+import com.gresk.shared.domain.PageQuery;
 import com.gresk.modules.social.domain.exception.PrivateAccountException;
 import com.gresk.modules.social.domain.port.out.UserDirectoryPort;
 import com.gresk.modules.social.domain.port.out.UserFollowRepository;
@@ -10,7 +11,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.data.domain.PageRequest;
 
 import java.util.List;
 import java.util.UUID;
@@ -45,7 +45,7 @@ class ListFollowersServiceTest {
 
     @Test
     void permiteAlPropioDuenoListarSusFollowersAunSiendoPrivada() {
-        when(userFollowRepository.findFollowerIds(ownerId, PageRequest.of(0, 20))).thenReturn(List.of());
+        when(userFollowRepository.findFollowerIds(ownerId, PageQuery.of(0, 20))).thenReturn(List.of());
         when(userDirectoryPort.findSummaries(List.of())).thenReturn(List.of());
 
         service.execute(ownerId, ownerId, 0, 20);
@@ -56,7 +56,7 @@ class ListFollowersServiceTest {
     void permiteAUnFollowerAceptadoListarLosFollowersDeUnaCuentaPrivada() {
         when(userPrivacyRepository.isPrivate(ownerId)).thenReturn(true);
         when(userFollowRepository.isFollowing(viewerId, ownerId)).thenReturn(true);
-        when(userFollowRepository.findFollowerIds(ownerId, PageRequest.of(0, 20))).thenReturn(List.of());
+        when(userFollowRepository.findFollowerIds(ownerId, PageQuery.of(0, 20))).thenReturn(List.of());
         when(userDirectoryPort.findSummaries(List.of())).thenReturn(List.of());
 
         service.execute(viewerId, ownerId, 0, 20);

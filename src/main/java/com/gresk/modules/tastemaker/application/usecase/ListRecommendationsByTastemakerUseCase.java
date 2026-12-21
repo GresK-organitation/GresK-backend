@@ -1,5 +1,6 @@
 package com.gresk.modules.tastemaker.application.usecase;
 
+import com.gresk.shared.domain.PageQuery;
 import com.gresk.shared.domain.id.AccountId;
 import com.gresk.modules.tastemaker.domain.exception.TastemakerForbiddenException;
 import com.gresk.modules.tastemaker.domain.exception.TastemakerNotFoundException;
@@ -9,7 +10,6 @@ import com.gresk.modules.tastemaker.domain.model.TastemakerProfile;
 import com.gresk.modules.tastemaker.domain.port.out.RecommendationRepository;
 import com.gresk.modules.tastemaker.domain.port.out.TastemakerRepository;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -27,7 +27,7 @@ public class ListRecommendationsByTastemakerUseCase {
     @Transactional(readOnly = true)
     public List<Recommendation> executePublished(String tastemakerId, int page, int size) {
         return recommendationRepository.findPublishedByTastemakerIds(
-                List.of(TastemakerId.of(tastemakerId)), PageRequest.of(page, size));
+                List.of(TastemakerId.of(tastemakerId)), PageQuery.of(page, size));
     }
 
     /** Vista de gestión del propio tastemaker — incluye DRAFT/RETRACTED, requiere ser el dueño. */
@@ -41,6 +41,6 @@ public class ListRecommendationsByTastemakerUseCase {
         if (!tastemaker.getAccountId().equals(requester)) {
             throw new TastemakerForbiddenException("Este perfil no pertenece a esta cuenta");
         }
-        return recommendationRepository.findByTastemakerId(id, PageRequest.of(page, size));
+        return recommendationRepository.findByTastemakerId(id, PageQuery.of(page, size));
     }
 }

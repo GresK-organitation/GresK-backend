@@ -1,5 +1,8 @@
 package com.gresk.modules.journal.infrastructure.persistence.adapter;
 
+import com.gresk.shared.domain.PageResult;
+import com.gresk.shared.infrastructure.persistence.Pages;
+import com.gresk.shared.domain.PageQuery;
 import com.gresk.modules.journal.domain.model.JournalEntrySource;
 import com.gresk.modules.journal.domain.model.JournalReportStatus;
 import com.gresk.modules.journal.domain.model.JournalVisibility;
@@ -15,7 +18,6 @@ import com.gresk.modules.journal.infrastructure.persistence.mapper.JournalEntryM
 import com.gresk.modules.journal.infrastructure.persistence.repository.JournalEntryJpaRepository;
 import com.gresk.modules.journal.infrastructure.persistence.repository.JournalEntrySpecifications;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -42,16 +44,8 @@ public class JpaJournalEntryRepositoryAdapter implements JournalEntryRepository 
     }
 
     @Override
-    public List<JournalEntry> findAll(JournalEntryFilter filter, PageRequest pageRequest) {
-        return repo.findAll(JournalEntrySpecifications.fromFilter(filter), pageRequest)
-                .stream()
-                .map(mapper::toDomain)
-                .toList();
-    }
-
-    @Override
-    public long count(JournalEntryFilter filter) {
-        return repo.count(JournalEntrySpecifications.fromFilter(filter));
+    public PageResult<JournalEntry> findAll(JournalEntryFilter filter, PageQuery page) {
+        return Pages.toResult(repo.findAll(JournalEntrySpecifications.fromFilter(filter), Pages.toPageable(page)), page, mapper::toDomain);
     }
 
     @Override

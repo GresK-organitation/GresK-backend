@@ -1,8 +1,8 @@
 package com.gresk.modules.tastemaker.domain.port.out;
 
+import com.gresk.shared.domain.PageQuery;
 import com.gresk.modules.tastemaker.domain.model.TastemakerId;
 import com.gresk.shared.domain.id.UserId;
-import org.springframework.data.domain.PageRequest;
 
 import java.util.List;
 
@@ -18,8 +18,8 @@ public interface TastemakerFollowerRepository {
     boolean isFollowing(TastemakerId tastemakerId, UserId userId);
     long countFollowers(TastemakerId tastemakerId);
 
-    List<UserId> findFollowerUserIds(TastemakerId tastemakerId, PageRequest pageRequest);
+    List<UserId> findFollowerUserIds(TastemakerId tastemakerId, PageQuery page);
 
-    List<TastemakerId> findFollowedTastemakerIds(UserId userId, PageRequest pageRequest);
+    List<TastemakerId> findFollowedTastemakerIds(UserId userId, PageQuery page);
     long countFollowed(UserId userId);
 }

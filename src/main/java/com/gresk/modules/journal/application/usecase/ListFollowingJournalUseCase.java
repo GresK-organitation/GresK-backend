@@ -1,5 +1,6 @@
 package com.gresk.modules.journal.application.usecase;
 
+import com.gresk.shared.domain.PageQuery;
 import com.gresk.modules.journal.domain.model.JournalEntry;
 import com.gresk.modules.journal.domain.port.out.JournalEntryRepository;
 import com.gresk.modules.social.domain.model.UserSummary;
@@ -7,7 +8,6 @@ import com.gresk.modules.social.domain.port.out.UserDirectoryPort;
 import com.gresk.modules.social.domain.port.out.UserFollowRepository;
 import com.gresk.shared.domain.id.UserId;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -37,7 +37,7 @@ public class ListFollowingJournalUseCase {
     public List<FollowingJournalEntry> execute(String currentUserId) {
         UserId me = UserId.from(currentUserId);
 
-        List<UserId> followingIds = userFollowRepository.findFollowingIds(me, PageRequest.of(0, MAX_FOLLOWING));
+        List<UserId> followingIds = userFollowRepository.findFollowingIds(me, PageQuery.first(MAX_FOLLOWING));
         if (followingIds.isEmpty()) return List.of();
 
         Instant since = Instant.now().minus(Duration.ofDays(DAYS));

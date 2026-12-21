@@ -1,5 +1,6 @@
 package com.gresk.modules.social.infrastructure.adapter;
 
+import com.gresk.shared.domain.PageQuery;
 import com.gresk.modules.social.domain.model.UserSummary;
 import com.gresk.modules.social.domain.port.out.UserDirectoryPort;
 import com.gresk.modules.social.infrastructure.persistence.SocialUserQueryRepository;
@@ -7,7 +8,6 @@ import com.gresk.shared.domain.id.UserId;
 import com.gresk.modules.user.infrastructure.persistence.entity.UserEntity;
 import com.gresk.shared.domain.valueobject.AssetId;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
@@ -20,10 +20,8 @@ public class UserDirectoryAdapter implements UserDirectoryPort {
     private final SocialUserQueryRepository repository;
 
     @Override
-    public List<UserSummary> search(String query, PageRequest pageRequest) {
-        int limit = pageRequest.getPageSize();
-        long offset = (long) pageRequest.getPageNumber() * limit;
-        return repository.search(query, limit, offset).stream().map(this::toSummary).toList();
+    public List<UserSummary> search(String query, PageQuery page) {
+        return repository.search(query, page.size(), page.offset()).stream().map(this::toSummary).toList();
     }
 
     @Override

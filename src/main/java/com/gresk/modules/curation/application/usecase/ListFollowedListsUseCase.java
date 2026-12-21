@@ -1,12 +1,12 @@
 package com.gresk.modules.curation.application.usecase;
 
+import com.gresk.shared.domain.PageResult;
+import com.gresk.shared.domain.PageQuery;
 import com.gresk.modules.curation.domain.model.CuratedList;
-import com.gresk.modules.curation.domain.model.CuratedListId;
 import com.gresk.modules.curation.domain.port.out.CuratedListRepository;
 import com.gresk.modules.curation.domain.port.out.ListFollowerRepository;
 import com.gresk.shared.domain.id.UserId;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -24,15 +24,10 @@ public class ListFollowedListsUseCase {
     private final CuratedListRepository  listRepository;
 
     @Transactional(readOnly = true)
-    public List<CuratedList> execute(String userId, int page, int size) {
-        List<CuratedListId> ids = followerRepository.findFollowedListIds(UserId.from(userId), PageRequest.of(page, size));
-        return ids.stream()
-                .map(id -> listRepository.findById(id).orElseThrow())
-                .toList();
-    }
-
-    @Transactional(readOnly = true)
-    public long count(String userId) {
-        return followerRepository.countFollowed(UserId.from(userId));
+    public PageResult<CuratedList> execute(String userId, int page, int size) {
+        UserId user = UserId.from(userId);
+        PageQuery query = PageQuery.of(page, size);
+        return new PageResult<>(followerRepository.findFollowedListIds(user, query), query, followerRepository.countFollowed(user))
+                .map(id -> listRepository.findById(id).orElseThrow());
     }
 }

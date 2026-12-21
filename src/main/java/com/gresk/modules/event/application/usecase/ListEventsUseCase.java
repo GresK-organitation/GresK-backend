@@ -1,5 +1,7 @@
 package com.gresk.modules.event.application.usecase;
 
+import com.gresk.shared.domain.PageResult;
+import com.gresk.shared.domain.PageQuery;
 import com.gresk.modules.event.application.query.ListEventsQuery;
 import com.gresk.modules.event.domain.model.Event;
 import com.gresk.modules.event.domain.model.EventStatus;
@@ -7,7 +9,6 @@ import com.gresk.modules.event.domain.port.out.EventFilter;
 import com.gresk.modules.event.domain.port.out.EventRepository;
 import com.gresk.shared.domain.MusicGenre;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -21,13 +22,8 @@ public class ListEventsUseCase {
     private final EventRepository eventRepository;
 
     @Transactional(readOnly = true)
-    public List<Event> execute(ListEventsQuery query) {
-        return eventRepository.findAll(toFilter(query), PageRequest.of(query.page(), query.size()));
-    }
-
-    @Transactional(readOnly = true)
-    public long count(ListEventsQuery query) {
-        return eventRepository.count(toFilter(query));
+    public PageResult<Event> execute(ListEventsQuery query) {
+        return eventRepository.findAll(toFilter(query), PageQuery.of(query.page(), query.size()));
     }
 
     private EventFilter toFilter(ListEventsQuery query) {

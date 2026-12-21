@@ -1,5 +1,6 @@
 package com.gresk.modules.social.application.usecase;
 
+import com.gresk.shared.domain.PageQuery;
 import com.gresk.modules.social.domain.exception.PrivateAccountException;
 import com.gresk.modules.social.domain.model.UserSummary;
 import com.gresk.modules.social.domain.port.out.UserDirectoryPort;
@@ -7,7 +8,6 @@ import com.gresk.modules.social.domain.port.out.UserFollowRepository;
 import com.gresk.modules.social.domain.port.out.UserPrivacyRepository;
 import com.gresk.shared.domain.id.UserId;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -24,7 +24,7 @@ public class ListFollowersService {
 
     public List<UserSummary> execute(UserId viewerId, UserId targetId, int page, int size) {
         requireVisible(viewerId, targetId);
-        List<UserId> followerIds = userFollowRepository.findFollowerIds(targetId, PageRequest.of(page, size));
+        List<UserId> followerIds = userFollowRepository.findFollowerIds(targetId, PageQuery.of(page, size));
         return userDirectoryPort.findSummaries(followerIds);
     }
 

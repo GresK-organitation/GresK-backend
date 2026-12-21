@@ -51,8 +51,7 @@ public class DiscoveryController {
                 liveFilter, myCity, onlyWithReviews, onlyWithDemandInMyCity, onlyNewOnPlatform, onlyWithMusicBrainz,
                 sort, page, size);
 
-        var result = searchDiscoveryArtistsUseCase.execute(filters);
-        return ResponseEntity.ok(toResponse(result));
+        return ResponseEntity.ok(PageResponse.of(searchDiscoveryArtistsUseCase.execute(filters).map(responseMapper::toResponse)));
     }
 
     @GetMapping("/artists/{artistId}")
@@ -60,13 +59,5 @@ public class DiscoveryController {
     public ResponseEntity<ArtistDiscoveryDetailResponse> getDetail(@PathVariable String artistId) {
         var detail = getArtistDiscoveryDetailUseCase.execute(ArtistId.of(artistId));
         return ResponseEntity.ok(responseMapper.toResponse(detail));
-    }
-
-    private PageResponse<DiscoveryArtistSummaryResponse> toResponse(
-            PageResponse<com.gresk.modules.discovery.domain.port.out.DiscoveryArtistSummary> page) {
-        return new PageResponse<>(
-                page.content().stream().map(responseMapper::toResponse).toList(),
-                page.totalElements(), page.page(), page.size(), page.totalPages()
-        );
     }
 }

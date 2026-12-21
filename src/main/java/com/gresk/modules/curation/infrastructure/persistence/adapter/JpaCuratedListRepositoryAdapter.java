@@ -1,5 +1,8 @@
 package com.gresk.modules.curation.infrastructure.persistence.adapter;
 
+import com.gresk.shared.domain.PageResult;
+import com.gresk.shared.infrastructure.persistence.Pages;
+import com.gresk.shared.domain.PageQuery;
 import com.gresk.modules.curation.domain.model.CuratedList;
 import com.gresk.modules.curation.domain.model.CuratedListId;
 import com.gresk.modules.curation.domain.port.out.CuratedListFilter;
@@ -8,7 +11,6 @@ import com.gresk.modules.curation.infrastructure.persistence.mapper.CuratedListM
 import com.gresk.modules.curation.infrastructure.persistence.repository.CuratedListJpaRepository;
 import com.gresk.modules.curation.infrastructure.persistence.repository.CuratedListSpecifications;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -35,16 +37,8 @@ public class JpaCuratedListRepositoryAdapter implements CuratedListRepository {
     }
 
     @Override
-    public List<CuratedList> findAll(CuratedListFilter filter, PageRequest pageRequest) {
-        return repo.findAll(CuratedListSpecifications.fromFilter(filter), pageRequest)
-                .stream()
-                .map(mapper::toDomain)
-                .toList();
-    }
-
-    @Override
-    public long count(CuratedListFilter filter) {
-        return repo.count(CuratedListSpecifications.fromFilter(filter));
+    public PageResult<CuratedList> findAll(CuratedListFilter filter, PageQuery page) {
+        return Pages.toResult(repo.findAll(CuratedListSpecifications.fromFilter(filter), Pages.toPageable(page)), page, mapper::toDomain);
     }
 
     @Override

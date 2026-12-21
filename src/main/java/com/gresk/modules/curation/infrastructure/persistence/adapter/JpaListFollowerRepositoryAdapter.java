@@ -1,5 +1,7 @@
 package com.gresk.modules.curation.infrastructure.persistence.adapter;
 
+import com.gresk.shared.infrastructure.persistence.Pages;
+import com.gresk.shared.domain.PageQuery;
 import com.gresk.modules.curation.domain.model.CuratedListId;
 import com.gresk.modules.curation.domain.port.out.ListFollowerRepository;
 import com.gresk.modules.curation.infrastructure.persistence.entity.CuratedListEntity;
@@ -8,7 +10,6 @@ import com.gresk.modules.curation.infrastructure.persistence.repository.CuratedL
 import com.gresk.modules.curation.infrastructure.persistence.repository.ListFollowerJpaRepository;
 import com.gresk.shared.domain.id.UserId;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -54,15 +55,15 @@ public class JpaListFollowerRepositoryAdapter implements ListFollowerRepository 
     }
 
     @Override
-    public List<UserId> findFollowerUserIds(CuratedListId listId, PageRequest pageRequest) {
-        return followerRepo.findByList_Id(listId.value(), pageRequest).stream()
+    public List<UserId> findFollowerUserIds(CuratedListId listId, PageQuery page) {
+        return followerRepo.findByList_Id(listId.value(), Pages.toPageable(page)).stream()
                 .map(f -> UserId.of(f.getUserId()))
                 .toList();
     }
 
     @Override
-    public List<CuratedListId> findFollowedListIds(UserId userId, PageRequest pageRequest) {
-        return followerRepo.findByUserId(userId.value(), pageRequest).stream()
+    public List<CuratedListId> findFollowedListIds(UserId userId, PageQuery page) {
+        return followerRepo.findByUserId(userId.value(), Pages.toPageable(page)).stream()
                 .map(f -> CuratedListId.of(f.getList().getId()))
                 .toList();
     }

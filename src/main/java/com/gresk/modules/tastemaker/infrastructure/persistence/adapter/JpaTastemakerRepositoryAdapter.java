@@ -1,5 +1,7 @@
 package com.gresk.modules.tastemaker.infrastructure.persistence.adapter;
 
+import com.gresk.shared.infrastructure.persistence.Pages;
+import com.gresk.shared.domain.PageQuery;
 import com.gresk.shared.domain.id.AccountId;
 import com.gresk.modules.tastemaker.domain.model.TastemakerId;
 import com.gresk.modules.tastemaker.domain.model.TastemakerProfile;
@@ -8,7 +10,6 @@ import com.gresk.modules.tastemaker.domain.port.out.TastemakerRepository;
 import com.gresk.modules.tastemaker.infrastructure.persistence.mapper.TastemakerProfileMapper;
 import com.gresk.modules.tastemaker.infrastructure.persistence.repository.TastemakerProfileJpaRepository;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -45,8 +46,8 @@ public class JpaTastemakerRepositoryAdapter implements TastemakerRepository {
     }
 
     @Override
-    public List<TastemakerProfile> findByStatus(TastemakerStatus status, PageRequest pageRequest) {
-        return repo.findByStatus(status, pageRequest).stream()
+    public List<TastemakerProfile> findByStatus(TastemakerStatus status, PageQuery page) {
+        return repo.findByStatus(status, Pages.toPageable(page)).stream()
                 .map(mapper::toDomain)
                 .toList();
     }
