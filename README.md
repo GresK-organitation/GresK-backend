@@ -1,5 +1,7 @@
 # Gresk Backend
 
+[![CI](https://github.com/GresK-organitation/GresK-backend/actions/workflows/ci.yml/badge.svg?branch=dev)](https://github.com/GresK-organitation/GresK-backend/actions/workflows/ci.yml)
+
 API REST del proyecto Gresk, construida con Spring Boot 3, Java 21 y PostgreSQL 15.
 
 ---
@@ -65,7 +67,17 @@ En todos, Hibernate no toca el esquema: `ddl-auto: validate` en los tres perfile
 ./mvnw -B verify
 ```
 
-Necesita Docker en marcha (Testcontainers). Para probar los flujos principales contra un servidor local hay un
+Necesita Docker en marcha (Testcontainers), pero no un `.env`. Ejecuta:
+
+- **Unitarios y de arquitectura** (`*Test`, Surefire). Solo estos: `./mvnw test`.
+- **Integración** (`*IT`, Failsafe): extienden `AbstractIntegrationTest`, con un PostgreSQL compartido y dobles de los
+  servicios externos.
+- **Cobertura** de ambos en `target/site/jacoco/index.html`.
+
+Las violaciones de arquitectura anteriores a la CI están congeladas en `src/test/resources/archunit_store`: una nueva
+rompe el build y, al corregir una antigua, el test actualiza el almacén y hay que comitearlo.
+
+Para probar los flujos principales contra un servidor local hay un
 smoke test en `scripts/smoke_test.sh`.
 
 ---
