@@ -4,6 +4,7 @@ import com.gresk.modules.ticket.domain.model.TicketStatus;
 import jakarta.persistence.*;
 import lombok.*;
 
+import java.math.BigDecimal;
 import java.time.ZonedDateTime;
 import java.util.UUID;
 
@@ -37,4 +38,7 @@ public class JpaTicketEntity {
 
     @Column(name = "used_at")
     private ZonedDateTime usedAt;
+
+    @Column(name = "price_paid", precision = 10, scale = 2)
+    private BigDecimal pricePaid;
 }

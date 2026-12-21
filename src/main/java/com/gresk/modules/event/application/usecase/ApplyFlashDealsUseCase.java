@@ -7,9 +7,10 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.stream.Stream;
 
 /**
- * Orquesta la aplicación del flash deal a todos los eventos elegibles.
+ * Activa los descuentos a los que ya les toca y termina los caducados.
  * Invocado exclusivamente por FlashDealScheduler.
  *
  * No es @Transactional: la transacción se abre por evento en ApplySingleFlashDealUseCase,
@@ -24,12 +25,13 @@ public class ApplyFlashDealsUseCase {
     private final ApplySingleFlashDealUseCase applySingle;
 
     public void execute() {
-        List<Event> candidates = eventRepository.findEligibleForFlashDeal();
-        log.info("Flash deal scheduler: {} candidate(s) found", candidates.size());
+        List<Event> candidates = Stream.concat(
+                eventRepository.findWithExpiredDiscount().stream(),
+                eventRepository.findEligibleForFlashDeal().stream()).toList();
 
         for (Event event : candidates) {
             try {
-                applySingle.execute(event);
+                applySingle.execute(event.getId());
             } catch (Exception e) {
                 log.error("Failed to apply flash deal to event {}: {}",
                         event.getId().value(), e.getMessage(), e);

@@ -404,9 +404,9 @@ test_events_flashdeal() {
     status=$(req GET "/api/v1/events/calendar/heatmap?year=${YEAR}&month=${MONTH}" "$PROMOTER_TOKEN")
     check "Heatmap de calendario (B2B)" "200" "$status"
 
-    status=$(req PUT "/api/v1/events/${EVENT_ID}/flash-deal" "$PROMOTER_TOKEN" \
-        '{"flashDealEnabled":true,"flashDealHoursThreshold":6,"flashDealDiscountPercent":20}')
-    check "Activar flash deal" "200" "$status"
+    status=$(req PUT "/api/v1/events/${EVENT_ID}/discount" "$PROMOTER_TOKEN" \
+        '{"price":1,"startsHoursBefore":6}')
+    check "Programar descuento" "200" "$status"
 
     status=$(req GET "/api/v1/events/${EVENT_ID}" "")
     check "Verificar flash deal activo (GET público)" "200" "$status"

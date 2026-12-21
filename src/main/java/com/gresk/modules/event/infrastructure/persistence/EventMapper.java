@@ -61,7 +61,10 @@ public class EventMapper {
                 e.getFlashDealHoursThreshold(),
                 e.getFlashDealDiscountPercent(),
                 e.isFlashDealApplied(),
-                e.getDescription()
+                e.getDescription(),
+                e.getFlashDealPrice(),
+                e.getFlashDealDurationHours(),
+                e.getFlashDealEndsAt()
         );
     }
 
@@ -106,6 +109,9 @@ public class EventMapper {
                 .flashDealHoursThreshold(event.getFlashDealHoursThreshold())
                 .flashDealDiscountPercent(event.getFlashDealDiscountPercent())
                 .flashDealApplied(event.isFlashDealApplied())
+                .flashDealPrice(event.getFlashDealPrice())
+                .flashDealDurationHours(event.getFlashDealDurationHours())
+                .flashDealEndsAt(event.getFlashDealEndsAt())
                 // rating stats
                 .reviewCount(event.getRatingStats().reviewCount())
                 .avgOverallRating(event.getRatingStats().avgOverallRating())

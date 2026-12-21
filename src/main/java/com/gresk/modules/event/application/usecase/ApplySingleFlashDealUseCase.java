@@ -1,6 +1,7 @@
 package com.gresk.modules.event.application.usecase;
 
 import com.gresk.modules.event.domain.model.Event;
+import com.gresk.modules.event.domain.model.EventId;
 import com.gresk.modules.event.domain.port.out.EventRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -27,17 +28,19 @@ public class ApplySingleFlashDealUseCase {
     private final EventRepository eventRepository;
 
     @Transactional
-    public void execute(Event event) {
-        // Verificación final en dominio: protege frente a desfase de reloj entre
-        // la consulta SQL del scheduler y el momento real de ejecución.
-        if (!event.isFlashDealEligible(Instant.now())) {
-            log.warn("Event {} passed SQL filter but is no longer eligible; skipping",
-                    event.getId().value());
-            return;
+    public void execute(EventId id) {
+        // Se relee con bloqueo: la promotora puede haber cambiado el precio, o alguien haber
+        // comprado, entre la consulta del scheduler y este momento.
+        Event event = eventRepository.findByIdForUpdate(id).orElse(null);
+        if (event == null) return;
+
+        Instant now = Instant.now();
+        if (event.endDiscountIfExpired(now)) {
+            eventRepository.save(event);
+            log.info("Discount ended for event {}", id.value());
+        } else if (event.applyDiscountIfDue(now)) {
+            eventRepository.save(event);
+            log.info("Discount applied to event {} ({}% off)", id.value(), event.getFlashDealDiscountPercent());
         }
-        event.applyFlashDeal();
-        eventRepository.save(event);
-        log.info("Flash deal applied to event {} ({}% off)",
-                event.getId().value(), event.getFlashDealDiscountPercent());
     }
 }

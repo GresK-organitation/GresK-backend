@@ -12,6 +12,7 @@ import com.gresk.modules.event.domain.model.EventStatus;
 import com.gresk.modules.event.domain.port.out.EventFilter;
 import com.gresk.modules.event.domain.port.out.EventRepository;
 import com.gresk.modules.ticket.domain.model.Ticket;
+import com.gresk.modules.ticket.domain.model.TicketRevenue;
 import com.gresk.modules.ticket.domain.model.TicketStatus;
 import com.gresk.modules.ticket.domain.port.out.TicketRepository;
 import lombok.RequiredArgsConstructor;
@@ -29,8 +30,7 @@ import java.util.Optional;
  * Lookup de solo lectura a event/ticket/contract — sin persistencia propia,
  * calculado en caliente, mismo patrón que EventCatalogAdapter (discovery).
  *
- * grossRevenue: estimado (ticketsSold no cancelados × precio efectivo del evento) —
- * Ticket no persiste el precio realmente pagado en el momento de la compra.
+ * grossRevenue: suma de lo pagado por cada ticket no cancelado.
  * feePaid/contractStatus: contrato SIGNED más reciente vinculado al evento; si no
  * hay ninguno SIGNED, el más reciente en cualquier estado; si no hay contrato,
  * feePaid=null y contractStatus="NO_CONTRACT".
@@ -66,9 +66,9 @@ public class ArtistTourHistoryAdapter implements ArtistTourHistoryPort {
 
         BigDecimal grossRevenue = null;
         String revenueCurrency = null;
-        if (event.effectivePrice() != null) {
-            grossRevenue = event.effectivePrice().amount().multiply(BigDecimal.valueOf(ticketsSold));
-            revenueCurrency = event.effectivePrice().currency();
+        if (event.getPrice() != null) {
+            grossRevenue = TicketRevenue.gross(tickets, event.getPrice());
+            revenueCurrency = event.getPrice().currency();
         }
 
         Contract contract = preferredContract(event.getId());

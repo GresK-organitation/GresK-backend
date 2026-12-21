@@ -16,18 +16,17 @@ import java.util.UUID;
 public interface PromoterStatsQueryRepository extends Repository<EventEntity, UUID> {
 
     /**
-     * Recaudación total: ticketsSold × precio efectivo
+     * Recaudación total: suma de lo pagado por cada entrada
      * Solo se contabilizan eventos PUBLISHED y FINISHED.
      */
     @Query(
         value = """
-            SELECT COALESCE(
-              SUM((total_capacity - available_capacity) * COALESCE(discounted_amount, amount)),
-              0
-            )
-            FROM events
-            WHERE promoter_id = :promoterId
-              AND status IN ('PUBLISHED', 'FINISHED')
+            SELECT COALESCE(SUM(COALESCE(t.price_paid, e.amount)), 0)
+            FROM tickets t
+            JOIN events e ON t.event_id = e.id
+            WHERE e.promoter_id = :promoterId
+              AND e.status IN ('PUBLISHED', 'FINISHED')
+              AND t.status IN ('PURCHASED', 'USED')
             """,
         nativeQuery = true
     )

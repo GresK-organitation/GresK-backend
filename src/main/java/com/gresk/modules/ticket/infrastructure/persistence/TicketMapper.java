@@ -16,7 +16,8 @@ public class TicketMapper {
                 QrCode.of(entity.getQrCode()),
                 entity.getStatus(),
                 entity.getPurchasedAt(),
-                entity.getUsedAt()
+                entity.getUsedAt(),
+                entity.getPricePaid()
         );
     }
 
@@ -29,6 +30,7 @@ public class TicketMapper {
                 .status(ticket.getStatus())
                 .purchasedAt(ticket.getPurchasedAt())
                 .usedAt(ticket.getUsedAt())
+                .pricePaid(ticket.getPricePaid())
                 .build();
     }
 }

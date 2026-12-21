@@ -54,7 +54,7 @@ public class UpdateEventUseCase {
         EventId id = EventId.of(command.eventId());
         PromoterId requester = PromoterId.of(command.promoterId());
 
-        Event event = eventRepository.findById(id)
+        Event event = eventRepository.findByIdForUpdate(id)
                 .orElseThrow(() -> new EventNotFoundException(command.eventId()));
 
         if (!event.getPromoterId().equals(requester)) {

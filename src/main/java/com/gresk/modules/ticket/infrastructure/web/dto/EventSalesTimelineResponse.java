@@ -6,8 +6,7 @@ import java.util.List;
 /**
  * Ventas de un evento agrupadas por día natural (zona Europe/Madrid), con los días sin
  * ventas incluidos como 0 entre la primera venta y hoy. {@code unitPrice} es el precio
- * actual del evento: los tickets no guardan el precio pagado, así que la recaudación por
- * día es una aproximación si el precio o el descuento han cambiado.
+ * original del evento; {@code revenue} y {@code prices} usan lo que se pagó por cada entrada.
  */
 public record EventSalesTimelineResponse(
         String eventId,
@@ -16,7 +15,11 @@ public record EventSalesTimelineResponse(
         BigDecimal unitPrice,
         String currency,
         String eventDate,
-        List<DayPoint> days
+        List<DayPoint> days,
+        BigDecimal revenue,
+        List<PriceTier> prices
 ) {
+    public record PriceTier(BigDecimal price, String firstSoldOn, int sold, BigDecimal revenue) {}
+
     public record DayPoint(String date, int sold, int cumulative) {}
 }

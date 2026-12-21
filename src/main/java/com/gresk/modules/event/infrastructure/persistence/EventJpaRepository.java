@@ -36,7 +36,8 @@ public interface EventJpaRepository
     /**
      * Candidatos para el flash deal: eventos publicados con flash deal activo,
      * aún no aplicado, con entradas disponibles y dentro de su propia ventana temporal.
-     * El umbral es por fila (flash_deal_hours_threshold), lo que requiere SQL nativo.
+     * El umbral es por fila (flash_deal_hours_threshold; NULL = en cuanto se publique),
+     * lo que requiere SQL nativo.
      */
     @Query(value = """
             SELECT * FROM events
@@ -45,10 +46,19 @@ public interface EventJpaRepository
               AND  flash_deal_applied        = false
               AND  available_capacity        > 0
               AND  event_date                > NOW()
-              AND  event_date               <= NOW() + (flash_deal_hours_threshold * INTERVAL '1 hour')
+              AND  (flash_deal_hours_threshold IS NULL
+                    OR event_date <= NOW() + (flash_deal_hours_threshold * INTERVAL '1 hour'))
             ORDER BY event_date ASC
             """, nativeQuery = true)
     List<EventEntity> findEligibleForFlashDeal();
+
+    /** Rebajas activas cuya duración ya se ha cumplido. */
+    @Query(value = """
+            SELECT * FROM events
+            WHERE  flash_deal_applied = true
+              AND  flash_deal_ends_at <= NOW()
+            """, nativeQuery = true)
+    List<EventEntity> findWithExpiredDiscount();
 
     @Query("""
             SELECT e FROM EventEntity e

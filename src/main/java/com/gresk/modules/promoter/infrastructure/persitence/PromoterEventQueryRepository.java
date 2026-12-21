@@ -27,11 +27,19 @@ public interface PromoterEventQueryRepository extends Repository<EventEntity, UU
                    e.total_capacity,
                    e.amount,
                    e.discounted_amount,
+                   e.flash_deal_enabled,
+                   e.flash_deal_applied,
+                   e.flash_deal_price,
+                   e.flash_deal_hours_threshold,
+                   e.flash_deal_discount_percent,
+                   e.flash_deal_duration_hours,
+                   e.flash_deal_ends_at,
                    (SELECT STRING_AGG(genre::text, ', ' ORDER BY genre)
                       FROM event_genres WHERE event_id = e.id) AS genre,
                    e.cover_image_asset_id AS cover_image_url,
                    e.avg_overall_rating,
-                   COUNT(t.id)             AS tickets_sold
+                   COUNT(t.id)             AS tickets_sold,
+                   COALESCE(SUM(COALESCE(t.price_paid, e.amount)) FILTER (WHERE t.id IS NOT NULL), 0) AS revenue
             FROM   events e
             LEFT JOIN tickets t
                    ON t.event_id = e.id

@@ -17,5 +17,15 @@ public record PromoterEventDTO(
         String     genre,
         String     coverImageUrl,
         Double     conversionRate,
-        double     avgRating
+        double     avgRating,
+        // precio original (price es el que se cobra ahora mismo)
+        BigDecimal basePrice,
+        // descuento configurado por la promotora
+        boolean    flashDealEnabled,
+        boolean    flashDealApplied,
+        BigDecimal flashDealPrice,
+        Integer    flashDealHoursThreshold,
+        Integer    flashDealDiscountPercent,
+        Integer    flashDealDurationHours,
+        String     flashDealEndsAt
 ) {}

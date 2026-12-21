@@ -8,6 +8,7 @@ import com.gresk.modules.finance.domain.model.valueobject.EventRevenueSnapshot;
 import com.gresk.modules.finance.domain.port.out.EventRevenueProviderPort;
 import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
 import com.gresk.modules.ticket.domain.model.Ticket;
+import com.gresk.modules.ticket.domain.model.TicketRevenue;
 import com.gresk.modules.ticket.domain.model.TicketStatus;
 import com.gresk.modules.ticket.domain.port.out.TicketRepository;
 import com.gresk.shared.domain.valueobject.Money;
@@ -21,7 +22,7 @@ import java.util.UUID;
 /**
  * Lookup de solo lectura hacia event/ticket, sin persistencia propia — mismo patrón que
  * ArtistTourHistoryAdapter (artist.infrastructure.adapters.tourhistory): calcula la
- * taquilla bruta en caliente (tickets no cancelados x precio efectivo del evento).
+ * taquilla bruta en caliente (suma de lo pagado por cada ticket no cancelado).
  */
 @Component
 @RequiredArgsConstructor
@@ -37,9 +38,9 @@ public class EventRevenueProviderAdapter implements EventRevenueProviderPort {
         long ticketsSold = tickets.stream().filter(t -> t.getStatus() != TicketStatus.CANCELLED).count();
 
         Money grossBoxOffice;
-        if (event.effectivePrice() != null) {
-            grossBoxOffice = new Money(event.effectivePrice().amount(), event.effectivePrice().currency())
-                    .multiply((int) ticketsSold);
+        if (event.getPrice() != null) {
+            grossBoxOffice = new Money(
+                    TicketRevenue.gross(tickets, event.getPrice()), event.getPrice().currency());
         } else {
             grossBoxOffice = Money.zero("EUR");
         }

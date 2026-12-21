@@ -23,4 +23,12 @@ public interface PromoterEventSummary {
     String     getCoverImageUrl();
     Long       getTicketsSold();
     Double     getAvgOverallRating();
+    BigDecimal getRevenue();
+    Boolean    getFlashDealEnabled();
+    Boolean    getFlashDealApplied();
+    BigDecimal getFlashDealPrice();
+    Integer    getFlashDealHoursThreshold();
+    Integer    getFlashDealDiscountPercent();
+    Integer    getFlashDealDurationHours();
+    Instant    getFlashDealEndsAt();
 }

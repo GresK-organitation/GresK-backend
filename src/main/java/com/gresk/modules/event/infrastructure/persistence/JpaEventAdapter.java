@@ -36,6 +36,17 @@ public class JpaEventAdapter implements EventRepository {
     }
 
     @Override
+    @Transactional
+    public Optional<Event> findByIdForUpdate(EventId id) {
+        return repo.findByIdWithLock(id.value()).map(mapper::toDomain);
+    }
+
+    @Override
+    public List<Event> findWithExpiredDiscount() {
+        return repo.findWithExpiredDiscount().stream().map(mapper::toDomain).toList();
+    }
+
+    @Override
     public boolean existsById(EventId id) {
         return repo.existsById(id.value());
     }

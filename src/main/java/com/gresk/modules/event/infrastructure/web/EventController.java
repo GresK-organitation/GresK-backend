@@ -20,8 +20,7 @@ import com.gresk.modules.event.application.usecase.ListEventsUseCase;
 import com.gresk.modules.event.application.usecase.PublishEventUseCase;
 import com.gresk.modules.event.application.usecase.UpdateEventCommand;
 import com.gresk.modules.event.application.usecase.UpdateEventUseCase;
-import com.gresk.modules.event.application.usecase.UpdateFlashDealCommand;
-import com.gresk.modules.event.application.usecase.UpdateFlashDealUseCase;
+import com.gresk.modules.event.application.usecase.ManageDiscountUseCase;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -52,7 +51,7 @@ public class EventController {
     private final GetEventUseCase            getUseCase;
     private final ListEventsUseCase          listUseCase;
     private final GetLastMinuteEventsUseCase getLastMinuteUseCase;
-    private final UpdateFlashDealUseCase     updateFlashDealUseCase;
+    private final ManageDiscountUseCase      manageDiscountUseCase;
     private final GetCalendarEventsUseCase   getCalendarEventsUseCase;
     private final GetHeatmapUseCase          getHeatmapUseCase;
     private final EventResponseMapper        mapper;
@@ -154,22 +153,24 @@ public class EventController {
         return ResponseEntity.ok(result);
     }
 
-    // ── PUT /api/v1/events/{id}/flash-deal ───────────────────────────────────
-    @PutMapping("/{id}/flash-deal")
+    // ── PUT /api/v1/events/{id}/discount ─────────────────────────────────────
+    @PutMapping("/{id}/discount")
     @PreAuthorize("hasRole('PROMOTER')")
-    public ResponseEntity<EventResponse> updateFlashDeal(
+    public ResponseEntity<EventResponse> setDiscount(
             @PathVariable String id,
-            @RequestBody @Valid FlashDealRequest request,
+            @RequestBody @Valid DiscountRequest request,
             @AuthenticationPrincipal String promoterId) {
+        return ResponseEntity.ok(mapper.toResponse(manageDiscountUseCase.set(
+                id, promoterId, request.price(), request.startsHoursBefore(), request.durationHours())));
+    }
 
-        UpdateFlashDealCommand command = new UpdateFlashDealCommand(
-                id,
-                promoterId,
-                request.flashDealEnabled(),
-                request.flashDealHoursThreshold(),
-                request.flashDealDiscountPercent()
-        );
-        return ResponseEntity.ok(mapper.toResponse(updateFlashDealUseCase.execute(command)));
+    // ── DELETE /api/v1/events/{id}/discount ──────────────────────────────────
+    @DeleteMapping("/{id}/discount")
+    @PreAuthorize("hasRole('PROMOTER')")
+    public ResponseEntity<EventResponse> removeDiscount(
+            @PathVariable String id,
+            @AuthenticationPrincipal String promoterId) {
+        return ResponseEntity.ok(mapper.toResponse(manageDiscountUseCase.remove(id, promoterId)));
     }
 
     // ── GET /api/v1/events/calendar ──────────────────────────────────────────

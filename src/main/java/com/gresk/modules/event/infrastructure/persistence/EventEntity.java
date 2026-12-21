@@ -69,6 +69,15 @@ public class EventEntity {
     @Column(name = "flash_deal_applied", nullable = false)
     private boolean flashDealApplied;
 
+    @Column(name = "flash_deal_price", precision = 10, scale = 2)
+    private BigDecimal flashDealPrice;
+
+    @Column(name = "flash_deal_duration_hours")
+    private Integer flashDealDurationHours;
+
+    @Column(name = "flash_deal_ends_at")
+    private Instant flashDealEndsAt;
+
     // ── Aforo ────────────────────────────────────────────────────────────────
     @Column(name = "total_capacity")
     private Integer totalCapacity;

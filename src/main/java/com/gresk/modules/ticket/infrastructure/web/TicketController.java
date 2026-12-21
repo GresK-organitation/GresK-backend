@@ -114,6 +114,11 @@ public class TicketController {
                 t.eventDate() != null ? t.eventDate().toString() : null,
                 t.days().stream()
                         .map(d -> new EventSalesTimelineResponse.DayPoint(d.date().toString(), d.sold(), d.cumulative()))
+                        .toList(),
+                t.revenue(),
+                t.prices().stream()
+                        .map(p -> new EventSalesTimelineResponse.PriceTier(
+                                p.price(), p.firstSoldOn().toString(), p.sold(), p.revenue()))
                         .toList()));
     }
 

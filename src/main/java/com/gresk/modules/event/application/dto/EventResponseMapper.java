@@ -76,7 +76,10 @@ public class EventResponseMapper {
                 event.isFlashDealEnabled(),
                 event.getFlashDealHoursThreshold(),
                 event.getFlashDealDiscountPercent(),
-                event.isFlashDealApplied()
+                event.isFlashDealApplied(),
+                event.getFlashDealPrice(),
+                event.getFlashDealDurationHours(),
+                event.getFlashDealEndsAt()
         );
     }
 }

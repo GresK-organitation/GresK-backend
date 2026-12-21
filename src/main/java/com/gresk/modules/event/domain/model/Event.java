@@ -1,5 +1,7 @@
 package com.gresk.modules.event.domain.model;
 
+import com.gresk.modules.event.domain.exception.EventNotPublishedException;
+import com.gresk.modules.event.domain.exception.EventSoldOutException;
 import com.gresk.modules.event.domain.exception.IncompleteEventException;
 import com.gresk.modules.event.domain.exception.InvalidEventTransitionException;
 import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
@@ -8,6 +10,7 @@ import com.gresk.shared.domain.valueobject.AssetId;
 import com.gresk.shared.domain.valueobject.Percentage;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
@@ -15,6 +18,9 @@ import java.util.Set;
 import java.util.UUID;
 
 public final class Event {
+
+    /** Margen tras la hora de inicio en el que el concierto sigue en marcha (igual que en la app). */
+    public static final Duration RUNNING_TIME = Duration.ofHours(8);
 
     private final EventId      id;
     private final PromoterId   promoterId;
@@ -38,7 +44,10 @@ public final class Event {
     private boolean flashDealEnabled;
     private Integer flashDealHoursThreshold;   // null si no configurado
     private Integer flashDealDiscountPercent;  // 1–99
-    private boolean flashDealApplied;          // true una vez aplicado por el scheduler
+    private boolean flashDealApplied;          // true mientras la rebaja está activa
+    private BigDecimal flashDealPrice;         // precio exacto rebajado; null = calcular con el porcentaje
+    private Integer flashDealDurationHours;    // null = hasta que la promotora lo quite
+    private Instant flashDealEndsAt;           // se calcula al activarse
 
     private Event(EventId id, String title, PromoterId promoterId,
                   Set<MusicGenre> genres, Price price, Price discountedPrice,
@@ -49,7 +58,8 @@ public final class Event {
                   EventRatingStats ratingStats,
                   boolean flashDealEnabled, Integer flashDealHoursThreshold,
                   Integer flashDealDiscountPercent, boolean flashDealApplied,
-                  String description) {
+                  String description, BigDecimal flashDealPrice,
+                  Integer flashDealDurationHours, Instant flashDealEndsAt) {
         this.id                       = id;
         this.title                    = title;
         this.description              = description;
@@ -70,6 +80,9 @@ public final class Event {
         this.flashDealHoursThreshold  = flashDealHoursThreshold;
         this.flashDealDiscountPercent = flashDealDiscountPercent;
         this.flashDealApplied         = flashDealApplied;
+        this.flashDealPrice           = flashDealPrice;
+        this.flashDealDurationHours   = flashDealDurationHours;
+        this.flashDealEndsAt          = flashDealEndsAt;
     }
 
     // ── Factorías ────────────────────────────────────────────────────────────
@@ -79,7 +92,7 @@ public final class Event {
                 EventId.generate(), title, promoterId,
                 null, null, null, null, null, null, null, null, null,
                 EventStatus.DRAFT, Instant.now(), EventRatingStats.empty(),
-                false, null, null, false, null
+                false, null, null, false, null, null, null, null
         );
     }
 
@@ -93,12 +106,14 @@ public final class Event {
                                      EventRatingStats ratingStats,
                                      boolean flashDealEnabled, Integer flashDealHoursThreshold,
                                      Integer flashDealDiscountPercent, boolean flashDealApplied,
-                                     String description) {
+                                     String description, BigDecimal flashDealPrice,
+                                     Integer flashDealDurationHours, Instant flashDealEndsAt) {
         return new Event(id, title, promoterId, genres, price, discountedPrice,
                 capacity, eventDate, venueSnapshot, revealAt,
                 coverImage, artistIds, status, createdAt, ratingStats,
                 flashDealEnabled, flashDealHoursThreshold,
-                flashDealDiscountPercent, flashDealApplied, description);
+                flashDealDiscountPercent, flashDealApplied, description,
+                flashDealPrice, flashDealDurationHours, flashDealEndsAt);
     }
 
     // ── Comportamientos ──────────────────────────────────────────────────────
@@ -168,6 +183,28 @@ public final class Event {
         this.capacity = new Capacity(newTotal, newTotal - sold);
     }
 
+    /** Terminado: la promotora lo cerró o ya pasó {@link #RUNNING_TIME} desde que empezó. */
+    public boolean hasEnded(Instant now) {
+        return status == EventStatus.FINISHED
+                || (eventDate != null && eventDate.plus(RUNNING_TIME).isBefore(now));
+    }
+
+    /** Solo se venden entradas de conciertos publicados que no han terminado. */
+    public void ensureOnSale(Instant now) {
+        if (status == EventStatus.CANCELLED) {
+            throw new EventNotPublishedException("Este concierto está cancelado.");
+        }
+        if (hasEnded(now)) {
+            throw new EventNotPublishedException("Este concierto ya ha terminado.");
+        }
+        if (status == EventStatus.SOLD_OUT) {
+            throw new EventSoldOutException(id.value().toString());
+        }
+        if (status != EventStatus.PUBLISHED) {
+            throw new EventNotPublishedException("Las entradas de este concierto aún no están a la venta.");
+        }
+    }
+
     public void decrementCapacity() {
         if (capacity == null) {
             throw new IllegalStateException("Event has no capacity set");
@@ -199,7 +236,7 @@ public final class Event {
             throw new IllegalStateException("Cannot apply discount: event has no price set");
         }
         BigDecimal reduction = price.amount().multiply(percent.asFraction());
-        BigDecimal newAmount = price.amount().subtract(reduction);
+        BigDecimal newAmount = price.amount().subtract(reduction).setScale(2, RoundingMode.HALF_UP);
         this.discountedPrice = new Price(newAmount, price.currency());
     }
 
@@ -215,7 +252,7 @@ public final class Event {
 
     /**
      * Configura o actualiza el flash deal para este evento.
-     * Siempre resetea flashDealApplied para que el scheduler pueda re-evaluar.
+     * Sustituye a cualquier descuento anterior.
      *
      * @param enabled          si el flash deal está activo
      * @param hoursThreshold   horas antes del evento en que se activa (≥ 1)
@@ -229,39 +266,107 @@ public final class Event {
             if (discountPercent == null || discountPercent < 1 || discountPercent > 99) {
                 throw new IllegalArgumentException("flashDealDiscountPercent must be between 1 and 99");
             }
-        } else {
-            removeDiscount(); // restaura precio original si el deal ya estaba aplicado
         }
-        this.flashDealEnabled         = enabled;
-        this.flashDealHoursThreshold  = enabled ? hoursThreshold  : null;
-        this.flashDealDiscountPercent = enabled ? discountPercent : null;
-        this.flashDealApplied         = false;
+        endDiscount(); // una configuración nueva sustituye a la anterior, estuviera activa o no
+        if (!enabled) return;
+        this.flashDealEnabled         = true;
+        this.flashDealHoursThreshold  = hoursThreshold;
+        this.flashDealDiscountPercent = discountPercent;
     }
 
     /**
-     * Determina si este evento debe recibir el descuento flash deal ahora mismo.
-     * Usado tanto por el scheduler como por UpdateFlashDealUseCase.
+     * Fija un precio rebajado. Sustituye a cualquier descuento anterior y se activa en el
+     * acto si procede; si no, lo activan la publicación o el scheduler.
+     *
+     * @param amount             precio exacto: mayor que 0 y menor que el original
+     * @param startsHoursBefore  horas antes del evento en que empieza; null = ya (o al abrir la venta)
+     * @param durationHours      cuánto dura una vez activo; null = hasta que se quite
+     */
+    public void setDiscount(BigDecimal amount, Integer startsHoursBefore, Integer durationHours, Instant now) {
+        if (status == EventStatus.FINISHED || status == EventStatus.CANCELLED) {
+            throw new InvalidEventTransitionException("El evento ya ha terminado o está cancelado: no se puede cambiar el precio");
+        }
+        if (eventDate != null && !eventDate.isAfter(now)) {
+            throw new InvalidEventTransitionException("El evento ya ha empezado: no se puede cambiar el precio");
+        }
+        if (price == null) {
+            throw new IncompleteEventException("Pon primero el precio de la entrada en la ficha");
+        }
+        BigDecimal target = amount.setScale(2, RoundingMode.HALF_UP);
+        if (target.signum() <= 0 || target.compareTo(price.amount()) >= 0) {
+            throw new IllegalArgumentException("El precio rebajado tiene que ser mayor que 0 y menor que el original");
+        }
+        if (startsHoursBefore != null && startsHoursBefore < 1) {
+            throw new IllegalArgumentException("El descuento tiene que empezar al menos 1 hora antes del evento");
+        }
+        if (durationHours != null && durationHours < 1) {
+            throw new IllegalArgumentException("El descuento tiene que durar al menos 1 hora");
+        }
+        endDiscount();
+        this.flashDealEnabled         = true;
+        this.flashDealPrice           = target;
+        this.flashDealHoursThreshold  = startsHoursBefore;
+        this.flashDealDurationHours   = durationHours;
+        this.flashDealDiscountPercent = percentOff(target);
+        applyDiscountIfDue(now);
+    }
+
+    /** Quita el descuento, activo o programado, y vuelve al precio original. */
+    public void endDiscount() {
+        removeDiscount();
+        this.flashDealEnabled         = false;
+        this.flashDealHoursThreshold  = null;
+        this.flashDealDiscountPercent = null;
+        this.flashDealApplied         = false;
+        this.flashDealPrice           = null;
+        this.flashDealDurationHours   = null;
+        this.flashDealEndsAt          = null;
+    }
+
+    /** Activa el descuento si ya le toca. Devuelve si lo ha activado. */
+    public boolean applyDiscountIfDue(Instant now) {
+        if (!isFlashDealEligible(now)) return false;
+        applyFlashDeal(now);
+        return true;
+    }
+
+    /** Termina el descuento si se ha cumplido su duración. Devuelve si lo ha terminado. */
+    public boolean endDiscountIfExpired(Instant now) {
+        if (!flashDealApplied || flashDealEndsAt == null || now.isBefore(flashDealEndsAt)) return false;
+        endDiscount();
+        return true;
+    }
+
+    /**
+     * Determina si este evento debe recibir el descuento ahora mismo. Solo con la venta
+     * abierta: en borrador queda preparado hasta que se publique.
      *
      * @param now instante actual (inyectado para facilitar tests)
      */
     public boolean isFlashDealEligible(Instant now) {
         if (!flashDealEnabled || flashDealApplied) return false;
+        if (status != EventStatus.PUBLISHED) return false;
         if (capacity == null || capacity.available() == 0) return false;
         if (eventDate == null || !eventDate.isAfter(now)) return false;
-        long hoursUntilEvent = Duration.between(now, eventDate).toHours();
-        return hoursUntilEvent <= flashDealHoursThreshold;
+        return flashDealHoursThreshold == null
+                || !now.isBefore(eventDate.minus(Duration.ofHours(flashDealHoursThreshold)));
     }
 
-    /**
-     * Aplica el descuento configurado y marca el flash deal como aplicado.
-     * Reutiliza applyDiscount() que ya existe en el dominio.
-     */
-    public void applyFlashDeal() {
-        if (flashDealDiscountPercent == null) {
-            throw new IllegalStateException("Cannot apply flash deal: discountPercent not set");
+    private void applyFlashDeal(Instant now) {
+        if (flashDealPrice != null) {
+            this.discountedPrice = new Price(flashDealPrice, price.currency());
+        } else {
+            applyDiscount(new Percentage(flashDealDiscountPercent));
         }
-        applyDiscount(new Percentage(flashDealDiscountPercent));
         this.flashDealApplied = true;
+        this.flashDealEndsAt  = flashDealDurationHours != null
+                ? now.plus(Duration.ofHours(flashDealDurationHours)) : null;
+    }
+
+    private int percentOff(BigDecimal target) {
+        int percent = BigDecimal.ONE.subtract(target.divide(price.amount(), 4, RoundingMode.HALF_UP))
+                .movePointRight(2).setScale(0, RoundingMode.HALF_UP).intValue();
+        return Math.max(1, Math.min(99, percent));
     }
 
     // ── Builder de estado (fluent setters) ───────────────────────────────────
@@ -273,6 +378,15 @@ public final class Event {
 
     public Event withPrice(Price price) {
         this.price = price;
+        if (flashDealEnabled) {
+            if (flashDealPrice == null) {
+                if (flashDealApplied) applyDiscount(new Percentage(flashDealDiscountPercent));
+            } else if (price == null || flashDealPrice.compareTo(price.amount()) >= 0) {
+                endDiscount(); // el nuevo precio ya es igual o más barato que la rebaja
+            } else {
+                this.flashDealDiscountPercent = percentOff(flashDealPrice);
+            }
+        }
         return this;
     }
 
@@ -329,6 +443,9 @@ public final class Event {
     public Integer getFlashDealHoursThreshold()  { return flashDealHoursThreshold; }
     public Integer getFlashDealDiscountPercent() { return flashDealDiscountPercent; }
     public boolean isFlashDealApplied()          { return flashDealApplied; }
+    public BigDecimal getFlashDealPrice()        { return flashDealPrice; }
+    public Integer getFlashDealDurationHours()   { return flashDealDurationHours; }
+    public Instant getFlashDealEndsAt()          { return flashDealEndsAt; }
 
     /** Precio efectivo: usa discountedPrice si existe, si no el original. */
     public Price effectivePrice() {

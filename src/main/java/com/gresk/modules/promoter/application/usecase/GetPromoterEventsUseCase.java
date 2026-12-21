@@ -37,7 +37,7 @@ public class GetPromoterEventsUseCase implements GetPromoterEventsPort {
         int  totalCapacity = s.getTotalCapacity() != null ? s.getTotalCapacity() : 0;
         long ticketsSold   = s.getTicketsSold()   != null ? s.getTicketsSold()   : 0L;
 
-        BigDecimal revenue = effectivePrice.multiply(BigDecimal.valueOf(ticketsSold));
+        BigDecimal revenue = s.getRevenue() != null ? s.getRevenue() : BigDecimal.ZERO;
 
         double conversionRate = totalCapacity > 0
                 ? (ticketsSold * 100.0 / totalCapacity)
@@ -63,7 +63,15 @@ public class GetPromoterEventsUseCase implements GetPromoterEventsPort {
                 s.getGenre(),
                 coverImageUrl,
                 conversionRate,
-                avgRating
+                avgRating,
+                s.getAmount() != null ? s.getAmount() : BigDecimal.ZERO,
+                Boolean.TRUE.equals(s.getFlashDealEnabled()),
+                Boolean.TRUE.equals(s.getFlashDealApplied()),
+                s.getFlashDealPrice(),
+                s.getFlashDealHoursThreshold(),
+                s.getFlashDealDiscountPercent(),
+                s.getFlashDealDurationHours(),
+                s.getFlashDealEndsAt() != null ? s.getFlashDealEndsAt().toString() : null
         );
     }
 }

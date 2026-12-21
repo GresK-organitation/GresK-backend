@@ -3,6 +3,7 @@ package com.gresk.modules.ticket.application.usecase;
 import com.gresk.modules.event.domain.exception.EventNotFoundException;
 import com.gresk.modules.event.domain.model.Event;
 import com.gresk.modules.event.domain.model.EventId;
+import com.gresk.modules.event.domain.model.Price;
 import com.gresk.modules.event.domain.port.out.EventRepository;
 import com.gresk.modules.ticket.application.event.TicketPurchasedEvent;
 import com.gresk.modules.ticket.application.port.in.PurchaseTicketPort;
@@ -21,6 +22,7 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
 import java.util.UUID;
 
 @Service
@@ -44,21 +46,23 @@ public class PurchaseTicketUseCase implements PurchaseTicketPort {
                     "User already has a ticket for this event");
         }
 
-        Event event = (Event) eventRepository.findById(eventId)
+        Event event = (Event) eventRepository.findByIdForUpdate(eventId)
                 .orElseThrow(() -> new EventNotFoundException(
                         "Event not found with ID: " + eventId.value()
                 ));
 
+        event.ensureOnSale(Instant.now());
         event.decrementCapacity();
+        Price price = event.effectivePrice();
 
-        PaymentResult paymentResult = paymentGateway.processPayment(userId, eventId, event.effectivePrice());
+        PaymentResult paymentResult = paymentGateway.processPayment(userId, eventId, price);
         if (!paymentResult.success()) {
             throw new PaymentFailedException("Payment failed for transaction: " + paymentResult.transactionId());
         }
 
         TicketId ticketId = TicketId.generate();
         QrCode qrCode = qrCodeGenerator.generate(ticketId);
-        Ticket ticket = Ticket.purchase(userId, eventId, qrCode);
+        Ticket ticket = Ticket.purchase(userId, eventId, qrCode, price.amount());
 
         ticketRepository.save(ticket);
         eventRepository.save(event);

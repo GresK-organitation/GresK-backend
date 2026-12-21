@@ -14,6 +14,7 @@ import com.gresk.modules.ticket.domain.model.TicketStatus;
 import com.gresk.modules.ticket.domain.port.out.TicketRepository;
 import org.junit.jupiter.api.Test;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
@@ -68,6 +69,28 @@ class GetEventSalesTimelineUseCaseTest {
         assertThat(r.totalSold()).isEqualTo(3);
         assertThat(r.days()).extracting(EventSalesTimeline.Day::sold).containsExactly(2, 0, 1);
         assertThat(r.days()).extracting(EventSalesTimeline.Day::cumulative).containsExactly(2, 2, 3);
+    }
+
+    @Test
+    void revenueUsesWhatEachTicketPaid_notTheCurrentPrice() {
+        String promoter = UUID.randomUUID().toString();
+        eventOwnedBy(promoter); // precio original: 20
+        LocalDate today = ZonedDateTime.now(MADRID).toLocalDate();
+        Ticket full = ticket(today.minusDays(3), TicketStatus.PURCHASED);
+        Ticket cut = ticket(today, TicketStatus.PURCHASED);
+        Ticket cutToo = ticket(today, TicketStatus.USED);
+        Ticket cancelled = ticket(today, TicketStatus.CANCELLED);
+        when(full.getPricePaid()).thenReturn(new BigDecimal("20.00"));
+        when(cut.getPricePaid()).thenReturn(new BigDecimal("12.50"));
+        when(cutToo.getPricePaid()).thenReturn(new BigDecimal("12.5"));
+        when(cancelled.getPricePaid()).thenReturn(new BigDecimal("12.50"));
+        when(tickets.findByEventId(any())).thenReturn(List.of(full, cut, cutToo, cancelled));
+
+        EventSalesTimeline r = useCase.execute(EventId.generate().value().toString(), promoter);
+
+        assertThat(r.revenue()).isEqualByComparingTo("45");
+        assertThat(r.prices()).extracting(EventSalesTimeline.PriceTier::sold).containsExactly(1, 2);
+        assertThat(r.prices().get(1).revenue()).isEqualByComparingTo("25");
     }
 
     @Test

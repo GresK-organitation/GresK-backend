@@ -16,6 +16,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
 import java.util.UUID;
 
 @Service
@@ -36,7 +37,7 @@ public class PublishEventUseCase {
         EventId id = EventId.of(eventId);
         PromoterId requester = PromoterId.of(requesterId);
 
-        Event event = eventRepository.findById(id)
+        Event event = eventRepository.findByIdForUpdate(id)
                 .orElseThrow(() -> new EventNotFoundException(eventId));
 
         if (!event.getPromoterId().equals(requester)) {
@@ -45,6 +46,7 @@ public class PublishEventUseCase {
         }
 
         event.publish();
+        event.applyDiscountIfDue(Instant.now()); // descuento preparado antes de abrir la venta
         Event saved = eventRepository.save(event);
 
         // Incrementar eventsPlayed en cada Artist del cartel

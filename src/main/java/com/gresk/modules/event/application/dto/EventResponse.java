@@ -39,7 +39,10 @@ public record EventResponse(
         Boolean    flashDealEnabled,
         Integer    flashDealHoursThreshold,
         Integer    flashDealDiscountPercent,
-        Boolean    flashDealApplied
+        Boolean    flashDealApplied,
+        BigDecimal flashDealPrice,
+        Integer    flashDealDurationHours,
+        Instant    flashDealEndsAt
 ) {
     public record ArtistSummaryResponse(String id, String name, String imageUrl) {}
 }
