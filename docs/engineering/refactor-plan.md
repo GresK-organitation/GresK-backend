@@ -9,7 +9,7 @@ Las normas están en [`conventions.md`](conventions.md). Se actualiza al cerrar 
 |---|---|---|---|---|
 | 1 | Higiene de repos, configuración y normas del proyecto | Hecha | 2026-12-21 | Ver «Fase 1» |
 | 2 | Integración continua y red de seguridad de tests | Hecha | 2026-12-21 | Ver «Fase 2» |
-| 3 | Fase 3 (por definir) | Pendiente | — | — |
+| 3 | Bugs críticos de la compra y validación de entradas | Hecha | 2026-12-21 | Ver «Fase 3» |
 | 4 | Fase 4 (por definir) | Pendiente | — | — |
 | 5 | Fase 5 (por definir) | Pendiente | — | — |
 | 6 | Fase 6 (por definir) | Pendiente | — | — |
@@ -46,7 +46,6 @@ Commits principales:
 
 Pendientes que deja la fase (sin fase asignada todavía):
 
-- **Pago simulado en producción:** `MockPaymentAdapter` (perfil `prod`) da por buenos todos los pagos.
 - **Datos de ejemplo:** `V9__createSeed.sql` los inserta en todos los entornos, producción incluida.
 - **CORS:** `SecurityConfig` sigue aceptando `https://*.vercel.app` además de `GRESK_CORS_ALLOWED_ORIGINS`.
   Quitar el comodín exige configurar antes la variable en producción.
@@ -141,6 +140,42 @@ En el frontend, 39 errores de ESLint en `eslint-suppressions.json`.
 - **`typecheck` del frontend:** se ejecuta en la CI sin bloquear, hasta la Fase 19.
 - **Conexiones externas con URL fija en el código** (Gmail, Google Calendar, Outlook, Google Places y RSS): en los tests son
   mocks. Para probarlas con WireMock, la URL tiene que ser configurable.
+
+## Fase 3
+
+Commits principales:
+
+| Repositorio | Commit | Qué hace |
+|---|---|---|
+| backend | `69f79f0` | Bug 8: el puerto de eventos devuelve su tipo, sin cast |
+| backend | `ba6a98e` | `@Version` en `EventEntity` (V90) y `EventRatingApi` para las medias de reseñas |
+| backend | `2d3801b` | Bug 2: solo se venden eventos publicados y sin empezar. Errores 404 y 409 con `code` |
+| backend | `488ea3a` | Bug 1: las plazas se reservan con un `UPDATE` atómico |
+| backend | `1edbd0c` | Bug 4: una sola pasarela simulada; en `prod` no arranca sin `GRESK_PAYMENTS_ALLOW_FAKE=true` |
+| backend | `978047b` | Bug 3: compra en tres pasos y job de expiración con ShedLock (V91 y V92). `TicketApi` |
+| backend | `23cb06d` | Bug 5: la segunda entrada responde 409 aunque lleguen a la vez |
+| backend | `28dd121` | Bug 6: escanear la entrada de otra promotora responde 404 |
+| backend | `787c8b7` | Bug 7: los efectos de comprar y escanear van después del commit ([`domain-events.md`](../domain-events.md)) |
+| backend | `5e08411` | `TicketPurchaseAndScanIT` |
+| frontend | `708c17e` | Estados y códigos de error nuevos, venta cerrada al empezar y aviso de pago simulado |
+
+Bug encontrado y corregido: el QR se generaba con un id distinto al de la entrada, así que ninguna comprada en la app se
+podía escanear. La V91 corrige también las que ya existían.
+
+**Almacén de ArchUnit:** la fase quita más violaciones de las que añade («un módulo solo usa la `api` de otro» pasa de 2631 a
+2563). Añade 7 líneas nuevas, registradas a propósito: usos de `UserId` y `EventId` en `Ticket`, `TicketReservationService` y
+`TicketQueryService`. Desaparecen cuando esos ids pasen a `shared.domain.id`.
+
+Decisiones pendientes:
+
+- **Día del evento:** el escaneo no comprueba la fecha, así que una entrada se puede validar cualquier día.
+- **Cobro sin entrada:** si el pago va bien y la confirmación falla, queda un error en el log con el id del cobro, pero no hay
+  devolución automática. Con la pasarela simulada no hay dinero; hay que resolverlo antes de conectar una real.
+- **Sellos y atribuciones:** si el listener falla no se reintenta.
+
+Pendientes para la Fase 7 (`event`):
+
+- Ampliar el aforo de un evento `SOLD_OUT` no lo devuelve a la venta.
 
 ## Módulos
 
