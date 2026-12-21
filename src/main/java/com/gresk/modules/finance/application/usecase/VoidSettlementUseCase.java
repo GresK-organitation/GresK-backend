@@ -17,6 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class VoidSettlementUseCase {
 
     private final SettlementRepositoryPort settlementRepository;
+    private final SettlementBalanceService balance;
 
     public void execute(VoidSettlementCommand cmd) {
         Settlement settlement = settlementRepository.findById(SettlementId.of(cmd.settlementId()))
@@ -28,5 +29,6 @@ public class VoidSettlementUseCase {
 
         settlement.voidSettlement();
         settlementRepository.save(settlement);
+        balance.cancelPending(settlement);
     }
 }

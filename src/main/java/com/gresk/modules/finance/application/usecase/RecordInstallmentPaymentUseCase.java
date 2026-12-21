@@ -20,6 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class RecordInstallmentPaymentUseCase {
 
     private final PaymentInstallmentRepositoryPort installmentRepository;
+    private final SettlementBalanceService         balance;
 
     public PaymentInstallment execute(RecordInstallmentPaymentCommand cmd) {
         PaymentInstallment installment = installmentRepository.findById(PaymentInstallmentId.of(cmd.installmentId()))
@@ -34,6 +35,8 @@ public class RecordInstallmentPaymentUseCase {
                 installment.getAmount(), kind, cmd.withholdingRatePercentage(), cmd.exemptionReason());
 
         installment.markPaid(cmd.paidDate(), cmd.paymentMethod(), withholding);
-        return installmentRepository.save(installment);
+        PaymentInstallment saved = installmentRepository.save(installment);
+        balance.completeIfPaid(saved);
+        return saved;
     }
 }

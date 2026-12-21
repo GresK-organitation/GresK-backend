@@ -54,10 +54,11 @@ public final class PaymentInstallment {
                 null, null, null);
     }
 
-    public static PaymentInstallment scheduleBalance(PromoterId promoterId, UUID linkedSettlementId,
+    /** El saldo cuelga del contrato además de su liquidación: así aparece en el calendario de pagos del contrato. */
+    public static PaymentInstallment scheduleBalance(PromoterId promoterId, UUID linkedContractId, UUID linkedSettlementId,
                                                        Money amount, LocalDate dueDate, String description) {
         return new PaymentInstallment(PaymentInstallmentId.generate(), promoterId, InstallmentPurpose.BALANCE,
-                null, linkedSettlementId, amount, description, dueDate, InstallmentStatus.PENDING,
+                linkedContractId, linkedSettlementId, amount, description, dueDate, InstallmentStatus.PENDING,
                 null, null, null);
     }
 
