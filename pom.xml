@@ -35,6 +35,7 @@
 		<wiremock.version>3.13.0</wiremock.version>
 		<greenmail.version>2.1.3</greenmail.version>
 		<jacoco.version>0.8.12</jacoco.version>
+		<jacoco.check.skip>true</jacoco.check.skip>
 		<!-- Override del BOM de Boot 3.4: el docker-java de Testcontainers 1.20.x
 		     devuelve 400 contra los Docker Desktop recientes -->
 		<testcontainers.version>1.21.3</testcontainers.version>
@@ -384,7 +385,32 @@
 				</configuration>
 			</plugin>
 
-			<!-- Cobertura: informe en target/site/jacoco tras 'mvn test' -->
+			<!-- Tests unitarios (*Test): fase test. -->
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-surefire-plugin</artifactId>
+				<configuration>
+					<includes>
+						<include>**/*Test.java</include>
+					</includes>
+				</configuration>
+			</plugin>
+
+			<!-- Tests de integración (*IT, con Testcontainers): fases integration-test y verify -->
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-failsafe-plugin</artifactId>
+				<executions>
+					<execution>
+						<goals>
+							<goal>integration-test</goal>
+							<goal>verify</goal>
+						</goals>
+					</execution>
+				</executions>
+			</plugin>
+
+			<!-- Cobertura de unitarios e integración juntos: target/site/jacoco tras './mvnw verify' -->
 			<plugin>
 				<groupId>org.jacoco</groupId>
 				<artifactId>jacoco-maven-plugin</artifactId>
@@ -397,10 +423,32 @@
 					</execution>
 					<execution>
 						<id>report</id>
-						<phase>test</phase>
+						<phase>verify</phase>
 						<goals>
 							<goal>report</goal>
 						</goals>
+					</execution>
+					<!-- Desactivado (jacoco.check.skip) hasta la última fase del refactor -->
+					<execution>
+						<id>check</id>
+						<phase>verify</phase>
+						<goals>
+							<goal>check</goal>
+						</goals>
+						<configuration>
+							<skip>${jacoco.check.skip}</skip>
+							<rules>
+								<rule>
+									<element>BUNDLE</element>
+									<limits>
+										<limit>
+											<counter>LINE</counter>
+											<minimum>0.80</minimum>
+										</limit>
+									</limits>
+								</rule>
+							</rules>
+						</configuration>
 					</execution>
 				</executions>
 			</plugin>

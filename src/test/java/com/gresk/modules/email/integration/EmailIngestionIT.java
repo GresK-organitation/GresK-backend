@@ -9,24 +9,17 @@ import com.gresk.modules.email.domain.model.*;
 import com.gresk.modules.email.domain.model.EmailProcessingResult.ExtractedEntity;
 import com.gresk.modules.email.domain.port.out.*;
 import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.support.AbstractIntegrationTest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
-import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
-import org.springframework.test.context.ActiveProfiles;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
-import org.testcontainers.containers.PostgreSQLContainer;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -50,21 +43,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * rider versionado con diff, borradores enviados por Gmail (puerto mockeado)
  * y seguridad de los endpoints del panel.
  */
-@SpringBootTest
-@AutoConfigureMockMvc
-@Testcontainers
-@ActiveProfiles("test")
-class EmailIngestionIntegrationTest {
-
-    @Container
-    static PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>("postgres:15-alpine");
-
-    @DynamicPropertySource
-    static void datasource(DynamicPropertyRegistry registry) {
-        registry.add("spring.datasource.url", postgres::getJdbcUrl);
-        registry.add("spring.datasource.username", postgres::getUsername);
-        registry.add("spring.datasource.password", postgres::getPassword);
-    }
+class EmailIngestionIT extends AbstractIntegrationTest {
 
     private static final UUID PROMOTER_A = UUID.fromString("aaaaaaaa-0000-0000-0000-000000000001");
     private static final UUID PROMOTER_B = UUID.fromString("bbbbbbbb-0000-0000-0000-000000000002");
@@ -72,8 +51,8 @@ class EmailIngestionIntegrationTest {
 
     @MockitoBean private LocalEmailClassifierPort localClassifier;
     @MockitoBean private AiEmailProcessorPort     aiProcessor;
-    @MockitoBean private EmailSenderPort          emailSender;
     @MockitoBean private NegotiationSummarizerPort negotiationSummarizer;
+    @Autowired private EmailSenderPort           emailSender;   // mock de AbstractIntegrationTest
 
     @Autowired private IngestEmailUseCase             ingest;
     @Autowired private GetEventEmailSummaryUseCase    summaryUseCase;

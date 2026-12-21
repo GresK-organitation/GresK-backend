@@ -1,20 +1,25 @@
 # ─────────────────────────────────────────────────────────────────────────
-# Perfil para tests de integración E2E:
-#   · PostgreSQL real vía Testcontainers (datasource inyectado con
-#     @DynamicPropertySource desde el test)
+# Perfil de los tests de integración (AbstractIntegrationTest):
+#   · PostgreSQL real vía Testcontainers (@ServiceConnection sustituye al datasource)
 #   · Flyway habilitado: las migraciones reales se aplican en el contenedor
-#   · SMTP apuntando a GreenMail (puerto 3025)
-#   · Credenciales dummy para los placeholders obligatorios de application.yml
+#   · Servicios externos con dobles (ExternalServices); aquí solo hay valores
+#     ficticios para los placeholders obligatorios de application.yml, de modo
+#     que la suite no necesita ningún .env
 # ─────────────────────────────────────────────────────────────────────────
 
 spring:
+  datasource:
+    url: jdbc:postgresql://sustituido-por-testcontainers/test
+    username: test
+    password: test
+    hikari:
+      maximum-pool-size: 5   # varios contextos comparten el mismo contenedor
+
   jpa:
     hibernate:
       ddl-auto: validate   # las entidades tienen que cuadrar con las migraciones
 
   mail:
-    host: localhost
-    port: 3025
     # Sin username: JavaMailSender no intenta autenticarse contra GreenMail
     username: ""
     password: ""
@@ -26,7 +31,7 @@ spring:
             enable: false
   ai:
     anthropic:
-      api-key: test-key-not-used   # los tests mockean AiEmailProcessorPort
+      api-key: test-key-not-used
 
 jwt:
   secret: test-secret-key-with-enough-length-0123456789
@@ -40,6 +45,17 @@ cloudinary:
 spotify:
   client-id: test
   client-secret: test
+
+bandsintown:
+  app-id: test
+
+gresk:
+  scheduling:
+    enabled: false   # los tests lanzan los casos de uso a mano; un job a destiempo los haría inestables
+  storage:
+    s3:
+      access-key: test
+      secret-key: test
 
 logging:
   level:

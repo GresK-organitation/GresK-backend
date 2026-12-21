@@ -1,32 +1,28 @@
 package com.gresk.modules.contract.integration;
 
+import com.gresk.support.SharedPostgres;
 import org.flywaydb.core.Flyway;
 import org.flywaydb.core.api.MigrationVersion;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
-import org.testcontainers.containers.PostgreSQLContainer;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
 
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 /** V80 sobre una base con datos anteriores: ningún ítem de hospitalidad se pierde. */
-@Testcontainers
-class UnifyRidersMigrationTest {
-
-    @Container
-    static PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>("postgres:15-alpine");
+class UnifyRidersMigrationIT {
 
     private static final UUID PROMOTER = UUID.fromString("11111111-1111-1111-1111-111111111101");
 
     @Test
     @DisplayName("La hospitalidad se une al rider técnico del artista, o pasa a ser un rider propio")
     void mergesHospitality() {
-        var dataSource = new DriverManagerDataSource(postgres.getJdbcUrl(), postgres.getUsername(), postgres.getPassword());
+        var dataSource = new DriverManagerDataSource(
+                SharedPostgres.createEmptyDatabase("unify_riders"),
+                SharedPostgres.CONTAINER.getUsername(), SharedPostgres.CONTAINER.getPassword());
         Flyway.configure().dataSource(dataSource).target(MigrationVersion.fromVersion("79")).load().migrate();
         var jdbc = new JdbcTemplate(dataSource);
 
