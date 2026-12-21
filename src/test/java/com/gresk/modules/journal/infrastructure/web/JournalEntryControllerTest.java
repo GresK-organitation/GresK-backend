@@ -138,7 +138,7 @@ class JournalEntryControllerTest {
 
         mvc.perform(get("/api/v1/journal/entries/mine").param("page", "0").param("size", "20"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.total").value(1))
                 .andExpect(jsonPath("$.content[0].artistName").value("Radiohead"));
     }
 

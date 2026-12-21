@@ -1,5 +1,6 @@
 package com.gresk.modules.review.domain.port.out;
 
+import com.gresk.shared.domain.PageQuery;
 import com.gresk.shared.domain.id.EventId;
 import com.gresk.modules.review.domain.model.Review;
 import com.gresk.shared.domain.id.ReviewId;
@@ -19,7 +20,7 @@ public interface ReviewRepository {
     List<Review> findByEventId(EventId eventId);
 
     /** Reseñas PUBLISHED de los usuarios dados, de más reciente a más antigua. */
-    List<Review> findPublishedByUserIds(List<UserId> userIds, int page, int size);
+    List<Review> findPublishedByUserIds(List<UserId> userIds, PageQuery page);
     boolean existsByTicketId(TicketId ticketId);
 
     // ── Batch like queries (for list responses — avoids N+1) ─────────────────

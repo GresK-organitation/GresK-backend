@@ -1,5 +1,7 @@
 package com.gresk.modules.tendencias.chronicle.infrastructure.persistence.adapter;
 
+import com.gresk.shared.infrastructure.persistence.Pages;
+import com.gresk.shared.domain.PageQuery;
 import com.gresk.modules.tendencias.chronicle.domain.model.Chronicle;
 import com.gresk.modules.tendencias.chronicle.domain.model.ChronicleId;
 import com.gresk.modules.tendencias.chronicle.domain.model.ChronicleStatus;
@@ -8,7 +10,6 @@ import com.gresk.modules.tendencias.chronicle.domain.port.out.ChronicleRepositor
 import com.gresk.modules.tendencias.chronicle.infrastructure.persistence.mapper.ChronicleMapper;
 import com.gresk.modules.tendencias.chronicle.infrastructure.persistence.repository.ChronicleJpaRepository;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
@@ -37,8 +38,8 @@ public class JpaChronicleRepositoryAdapter implements ChronicleRepositoryPort {
     }
 
     @Override
-    public List<Chronicle> findPublished(int page, int size) {
-        return repository.findByStatusOrderByOriginalPublishedAtDesc(ChronicleStatus.PUBLISHED, PageRequest.of(page, size))
+    public List<Chronicle> findPublished(PageQuery page) {
+        return repository.findByStatusOrderByOriginalPublishedAtDesc(ChronicleStatus.PUBLISHED, Pages.toPageable(page))
                 .map(mapper::toDomain)
                 .getContent();
     }

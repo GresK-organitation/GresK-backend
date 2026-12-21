@@ -1,5 +1,6 @@
 package com.gresk.modules.email.domain.port.out;
 
+import com.gresk.shared.domain.PageQuery;
 import com.gresk.modules.email.domain.model.EmailMessage;
 import com.gresk.modules.email.domain.model.EmailMessageId;
 import com.gresk.shared.domain.id.PromoterId;
@@ -14,7 +15,7 @@ public interface EmailMessageRepositoryPort {
     Optional<EmailMessage> findByExternalMessageId(String externalMessageId);
     List<EmailMessage>     findByPromoterId(PromoterId promoterId);
     List<EmailMessage>     findByEventIdAndPromoterId(UUID eventId, PromoterId promoterId);
-    List<EmailMessage>     findByEventIdAndPromoterId(UUID eventId, PromoterId promoterId, int page, int size);
+    List<EmailMessage>     findByEventIdAndPromoterId(UUID eventId, PromoterId promoterId, PageQuery page);
     /** Correos del hilo (recibidos y enviados) de la promotora, del más antiguo al más reciente. */
     List<EmailMessage>     findByThread(PromoterId promoterId, String externalThreadId);
     boolean                existsByExternalMessageId(String externalMessageId);

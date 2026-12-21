@@ -22,7 +22,7 @@ import com.gresk.modules.journal.infrastructure.web.request.BulkCreateJournalEnt
 import com.gresk.modules.journal.infrastructure.web.request.CreateJournalEntryRequest;
 import com.gresk.modules.journal.infrastructure.web.request.RatingCriterionRequest;
 import com.gresk.modules.journal.infrastructure.web.request.UpdateJournalEntryRequest;
-import com.gresk.shared.application.dto.PageResponse;
+import com.gresk.shared.infrastructure.web.PageResponse;
 import com.gresk.shared.domain.MusicGenre;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;

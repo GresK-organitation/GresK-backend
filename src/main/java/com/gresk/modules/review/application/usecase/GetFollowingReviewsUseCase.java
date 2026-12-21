@@ -44,7 +44,7 @@ public class GetFollowingReviewsUseCase {
         List<UserId> followingIds = userFollowRepository.findFollowingIds(me, PageQuery.first(MAX_FOLLOWING));
         if (followingIds.isEmpty()) return List.of();
 
-        List<Review> reviews = reviewRepository.findPublishedByUserIds(followingIds, page, size);
+        List<Review> reviews = reviewRepository.findPublishedByUserIds(followingIds, PageQuery.of(page, size));
         if (reviews.isEmpty()) return List.of();
 
         List<ReviewId> reviewIds = reviews.stream().map(Review::getId).toList();

@@ -1,5 +1,6 @@
 package com.gresk.modules.discovery.domain.port.out;
 
+import com.gresk.shared.domain.PageQuery;
 import com.gresk.modules.discovery.domain.model.SizeTier;
 import com.gresk.shared.domain.MusicGenre;
 
@@ -26,14 +27,13 @@ public record DiscoveryFilters(
         boolean onlyNewOnPlatform,
         boolean onlyWithMusicBrainz,
         DiscoverySortOption sort,
-        int page,
-        int size
+        PageQuery page
 ) {
     public static DiscoveryFilters defaults() {
         return new DiscoveryFilters(
                 Optional.empty(), Set.of(), Optional.empty(), Optional.empty(), Set.of(), Set.of(),
                 Optional.empty(), Optional.empty(), false, false, Optional.empty(),
-                false, false, DiscoverySortOption.GRESK_SCORE, 0, 20
+                false, false, DiscoverySortOption.GRESK_SCORE, PageQuery.of(0, 20)
         );
     }
 }

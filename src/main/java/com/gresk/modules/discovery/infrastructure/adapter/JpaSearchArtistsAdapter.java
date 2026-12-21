@@ -26,14 +26,11 @@ public class JpaSearchArtistsAdapter implements SearchArtistsPort {
 
     @Override
     public List<DiscoveryArtistSummary> search(DiscoveryFilters filters) {
-        int limit = filters.size();
-        long offset = (long) filters.page() * filters.size();
-
         List<DiscoveryArtistRow> rows = queryRepository.search(
                 filters.name().orElse(null), sizeTiersCsv(filters), city(filters), country(filters), genresCsv(filters.genres()),
                 genresCsv(filters.excludeGenres()), filters.onlyWithReviews(), filters.onlyWithDemandInMyCity(),
                 demandCity(filters), filters.onlyNewOnPlatform(), filters.onlyWithMusicBrainz(),
-                liveFilter(filters), liveCity(filters), filters.sort().name(), limit, offset);
+                liveFilter(filters), liveCity(filters), filters.sort().name(), filters.page().size(), filters.page().offset());
 
         return rows.stream().map(this::toSummary).toList();
     }

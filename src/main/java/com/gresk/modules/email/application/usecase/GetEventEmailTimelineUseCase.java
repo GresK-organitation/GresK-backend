@@ -1,5 +1,6 @@
 package com.gresk.modules.email.application.usecase;
 
+import com.gresk.shared.domain.PageQuery;
 import com.gresk.modules.email.domain.exception.EventNotOwnedException;
 import com.gresk.modules.email.domain.model.EmailMessage;
 import com.gresk.modules.email.domain.port.out.EmailMessageRepositoryPort;
@@ -26,6 +27,6 @@ public class GetEventEmailTimelineUseCase {
         eventInfo.findEventTitle(eventId, promoter)
                 .orElseThrow(() -> new EventNotOwnedException(eventId));
 
-        return repository.findByEventIdAndPromoterId(eventId, promoter, page, size);
+        return repository.findByEventIdAndPromoterId(eventId, promoter, PageQuery.of(page, size));
     }
 }

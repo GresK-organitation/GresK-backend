@@ -1,5 +1,7 @@
 package com.gresk.modules.email.infrastructure.persistence.adapter;
 
+import com.gresk.shared.infrastructure.persistence.Pages;
+import com.gresk.shared.domain.PageQuery;
 import com.gresk.modules.email.domain.model.EmailMessage;
 import com.gresk.modules.email.domain.model.EmailMessageId;
 import com.gresk.modules.email.domain.model.ProcessingStatus;
@@ -52,10 +54,9 @@ public class JpaEmailMessageRepositoryAdapter implements EmailMessageRepositoryP
     }
 
     @Override
-    public List<EmailMessage> findByEventIdAndPromoterId(UUID eventId, PromoterId promoterId,
-                                                         int page, int size) {
+    public List<EmailMessage> findByEventIdAndPromoterId(UUID eventId, PromoterId promoterId, PageQuery page) {
         return repo.findByEventIdAndPromoterIdOrderByReceivedAtDesc(eventId, promoterId.value(),
-                        org.springframework.data.domain.PageRequest.of(page, size))
+                        Pages.toPageable(page))
                 .stream().map(mapper::toDomain).toList();
     }
 

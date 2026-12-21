@@ -1,5 +1,6 @@
 package com.gresk.modules.promoter.application.usecase;
 
+import com.gresk.shared.domain.PageQuery;
 import com.gresk.modules.discovery.domain.model.valueobject.CitySlug;
 import com.gresk.modules.promoter.application.dto.CityDemandLeadDTO;
 import com.gresk.modules.promoter.application.port.in.GetBringThemBoardPort;
@@ -35,7 +36,7 @@ public class GetBringThemBoardUseCase implements GetBringThemBoardPort {
     public List<CityDemandLeadDTO> execute(BringThemBoardQuery query) {
         String citySlug = resolveCitySlug(query);
         int minVotes = query.minVotes() > 0 ? query.minVotes() : DEFAULT_MIN_VOTES;
-        int limit = query.limit() > 0 ? query.limit() : DEFAULT_LIMIT;
+        int limit = query.limit() > 0 ? PageQuery.limit(query.limit()) : DEFAULT_LIMIT;
 
         return queryRepository.findLeadsByCity(citySlug, minVotes, limit).stream()
                 .map(this::toDto)

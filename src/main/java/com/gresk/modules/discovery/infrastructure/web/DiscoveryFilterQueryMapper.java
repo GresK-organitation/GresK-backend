@@ -1,5 +1,6 @@
 package com.gresk.modules.discovery.infrastructure.web;
 
+import com.gresk.shared.domain.PageQuery;
 import com.gresk.modules.discovery.domain.model.SizeTier;
 import com.gresk.modules.discovery.domain.port.out.DiscoveryFilters;
 import com.gresk.modules.discovery.domain.port.out.DiscoverySortOption;
@@ -35,7 +36,7 @@ public class DiscoveryFilterQueryMapper {
                 onlyNewOnPlatform,
                 onlyWithMusicBrainz,
                 sort != null ? DiscoverySortOption.valueOf(sort) : DiscoverySortOption.GRESK_SCORE,
-                page, size
+                PageQuery.of(page, size)
         );
     }
 

@@ -1,5 +1,6 @@
 package com.gresk.modules.discovery.application.usecase;
 
+import com.gresk.shared.domain.PageQuery;
 import com.gresk.modules.discovery.application.dto.ArtistDemandHeatmap;
 import com.gresk.modules.discovery.application.dto.DemandHeatCell;
 import com.gresk.modules.discovery.application.query.GetArtistDemandHeatmapQuery;
@@ -31,7 +32,7 @@ public class GetArtistDemandHeatmapUseCase {
     public ArtistDemandHeatmap execute(GetArtistDemandHeatmapQuery query) {
         int windowDays = query.windowDays() != null ? query.windowDays() : demandVotePolicy.heatmapWindowDays();
         int minVotes = query.minVotesPerCell() != null ? query.minVotesPerCell() : DEFAULT_MIN_VOTES;
-        int limit = query.limit() != null ? query.limit() : DEFAULT_LIMIT;
+        int limit = query.limit() != null ? PageQuery.limit(query.limit()) : DEFAULT_LIMIT;
 
         Instant since = Instant.now().minus(windowDays, ChronoUnit.DAYS);
         List<CityDemandTally> tallies =

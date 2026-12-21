@@ -1,5 +1,6 @@
 package com.gresk.modules.tendencias.chronicle.domain.port.out;
 
+import com.gresk.shared.domain.PageQuery;
 import com.gresk.modules.tendencias.chronicle.domain.model.Chronicle;
 import com.gresk.modules.tendencias.chronicle.domain.model.ChronicleId;
 import com.gresk.modules.tendencias.chronicle.domain.model.FeedSourceId;
@@ -15,5 +16,5 @@ public interface ChronicleRepositoryPort {
 
     Optional<Chronicle> findById(ChronicleId id);
 
-    List<Chronicle> findPublished(int page, int size);
+    List<Chronicle> findPublished(PageQuery page);
 }

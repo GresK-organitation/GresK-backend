@@ -4,7 +4,7 @@ import com.gresk.shared.domain.id.ArtistId;
 import com.gresk.modules.discovery.application.usecase.GetArtistDiscoveryDetailUseCase;
 import com.gresk.modules.discovery.application.usecase.SearchDiscoveryArtistsUseCase;
 import com.gresk.modules.discovery.domain.port.out.DiscoveryFilters;
-import com.gresk.shared.application.dto.PageResponse;
+import com.gresk.shared.infrastructure.web.PageResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
