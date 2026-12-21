@@ -17,8 +17,19 @@
 #   - Contratos: sign/archive/cancel/clone/signed-pdf (transiciones de estado terminales)
 #   - Riders: clone/from-template (redundantes con create para efectos de smoke test)
 #
-# Uso: bash smoke_test.sh
-# Configurable: BASE_URL=http://localhost:8080 bash smoke_test.sh
+# Requisitos:
+#   - Backend en marcha con el perfil dev y los datos de V9__createSeed.sql.
+#   - .env en la raíz del repo con JWT_SECRET (y ADMIN_EMAIL/ADMIN_PASSWORD para el bloque ADMIN).
+#   - Úsalo solo contra una base de datos local: crea usuarios, entradas, contratos y riders de prueba.
+#
+# Uso (desde la raíz del repo): bash scripts/smoke_test.sh
+# Otro servidor: BASE_URL=http://localhost:18080 bash scripts/smoke_test.sh
+#
+# Estado a 2026-12-21: 77 de 90 comprobaciones pasan. Fallos conocidos, por actualizar:
+#   - Rutas que ya no existen: /discovery/artists/{id}/connections, /discovery/before-anyone,
+#     /discovery/surprise-me, /contract-templates, /contracts/{id}/signature/envelopes y /webhooks/signature/stub.
+#   - Flujos que han cambiado: señal de demanda (activar y quitar), publicar y vincular un rider sin ítems,
+#     checklist del rider, enlace público del contrato y crear un evento con token USER (400 en vez de 403).
 
 set -uo pipefail
 
@@ -29,10 +40,10 @@ set -uo pipefail
 BASE_URL="${BASE_URL:-http://localhost:8080}"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-if [[ -f "${SCRIPT_DIR}/.env" ]]; then
+if [[ -f "${SCRIPT_DIR}/../.env" ]]; then
     set -a
     # shellcheck disable=SC1091
-    source "${SCRIPT_DIR}/.env"
+    source "${SCRIPT_DIR}/../.env"
     set +a
 fi
 
@@ -154,7 +165,7 @@ iso_offset() {
 }
 
 # ─────────────────────────────────────────────────────────────────────────────
-# Identidades demo (ver smoke_test.sh header y el plan aprobado para el porqué)
+# Identidades demo (del seed V9__createSeed.sql)
 # ─────────────────────────────────────────────────────────────────────────────
 
 NOW_TS=$(date +%s)

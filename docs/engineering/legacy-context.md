@@ -1,3 +1,5 @@
+> Documento histórico, desactualizado; se sustituye por docs/architecture.md y docs/modules.md
+
 # GresK Backend — Context
 
 ## Stack
