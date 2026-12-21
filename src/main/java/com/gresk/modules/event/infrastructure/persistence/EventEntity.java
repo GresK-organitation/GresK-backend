@@ -25,6 +25,10 @@ public class EventEntity {
     @Id
     private UUID id;
 
+    @Version
+    @Column(nullable = false)
+    private Long version;
+
     @Column(nullable = false, length = 255)
     private String title;
 

@@ -26,6 +26,7 @@ public final class Event {
     private final PromoterId   promoterId;
     private final Instant      createdAt;
 
+    private Long              version;           // bloqueo optimista; null hasta que se guarda por primera vez
     private String            title;
     private String            description;       // null mientras no se rellene la ficha de venta
     private EventStatus      status;
@@ -371,6 +372,11 @@ public final class Event {
 
     // ── Builder de estado (fluent setters) ───────────────────────────────────
 
+    public Event withVersion(Long version) {
+        this.version = version;
+        return this;
+    }
+
     public Event withGenres(Set<MusicGenre> genres) {
         this.genres = genres != null ? new java.util.HashSet<>(genres) : new java.util.HashSet<>();
         return this;
@@ -423,6 +429,7 @@ public final class Event {
     // ── Getters ──────────────────────────────────────────────────────────────
 
     public EventId       getId()              { return id; }
+    public Long          getVersion()         { return version; }
     public String        getTitle()           { return title; }
     public String        getDescription()     { return description; }
     public PromoterId    getPromoterId()      { return promoterId; }

@@ -65,7 +65,7 @@ public class EventMapper {
                 e.getFlashDealPrice(),
                 e.getFlashDealDurationHours(),
                 e.getFlashDealEndsAt()
-        );
+        ).withVersion(e.getVersion());
     }
 
     public EventEntity toEntity(Event event) {
@@ -73,6 +73,7 @@ public class EventMapper {
 
         return EventEntity.builder()
                 .id(event.getId().value())
+                .version(event.getVersion())
                 .title(event.getTitle())
                 .description(event.getDescription())
                 .promoterId(event.getPromoterId().value())
