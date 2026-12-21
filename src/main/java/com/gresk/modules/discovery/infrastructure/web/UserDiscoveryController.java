@@ -1,6 +1,6 @@
 package com.gresk.modules.discovery.infrastructure.web;
 
-import com.gresk.infrastructure.security.SecurityContextService;
+import com.gresk.shared.infrastructure.security.SecurityContextService;
 import com.gresk.shared.domain.id.ArtistId;
 import com.gresk.modules.discovery.application.dto.UserDiscoveryView;
 import com.gresk.modules.discovery.application.usecase.ListMyDiscoveriesService;

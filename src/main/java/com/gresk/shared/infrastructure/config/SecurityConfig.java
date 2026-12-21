@@ -1,7 +1,7 @@
-package com.gresk.infrastructure.config;
+package com.gresk.shared.infrastructure.config;
 
-import com.gresk.infrastructure.security.JwtAuthenticationFilter;
-import com.gresk.infrastructure.security.ProblemSecurityHandler;
+import com.gresk.shared.infrastructure.security.JwtAuthenticationFilter;
+import com.gresk.shared.infrastructure.security.ProblemSecurityHandler;
 import com.gresk.shared.infrastructure.web.TraceId;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;

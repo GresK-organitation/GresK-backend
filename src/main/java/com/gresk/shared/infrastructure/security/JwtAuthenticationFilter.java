@@ -1,4 +1,4 @@
-package com.gresk.infrastructure.security;
+package com.gresk.shared.infrastructure.security;
 
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;

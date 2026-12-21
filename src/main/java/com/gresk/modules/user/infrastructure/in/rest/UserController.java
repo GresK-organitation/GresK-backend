@@ -1,7 +1,7 @@
 package com.gresk.modules.user.infrastructure.in.rest;
 
 import com.gresk.shared.infrastructure.web.FileUploads;
-import com.gresk.infrastructure.security.SecurityContextService;
+import com.gresk.shared.infrastructure.security.SecurityContextService;
 import com.gresk.modules.review.application.usecase.GetUserAttendedEventsUseCase;
 import com.gresk.modules.review.infrastructure.web.AttendedEventResponse;
 import com.gresk.modules.user.application.dto.UserDashboardDTO;

@@ -62,9 +62,14 @@ class ArchitectureTest {
                     .should(usarSoloLaApiDeOtrosModulos()));
 
     @ArchTest
-    static final ArchRule shared_no_depende_de_modulos = freeze(
+    static final ArchRule shared_no_depende_de_modulos =
             noClasses().that().resideInAPackage("com.gresk.shared..")
-                    .should().dependOnClassesThat().resideInAPackage("com.gresk.modules.."));
+                    .should().dependOnClassesThat().resideInAPackage("com.gresk.modules..");
+
+    /** Lo transversal vive en {@code shared.infrastructure} y lo demás, en su módulo. */
+    @ArchTest
+    static final ArchRule no_vuelve_el_paquete_infrastructure_raiz =
+            noClasses().should().resideInAPackage("com.gresk.infrastructure..");
 
     @ArchTest
     static final ArchRule las_entidades_jpa_viven_en_persistencia = freeze(
@@ -82,9 +87,9 @@ class ArchitectureTest {
                     .should().dependOnClassesThat(sonRepositoriosOEntidades()));
 
     @ArchTest
-    static final ArchRule solo_shared_tiene_controller_advice = freeze(
+    static final ArchRule solo_shared_tiene_controller_advice =
             noClasses().that().resideOutsideOfPackage("com.gresk.shared.infrastructure.web..")
-                    .should().beMetaAnnotatedWith(ControllerAdvice.class));
+                    .should().beMetaAnnotatedWith(ControllerAdvice.class);
 
     @ArchTest
     static final ArchRule sin_system_out_ni_print_stack_trace = NO_CLASSES_SHOULD_ACCESS_STANDARD_STREAMS;

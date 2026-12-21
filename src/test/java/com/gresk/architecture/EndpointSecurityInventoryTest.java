@@ -1,8 +1,8 @@
 package com.gresk.architecture;
 
-import com.gresk.infrastructure.config.SecurityConfig;
-import com.gresk.infrastructure.security.JwtAuthenticationFilter;
-import com.gresk.infrastructure.security.ProblemSecurityHandler;
+import com.gresk.shared.infrastructure.config.SecurityConfig;
+import com.gresk.shared.infrastructure.security.JwtAuthenticationFilter;
+import com.gresk.shared.infrastructure.security.ProblemSecurityHandler;
 import com.gresk.shared.infrastructure.web.ProblemDetails;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

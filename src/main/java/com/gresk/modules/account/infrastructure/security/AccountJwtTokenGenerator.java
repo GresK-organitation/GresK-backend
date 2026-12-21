@@ -1,4 +1,4 @@
-package com.gresk.infrastructure.security;
+package com.gresk.modules.account.infrastructure.security;
 
 import com.gresk.modules.account.domain.model.AuthToken;
 import com.gresk.modules.account.domain.port.out.JwtTokenGeneratorPort;

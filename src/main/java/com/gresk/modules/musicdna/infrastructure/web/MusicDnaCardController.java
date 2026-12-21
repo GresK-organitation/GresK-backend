@@ -1,6 +1,6 @@
 package com.gresk.modules.musicdna.infrastructure.web;
 
-import com.gresk.infrastructure.security.SecurityContextService;
+import com.gresk.shared.infrastructure.security.SecurityContextService;
 import com.gresk.modules.musicdna.application.usecase.GenerateShareableMusicDnaCardUseCase;
 import com.gresk.modules.musicdna.application.usecase.GetShareableMusicDnaCardUseCase;
 import com.gresk.modules.musicdna.application.usecase.RecordMusicDnaCardSharedUseCase;

@@ -1,4 +1,4 @@
-package com.gresk.infrastructure.security;
+package com.gresk.shared.infrastructure.security;
 
 import com.gresk.shared.domain.exception.UnauthorizedException;
 import org.springframework.security.core.Authentication;

@@ -17,7 +17,7 @@ su evento, sus contratos, sus gastos y su liquidación.
 ## Decisión
 
 Un único desplegable Spring Boot con una sola base de datos PostgreSQL, dividido en módulos por dominio de negocio
-en `com.gresk.modules.<modulo>`. Lo transversal vive en `com.gresk.shared` y, hoy, también en `com.gresk.infrastructure`.
+en `com.gresk.modules.<modulo>`. Lo transversal vive en `com.gresk.shared`.
 Los módulos se comunican dentro del mismo proceso: lecturas síncronas y eventos de Spring para provocar efectos.
 
 ## Consecuencias

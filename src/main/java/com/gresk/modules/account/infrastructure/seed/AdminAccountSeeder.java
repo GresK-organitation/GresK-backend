@@ -1,4 +1,4 @@
-package com.gresk.infrastructure.seed;
+package com.gresk.modules.account.infrastructure.seed;
 
 import com.gresk.modules.account.domain.port.out.PasswordHasherPort;
 import com.gresk.modules.account.infrastructure.persistence.AccountEntity;

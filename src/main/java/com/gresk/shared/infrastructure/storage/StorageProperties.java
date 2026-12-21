@@ -1,4 +1,4 @@
-package com.gresk.infrastructure.storage;
+package com.gresk.shared.infrastructure.storage;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;

@@ -1,6 +1,6 @@
 package com.gresk.modules.musicdna.infrastructure.web;
 
-import com.gresk.infrastructure.security.SecurityContextService;
+import com.gresk.shared.infrastructure.security.SecurityContextService;
 import com.gresk.shared.domain.id.EventId;
 import com.gresk.modules.musicdna.application.usecase.GetEventAudienceDnaInsightsUseCase;
 import com.gresk.modules.musicdna.domain.model.AudienceDnaInsight;

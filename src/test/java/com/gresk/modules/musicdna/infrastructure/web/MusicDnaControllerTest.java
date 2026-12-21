@@ -1,7 +1,7 @@
 package com.gresk.modules.musicdna.infrastructure.web;
 
 import com.gresk.support.ErrorHandling;
-import com.gresk.infrastructure.security.SecurityContextService;
+import com.gresk.shared.infrastructure.security.SecurityContextService;
 import com.gresk.modules.musicdna.application.usecase.GetMyMusicDnaHistoryUseCase;
 import com.gresk.modules.musicdna.application.usecase.GetMyMusicDnaUseCase;
 import com.gresk.modules.musicdna.application.usecase.GetUserMusicDnaUseCase;

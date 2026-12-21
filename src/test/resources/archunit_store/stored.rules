@@ -7,5 +7,3 @@ no\ classes\ that\ are\ annotated\ with\ @RestController\ should\ depend\ on\ cl
 no\ classes\ that\ reside\ in\ a\ package\ '..application..'\ should\ depend\ on\ classes\ that\ reside\ in\ a\ package\ '..infrastructure..'=6a4bf485-0be4-4b41-abc8-353f33fc6173
 no\ classes\ that\ reside\ in\ a\ package\ '..domain..'\ should\ depend\ on\ classes\ that\ reside\ in\ a\ package\ 'com.gresk..application..'=b39ab219-5d69-4216-b172-c5bbc77416e1
 no\ classes\ that\ reside\ in\ a\ package\ '..domain..'\ should\ depend\ on\ classes\ that\ reside\ in\ any\ package\ ['org.springframework..',\ 'jakarta.persistence..',\ 'org.hibernate..',\ '..infrastructure..']=f90e08c7-1835-42bb-8f16-637ae6f09d48
-no\ classes\ that\ reside\ in\ a\ package\ 'com.gresk.shared..'\ should\ depend\ on\ classes\ that\ reside\ in\ a\ package\ 'com.gresk.modules..'=ae0ed6ad-7484-4ce4-b5ef-2670cabec4a6
-no\ classes\ that\ reside\ outside\ of\ package\ 'com.gresk.shared.infrastructure.web..'\ should\ be\ meta-annotated\ with\ @ControllerAdvice=81860a21-2288-44bc-b7ca-ab08498c021c

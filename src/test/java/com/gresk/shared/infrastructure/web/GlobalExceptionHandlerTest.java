@@ -1,8 +1,8 @@
 package com.gresk.shared.infrastructure.web;
 
-import com.gresk.infrastructure.config.SecurityConfig;
-import com.gresk.infrastructure.security.JwtAuthenticationFilter;
-import com.gresk.infrastructure.security.ProblemSecurityHandler;
+import com.gresk.shared.infrastructure.config.SecurityConfig;
+import com.gresk.shared.infrastructure.security.JwtAuthenticationFilter;
+import com.gresk.shared.infrastructure.security.ProblemSecurityHandler;
 import com.gresk.shared.domain.exception.BusinessRuleException;
 import com.gresk.shared.domain.exception.ConflictException;
 import com.gresk.shared.domain.exception.DomainException;

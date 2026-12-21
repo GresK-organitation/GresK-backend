@@ -1,7 +1,7 @@
 package com.gresk.modules.promoter.infrastructure.web;
 
 import com.gresk.shared.infrastructure.web.FileUploads;
-import com.gresk.infrastructure.security.SecurityContextService;
+import com.gresk.shared.infrastructure.security.SecurityContextService;
 import com.gresk.modules.promoter.application.command.UpdatePromoterProfileCommand;
 import com.gresk.modules.promoter.application.dto.CityDemandLeadDTO;
 import com.gresk.modules.promoter.application.dto.PromoterDashboardDTO;

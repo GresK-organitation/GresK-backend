@@ -1,4 +1,4 @@
-package com.gresk.infrastructure.storage;
+package com.gresk.shared.infrastructure.storage;
 
 import com.gresk.shared.domain.port.out.FileStoragePort;
 import org.springframework.context.annotation.Primary;
