@@ -15,10 +15,9 @@ import com.gresk.modules.review.domain.port.out.ArtistRatingPort;
 import com.gresk.modules.review.domain.port.out.EventRatingPort;
 import com.gresk.modules.review.domain.port.out.ReviewRepository;
 import com.gresk.modules.review.domain.port.out.UserPointsPort;
-import com.gresk.modules.ticket.domain.model.Ticket;
+import com.gresk.modules.ticket.api.TicketApi;
+import com.gresk.modules.ticket.api.TicketView;
 import com.gresk.modules.ticket.domain.model.TicketId;
-import com.gresk.modules.ticket.domain.model.TicketStatus;
-import com.gresk.modules.ticket.domain.port.out.TicketRepository;
 import com.gresk.modules.user.domain.model.UserId;
 import com.gresk.shared.domain.valueobject.ImageUrl;
 import lombok.RequiredArgsConstructor;
@@ -26,12 +25,14 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.UUID;
+
 @Service
 @RequiredArgsConstructor
 public class SubmitReviewUseCase implements SubmitReviewPort {
 
     private final ReviewRepository  reviewRepository;
-    private final TicketRepository  ticketRepository;
+    private final TicketApi         ticketApi;
     private final UserPointsPort    userPointsPort;
     private final EventRatingPort   eventRatingPort;
     private final ArtistRatingPort  artistRatingPort;
@@ -44,16 +45,16 @@ public class SubmitReviewUseCase implements SubmitReviewPort {
         TicketId ticketId = TicketId.from(command.ticketId());
         EventId  eventId  = EventId.of(command.eventId());
 
-        // 1. Validate ticket exists and belongs to this user and event
-        Ticket ticket = ticketRepository.findById(ticketId)
+        // 1. Validate ticket is paid, exists and belongs to this user and event
+        TicketView ticket = ticketApi.findSold(UUID.fromString(command.ticketId()))
                 .orElseThrow(() -> new ReviewNotFoundException(
                         "Ticket not found: " + command.ticketId()));
 
-        if (!ticket.getUserId().equals(userId)) {
+        if (!ticket.userId().equals(UUID.fromString(command.userId()))) {
             throw new ReviewForbiddenException("Ticket does not belong to this user");
         }
 
-        if (!ticket.getEventId().equals(eventId)) {
+        if (!ticket.eventId().equals(UUID.fromString(command.eventId()))) {
             throw new ReviewForbiddenException(
                     "Ticket does not correspond to the given event");
         }
@@ -66,7 +67,7 @@ public class SubmitReviewUseCase implements SubmitReviewPort {
 
         // 3. Attendance verification — solo un ticket USED da el badge y pondera
         // en las medias públicas del evento (mitiga brigading con tickets sin canjear).
-        AttendanceVerification attendanceVerification = ticket.getStatus() == TicketStatus.USED
+        AttendanceVerification attendanceVerification = ticket.used()
                 ? AttendanceVerification.TICKET_VERIFIED
                 : AttendanceVerification.UNVERIFIED;
 

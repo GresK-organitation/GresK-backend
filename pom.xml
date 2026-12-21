@@ -32,6 +32,8 @@
 		<!-- 2.3.0 falla al arrancar sin RxJava3 en el classpath (introspección de
 		     FallbackConfigurationOnMissingBean); 2.2.0 no tiene ese problema -->
 		<resilience4j.version>2.2.0</resilience4j.version>
+		<!-- La 7.x exige Spring 7 -->
+		<shedlock.version>6.12.0</shedlock.version>
 		<wiremock.version>3.13.0</wiremock.version>
 		<greenmail.version>2.1.3</greenmail.version>
 		<jacoco.version>0.8.12</jacoco.version>
@@ -83,6 +85,18 @@
 		<dependency>
 			<groupId>org.flywaydb</groupId>
 			<artifactId>flyway-database-postgresql</artifactId>
+		</dependency>
+
+		<!-- Un solo nodo ejecuta cada job @Scheduled (tabla shedlock) -->
+		<dependency>
+			<groupId>net.javacrumbs.shedlock</groupId>
+			<artifactId>shedlock-spring</artifactId>
+			<version>${shedlock.version}</version>
+		</dependency>
+		<dependency>
+			<groupId>net.javacrumbs.shedlock</groupId>
+			<artifactId>shedlock-provider-jdbc-template</artifactId>
+			<version>${shedlock.version}</version>
 		</dependency>
 
 		<dependency>

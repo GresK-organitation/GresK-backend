@@ -9,7 +9,6 @@ import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
 import com.gresk.modules.ticket.domain.exception.UnauthorizedTicketAccessException;
 import com.gresk.modules.ticket.domain.model.Ticket;
 import com.gresk.modules.ticket.domain.model.TicketRevenue;
-import com.gresk.modules.ticket.domain.model.TicketStatus;
 import com.gresk.modules.ticket.domain.port.out.TicketRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -46,7 +45,7 @@ public class GetEventSalesTimelineUseCase {
         List<Ticket> tickets = ticketRepository.findByEventId(id);
         TreeMap<LocalDate, Integer> perDay = new TreeMap<>();
         for (Ticket t : tickets) {
-            if (t.getStatus() == TicketStatus.CANCELLED) continue;
+            if (!t.getStatus().isSold()) continue;
             perDay.merge(t.getPurchasedAt().withZoneSameInstant(ZONE).toLocalDate(), 1, Integer::sum);
         }
 
@@ -78,7 +77,7 @@ public class GetEventSalesTimelineUseCase {
         // TreeMap compara con compareTo: 15 y 15.00 son el mismo precio
         TreeMap<BigDecimal, List<Ticket>> byPrice = new TreeMap<>();
         for (Ticket t : tickets) {
-            if (t.getStatus() == TicketStatus.CANCELLED) continue;
+            if (!t.getStatus().isSold()) continue;
             byPrice.computeIfAbsent(TicketRevenue.paid(t, basePrice), p -> new ArrayList<>()).add(t);
         }
         return byPrice.entrySet().stream()

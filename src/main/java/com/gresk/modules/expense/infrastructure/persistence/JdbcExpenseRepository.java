@@ -68,7 +68,7 @@ public class JdbcExpenseRepository implements ExpenseRepositoryPort {
              LEFT JOIN LATERAL (
                        SELECT COUNT(*) AS sold, COUNT(*) FILTER (WHERE k.status = 'USED') AS used,
                               SUM(COALESCE(k.price_paid, e.amount)) AS gross
-                         FROM tickets k WHERE k.event_id = e.id AND k.status <> 'CANCELLED') t ON TRUE
+                         FROM tickets k WHERE k.event_id = e.id AND k.status IN ('PURCHASED', 'USED')) t ON TRUE
                  WHERE s.promoter_id = ? AND (?::uuid IS NULL OR s.id = ?::uuid)
                  ORDER BY s.scheduled_date DESC NULLS LAST""",
                 (rs, n) -> {

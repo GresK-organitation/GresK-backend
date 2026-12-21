@@ -43,7 +43,7 @@ public class GetEventAccessStatsUseCase {
         }
 
         List<Ticket> tickets = ticketRepository.findByEventId(id).stream()
-                .filter(t -> t.getStatus() != TicketStatus.CANCELLED)
+                .filter(t -> t.getStatus().isSold())
                 .toList();
         List<Ticket> used = tickets.stream().filter(t -> t.getStatus() == TicketStatus.USED).toList();
 

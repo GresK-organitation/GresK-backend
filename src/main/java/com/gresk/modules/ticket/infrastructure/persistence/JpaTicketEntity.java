@@ -26,7 +26,7 @@ public class JpaTicketEntity {
     @Column(name = "event_id", nullable = false)
     private UUID eventId;
 
-    @Column(name = "qr_code", nullable = false, unique = true, length = 512)
+    @Column(name = "qr_code", unique = true, length = 512)
     private String qrCode;
 
     @Enumerated(EnumType.STRING)

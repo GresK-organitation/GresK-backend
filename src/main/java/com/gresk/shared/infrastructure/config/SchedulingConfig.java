@@ -1,9 +1,16 @@
 package com.gresk.shared.infrastructure.config;
 
+import net.javacrumbs.shedlock.core.LockProvider;
+import net.javacrumbs.shedlock.provider.jdbctemplate.JdbcTemplateLockProvider;
+import net.javacrumbs.shedlock.spring.annotation.EnableSchedulerLock;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.scheduling.annotation.EnableAsync;
 import org.springframework.scheduling.annotation.EnableScheduling;
+
+import javax.sql.DataSource;
 
 /**
  * Activa el subsistema de tareas programadas de Spring.
@@ -20,6 +27,17 @@ public class SchedulingConfig {
     /** Los jobs se apagan con {@code gresk.scheduling.enabled=false} (perfil test). */
     @Configuration
     @EnableScheduling
+    @EnableSchedulerLock(defaultLockAtMostFor = "PT10M")
     @ConditionalOnProperty(name = "gresk.scheduling.enabled", havingValue = "true", matchIfMissing = true)
-    static class Jobs {}
+    static class Jobs {
+
+        /** Evita que dos instancias del backend ejecuten a la vez un job con {@code @SchedulerLock}. */
+        @Bean
+        LockProvider lockProvider(DataSource dataSource) {
+            return new JdbcTemplateLockProvider(JdbcTemplateLockProvider.Configuration.builder()
+                    .withJdbcTemplate(new JdbcTemplate(dataSource))
+                    .usingDbTime()
+                    .build());
+        }
+    }
 }

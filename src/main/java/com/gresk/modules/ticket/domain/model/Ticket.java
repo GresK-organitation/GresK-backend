@@ -2,19 +2,21 @@ package com.gresk.modules.ticket.domain.model;
 
 import com.gresk.modules.event.domain.model.EventId;
 import com.gresk.modules.ticket.domain.exception.InvalidTicketStateException;
+import com.gresk.modules.ticket.domain.exception.TicketAlreadyUsedException;
 import com.gresk.modules.user.domain.model.UserId;
 
 import java.math.BigDecimal;
 import java.time.ZonedDateTime;
+import java.util.UUID;
 
 public final class Ticket {
 
     private final TicketId id;
     private final UserId userId;
     private final EventId eventId;
-    private final QrCode qrCode;
+    private QrCode qrCode;                // null hasta que se confirma el pago
     private TicketStatus status;
-    private final ZonedDateTime purchasedAt;
+    private ZonedDateTime purchasedAt;    // en PENDING_PAYMENT, cuándo se reservó la plaza
     private ZonedDateTime usedAt;
     private final BigDecimal pricePaid;   // null solo en entradas importadas sin precio
 
@@ -31,17 +33,10 @@ public final class Ticket {
         this.pricePaid = pricePaid;
     }
 
-    public static Ticket purchase(UserId userId, EventId eventId, QrCode qrCode, BigDecimal pricePaid) {
-        return new Ticket(
-                TicketId.generate(),
-                userId,
-                eventId,
-                qrCode,
-                TicketStatus.PURCHASED,
-                ZonedDateTime.now(),
-                null,
-                pricePaid
-        );
+    /** Reserva una plaza a la espera del cobro. */
+    public static Ticket reserve(UUID userId, UUID eventId, BigDecimal price) {
+        return new Ticket(TicketId.generate(), UserId.of(userId), new EventId(eventId), null,
+                TicketStatus.PENDING_PAYMENT, ZonedDateTime.now(), null, price);
     }
 
     public static Ticket reconstitute(TicketId id, UserId userId, EventId eventId,
@@ -50,23 +45,30 @@ public final class Ticket {
         return new Ticket(id, userId, eventId, qrCode, status, purchasedAt, usedAt, pricePaid);
     }
 
+    /** El pago ha ido bien: la entrada ya vale y tiene QR. */
+    public void confirmPayment(QrCode qrCode) {
+        if (status != TicketStatus.PENDING_PAYMENT) {
+            throw new InvalidTicketStateException(status);
+        }
+        this.qrCode = qrCode;
+        this.status = TicketStatus.PURCHASED;
+        this.purchasedAt = ZonedDateTime.now();
+    }
+
     public void markAsUsed() {
-        if (status == TicketStatus.USED || status == TicketStatus.CANCELLED) {
-            throw new InvalidTicketStateException(
-                    "Cannot mark ticket as used: current status is " + status);
+        if (status == TicketStatus.USED) {
+            throw new TicketAlreadyUsedException();
+        }
+        if (status != TicketStatus.PURCHASED) {
+            throw new InvalidTicketStateException(status);
         }
         this.status = TicketStatus.USED;
         this.usedAt = ZonedDateTime.now();
     }
 
     public void cancel() {
-        if (status == TicketStatus.USED) {
-            throw new InvalidTicketStateException(
-                    "Cannot cancel ticket: ticket has already been used");
-        }
-        if (status == TicketStatus.CANCELLED) {
-            throw new InvalidTicketStateException(
-                    "Cannot cancel ticket: ticket is already cancelled");
+        if (status == TicketStatus.USED || status == TicketStatus.CANCELLED) {
+            throw new InvalidTicketStateException(status);
         }
         this.status = TicketStatus.CANCELLED;
     }

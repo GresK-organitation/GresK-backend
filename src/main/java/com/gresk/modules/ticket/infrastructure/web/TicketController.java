@@ -9,11 +9,13 @@ import com.gresk.modules.ticket.application.usecase.GetUserTicketsUseCase;
 import com.gresk.modules.ticket.application.port.in.PurchaseTicketPort;
 import com.gresk.modules.ticket.application.port.in.ScanTicketPort;
 import com.gresk.modules.ticket.application.usecase.PurchaseTicketCommand;
+import com.gresk.modules.ticket.application.usecase.PurchasedTicket;
 import com.gresk.modules.ticket.application.usecase.ScanTicketCommand;
 import com.gresk.modules.ticket.domain.model.Ticket;
 import com.gresk.modules.ticket.infrastructure.web.dto.EventAccessStatsResponse;
 import com.gresk.modules.ticket.infrastructure.web.dto.EventSalesTimelineResponse;
 import com.gresk.modules.ticket.infrastructure.web.dto.PurchaseTicketRequest;
+import com.gresk.modules.ticket.infrastructure.web.dto.PurchaseTicketResponse;
 import com.gresk.modules.ticket.infrastructure.web.dto.TicketResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -45,13 +47,16 @@ public class TicketController {
     @Operation(summary = "Purchase a ticket for an event")
     @ApiResponse(responseCode = "201", description = "Ticket purchased successfully")
     @ApiResponse(responseCode = "400", description = "Invalid request body")
+    @ApiResponse(responseCode = "402", description = "Payment failed; the seat is released")
     @ApiResponse(responseCode = "409", description = "Duplicate ticket, or event not on sale, already started or sold out (see code)")
-    public ResponseEntity<TicketResponse> purchase(
+    public ResponseEntity<PurchaseTicketResponse> purchase(
             @Valid @RequestBody PurchaseTicketRequest request,
             @AuthenticationPrincipal String userId) {
-        Ticket ticket = purchaseTicketPort.execute(
+        PurchasedTicket purchased = purchaseTicketPort.execute(
                 new PurchaseTicketCommand(userId, request.eventId(), request.recommendationId()));
-        return ResponseEntity.status(201).body(toResponse(ticket));
+        TicketResponse ticket = toResponse(purchased.ticket());
+        return ResponseEntity.status(201).body(new PurchaseTicketResponse(ticket.id(), ticket.eventId(),
+                ticket.status(), ticket.qrCode(), ticket.purchasedAt(), purchased.paymentMode().name()));
     }
 
     @GetMapping("/api/v1/users/me/tickets")
@@ -142,7 +147,7 @@ public class TicketController {
                 ticket.getId().value().toString(),
                 ticket.getEventId().value().toString(),
                 ticket.getStatus().name(),
-                ticket.getQrCode().value(),
+                ticket.getQrCode() != null ? ticket.getQrCode().value() : null,
                 ticket.getPurchasedAt().toString()
         );
     }

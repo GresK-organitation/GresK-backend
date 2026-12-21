@@ -2,9 +2,9 @@ package com.gresk.modules.ticket.application.usecase;
 
 import com.gresk.modules.ticket.domain.model.Ticket;
 import com.gresk.modules.ticket.domain.port.out.TicketRepository;
-import com.gresk.modules.user.domain.model.UserId;
 
 import java.util.List;
+import java.util.UUID;
 
 public class GetUserTicketsUseCase {
 
@@ -15,6 +15,6 @@ public class GetUserTicketsUseCase {
     }
 
     public List<Ticket> execute(GetUserTicketsQuery query) {
-        return ticketRepository.findByUserId(UserId.from(query.userId()));
+        return ticketRepository.findAllByUserId(UUID.fromString(query.userId()));
     }
 }

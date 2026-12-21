@@ -13,10 +13,10 @@ public final class TicketRevenue {
 
     private TicketRevenue() {}
 
-    /** Suma las entradas no canceladas. {@code basePrice} solo cubre las que no guardaron su precio. */
+    /** Suma las entradas vendidas (ni canceladas ni pendientes de pago). {@code basePrice} solo cubre las que no guardaron su precio. */
     public static BigDecimal gross(Collection<Ticket> tickets, Price basePrice) {
         return tickets.stream()
-                .filter(t -> t.getStatus() != TicketStatus.CANCELLED)
+                .filter(t -> t.getStatus().isSold())
                 .map(t -> paid(t, basePrice))
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
     }

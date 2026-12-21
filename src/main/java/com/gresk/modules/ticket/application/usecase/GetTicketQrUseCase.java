@@ -1,5 +1,6 @@
 package com.gresk.modules.ticket.application.usecase;
 
+import com.gresk.modules.ticket.domain.exception.InvalidTicketStateException;
 import com.gresk.modules.ticket.domain.exception.TicketNotFoundException;
 import com.gresk.modules.ticket.domain.exception.UnauthorizedTicketAccessException;
 import com.gresk.modules.ticket.domain.model.Ticket;
@@ -28,6 +29,10 @@ public class GetTicketQrUseCase {
         if (!ticket.getUserId().equals(requestingUserId)) {
             throw new UnauthorizedTicketAccessException(
                     "User " + query.userId() + " is not the owner of ticket " + query.ticketId());
+        }
+
+        if (ticket.getQrCode() == null) {
+            throw new InvalidTicketStateException(ticket.getStatus());
         }
 
         return qrCodeGenerator.renderToImage(ticket.getQrCode());

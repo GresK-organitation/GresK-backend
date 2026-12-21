@@ -48,7 +48,8 @@ class GetEventAudienceDnaInsightsUseCaseTest {
     }
 
     private Ticket usedTicketFor(UserId userId) {
-        Ticket ticket = Ticket.purchase(userId, eventId, QrCode.of(UUID.randomUUID().toString()), java.math.BigDecimal.TEN);
+        Ticket ticket = Ticket.reserve(userId.value(), eventId.value(), java.math.BigDecimal.TEN);
+        ticket.confirmPayment(QrCode.of(UUID.randomUUID().toString()));
         ticket.markAsUsed();
         return ticket;
     }

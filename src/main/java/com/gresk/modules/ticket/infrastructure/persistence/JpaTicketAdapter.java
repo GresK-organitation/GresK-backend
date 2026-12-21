@@ -3,14 +3,18 @@ package com.gresk.modules.ticket.infrastructure.persistence;
 import com.gresk.modules.event.domain.model.EventId;
 import com.gresk.modules.ticket.domain.model.Ticket;
 import com.gresk.modules.ticket.domain.model.TicketId;
+import com.gresk.modules.ticket.domain.model.TicketStatus;
 import com.gresk.modules.ticket.domain.port.out.TicketRepository;
 import com.gresk.modules.user.domain.model.UserId;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 @Repository
 @RequiredArgsConstructor
@@ -23,7 +27,7 @@ public class JpaTicketAdapter implements TicketRepository {
     @Override
     @Transactional
     public Ticket save(Ticket ticket) {
-        return mapper.toDomain(repo.save(mapper.toEntity(ticket)));
+        return mapper.toDomain(repo.saveAndFlush(mapper.toEntity(ticket)));
     }
 
     @Override
@@ -32,21 +36,39 @@ public class JpaTicketAdapter implements TicketRepository {
     }
 
     @Override
-    public List<Ticket> findByUserId(UserId userId) {
-        return repo.findByUserId(userId.value()).stream()
-                .map(mapper::toDomain)
+    @Transactional
+    public Optional<Ticket> findByIdForUpdate(TicketId id) {
+        return repo.findByIdWithLock(id.value()).map(mapper::toDomain);
+    }
+
+    @Override
+    public List<TicketId> findPendingPaymentBefore(Instant limit) {
+        return repo.findIdsByStatusBefore(TicketStatus.PENDING_PAYMENT, limit.atZone(ZoneOffset.UTC)).stream()
+                .map(TicketId::new)
                 .toList();
     }
 
     @Override
-    public boolean existsByUserIdAndEventId(UserId userId, EventId eventId) {
-        return repo.existsByUserIdAndEventId(userId.value(), eventId.value());
+    public List<Ticket> findByUserId(UserId userId) {
+        return toDomain(repo.findByUserIdAndStatusNot(userId.value(), TicketStatus.PENDING_PAYMENT));
+    }
+
+    @Override
+    public List<Ticket> findAllByUserId(UUID userId) {
+        return toDomain(repo.findByUserId(userId));
+    }
+
+    @Override
+    public boolean existsByUserIdAndEventId(UUID userId, UUID eventId) {
+        return repo.existsByUserIdAndEventIdAndStatusNot(userId, eventId, TicketStatus.CANCELLED);
     }
 
     @Override
     public List<Ticket> findByEventId(EventId eventId) {
-        return repo.findByEventId(eventId.value()).stream()
-                .map(mapper::toDomain)
-                .toList();
+        return toDomain(repo.findByEventIdAndStatusNot(eventId.value(), TicketStatus.PENDING_PAYMENT));
+    }
+
+    private List<Ticket> toDomain(List<JpaTicketEntity> entities) {
+        return entities.stream().map(mapper::toDomain).toList();
     }
 }

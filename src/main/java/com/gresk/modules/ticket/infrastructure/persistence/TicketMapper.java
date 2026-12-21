@@ -13,7 +13,7 @@ public class TicketMapper {
                 new TicketId(entity.getId()),
                 UserId.of(entity.getUserId()),
                 new EventId(entity.getEventId()),
-                QrCode.of(entity.getQrCode()),
+                entity.getQrCode() != null ? QrCode.of(entity.getQrCode()) : null,
                 entity.getStatus(),
                 entity.getPurchasedAt(),
                 entity.getUsedAt(),
@@ -26,7 +26,7 @@ public class TicketMapper {
                 .id(ticket.getId().value())
                 .userId(ticket.getUserId().value())
                 .eventId(ticket.getEventId().value())
-                .qrCode(ticket.getQrCode().value())
+                .qrCode(ticket.getQrCode() != null ? ticket.getQrCode().value() : null)
                 .status(ticket.getStatus())
                 .purchasedAt(ticket.getPurchasedAt())
                 .usedAt(ticket.getUsedAt())
