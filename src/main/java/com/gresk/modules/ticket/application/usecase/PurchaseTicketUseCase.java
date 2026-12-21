@@ -1,10 +1,8 @@
 package com.gresk.modules.ticket.application.usecase;
 
-import com.gresk.modules.event.domain.exception.EventNotFoundException;
-import com.gresk.modules.event.domain.model.Event;
+import com.gresk.modules.event.api.EventTicketingApi;
+import com.gresk.modules.event.api.ReservedSeatView;
 import com.gresk.modules.event.domain.model.EventId;
-import com.gresk.modules.event.domain.model.Price;
-import com.gresk.modules.event.domain.port.out.EventRepository;
 import com.gresk.modules.ticket.application.event.TicketPurchasedEvent;
 import com.gresk.modules.ticket.application.port.in.PurchaseTicketPort;
 import com.gresk.modules.ticket.domain.exception.DuplicateTicketException;
@@ -22,7 +20,6 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.Instant;
 import java.util.UUID;
 
 @Service
@@ -30,7 +27,7 @@ import java.util.UUID;
 public class PurchaseTicketUseCase implements PurchaseTicketPort {
 
     private final TicketRepository ticketRepository;
-    private final EventRepository eventRepository;
+    private final EventTicketingApi eventTicketing;
     private final PaymentGateway paymentGateway;
     private final QrCodeGenerator qrCodeGenerator;
     private final ApplicationEventPublisher eventPublisher;
@@ -46,26 +43,17 @@ public class PurchaseTicketUseCase implements PurchaseTicketPort {
                     "User already has a ticket for this event");
         }
 
-        Event event = eventRepository.findByIdForUpdate(eventId)
-                .orElseThrow(() -> new EventNotFoundException(
-                        "Event not found with ID: " + eventId.value()
-                ));
-
-        event.ensureOnSale(Instant.now());
-        event.decrementCapacity();
-        Price price = event.effectivePrice();
-
-        PaymentResult paymentResult = paymentGateway.processPayment(userId, eventId, price);
+        ReservedSeatView seat = eventTicketing.reserveSeat(eventId.value());
+        TicketId ticketId = TicketId.generate();
+        PaymentResult paymentResult = paymentGateway.charge(ticketId, seat.price(), seat.currency());
         if (!paymentResult.success()) {
             throw new PaymentFailedException("Payment failed for transaction: " + paymentResult.transactionId());
         }
 
-        TicketId ticketId = TicketId.generate();
         QrCode qrCode = qrCodeGenerator.generate(ticketId);
-        Ticket ticket = Ticket.purchase(userId, eventId, qrCode, price.amount());
+        Ticket ticket = Ticket.purchase(userId, eventId, qrCode, seat.price());
 
         ticketRepository.save(ticket);
-        eventRepository.save(event);
 
         UUID referralRecommendationId = command.referralRecommendationId() != null
                 ? UUID.fromString(command.referralRecommendationId())

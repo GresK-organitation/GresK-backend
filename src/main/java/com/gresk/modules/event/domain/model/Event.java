@@ -1,6 +1,7 @@
 package com.gresk.modules.event.domain.model;
 
-import com.gresk.modules.event.domain.exception.EventNotPublishedException;
+import com.gresk.modules.event.domain.exception.EventAlreadyStartedException;
+import com.gresk.modules.event.domain.exception.EventNotOnSaleException;
 import com.gresk.modules.event.domain.exception.EventSoldOutException;
 import com.gresk.modules.event.domain.exception.IncompleteEventException;
 import com.gresk.modules.event.domain.exception.InvalidEventTransitionException;
@@ -18,9 +19,6 @@ import java.util.Set;
 import java.util.UUID;
 
 public final class Event {
-
-    /** Margen tras la hora de inicio en el que el concierto sigue en marcha (igual que en la app). */
-    public static final Duration RUNNING_TIME = Duration.ofHours(8);
 
     private final EventId      id;
     private final PromoterId   promoterId;
@@ -184,25 +182,19 @@ public final class Event {
         this.capacity = new Capacity(newTotal, newTotal - sold);
     }
 
-    /** Terminado: la promotora lo cerró o ya pasó {@link #RUNNING_TIME} desde que empezó. */
-    public boolean hasEnded(Instant now) {
-        return status == EventStatus.FINISHED
-                || (eventDate != null && eventDate.plus(RUNNING_TIME).isBefore(now));
-    }
-
-    /** Solo se venden entradas de conciertos publicados que no han terminado. */
-    public void ensureOnSale(Instant now) {
-        if (status == EventStatus.CANCELLED) {
-            throw new EventNotPublishedException("Este concierto está cancelado.");
+    /** Solo se venden entradas de conciertos publicados, que no han empezado y con plazas libres. */
+    public void assertCanSellTickets(Instant now) {
+        switch (status) {
+            case DRAFT -> throw new EventNotOnSaleException("Las entradas de este concierto aún no están a la venta.");
+            case CANCELLED -> throw new EventNotOnSaleException("Este concierto está cancelado.");
+            case FINISHED -> throw new EventNotOnSaleException("Este concierto ya ha terminado.");
+            case PUBLISHED, SOLD_OUT -> { }
         }
-        if (hasEnded(now)) {
-            throw new EventNotPublishedException("Este concierto ya ha terminado.");
+        if (eventDate == null || !eventDate.isAfter(now)) {
+            throw new EventAlreadyStartedException();
         }
-        if (status == EventStatus.SOLD_OUT) {
-            throw new EventSoldOutException(id.value().toString());
-        }
-        if (status != EventStatus.PUBLISHED) {
-            throw new EventNotPublishedException("Las entradas de este concierto aún no están a la venta.");
+        if (status == EventStatus.SOLD_OUT || capacity == null || capacity.available() == 0) {
+            throw new EventSoldOutException();
         }
     }
 

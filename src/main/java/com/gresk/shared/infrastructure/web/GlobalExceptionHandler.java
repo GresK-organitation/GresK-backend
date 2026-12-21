@@ -5,6 +5,11 @@ import com.gresk.modules.account.domain.exception.InvalidAccountCredentialsExcep
 import com.gresk.modules.promoter.domain.exception.*;
 import com.gresk.modules.promoter.domain.exception.PromoterNotActiveException;
 import com.gresk.modules.user.domain.exception.UserNotFoundException;
+import com.gresk.shared.domain.exception.ConflictException;
+import com.gresk.shared.domain.exception.NotFoundException;
+import org.springframework.dao.OptimisticLockingFailureException;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -15,6 +20,23 @@ import java.util.stream.Collectors;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+
+    // Excepciones de dominio con código estable (RFC 9457)
+    @ExceptionHandler(ConflictException.class)
+    ProblemDetail handleConflict(ConflictException ex) {
+        return DomainProblem.of(HttpStatus.CONFLICT, ex);
+    }
+
+    @ExceptionHandler(NotFoundException.class)
+    ProblemDetail handleNotFound(NotFoundException ex) {
+        return DomainProblem.of(HttpStatus.NOT_FOUND, ex);
+    }
+
+    @ExceptionHandler(OptimisticLockingFailureException.class)
+    ProblemDetail handleConcurrentModification(OptimisticLockingFailureException ex) {
+        return DomainProblem.of(HttpStatus.CONFLICT, new ConflictException("CONCURRENT_MODIFICATION",
+                "Alguien ha cambiado estos datos a la vez que tú. Vuelve a cargarlos e inténtalo de nuevo."));
+    }
 
     // Identity exceptions
     @ExceptionHandler(AccountAlreadyExistsException.class)

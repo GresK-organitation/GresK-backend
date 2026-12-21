@@ -1,15 +1,14 @@
 package com.gresk.modules.ticket.infrastructure;
 
 
-import com.gresk.modules.event.domain.model.EventId;
-import com.gresk.modules.event.domain.model.Price;
 
 import com.gresk.modules.ticket.domain.model.PaymentResult;
+import com.gresk.modules.ticket.domain.model.TicketId;
 import com.gresk.modules.ticket.domain.port.out.PaymentGateway;
-import com.gresk.modules.user.domain.model.UserId;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
+import java.math.BigDecimal;
 import java.util.UUID;
 
 @Component
@@ -17,9 +16,9 @@ import java.util.UUID;
 public class MockPaymentAdapter implements PaymentGateway {
 
     @Override
-    public PaymentResult processPayment(UserId userId, EventId eventId, Price amount) {
+    public PaymentResult charge(TicketId ticketId, BigDecimal amount, String currency) {
         // Simulación: El pago siempre es exitoso a menos que el precio sea 0 o negativo
-        if (amount.amount().doubleValue() <= 0) {
+        if (amount.signum() <= 0) {
             return new PaymentResult(false, null);
         }
 

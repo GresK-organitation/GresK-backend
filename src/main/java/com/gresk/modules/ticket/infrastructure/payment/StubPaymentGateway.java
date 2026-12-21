@@ -1,16 +1,15 @@
 package com.gresk.modules.ticket.infrastructure.payment;
 
-import com.gresk.modules.event.domain.model.EventId;
-import com.gresk.modules.event.domain.model.Price;
 import com.gresk.modules.ticket.domain.model.PaymentResult;
+import com.gresk.modules.ticket.domain.model.TicketId;
 import com.gresk.modules.ticket.domain.port.out.PaymentGateway;
-import com.gresk.modules.user.domain.model.UserId;
 import jakarta.annotation.PostConstruct;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
+import java.math.BigDecimal;
 import java.util.UUID;
 
 @Component
@@ -25,7 +24,7 @@ public class StubPaymentGateway implements PaymentGateway {
     }
 
     @Override
-    public PaymentResult processPayment(UserId userId, EventId eventId, Price amount) {
+    public PaymentResult charge(TicketId ticketId, BigDecimal amount, String currency) {
         return new PaymentResult(true, UUID.randomUUID().toString());
     }
 }

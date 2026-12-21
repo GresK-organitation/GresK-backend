@@ -45,8 +45,7 @@ public class TicketController {
     @Operation(summary = "Purchase a ticket for an event")
     @ApiResponse(responseCode = "201", description = "Ticket purchased successfully")
     @ApiResponse(responseCode = "400", description = "Invalid request body")
-    @ApiResponse(responseCode = "409", description = "User already has a ticket for this event")
-    @ApiResponse(responseCode = "422", description = "Event is sold out or not published")
+    @ApiResponse(responseCode = "409", description = "Duplicate ticket, or event not on sale, already started or sold out (see code)")
     public ResponseEntity<TicketResponse> purchase(
             @Valid @RequestBody PurchaseTicketRequest request,
             @AuthenticationPrincipal String userId) {

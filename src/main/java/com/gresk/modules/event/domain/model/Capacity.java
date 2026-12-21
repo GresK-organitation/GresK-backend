@@ -22,7 +22,7 @@ public record Capacity(int total, int available) {
 
     public Capacity reserve(int seats) {
         if (seats > available)
-            throw new EventSoldOutException("available=" + available + ", requested=" + seats);
+            throw new EventSoldOutException();
         return new Capacity(total, available - seats);
     }
 }

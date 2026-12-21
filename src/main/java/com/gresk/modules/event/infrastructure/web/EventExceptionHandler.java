@@ -1,8 +1,6 @@
 package com.gresk.modules.event.infrastructure.web;
 
 import com.gresk.modules.event.domain.exception.EventNotFoundException;
-import com.gresk.modules.event.domain.exception.EventNotPublishedException;
-import com.gresk.modules.event.domain.exception.EventSoldOutException;
 import com.gresk.modules.event.domain.exception.ForbiddenOperationException;
 import com.gresk.modules.event.domain.exception.IncompleteEventException;
 import com.gresk.modules.event.domain.exception.InvalidEventTransitionException;
@@ -34,16 +32,6 @@ public class EventExceptionHandler {
     @ExceptionHandler(InvalidEventTransitionException.class)
     ResponseEntity<Map<String, String>> handleInvalidTransition(InvalidEventTransitionException ex) {
         return ResponseEntity.status(422).body(Map.of("error", ex.getMessage()));
-    }
-
-    @ExceptionHandler(EventNotPublishedException.class)
-    ResponseEntity<Map<String, String>> handleNotOnSale(EventNotPublishedException ex) {
-        return ResponseEntity.status(422).body(Map.of("error", ex.getMessage()));
-    }
-
-    @ExceptionHandler(EventSoldOutException.class)
-    ResponseEntity<Map<String, String>> handleSoldOut(EventSoldOutException ex) {
-        return ResponseEntity.status(422).body(Map.of("error", "Las entradas están agotadas."));
     }
 
     @ExceptionHandler(VenueNotFoundException.class)
