@@ -76,6 +76,10 @@ management:
       probes:
         enabled: true           # /actuator/health/liveness y /readiness (los usa el Dockerfile)
 
+logging:
+  pattern:
+    level: "%5p [%X{traceId:-}]"   # el mismo traceId que reciben la cabecera X-Trace-Id y los errores
+
 jwt:
   secret: ${JWT_SECRET}
   expiration-ms: ${JWT_EXPIRATION_MS}

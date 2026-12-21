@@ -1,6 +1,7 @@
 package com.gresk.infrastructure.config;
 
 import com.gresk.infrastructure.security.JwtAuthenticationFilter;
+import com.gresk.shared.infrastructure.web.TraceId;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -91,7 +92,7 @@ public class SecurityConfig {
 
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         config.setAllowedHeaders(List.of("*"));
-        config.setExposedHeaders(List.of("Authorization", "Content-Type", "X-Total-Count"));
+        config.setExposedHeaders(List.of("Authorization", "Content-Type", "X-Total-Count", TraceId.HEADER));
         config.setAllowCredentials(true);
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
