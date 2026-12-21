@@ -5,3 +5,4 @@
 6d67691fdd237edc42ef6c3c8e9a6bf6601e988c:.env.example:generic-api-key:28
 75965de3e2ebe134ec761c4af9dacd1ef0871c16:src/test/resources/application-test.yml:generic-api-key:28
 a11576d22ad2d6bc16a4ea0f3faea7ebcb75ae49:.env.example:generic-api-key:19
+aeafa8805772b1ef0d813375b71706a9c7b1ff52:src/test/java/com/gresk/architecture/EndpointSecurityInventoryTest.java:generic-api-key:43
