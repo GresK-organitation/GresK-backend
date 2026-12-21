@@ -1,7 +1,7 @@
 package com.gresk.modules.discovery.infrastructure.adapter;
 
 import com.gresk.modules.artist.domain.model.Artist;
-import com.gresk.modules.artist.domain.model.valueobject.ArtistId;
+import com.gresk.shared.domain.id.ArtistId;
 import com.gresk.modules.artist.domain.port.out.ArtistRepositoryPort;
 import com.gresk.modules.discovery.domain.port.out.ArtistCatalogInfo;
 import com.gresk.modules.discovery.domain.port.out.ArtistCatalogPort;

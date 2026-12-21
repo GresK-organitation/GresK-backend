@@ -1,7 +1,7 @@
 package com.gresk.modules.artist.application.usecase;
 
 import com.gresk.modules.artist.application.port.in.GetArtistTourHistoryPort;
-import com.gresk.modules.artist.domain.model.valueobject.ArtistId;
+import com.gresk.shared.domain.id.ArtistId;
 import com.gresk.modules.artist.domain.port.out.ArtistTourHistoryPort;
 import com.gresk.modules.artist.domain.port.out.TourPerformanceRecord;
 import lombok.RequiredArgsConstructor;

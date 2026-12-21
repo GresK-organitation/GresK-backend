@@ -18,7 +18,7 @@ import com.gresk.modules.finance.domain.port.out.ProductionCostProviderPort;
 import com.gresk.modules.finance.domain.port.out.SettlementAgreementRepositoryPort;
 import com.gresk.modules.finance.domain.port.out.SettlementRepositoryPort;
 import com.gresk.modules.finance.domain.service.SettlementCalculator;
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 import com.gresk.shared.domain.valueobject.Money;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;

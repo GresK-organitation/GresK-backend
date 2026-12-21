@@ -1,7 +1,7 @@
 package com.gresk.modules.agenda.domain.port.out;
 
 import com.gresk.modules.agenda.domain.model.AgendaGresKEvent;
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 
 import java.time.Instant;
 import java.util.List;

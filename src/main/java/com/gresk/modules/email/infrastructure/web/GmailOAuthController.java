@@ -3,7 +3,7 @@ package com.gresk.modules.email.infrastructure.web;
 import com.gresk.modules.email.domain.model.PromoterGmailToken;
 import com.gresk.modules.email.infrastructure.gmail.GmailOAuthService;
 import com.gresk.modules.email.infrastructure.gmail.GmailSyncService;
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;

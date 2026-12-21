@@ -5,7 +5,7 @@ import com.gresk.modules.email.domain.model.NegotiationStatus;
 import com.gresk.modules.email.domain.model.NegotiationTerm;
 import com.gresk.modules.email.domain.model.ThreadNegotiation;
 import com.gresk.modules.email.domain.port.out.NegotiationSummarizerPort;
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 import org.junit.jupiter.api.Test;
 import org.springframework.ai.anthropic.AnthropicChatModel;
 

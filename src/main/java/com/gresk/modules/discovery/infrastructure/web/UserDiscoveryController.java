@@ -1,13 +1,13 @@
 package com.gresk.modules.discovery.infrastructure.web;
 
 import com.gresk.infrastructure.security.SecurityContextService;
-import com.gresk.modules.artist.domain.model.valueobject.ArtistId;
+import com.gresk.shared.domain.id.ArtistId;
 import com.gresk.modules.discovery.application.dto.UserDiscoveryView;
 import com.gresk.modules.discovery.application.usecase.ListMyDiscoveriesService;
 import com.gresk.modules.discovery.application.usecase.RegisterDiscoveryService;
 import com.gresk.modules.discovery.application.usecase.RemoveDiscoverySourceService;
 import com.gresk.modules.discovery.domain.model.valueobject.DiscoverySource;
-import com.gresk.modules.user.domain.model.UserId;
+import com.gresk.shared.domain.id.UserId;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;

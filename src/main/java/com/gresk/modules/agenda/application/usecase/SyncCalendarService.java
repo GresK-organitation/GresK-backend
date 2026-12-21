@@ -21,7 +21,7 @@ import com.gresk.modules.agenda.domain.port.out.CalendarEventSyncPort.ExternalCa
 import com.gresk.modules.agenda.domain.port.out.CalendarEventSyncPort.ExternalCalendarEventDraft;
 import com.gresk.modules.agenda.domain.port.out.CalendarSyncAccountRepository;
 import com.gresk.modules.agenda.domain.port.out.OAuthCalendarClientPort;
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;

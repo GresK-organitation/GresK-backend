@@ -11,7 +11,7 @@ import com.gresk.modules.artist.domain.model.valueobject.FollowerCount;
 import com.gresk.modules.artist.domain.model.valueobject.SocialLinks;
 import com.gresk.modules.artist.domain.model.valueobject.SpotifyProfile;
 import com.gresk.modules.artist.domain.port.out.ArtistRepositoryPort;
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 import com.gresk.shared.domain.MusicGenre;
 import com.gresk.shared.domain.port.out.ImageStoragePort;
 import com.gresk.shared.domain.valueobject.City;

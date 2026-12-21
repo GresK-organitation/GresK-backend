@@ -13,7 +13,7 @@ import com.gresk.modules.ticket.domain.exception.PaymentFailedException;
 import com.gresk.modules.ticket.domain.model.PaymentMode;
 import com.gresk.modules.ticket.domain.model.PaymentResult;
 import com.gresk.modules.ticket.domain.model.Ticket;
-import com.gresk.modules.ticket.domain.model.TicketId;
+import com.gresk.shared.domain.id.TicketId;
 import com.gresk.modules.ticket.domain.model.TicketStatus;
 import com.gresk.modules.ticket.domain.port.out.PaymentGateway;
 import com.gresk.modules.ticket.infrastructure.qr.ZXingQrCodeGenerator;

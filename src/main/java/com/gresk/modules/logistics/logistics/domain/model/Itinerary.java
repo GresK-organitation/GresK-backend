@@ -1,7 +1,7 @@
 package com.gresk.modules.logistics.domain.model;
 
 import com.gresk.modules.logistics.domain.model.valueobject.ItinerarySegment;
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 
 import java.time.Instant;
 import java.util.ArrayList;

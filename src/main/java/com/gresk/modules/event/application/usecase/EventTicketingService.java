@@ -5,7 +5,7 @@ import com.gresk.modules.event.api.ReservedSeatView;
 import com.gresk.modules.event.domain.exception.EventNotFoundException;
 import com.gresk.modules.event.domain.exception.EventSoldOutException;
 import com.gresk.modules.event.domain.model.Event;
-import com.gresk.modules.event.domain.model.EventId;
+import com.gresk.shared.domain.id.EventId;
 import com.gresk.modules.event.domain.model.Price;
 import com.gresk.modules.event.domain.port.out.EventRepository;
 import lombok.RequiredArgsConstructor;

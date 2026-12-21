@@ -1,7 +1,7 @@
 package com.gresk.modules.rider.domain.port.out;
 
-import com.gresk.modules.event.domain.model.EventId;
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.EventId;
+import com.gresk.shared.domain.id.PromoterId;
 import com.gresk.modules.rider.domain.model.ChecklistId;
 import com.gresk.modules.rider.domain.model.EventRiderChecklist;
 

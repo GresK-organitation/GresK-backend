@@ -1,6 +1,6 @@
 package com.gresk.modules.discovery.application.usecase;
 
-import com.gresk.modules.artist.domain.model.valueobject.ArtistId;
+import com.gresk.shared.domain.id.ArtistId;
 import com.gresk.modules.discovery.application.dto.ArtistDemandSummary;
 import com.gresk.modules.discovery.domain.model.DemandVotePolicy;
 import com.gresk.modules.discovery.domain.model.CityDemandTally;
@@ -9,7 +9,7 @@ import com.gresk.modules.discovery.domain.port.out.CityResolverPort;
 import com.gresk.modules.discovery.domain.port.out.DemandHeatmapQueryPort;
 import com.gresk.modules.discovery.domain.port.out.DemandSignalRepository;
 import com.gresk.modules.discovery.domain.port.out.UserProfilePort;
-import com.gresk.modules.user.domain.model.UserId;
+import com.gresk.shared.domain.id.UserId;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;

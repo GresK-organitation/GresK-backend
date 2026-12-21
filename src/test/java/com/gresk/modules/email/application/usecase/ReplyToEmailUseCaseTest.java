@@ -14,7 +14,7 @@ import com.gresk.modules.email.domain.port.out.EmailMessageRepositoryPort;
 import com.gresk.modules.email.domain.port.out.EmailSenderPort;
 import com.gresk.modules.email.domain.port.out.EmailSenderPort.OutgoingEmail;
 import com.gresk.modules.email.domain.port.out.EmailSenderPort.SentEmail;
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 import com.gresk.shared.domain.LinkStatus;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

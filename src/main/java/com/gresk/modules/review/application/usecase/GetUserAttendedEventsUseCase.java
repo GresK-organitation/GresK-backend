@@ -8,7 +8,7 @@ import com.gresk.modules.review.infrastructure.web.AttendedEventResponse;
 import com.gresk.modules.review.infrastructure.web.AttendedEventResponseMapper;
 import com.gresk.modules.ticket.domain.model.TicketStatus;
 import com.gresk.modules.ticket.domain.port.out.TicketRepository;
-import com.gresk.modules.user.domain.model.UserId;
+import com.gresk.shared.domain.id.UserId;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;

@@ -6,7 +6,7 @@ import com.gresk.modules.contract.domain.model.ContractType;
 import com.gresk.modules.contract.domain.model.valueobject.ClauseCategory;
 import com.gresk.modules.contract.domain.model.valueobject.ContractParty;
 import com.gresk.modules.contract.domain.port.out.ClauseTemplateRepositoryPort;
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;

@@ -1,8 +1,9 @@
 package com.gresk.modules.rider.domain.model;
 
+import com.gresk.shared.domain.id.RiderId;
 import java.util.HashMap;
 import java.util.Map;
-import com.gresk.modules.event.domain.model.EventId;
+import com.gresk.shared.domain.id.EventId;
 import com.gresk.modules.rider.domain.exception.ChecklistEntryNotFoundException;
 import com.gresk.modules.rider.domain.model.valueobject.*;
 

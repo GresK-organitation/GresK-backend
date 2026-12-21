@@ -1,7 +1,7 @@
 package com.gresk.modules.curation.domain.port.out;
 
 import com.gresk.modules.curation.domain.model.CuratedListId;
-import com.gresk.modules.user.domain.model.UserId;
+import com.gresk.shared.domain.id.UserId;
 import org.springframework.data.domain.PageRequest;
 
 import java.util.List;

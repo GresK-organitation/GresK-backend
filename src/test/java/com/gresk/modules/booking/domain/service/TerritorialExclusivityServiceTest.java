@@ -5,7 +5,7 @@ import com.gresk.modules.booking.domain.model.BookingStatus;
 import com.gresk.modules.booking.domain.model.valueobject.Territory;
 import com.gresk.modules.booking.domain.model.valueobject.TerritorialExclusivity;
 import com.gresk.modules.booking.domain.model.valueobject.VenueRef;
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 import org.junit.jupiter.api.Test;
 
 import java.time.Instant;

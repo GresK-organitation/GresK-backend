@@ -5,7 +5,7 @@ import com.gresk.modules.social.domain.model.valueobject.FollowRequestStatus;
 import com.gresk.modules.social.domain.port.out.FollowRequestRepository;
 import com.gresk.modules.social.infrastructure.persistence.mapper.FollowRequestMapper;
 import com.gresk.modules.social.infrastructure.persistence.repository.FollowRequestJpaRepository;
-import com.gresk.modules.user.domain.model.UserId;
+import com.gresk.shared.domain.id.UserId;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Repository;

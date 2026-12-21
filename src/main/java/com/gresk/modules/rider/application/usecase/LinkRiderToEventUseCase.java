@@ -1,13 +1,13 @@
 package com.gresk.modules.rider.application.usecase;
 
 import com.gresk.modules.event.domain.model.Event;
-import com.gresk.modules.event.domain.model.EventId;
+import com.gresk.shared.domain.id.EventId;
 import com.gresk.modules.event.domain.port.out.EventRepository;
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 import com.gresk.modules.rider.application.command.LinkRiderToEventCommand;
 import com.gresk.modules.rider.domain.exception.*;
 import com.gresk.modules.rider.domain.model.EventRiderChecklist;
-import com.gresk.modules.rider.domain.model.RiderId;
+import com.gresk.shared.domain.id.RiderId;
 import com.gresk.modules.rider.domain.model.RiderStatus;
 import com.gresk.modules.rider.domain.model.TechnicalRider;
 import com.gresk.modules.rider.domain.port.out.ChecklistRepositoryPort;

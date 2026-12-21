@@ -5,7 +5,7 @@ import com.gresk.modules.social.domain.exception.FollowRequestNotFoundException;
 import com.gresk.modules.social.domain.model.FollowRequest;
 import com.gresk.modules.social.domain.port.out.FollowRequestRepository;
 import com.gresk.modules.social.domain.port.out.UserFollowRepository;
-import com.gresk.modules.user.domain.model.UserId;
+import com.gresk.shared.domain.id.UserId;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;

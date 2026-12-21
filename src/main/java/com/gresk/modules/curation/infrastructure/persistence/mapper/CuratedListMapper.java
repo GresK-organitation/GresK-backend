@@ -6,7 +6,7 @@ import com.gresk.modules.curation.domain.model.CuratedListItem;
 import com.gresk.modules.curation.domain.model.CuratedListItemId;
 import com.gresk.modules.curation.infrastructure.persistence.entity.CuratedListEntity;
 import com.gresk.modules.curation.infrastructure.persistence.entity.CuratedListItemEntity;
-import com.gresk.modules.user.domain.model.UserId;
+import com.gresk.shared.domain.id.UserId;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;

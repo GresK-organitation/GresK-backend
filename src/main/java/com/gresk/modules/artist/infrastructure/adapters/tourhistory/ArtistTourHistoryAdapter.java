@@ -1,13 +1,13 @@
 package com.gresk.modules.artist.infrastructure.adapters.tourhistory;
 
-import com.gresk.modules.artist.domain.model.valueobject.ArtistId;
+import com.gresk.shared.domain.id.ArtistId;
 import com.gresk.modules.artist.domain.port.out.ArtistTourHistoryPort;
 import com.gresk.modules.artist.domain.port.out.TourPerformanceRecord;
 import com.gresk.modules.contract.domain.model.Contract;
 import com.gresk.modules.contract.domain.model.ContractStatus;
 import com.gresk.modules.contract.domain.port.out.ContractRepositoryPort;
 import com.gresk.modules.event.domain.model.Event;
-import com.gresk.modules.event.domain.model.EventId;
+import com.gresk.shared.domain.id.EventId;
 import com.gresk.modules.event.domain.model.EventStatus;
 import com.gresk.modules.event.domain.port.out.EventFilter;
 import com.gresk.modules.event.domain.port.out.EventRepository;

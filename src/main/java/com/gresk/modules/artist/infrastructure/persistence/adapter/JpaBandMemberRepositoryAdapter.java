@@ -1,12 +1,12 @@
 package com.gresk.modules.artist.infrastructure.persistence.adapter;
 
 import com.gresk.modules.artist.domain.model.BandMember;
-import com.gresk.modules.artist.domain.model.valueobject.ArtistId;
+import com.gresk.shared.domain.id.ArtistId;
 import com.gresk.modules.artist.domain.model.valueobject.BandMemberId;
 import com.gresk.modules.artist.domain.port.out.BandMemberRepositoryPort;
 import com.gresk.modules.artist.infrastructure.persistence.mapper.BandMemberMapper;
 import com.gresk.modules.artist.infrastructure.persistence.repository.BandMemberJpaRepository;
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;

@@ -9,7 +9,7 @@ import com.gresk.modules.finance.domain.model.InvoiceStatus;
 import com.gresk.modules.finance.domain.model.valueobject.InvoiceLine;
 import com.gresk.modules.finance.domain.model.valueobject.InvoiceParty;
 import com.gresk.modules.finance.infrastructure.persistence.entity.InvoiceEntity;
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 import com.gresk.shared.domain.valueobject.Money;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;

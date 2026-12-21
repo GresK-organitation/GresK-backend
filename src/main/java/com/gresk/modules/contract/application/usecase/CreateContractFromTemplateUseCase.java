@@ -7,7 +7,7 @@ import com.gresk.modules.contract.domain.model.Contract;
 import com.gresk.modules.contract.domain.model.valueobject.ContractParty;
 import com.gresk.modules.contract.domain.port.out.ContractRepositoryPort;
 import com.gresk.modules.contract.domain.service.ContractTemplateFactory;
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 import com.gresk.shared.domain.port.out.ShowEventLookupPort;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;

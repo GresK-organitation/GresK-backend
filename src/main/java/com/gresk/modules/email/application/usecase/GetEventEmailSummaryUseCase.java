@@ -4,7 +4,7 @@ import com.gresk.modules.email.application.dto.EventEmailSummary;
 import com.gresk.modules.email.domain.exception.EventNotOwnedException;
 import com.gresk.modules.email.domain.model.*;
 import com.gresk.modules.email.domain.port.out.*;
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;

@@ -1,7 +1,7 @@
 package com.gresk.modules.musicdna.application.usecase;
 
 import com.gresk.modules.musicdna.domain.port.out.MusicDnaSignalsPort;
-import com.gresk.modules.user.domain.model.UserId;
+import com.gresk.shared.domain.id.UserId;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

@@ -1,7 +1,7 @@
 package com.gresk.modules.finance.infrastructure.adapter;
 
 import com.gresk.modules.contract.domain.model.Contract;
-import com.gresk.modules.contract.domain.model.ContractId;
+import com.gresk.shared.domain.id.ContractId;
 import com.gresk.modules.contract.domain.port.out.ContractRepositoryPort;
 import com.gresk.modules.finance.domain.port.out.ContractSnapshotProviderPort;
 import lombok.RequiredArgsConstructor;

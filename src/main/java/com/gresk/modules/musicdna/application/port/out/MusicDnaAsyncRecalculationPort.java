@@ -1,6 +1,6 @@
 package com.gresk.modules.musicdna.application.port.out;
 
-import com.gresk.modules.user.domain.model.UserId;
+import com.gresk.shared.domain.id.UserId;
 
 /**
  * Dispara el recálculo del ADN Musical de forma asíncrona. Implementado en

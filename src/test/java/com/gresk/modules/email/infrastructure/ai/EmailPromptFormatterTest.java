@@ -1,7 +1,7 @@
 package com.gresk.modules.email.infrastructure.ai;
 
 import com.gresk.modules.email.domain.model.EmailMessage;
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 import org.junit.jupiter.api.Test;
 
 import java.time.Instant;

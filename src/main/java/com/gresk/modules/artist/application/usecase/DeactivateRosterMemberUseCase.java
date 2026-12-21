@@ -5,7 +5,7 @@ import com.gresk.modules.artist.domain.exception.RosterMemberNotFoundException;
 import com.gresk.modules.artist.domain.model.RosterMember;
 import com.gresk.modules.artist.domain.model.valueobject.RosterMemberId;
 import com.gresk.modules.artist.domain.port.out.RosterMemberRepositoryPort;
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;

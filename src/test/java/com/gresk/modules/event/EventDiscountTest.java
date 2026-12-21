@@ -5,7 +5,7 @@ import com.gresk.modules.event.domain.exception.InvalidEventTransitionException;
 import com.gresk.modules.event.domain.model.Capacity;
 import com.gresk.modules.event.domain.model.Event;
 import com.gresk.modules.event.domain.model.Price;
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 import com.gresk.shared.domain.MusicGenre;
 import org.junit.jupiter.api.Test;
 

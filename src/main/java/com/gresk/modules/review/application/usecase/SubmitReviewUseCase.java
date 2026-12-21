@@ -1,6 +1,6 @@
 package com.gresk.modules.review.application.usecase;
 
-import com.gresk.modules.event.domain.model.EventId;
+import com.gresk.shared.domain.id.EventId;
 import com.gresk.modules.review.application.event.ReviewSubmittedEvent;
 import com.gresk.modules.review.application.port.in.SubmitReviewPort;
 import com.gresk.modules.review.domain.exception.ReviewAlreadyExistsException;
@@ -17,8 +17,8 @@ import com.gresk.modules.review.domain.port.out.ReviewRepository;
 import com.gresk.modules.review.domain.port.out.UserPointsPort;
 import com.gresk.modules.ticket.api.TicketApi;
 import com.gresk.modules.ticket.api.TicketView;
-import com.gresk.modules.ticket.domain.model.TicketId;
-import com.gresk.modules.user.domain.model.UserId;
+import com.gresk.shared.domain.id.TicketId;
+import com.gresk.shared.domain.id.UserId;
 import com.gresk.shared.domain.valueobject.ImageUrl;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;

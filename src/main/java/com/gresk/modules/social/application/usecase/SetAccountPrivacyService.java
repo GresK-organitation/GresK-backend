@@ -1,7 +1,7 @@
 package com.gresk.modules.social.application.usecase;
 
 import com.gresk.modules.social.domain.port.out.UserPrivacyRepository;
-import com.gresk.modules.user.domain.model.UserId;
+import com.gresk.shared.domain.id.UserId;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;

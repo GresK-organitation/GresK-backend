@@ -2,7 +2,7 @@ package com.gresk.modules.show.infrastructure.venue;
 
 import com.gresk.modules.show.domain.port.out.VenueTechnicalFileQueryPort;
 import com.gresk.modules.venue.domain.model.Venue;
-import com.gresk.modules.venue.domain.model.VenueId;
+import com.gresk.shared.domain.id.VenueId;
 import com.gresk.modules.venue.domain.model.valueobject.CapacityConfiguration;
 import com.gresk.modules.venue.domain.model.valueobject.LicenseType;
 import com.gresk.modules.venue.domain.port.out.VenueRepositoryPort;

@@ -1,5 +1,6 @@
 package com.gresk.modules.account.domain.model;
 
+import com.gresk.shared.domain.id.AccountId;
 import com.gresk.modules.account.domain.exception.PromoterAlreadyActiveException;
 import com.gresk.modules.account.domain.exception.PromoterNotActiveException;
 import com.gresk.shared.domain.AccountStatus;

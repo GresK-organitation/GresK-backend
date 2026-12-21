@@ -6,7 +6,7 @@ import com.gresk.modules.curation.infrastructure.persistence.entity.CuratedListE
 import com.gresk.modules.curation.infrastructure.persistence.entity.ListFollowerEntity;
 import com.gresk.modules.curation.infrastructure.persistence.repository.CuratedListJpaRepository;
 import com.gresk.modules.curation.infrastructure.persistence.repository.ListFollowerJpaRepository;
-import com.gresk.modules.user.domain.model.UserId;
+import com.gresk.shared.domain.id.UserId;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Repository;

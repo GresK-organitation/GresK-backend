@@ -1,6 +1,6 @@
 package com.gresk.modules.setlist.application.usecase;
 
-import com.gresk.modules.event.domain.model.EventId;
+import com.gresk.shared.domain.id.EventId;
 import com.gresk.modules.setlist.application.event.SetlistConfirmedEvent;
 import com.gresk.modules.setlist.application.port.in.ConfirmSetlistPort;
 import com.gresk.modules.setlist.domain.exception.SetlistNotFoundException;

@@ -8,7 +8,7 @@ import com.gresk.modules.artist.domain.model.valueobject.BandMemberId;
 import com.gresk.modules.artist.domain.model.valueobject.IdentityDocument;
 import com.gresk.modules.artist.domain.model.valueobject.IdentityDocumentType;
 import com.gresk.modules.artist.domain.port.out.BandMemberRepositoryPort;
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;

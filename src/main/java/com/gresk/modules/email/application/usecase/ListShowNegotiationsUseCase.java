@@ -3,7 +3,7 @@ package com.gresk.modules.email.application.usecase;
 import com.gresk.modules.email.domain.exception.ShowNotOwnedException;
 import com.gresk.modules.email.domain.model.ThreadNegotiation;
 import com.gresk.modules.email.domain.port.out.NegotiationRepositoryPort;
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 import com.gresk.shared.domain.port.out.ShowEventLookupPort;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;

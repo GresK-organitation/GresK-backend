@@ -6,7 +6,7 @@ import com.gresk.modules.ticket.api.event.TicketPurchasedEvent;
 import com.gresk.modules.ticket.domain.exception.DuplicateTicketException;
 import com.gresk.modules.ticket.domain.exception.TicketNotFoundException;
 import com.gresk.modules.ticket.domain.model.Ticket;
-import com.gresk.modules.ticket.domain.model.TicketId;
+import com.gresk.shared.domain.id.TicketId;
 import com.gresk.modules.ticket.domain.model.TicketStatus;
 import com.gresk.modules.ticket.domain.port.out.QrCodeGenerator;
 import com.gresk.modules.ticket.domain.port.out.TicketRepository;

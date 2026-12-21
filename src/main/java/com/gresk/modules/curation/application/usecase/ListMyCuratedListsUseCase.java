@@ -4,7 +4,7 @@ import com.gresk.modules.curation.application.query.ListMyCuratedListsQuery;
 import com.gresk.modules.curation.domain.model.CuratedList;
 import com.gresk.modules.curation.domain.port.out.CuratedListFilter;
 import com.gresk.modules.curation.domain.port.out.CuratedListRepository;
-import com.gresk.modules.user.domain.model.UserId;
+import com.gresk.shared.domain.id.UserId;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;

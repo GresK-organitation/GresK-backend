@@ -1,9 +1,9 @@
 package com.gresk.modules.supplier.infrastructure.persistence.mapper;
 
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 import com.gresk.modules.supplier.domain.model.CatalogItem;
 import com.gresk.modules.supplier.domain.model.Supplier;
-import com.gresk.modules.supplier.domain.model.SupplierId;
+import com.gresk.shared.domain.id.SupplierId;
 import com.gresk.modules.supplier.domain.model.valueobject.SupplierContact;
 import com.gresk.modules.supplier.infrastructure.persistence.entity.CatalogItemEntity;
 import com.gresk.modules.supplier.infrastructure.persistence.entity.SupplierEntity;

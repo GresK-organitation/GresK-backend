@@ -1,8 +1,8 @@
 package com.gresk.modules.promoter.domain.model;
 
-import com.gresk.modules.account.domain.model.AccountId;
+import com.gresk.shared.domain.id.AccountId;
 import com.gresk.modules.promoter.domain.exception.GenreNotFoundException;
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 import com.gresk.shared.domain.MusicGenre;
 import com.gresk.shared.domain.valueobject.Address;
 import com.gresk.shared.domain.valueobject.AssetId;

@@ -6,7 +6,7 @@ import com.gresk.modules.artist.domain.exception.EpkAssetNotFoundException;
 import com.gresk.modules.artist.domain.model.EpkAsset;
 import com.gresk.modules.artist.domain.model.valueobject.EpkAssetId;
 import com.gresk.modules.artist.domain.port.out.EpkAssetRepositoryPort;
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 import com.gresk.shared.domain.port.out.RawFileStoragePort;
 import com.gresk.shared.domain.valueobject.AssetId;
 import lombok.RequiredArgsConstructor;

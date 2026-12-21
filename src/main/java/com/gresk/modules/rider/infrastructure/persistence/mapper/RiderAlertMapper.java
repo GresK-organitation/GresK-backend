@@ -1,10 +1,10 @@
 package com.gresk.modules.rider.infrastructure.persistence.mapper;
 
-import com.gresk.modules.event.domain.model.EventId;
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.EventId;
+import com.gresk.shared.domain.id.PromoterId;
 import com.gresk.modules.rider.domain.model.AlertId;
 import com.gresk.modules.rider.domain.model.RiderAlert;
-import com.gresk.modules.rider.domain.model.RiderId;
+import com.gresk.shared.domain.id.RiderId;
 import com.gresk.modules.rider.infrastructure.persistence.entity.RiderAlertEntity;
 import org.springframework.stereotype.Component;
 

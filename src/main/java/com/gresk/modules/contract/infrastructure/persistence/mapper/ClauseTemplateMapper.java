@@ -7,7 +7,7 @@ import com.gresk.modules.contract.domain.model.ClauseTemplate;
 import com.gresk.modules.contract.domain.model.ClauseTemplateId;
 import com.gresk.modules.contract.domain.model.ContractType;
 import com.gresk.modules.contract.infrastructure.persistence.entity.ClauseTemplateEntity;
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 

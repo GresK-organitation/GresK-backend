@@ -16,7 +16,7 @@ public class GetPublicRiderUseCase {
     @Transactional(readOnly = true)
     public TechnicalRider execute(String riderId, String shareToken) {
         TechnicalRider rider = riderRepository.findById(
-                        com.gresk.modules.rider.domain.model.RiderId.of(riderId))
+                        com.gresk.shared.domain.id.RiderId.of(riderId))
                 .orElseThrow(() -> new RiderNotFoundException(riderId));
 
         if (rider.getShareToken() == null || !rider.getShareToken().equals(shareToken)) {

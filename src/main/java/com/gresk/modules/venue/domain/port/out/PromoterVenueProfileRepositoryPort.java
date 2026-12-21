@@ -1,8 +1,8 @@
 package com.gresk.modules.venue.domain.port.out;
 
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 import com.gresk.modules.venue.domain.model.PromoterVenueProfile;
-import com.gresk.modules.venue.domain.model.VenueId;
+import com.gresk.shared.domain.id.VenueId;
 
 import java.util.Optional;
 

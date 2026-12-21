@@ -1,6 +1,6 @@
 package com.gresk.modules.discovery.domain.model;
 
-import com.gresk.modules.artist.domain.model.valueobject.ArtistId;
+import com.gresk.shared.domain.id.ArtistId;
 import com.gresk.modules.discovery.domain.model.valueobject.CitySlug;
 
 import java.time.Instant;

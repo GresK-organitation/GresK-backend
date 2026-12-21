@@ -1,6 +1,6 @@
 package com.gresk.modules.discovery.domain.port.out;
 
-import com.gresk.modules.artist.domain.model.valueobject.ArtistId;
+import com.gresk.shared.domain.id.ArtistId;
 
 /**
  * Agrega señales de comunidad GresK para un artista (reseñas, asistentes

@@ -5,7 +5,7 @@ import com.gresk.modules.finance.domain.model.Invoice;
 import com.gresk.modules.finance.domain.model.valueobject.InvoiceLine;
 import com.gresk.modules.finance.domain.model.valueobject.InvoiceParty;
 import com.gresk.modules.finance.domain.port.out.InvoiceRepositoryPort;
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 import com.gresk.shared.domain.valueobject.Money;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;

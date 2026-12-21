@@ -1,7 +1,7 @@
 package com.gresk.modules.contract.infrastructure.persistence.adapter;
 
 import com.gresk.modules.contract.domain.model.AuditTrailEntry;
-import com.gresk.modules.contract.domain.model.ContractId;
+import com.gresk.shared.domain.id.ContractId;
 import com.gresk.modules.contract.domain.port.out.AuditTrailRepositoryPort;
 import com.gresk.modules.contract.infrastructure.persistence.mapper.ContractAuditTrailMapper;
 import com.gresk.modules.contract.infrastructure.persistence.repository.ContractAuditTrailJpaRepository;

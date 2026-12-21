@@ -1,6 +1,6 @@
 package com.gresk.modules.journal.domain.port.out;
 
-import com.gresk.modules.event.domain.model.EventId;
+import com.gresk.shared.domain.id.EventId;
 
 /**
  * Read-only lookup into the event catalog. Used only to validate/display an

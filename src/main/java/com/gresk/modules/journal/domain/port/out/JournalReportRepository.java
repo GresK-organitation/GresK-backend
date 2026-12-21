@@ -1,9 +1,9 @@
 package com.gresk.modules.journal.domain.port.out;
 
-import com.gresk.modules.journal.domain.model.JournalEntryId;
+import com.gresk.shared.domain.id.JournalEntryId;
 import com.gresk.modules.journal.domain.model.JournalReportStatus;
 import com.gresk.modules.journal.domain.model.PendingJournalReport;
-import com.gresk.modules.user.domain.model.UserId;
+import com.gresk.shared.domain.id.UserId;
 
 import java.util.List;
 

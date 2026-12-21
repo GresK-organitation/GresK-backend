@@ -7,7 +7,7 @@ import com.gresk.modules.finance.domain.model.SettlementStatus;
 import com.gresk.modules.finance.domain.model.valueobject.SettlementBreakdown;
 import com.gresk.modules.finance.domain.model.valueobject.SettlementDealType;
 import com.gresk.modules.finance.infrastructure.persistence.entity.SettlementEntity;
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 import com.gresk.shared.domain.valueobject.Money;
 import org.springframework.stereotype.Component;
 

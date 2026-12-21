@@ -1,6 +1,6 @@
 package com.gresk.modules.review.domain.port.out;
 
-import com.gresk.modules.user.domain.model.UserId;
+import com.gresk.shared.domain.id.UserId;
 
 /**
  * Output port: grant loyalty points to a user after a review is submitted.

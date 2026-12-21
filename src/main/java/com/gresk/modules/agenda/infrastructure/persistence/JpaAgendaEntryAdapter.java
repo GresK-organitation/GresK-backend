@@ -3,7 +3,7 @@ package com.gresk.modules.agenda.infrastructure.persistence;
 import com.gresk.modules.agenda.domain.model.AgendaEntry;
 import com.gresk.modules.agenda.domain.model.AgendaEntryId;
 import com.gresk.modules.agenda.domain.port.out.AgendaEntryRepository;
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;

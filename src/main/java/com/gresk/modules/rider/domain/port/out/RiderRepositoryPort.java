@@ -1,9 +1,9 @@
 package com.gresk.modules.rider.domain.port.out;
 
-import com.gresk.modules.artist.domain.model.valueobject.ArtistId;
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.ArtistId;
+import com.gresk.shared.domain.id.PromoterId;
 import com.gresk.modules.rider.domain.model.TechnicalRider;
-import com.gresk.modules.rider.domain.model.RiderId;
+import com.gresk.shared.domain.id.RiderId;
 
 import java.util.List;
 import java.util.Optional;

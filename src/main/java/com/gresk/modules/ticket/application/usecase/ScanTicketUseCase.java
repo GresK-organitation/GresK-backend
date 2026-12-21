@@ -5,7 +5,7 @@ import com.gresk.modules.ticket.api.event.TicketUsedEvent;
 import com.gresk.modules.ticket.application.port.in.ScanTicketPort;
 import com.gresk.modules.ticket.domain.exception.TicketNotFoundException;
 import com.gresk.modules.ticket.domain.model.Ticket;
-import com.gresk.modules.ticket.domain.model.TicketId;
+import com.gresk.shared.domain.id.TicketId;
 import com.gresk.modules.ticket.domain.port.out.TicketRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;

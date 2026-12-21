@@ -1,6 +1,6 @@
 package com.gresk.modules.artist.domain.model;
 
-import com.gresk.modules.artist.domain.model.valueobject.ArtistId;
+import com.gresk.shared.domain.id.ArtistId;
 
 import java.time.Instant;
 import java.time.LocalDate;

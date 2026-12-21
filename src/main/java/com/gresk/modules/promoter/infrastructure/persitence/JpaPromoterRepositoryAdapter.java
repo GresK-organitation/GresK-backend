@@ -2,7 +2,7 @@ package com.gresk.modules.promoter.infrastructure.persitence;
 
 import com.gresk.modules.promoter.domain.model.Promoter;
 import com.gresk.modules.promoter.domain.port.out.PromoterRepositoryPort;
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 import com.gresk.shared.domain.MusicGenre;
 import com.gresk.shared.domain.valueobject.Email;
 import lombok.RequiredArgsConstructor;

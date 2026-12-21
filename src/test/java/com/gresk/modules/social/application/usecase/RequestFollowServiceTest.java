@@ -9,7 +9,7 @@ import com.gresk.modules.social.domain.port.out.FollowRequestRepository;
 import com.gresk.modules.social.domain.port.out.UserDirectoryPort;
 import com.gresk.modules.social.domain.port.out.UserFollowRepository;
 import com.gresk.modules.social.domain.port.out.UserPrivacyRepository;
-import com.gresk.modules.user.domain.model.UserId;
+import com.gresk.shared.domain.id.UserId;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

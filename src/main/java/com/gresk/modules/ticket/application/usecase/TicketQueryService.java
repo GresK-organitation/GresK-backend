@@ -3,7 +3,7 @@ package com.gresk.modules.ticket.application.usecase;
 import com.gresk.modules.ticket.api.TicketApi;
 import com.gresk.modules.ticket.api.TicketView;
 import com.gresk.modules.ticket.domain.model.Ticket;
-import com.gresk.modules.ticket.domain.model.TicketId;
+import com.gresk.shared.domain.id.TicketId;
 import com.gresk.modules.ticket.domain.model.TicketStatus;
 import com.gresk.modules.ticket.domain.port.out.TicketRepository;
 import lombok.RequiredArgsConstructor;

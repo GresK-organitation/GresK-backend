@@ -1,12 +1,12 @@
 package com.gresk.modules.journal.application.usecase;
 
-import com.gresk.modules.event.domain.model.EventId;
+import com.gresk.shared.domain.id.EventId;
 import com.gresk.modules.journal.domain.model.JournalEntry;
 import com.gresk.modules.journal.domain.port.out.JournalEntryRepository;
 import com.gresk.modules.social.domain.model.UserSummary;
 import com.gresk.modules.social.domain.port.out.UserDirectoryPort;
 import com.gresk.modules.social.domain.port.out.UserFollowRepository;
-import com.gresk.modules.user.domain.model.UserId;
+import com.gresk.shared.domain.id.UserId;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;

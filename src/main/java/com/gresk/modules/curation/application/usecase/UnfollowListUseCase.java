@@ -2,7 +2,7 @@ package com.gresk.modules.curation.application.usecase;
 
 import com.gresk.modules.curation.domain.model.CuratedListId;
 import com.gresk.modules.curation.domain.port.out.ListFollowerRepository;
-import com.gresk.modules.user.domain.model.UserId;
+import com.gresk.shared.domain.id.UserId;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;

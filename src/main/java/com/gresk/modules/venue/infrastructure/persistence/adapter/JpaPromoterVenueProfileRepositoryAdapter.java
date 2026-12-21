@@ -1,8 +1,8 @@
 package com.gresk.modules.venue.infrastructure.persistence.adapter;
 
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 import com.gresk.modules.venue.domain.model.PromoterVenueProfile;
-import com.gresk.modules.venue.domain.model.VenueId;
+import com.gresk.shared.domain.id.VenueId;
 import com.gresk.modules.venue.domain.port.out.PromoterVenueProfileRepositoryPort;
 import com.gresk.modules.venue.infrastructure.persistence.mapper.PromoterVenueProfileMapper;
 import com.gresk.modules.venue.infrastructure.persistence.repository.PromoterVenueProfileJpaRepository;

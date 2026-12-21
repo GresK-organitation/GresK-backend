@@ -4,7 +4,7 @@ import com.gresk.modules.email.domain.exception.InvalidEmailStateException;
 import com.gresk.modules.email.domain.model.*;
 import com.gresk.modules.email.domain.port.out.EmailAttachmentRepositoryPort;
 import com.gresk.modules.email.domain.port.out.EmailMessageRepositoryPort;
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 

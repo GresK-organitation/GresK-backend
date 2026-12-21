@@ -2,7 +2,7 @@ package com.gresk.modules.finance.infrastructure.adapter;
 
 import com.gresk.modules.expense.application.ExpenseQueryService;
 import com.gresk.modules.finance.domain.port.out.ProductionCostProviderPort;
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 

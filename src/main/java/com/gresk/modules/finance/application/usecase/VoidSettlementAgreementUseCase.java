@@ -10,7 +10,7 @@ import com.gresk.modules.finance.domain.model.SettlementAgreementId;
 import com.gresk.modules.finance.domain.model.SettlementStatus;
 import com.gresk.modules.finance.domain.port.out.SettlementAgreementRepositoryPort;
 import com.gresk.modules.finance.domain.port.out.SettlementRepositoryPort;
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;

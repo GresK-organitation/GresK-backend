@@ -3,7 +3,7 @@ package com.gresk.modules.booking.domain.port.out;
 import com.gresk.modules.booking.domain.model.Booking;
 import com.gresk.modules.booking.domain.model.BookingId;
 import com.gresk.modules.booking.domain.model.BookingStatus;
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 
 import java.time.Instant;
 import java.util.List;

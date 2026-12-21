@@ -1,7 +1,7 @@
 package com.gresk.modules.event.infrastructure.venue;
 
 import com.gresk.modules.event.domain.port.out.VenueCatalogQueryPort;
-import com.gresk.modules.venue.domain.model.VenueId;
+import com.gresk.shared.domain.id.VenueId;
 import com.gresk.modules.venue.domain.port.out.VenueRepositoryPort;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;

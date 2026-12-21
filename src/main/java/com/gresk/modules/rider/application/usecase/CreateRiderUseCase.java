@@ -1,8 +1,8 @@
 package com.gresk.modules.rider.application.usecase;
 
-import com.gresk.modules.artist.domain.model.valueobject.ArtistId;
+import com.gresk.shared.domain.id.ArtistId;
 import com.gresk.modules.artist.domain.port.out.ArtistRepositoryPort;
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 import com.gresk.modules.rider.application.command.CreateRiderCommand;
 import com.gresk.modules.rider.domain.model.TechnicalRider;
 import com.gresk.modules.rider.domain.port.out.RiderRepositoryPort;

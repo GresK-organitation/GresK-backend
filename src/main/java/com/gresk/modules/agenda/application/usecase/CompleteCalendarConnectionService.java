@@ -9,7 +9,7 @@ import com.gresk.modules.agenda.domain.model.SyncStatus;
 import com.gresk.modules.agenda.domain.port.out.CalendarSyncAccountRepository;
 import com.gresk.modules.agenda.domain.port.out.OAuthCalendarClientPort;
 import com.gresk.modules.agenda.domain.port.out.OAuthCalendarClientPort.ExternalAccountAuthResult;
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;

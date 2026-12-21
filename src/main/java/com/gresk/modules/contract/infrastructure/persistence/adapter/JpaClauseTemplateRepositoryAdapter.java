@@ -6,7 +6,7 @@ import com.gresk.modules.contract.domain.model.ContractType;
 import com.gresk.modules.contract.domain.port.out.ClauseTemplateRepositoryPort;
 import com.gresk.modules.contract.infrastructure.persistence.mapper.ClauseTemplateMapper;
 import com.gresk.modules.contract.infrastructure.persistence.repository.ClauseTemplateJpaRepository;
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;

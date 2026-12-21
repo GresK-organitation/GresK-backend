@@ -1,5 +1,6 @@
 package com.gresk.modules.contract.domain.model;
 
+import com.gresk.shared.domain.id.ContractId;
 import com.gresk.modules.contract.domain.model.valueobject.AuditAction;
 
 import java.time.Instant;

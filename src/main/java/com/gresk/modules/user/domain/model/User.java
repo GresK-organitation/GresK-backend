@@ -1,6 +1,7 @@
 package com.gresk.modules.user.domain.model;
 
-import com.gresk.modules.account.domain.model.AccountId;
+import com.gresk.shared.domain.id.UserId;
+import com.gresk.shared.domain.id.AccountId;
 import com.gresk.modules.user.domain.exception.InvalidPointsException;
 import com.gresk.shared.domain.MusicGenre;
 import com.gresk.shared.domain.Role;

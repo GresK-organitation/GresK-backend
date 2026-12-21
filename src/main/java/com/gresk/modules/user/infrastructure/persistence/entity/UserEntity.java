@@ -1,6 +1,6 @@
 package com.gresk.modules.user.infrastructure.persistence.entity;
 
-import com.gresk.modules.account.domain.model.AccountId;
+import com.gresk.shared.domain.id.AccountId;
 import com.gresk.modules.user.domain.model.UserTier;
 import com.gresk.shared.domain.MusicGenre;
 import com.gresk.shared.domain.Role;

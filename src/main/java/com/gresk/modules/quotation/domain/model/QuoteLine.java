@@ -3,7 +3,7 @@ package com.gresk.modules.quotation.domain.model;
 import com.gresk.modules.quotation.domain.model.valueobject.RiderItemReference;
 import com.gresk.modules.rider.domain.model.RiderItemCategory;
 import com.gresk.modules.rider.domain.model.valueobject.FulfillmentSource;
-import com.gresk.modules.supplier.domain.model.SupplierId;
+import com.gresk.shared.domain.id.SupplierId;
 import com.gresk.shared.domain.valueobject.Money;
 
 import java.util.Optional;

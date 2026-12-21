@@ -1,6 +1,6 @@
 package com.gresk.modules.musicdna.domain.model;
 
-import com.gresk.modules.user.domain.model.UserId;
+import com.gresk.shared.domain.id.UserId;
 import com.gresk.shared.domain.valueobject.AssetId;
 
 import java.time.Instant;

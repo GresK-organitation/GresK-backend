@@ -8,7 +8,7 @@ import com.gresk.modules.artist.domain.model.valueobject.BillingDetails;
 import com.gresk.modules.artist.domain.model.valueobject.ContactRole;
 import com.gresk.modules.artist.domain.model.valueobject.RosterMemberId;
 import com.gresk.modules.artist.domain.port.out.RosterMemberRepositoryPort;
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 import com.gresk.shared.domain.valueobject.Email;
 import com.gresk.shared.domain.valueobject.Name;
 import lombok.RequiredArgsConstructor;

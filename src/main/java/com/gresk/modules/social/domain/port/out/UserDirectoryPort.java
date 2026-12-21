@@ -1,7 +1,7 @@
 package com.gresk.modules.social.domain.port.out;
 
 import com.gresk.modules.social.domain.model.UserSummary;
-import com.gresk.modules.user.domain.model.UserId;
+import com.gresk.shared.domain.id.UserId;
 import org.springframework.data.domain.PageRequest;
 
 import java.util.List;

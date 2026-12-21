@@ -1,6 +1,6 @@
 package com.gresk.modules.discovery.application.usecase;
 
-import com.gresk.modules.artist.domain.model.valueobject.ArtistId;
+import com.gresk.shared.domain.id.ArtistId;
 import com.gresk.modules.discovery.application.dto.NearbyArtistsResult;
 import com.gresk.modules.discovery.application.usecase.support.NearbyArtistResultMapper;
 import com.gresk.modules.discovery.application.usecase.support.WidenableNearbySearch;

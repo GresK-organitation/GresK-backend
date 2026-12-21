@@ -5,7 +5,7 @@ import com.gresk.modules.finance.domain.model.InvoiceId;
 import com.gresk.modules.finance.domain.port.out.InvoiceRepositoryPort;
 import com.gresk.modules.finance.infrastructure.persistence.mapper.InvoiceMapper;
 import com.gresk.modules.finance.infrastructure.persistence.repository.InvoiceJpaRepository;
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;

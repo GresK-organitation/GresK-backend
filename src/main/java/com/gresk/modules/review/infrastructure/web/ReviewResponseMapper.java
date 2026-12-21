@@ -2,7 +2,7 @@ package com.gresk.modules.review.infrastructure.web;
 
 import com.gresk.modules.review.application.usecase.ReviewWithLikeContext;
 import com.gresk.modules.review.domain.model.Review;
-import com.gresk.modules.user.domain.model.UserId;
+import com.gresk.shared.domain.id.UserId;
 import org.springframework.stereotype.Component;
 
 @Component

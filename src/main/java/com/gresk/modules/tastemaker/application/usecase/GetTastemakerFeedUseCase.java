@@ -4,7 +4,7 @@ import com.gresk.modules.tastemaker.domain.model.Recommendation;
 import com.gresk.modules.tastemaker.domain.model.TastemakerId;
 import com.gresk.modules.tastemaker.domain.port.out.RecommendationRepository;
 import com.gresk.modules.tastemaker.domain.port.out.TastemakerFollowerRepository;
-import com.gresk.modules.user.domain.model.UserId;
+import com.gresk.shared.domain.id.UserId;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;

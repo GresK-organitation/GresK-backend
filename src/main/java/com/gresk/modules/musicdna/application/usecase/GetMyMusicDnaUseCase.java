@@ -3,7 +3,7 @@ package com.gresk.modules.musicdna.application.usecase;
 import com.gresk.modules.musicdna.application.port.out.MusicDnaAsyncRecalculationPort;
 import com.gresk.modules.musicdna.domain.model.UserMusicDna;
 import com.gresk.modules.musicdna.domain.port.out.MusicDnaRepository;
-import com.gresk.modules.user.domain.model.UserId;
+import com.gresk.shared.domain.id.UserId;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;

@@ -6,7 +6,7 @@ import com.gresk.modules.email.application.usecase.*;
 import com.gresk.modules.email.domain.exception.InvalidDraftReplyStatusException;
 import com.gresk.modules.email.domain.model.EmailDraftReply;
 import com.gresk.modules.email.domain.model.EmailMessageId;
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

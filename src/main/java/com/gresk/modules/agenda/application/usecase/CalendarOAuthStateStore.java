@@ -2,7 +2,7 @@ package com.gresk.modules.agenda.application.usecase;
 
 import com.gresk.shared.domain.exception.ValidationException;
 import com.gresk.modules.agenda.domain.model.CalendarProvider;
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 import org.springframework.stereotype.Component;
 
 import java.security.SecureRandom;

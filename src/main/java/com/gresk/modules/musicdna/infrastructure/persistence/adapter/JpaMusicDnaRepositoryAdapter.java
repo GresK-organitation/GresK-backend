@@ -5,7 +5,7 @@ import com.gresk.modules.musicdna.domain.port.out.MusicDnaRepository;
 import com.gresk.modules.musicdna.infrastructure.persistence.entity.UserMusicDnaEntity;
 import com.gresk.modules.musicdna.infrastructure.persistence.mapper.UserMusicDnaMapper;
 import com.gresk.modules.musicdna.infrastructure.persistence.repository.UserMusicDnaJpaRepository;
-import com.gresk.modules.user.domain.model.UserId;
+import com.gresk.shared.domain.id.UserId;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;

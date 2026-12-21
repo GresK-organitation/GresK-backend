@@ -8,7 +8,7 @@ import com.gresk.modules.contract.application.command.CreateContractCommand;
 import com.gresk.modules.contract.domain.model.Contract;
 import com.gresk.modules.contract.domain.model.valueobject.ContractParty;
 import com.gresk.modules.contract.domain.port.out.ContractRepositoryPort;
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;

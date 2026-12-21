@@ -1,11 +1,11 @@
 package com.gresk.modules.ticket;
 
-import com.gresk.modules.event.domain.model.EventId;
+import com.gresk.shared.domain.id.EventId;
 import com.gresk.modules.ticket.domain.model.QrCode;
 import com.gresk.modules.ticket.domain.model.Ticket;
-import com.gresk.modules.ticket.domain.model.TicketId;
+import com.gresk.shared.domain.id.TicketId;
 import com.gresk.modules.ticket.domain.model.TicketStatus;
-import com.gresk.modules.user.domain.model.UserId;
+import com.gresk.shared.domain.id.UserId;
 import com.gresk.shared.domain.exception.ConflictException;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

@@ -1,7 +1,7 @@
 package com.gresk.modules.artist.domain.port.out;
 
 import com.gresk.modules.artist.domain.model.ArtistTractionSnapshot;
-import com.gresk.modules.artist.domain.model.valueobject.ArtistId;
+import com.gresk.shared.domain.id.ArtistId;
 
 import java.time.LocalDate;
 import java.util.Optional;

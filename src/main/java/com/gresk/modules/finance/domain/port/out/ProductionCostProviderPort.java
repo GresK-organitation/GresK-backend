@@ -1,7 +1,7 @@
 package com.gresk.modules.finance.domain.port.out;
 
 import com.gresk.modules.finance.domain.model.valueobject.CostSubcategory;
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 
 import java.math.BigDecimal;
 import java.util.List;

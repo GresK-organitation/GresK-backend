@@ -1,7 +1,7 @@
 package com.gresk.modules.curation.infrastructure.adapter;
 
 import com.gresk.modules.curation.domain.port.out.JournalEntryLookupPort;
-import com.gresk.modules.journal.domain.model.JournalEntryId;
+import com.gresk.shared.domain.id.JournalEntryId;
 import com.gresk.modules.journal.domain.port.out.JournalEntryRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;

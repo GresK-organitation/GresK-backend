@@ -1,7 +1,8 @@
 package com.gresk.modules.rider.domain.model;
 
-import com.gresk.modules.artist.domain.model.valueobject.ArtistId;
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.RiderId;
+import com.gresk.shared.domain.id.ArtistId;
+import com.gresk.shared.domain.id.PromoterId;
 import com.gresk.modules.rider.domain.exception.LineItemNotFoundException;
 import com.gresk.modules.rider.domain.exception.RiderAlreadyPublishedException;
 import com.gresk.modules.rider.domain.exception.RiderIncompletException;

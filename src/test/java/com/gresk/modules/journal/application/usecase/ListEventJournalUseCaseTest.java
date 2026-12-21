@@ -5,7 +5,7 @@ import com.gresk.modules.journal.domain.port.out.JournalEntryRepository;
 import com.gresk.modules.social.domain.model.UserSummary;
 import com.gresk.modules.social.domain.port.out.UserDirectoryPort;
 import com.gresk.modules.social.domain.port.out.UserFollowRepository;
-import com.gresk.modules.user.domain.model.UserId;
+import com.gresk.shared.domain.id.UserId;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;

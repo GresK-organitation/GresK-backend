@@ -3,7 +3,7 @@ package com.gresk.modules.event.application.usecase;
 import com.gresk.modules.event.application.query.CalendarEventsQuery;
 import com.gresk.modules.event.domain.model.CalendarEvent;
 import com.gresk.modules.event.domain.port.out.EventRepository;
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;

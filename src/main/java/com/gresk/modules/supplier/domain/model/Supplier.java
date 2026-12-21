@@ -1,7 +1,8 @@
 package com.gresk.modules.supplier.domain.model;
 
+import com.gresk.shared.domain.id.SupplierId;
 import com.gresk.shared.domain.exception.NotFoundException;
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 import com.gresk.modules.supplier.domain.model.valueobject.PricingUnit;
 import com.gresk.modules.supplier.domain.model.valueobject.SupplierCategory;
 import com.gresk.modules.supplier.domain.model.valueobject.SupplierContact;

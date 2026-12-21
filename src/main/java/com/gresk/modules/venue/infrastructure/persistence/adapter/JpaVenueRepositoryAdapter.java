@@ -1,7 +1,7 @@
 package com.gresk.modules.venue.infrastructure.persistence.adapter;
 
 import com.gresk.modules.venue.domain.model.Venue;
-import com.gresk.modules.venue.domain.model.VenueId;
+import com.gresk.shared.domain.id.VenueId;
 import com.gresk.modules.venue.domain.port.out.VenueRepositoryPort;
 import com.gresk.modules.venue.infrastructure.persistence.mapper.VenueMapper;
 import com.gresk.modules.venue.infrastructure.persistence.repository.VenueJpaRepository;

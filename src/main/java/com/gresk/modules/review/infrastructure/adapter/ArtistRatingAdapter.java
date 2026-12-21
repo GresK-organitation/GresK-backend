@@ -1,8 +1,8 @@
 package com.gresk.modules.review.infrastructure.adapter;
 
-import com.gresk.modules.artist.domain.model.valueobject.ArtistId;
+import com.gresk.shared.domain.id.ArtistId;
 import com.gresk.modules.artist.domain.port.out.ArtistRepositoryPort;
-import com.gresk.modules.event.domain.model.EventId;
+import com.gresk.shared.domain.id.EventId;
 import com.gresk.modules.event.domain.port.out.EventRepository;
 import com.gresk.modules.review.domain.port.out.ArtistRatingPort;
 import com.gresk.modules.review.infrastructure.persistence.ArtistRatingQueryRepository;

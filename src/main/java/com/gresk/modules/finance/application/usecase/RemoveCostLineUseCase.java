@@ -7,7 +7,7 @@ import com.gresk.modules.finance.domain.model.EventFinancialPlan;
 import com.gresk.modules.finance.domain.model.EventFinancialPlanId;
 import com.gresk.modules.finance.domain.model.valueobject.CostLineId;
 import com.gresk.modules.finance.domain.port.out.EventFinancialPlanRepositoryPort;
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;

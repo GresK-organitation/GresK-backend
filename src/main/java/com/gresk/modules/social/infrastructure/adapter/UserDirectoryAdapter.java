@@ -3,7 +3,7 @@ package com.gresk.modules.social.infrastructure.adapter;
 import com.gresk.modules.social.domain.model.UserSummary;
 import com.gresk.modules.social.domain.port.out.UserDirectoryPort;
 import com.gresk.modules.social.infrastructure.persistence.SocialUserQueryRepository;
-import com.gresk.modules.user.domain.model.UserId;
+import com.gresk.shared.domain.id.UserId;
 import com.gresk.modules.user.infrastructure.persistence.entity.UserEntity;
 import com.gresk.shared.domain.valueobject.AssetId;
 import lombok.RequiredArgsConstructor;

@@ -1,14 +1,15 @@
 package com.gresk.modules.journal.infrastructure.persistence.mapper;
 
+import com.gresk.shared.domain.id.JournalEntryId;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.gresk.modules.artist.domain.model.valueobject.ArtistId;
-import com.gresk.modules.event.domain.model.EventId;
+import com.gresk.shared.domain.id.ArtistId;
+import com.gresk.shared.domain.id.EventId;
 import com.gresk.modules.journal.domain.model.*;
 import com.gresk.modules.journal.infrastructure.persistence.entity.JournalEntryEntity;
 import com.gresk.modules.journal.infrastructure.persistence.entity.JournalEntryMediaEntity;
-import com.gresk.modules.user.domain.model.UserId;
+import com.gresk.shared.domain.id.UserId;
 import com.gresk.shared.domain.valueobject.AssetId;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;

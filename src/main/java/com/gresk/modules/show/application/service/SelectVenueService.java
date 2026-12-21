@@ -8,7 +8,7 @@ import com.gresk.modules.show.domain.port.out.ShowRepositoryPort;
 import com.gresk.modules.show.domain.port.out.VenueTechnicalFileQueryPort;
 import com.gresk.modules.venue.domain.exception.CapacityConfigurationNotFoundException;
 import com.gresk.modules.venue.domain.exception.VenueNotFoundException;
-import com.gresk.modules.venue.domain.model.VenueId;
+import com.gresk.shared.domain.id.VenueId;
 import com.gresk.modules.venue.domain.model.valueobject.CapacityConfiguration;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -35,7 +35,7 @@ public class SelectVenueService implements SelectVenueUseCase {
                 .orElseThrow(() -> new CapacityConfigurationNotFoundException(command.capacityConfigCode()));
 
         show.selectVenue(new VenueBooking(
-                new com.gresk.modules.venue.domain.model.VenueId(venueSummary.venueId()),
+                new com.gresk.shared.domain.id.VenueId(venueSummary.venueId()),
                 venueSummary.name(), config.code(), config.label(), config.maxCapacity(),
                 venueSummary.street(), venueSummary.city(), venueSummary.country(),
                 venueSummary.latitude(), venueSummary.longitude()));

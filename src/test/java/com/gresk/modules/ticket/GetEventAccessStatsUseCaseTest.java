@@ -2,14 +2,14 @@ package com.gresk.modules.ticket;
 
 import com.gresk.modules.event.domain.model.Capacity;
 import com.gresk.modules.event.domain.model.Event;
-import com.gresk.modules.event.domain.model.EventId;
+import com.gresk.shared.domain.id.EventId;
 import com.gresk.modules.event.domain.port.out.EventRepository;
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 import com.gresk.modules.ticket.application.usecase.EventAccessStats;
 import com.gresk.modules.ticket.application.usecase.GetEventAccessStatsUseCase;
 import com.gresk.modules.ticket.domain.exception.UnauthorizedTicketAccessException;
 import com.gresk.modules.ticket.domain.model.Ticket;
-import com.gresk.modules.ticket.domain.model.TicketId;
+import com.gresk.shared.domain.id.TicketId;
 import com.gresk.modules.ticket.domain.model.TicketStatus;
 import com.gresk.modules.ticket.domain.port.out.TicketRepository;
 import org.junit.jupiter.api.Test;

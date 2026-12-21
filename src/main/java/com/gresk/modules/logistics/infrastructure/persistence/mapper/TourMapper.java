@@ -11,7 +11,7 @@ import com.gresk.modules.logistics.infrastructure.persistence.entity.EmergencyCo
 import com.gresk.modules.logistics.infrastructure.persistence.entity.PointOfInterestEmbeddable;
 import com.gresk.modules.logistics.infrastructure.persistence.entity.TourEntity;
 import com.gresk.modules.logistics.infrastructure.persistence.entity.TourLegEmbeddable;
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 import com.gresk.shared.domain.valueobject.Coordinates;
 import org.springframework.stereotype.Component;
 

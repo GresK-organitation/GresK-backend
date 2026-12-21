@@ -1,7 +1,7 @@
 package com.gresk.modules.artist.infrastructure.persistence;
 
 import com.gresk.modules.artist.domain.model.ArtistMetricsSnapshot;
-import com.gresk.modules.artist.domain.model.valueobject.ArtistId;
+import com.gresk.shared.domain.id.ArtistId;
 import com.gresk.modules.artist.domain.port.out.ArtistMetricsSnapshotRepositoryPort;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;

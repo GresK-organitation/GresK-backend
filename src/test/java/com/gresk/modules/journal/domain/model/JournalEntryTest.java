@@ -1,9 +1,9 @@
 package com.gresk.modules.journal.domain.model;
 
-import com.gresk.modules.artist.domain.model.valueobject.ArtistId;
+import com.gresk.shared.domain.id.ArtistId;
 import com.gresk.modules.journal.domain.exception.InvalidJournalEntryException;
 import com.gresk.modules.journal.domain.exception.TooManyMediaItemsException;
-import com.gresk.modules.user.domain.model.UserId;
+import com.gresk.shared.domain.id.UserId;
 import com.gresk.shared.domain.valueobject.AssetId;
 import org.junit.jupiter.api.Test;
 

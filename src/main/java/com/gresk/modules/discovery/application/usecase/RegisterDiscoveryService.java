@@ -1,6 +1,6 @@
 package com.gresk.modules.discovery.application.usecase;
 
-import com.gresk.modules.artist.domain.model.valueobject.ArtistId;
+import com.gresk.shared.domain.id.ArtistId;
 import com.gresk.modules.discovery.domain.exception.ArtistDiscoveryProfileNotFoundException;
 import com.gresk.modules.discovery.domain.exception.DailyDiscoveryCapExceededException;
 import com.gresk.modules.discovery.domain.model.ArtistDiscoveryProfile;
@@ -10,7 +10,7 @@ import com.gresk.modules.discovery.domain.model.valueobject.DiscoverySource;
 import com.gresk.modules.discovery.domain.port.out.ArtistCatalogPort;
 import com.gresk.modules.discovery.domain.port.out.ArtistDiscoveryProfileRepository;
 import com.gresk.modules.discovery.domain.port.out.UserArtistDiscoveryRepository;
-import com.gresk.modules.user.domain.model.UserId;
+import com.gresk.shared.domain.id.UserId;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;

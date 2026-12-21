@@ -1,6 +1,6 @@
 package com.gresk.modules.show.infrastructure.persistence.adapter;
 
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 import com.gresk.modules.show.domain.model.Show;
 import com.gresk.modules.show.domain.model.ShowId;
 import com.gresk.modules.show.domain.model.ShowStatus;

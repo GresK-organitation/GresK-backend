@@ -2,11 +2,11 @@ package com.gresk.modules.artist.domain.model;
 
 import com.gresk.modules.artist.domain.exception.EpkAssetArchivedException;
 import com.gresk.modules.artist.domain.exception.EpkAssetVersionNotFoundException;
-import com.gresk.modules.artist.domain.model.valueobject.ArtistId;
+import com.gresk.shared.domain.id.ArtistId;
 import com.gresk.modules.artist.domain.model.valueobject.EpkAssetId;
 import com.gresk.modules.artist.domain.model.valueobject.EpkAssetType;
 import com.gresk.modules.artist.domain.model.valueobject.EpkAssetVersion;
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 import com.gresk.shared.domain.valueobject.AssetId;
 
 import java.time.Instant;

@@ -6,7 +6,7 @@ import com.gresk.modules.email.domain.port.out.EmailMessageRepositoryPort;
 import com.gresk.modules.email.domain.port.out.NegotiationRepositoryPort;
 import com.gresk.modules.email.domain.port.out.NegotiationSummarizerPort;
 import com.gresk.modules.email.domain.port.out.NegotiationSummarizerPort.Analysis;
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;

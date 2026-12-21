@@ -1,6 +1,6 @@
 package com.gresk.modules.discovery.infrastructure.persistence.adapter;
 
-import com.gresk.modules.artist.domain.model.valueobject.ArtistId;
+import com.gresk.shared.domain.id.ArtistId;
 import com.gresk.modules.discovery.domain.model.ArtistDiscoveryProfile;
 import com.gresk.modules.discovery.domain.port.out.ArtistDiscoveryProfileRepository;
 import com.gresk.modules.discovery.infrastructure.persistence.entity.ArtistDiscoveryProfileEntity;

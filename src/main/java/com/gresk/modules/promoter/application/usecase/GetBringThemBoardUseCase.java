@@ -5,7 +5,7 @@ import com.gresk.modules.promoter.application.dto.CityDemandLeadDTO;
 import com.gresk.modules.promoter.application.port.in.GetBringThemBoardPort;
 import com.gresk.modules.promoter.application.query.BringThemBoardQuery;
 import com.gresk.modules.promoter.domain.exception.PromoterNotFoundException;
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 import com.gresk.modules.promoter.domain.port.out.PromoterRepositoryPort;
 import com.gresk.modules.promoter.infrastructure.persitence.CityDemandLeadRow;
 import com.gresk.modules.promoter.infrastructure.persitence.PromoterCityDemandQueryRepository;

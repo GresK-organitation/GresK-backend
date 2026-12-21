@@ -1,9 +1,10 @@
 package com.gresk.modules.ticket.domain.model;
 
-import com.gresk.modules.event.domain.model.EventId;
+import com.gresk.shared.domain.id.TicketId;
+import com.gresk.shared.domain.id.EventId;
 import com.gresk.modules.ticket.domain.exception.InvalidTicketStateException;
 import com.gresk.modules.ticket.domain.exception.TicketAlreadyUsedException;
-import com.gresk.modules.user.domain.model.UserId;
+import com.gresk.shared.domain.id.UserId;
 
 import java.math.BigDecimal;
 import java.time.ZonedDateTime;

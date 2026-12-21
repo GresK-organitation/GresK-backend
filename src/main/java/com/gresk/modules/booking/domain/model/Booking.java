@@ -10,7 +10,7 @@ import com.gresk.modules.booking.domain.model.valueobject.MilestoneBlueprint;
 import com.gresk.modules.booking.domain.model.valueobject.TerritorialExclusivity;
 import com.gresk.modules.booking.domain.model.valueobject.VenueRef;
 import com.gresk.modules.booking.domain.service.MilestoneEngine;
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 
 import java.time.Instant;
 import java.util.ArrayList;

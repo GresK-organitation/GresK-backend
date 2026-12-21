@@ -4,7 +4,7 @@ import com.gresk.modules.agenda.application.port.in.ListCalendarAccountsUseCase;
 import com.gresk.modules.agenda.application.query.ListCalendarAccountsQuery;
 import com.gresk.modules.agenda.domain.model.CalendarSyncAccount;
 import com.gresk.modules.agenda.domain.port.out.CalendarSyncAccountRepository;
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;

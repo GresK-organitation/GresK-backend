@@ -5,7 +5,7 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.gresk.modules.contract.domain.model.AuditTrailEntry;
 import com.gresk.modules.contract.domain.model.AuditTrailEntryId;
-import com.gresk.modules.contract.domain.model.ContractId;
+import com.gresk.shared.domain.id.ContractId;
 import com.gresk.modules.contract.infrastructure.persistence.entity.ContractAuditTrailEntity;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;

@@ -1,6 +1,6 @@
 package com.gresk.modules.show.application.service;
 
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 import com.gresk.modules.show.application.command.CreateShowCommand;
 import com.gresk.modules.show.application.port.in.CreateShowUseCase;
 import com.gresk.modules.show.domain.model.Show;

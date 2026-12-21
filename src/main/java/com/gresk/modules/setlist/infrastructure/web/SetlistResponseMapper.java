@@ -3,7 +3,7 @@ package com.gresk.modules.setlist.infrastructure.web;
 import com.gresk.modules.setlist.domain.model.Setlist;
 import com.gresk.modules.setlist.domain.model.SetlistSong;
 import com.gresk.modules.setlist.domain.model.SetlistStatus;
-import com.gresk.modules.user.domain.model.UserId;
+import com.gresk.shared.domain.id.UserId;
 import org.springframework.stereotype.Component;
 
 import java.util.List;

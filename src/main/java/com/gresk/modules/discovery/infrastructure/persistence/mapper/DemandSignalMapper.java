@@ -1,6 +1,6 @@
 package com.gresk.modules.discovery.infrastructure.persistence.mapper;
 
-import com.gresk.modules.artist.domain.model.valueobject.ArtistId;
+import com.gresk.shared.domain.id.ArtistId;
 import com.gresk.modules.discovery.domain.model.DemandSignal;
 import com.gresk.modules.discovery.domain.model.DemandSignalId;
 import com.gresk.modules.discovery.domain.model.valueobject.CitySlug;
@@ -8,7 +8,7 @@ import com.gresk.modules.discovery.domain.model.valueobject.DemandCity;
 import com.gresk.modules.discovery.domain.model.valueobject.DemandSignalStatus;
 import com.gresk.modules.discovery.domain.model.valueobject.DemandSource;
 import com.gresk.modules.discovery.infrastructure.persistence.entity.DemandSignalEntity;
-import com.gresk.modules.user.domain.model.UserId;
+import com.gresk.shared.domain.id.UserId;
 import com.gresk.shared.domain.valueobject.Coordinates;
 import org.springframework.stereotype.Component;
 

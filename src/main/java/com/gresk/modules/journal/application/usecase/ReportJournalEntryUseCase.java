@@ -2,9 +2,9 @@ package com.gresk.modules.journal.application.usecase;
 
 import com.gresk.modules.journal.domain.exception.InvalidJournalEntryException;
 import com.gresk.modules.journal.domain.model.JournalEntry;
-import com.gresk.modules.journal.domain.model.JournalEntryId;
+import com.gresk.shared.domain.id.JournalEntryId;
 import com.gresk.modules.journal.domain.port.out.JournalReportRepository;
-import com.gresk.modules.user.domain.model.UserId;
+import com.gresk.shared.domain.id.UserId;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;

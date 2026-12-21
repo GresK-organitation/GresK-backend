@@ -2,18 +2,18 @@ package com.gresk.modules.musicdna.application.usecase;
 
 import com.gresk.modules.event.domain.exception.EventNotFoundException;
 import com.gresk.modules.event.domain.model.Event;
-import com.gresk.modules.event.domain.model.EventId;
+import com.gresk.shared.domain.id.EventId;
 import com.gresk.modules.event.domain.port.out.EventRepository;
 import com.gresk.modules.musicdna.domain.exception.MusicDnaEventNotOwnedException;
 import com.gresk.modules.musicdna.domain.model.AudienceDnaAggregator;
 import com.gresk.modules.musicdna.domain.model.AudienceDnaInsight;
 import com.gresk.modules.musicdna.domain.model.UserMusicDna;
 import com.gresk.modules.musicdna.domain.port.out.MusicDnaRepository;
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 import com.gresk.modules.ticket.domain.model.Ticket;
 import com.gresk.modules.ticket.domain.model.TicketStatus;
 import com.gresk.modules.ticket.domain.port.out.TicketRepository;
-import com.gresk.modules.user.domain.model.UserId;
+import com.gresk.shared.domain.id.UserId;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 

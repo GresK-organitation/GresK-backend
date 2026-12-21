@@ -16,7 +16,7 @@ import com.gresk.modules.booking.domain.model.valueobject.VenueRef;
 import com.gresk.modules.booking.infrastructure.persistence.entity.BookingDaySheetEntryEntity;
 import com.gresk.modules.booking.infrastructure.persistence.entity.BookingEntity;
 import com.gresk.modules.booking.infrastructure.persistence.entity.BookingMilestoneEntity;
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;

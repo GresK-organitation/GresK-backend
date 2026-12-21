@@ -1,6 +1,6 @@
 package com.gresk.modules.discovery.application.usecase;
 
-import com.gresk.modules.artist.domain.model.valueobject.ArtistId;
+import com.gresk.shared.domain.id.ArtistId;
 import com.gresk.modules.discovery.application.command.RaiseDemandSignalCommand;
 import com.gresk.modules.discovery.application.dto.RaiseDemandSignalResult;
 import com.gresk.modules.discovery.application.event.CityDemandThresholdReachedEvent;
@@ -20,7 +20,7 @@ import com.gresk.modules.discovery.domain.port.out.DemandSignalRepository;
 import com.gresk.modules.discovery.domain.port.out.UserLocation;
 import com.gresk.modules.discovery.domain.port.out.UserProfilePort;
 import com.gresk.modules.user.domain.exception.UserNotFoundException;
-import com.gresk.modules.user.domain.model.UserId;
+import com.gresk.shared.domain.id.UserId;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;

@@ -6,7 +6,7 @@ import com.gresk.modules.promoter.application.port.in.GetPromoterDashboardPort;
 import com.gresk.modules.promoter.domain.exception.PromoterNotActiveException;
 import com.gresk.modules.promoter.domain.exception.PromoterNotFoundException;
 import com.gresk.modules.promoter.domain.model.Promoter;
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 import com.gresk.modules.promoter.domain.model.valueobject.PromoterStats;
 import com.gresk.modules.promoter.domain.port.out.PromoterRepositoryPort;
 import com.gresk.modules.promoter.domain.port.out.PromoterStatsProviderPort;

@@ -6,7 +6,7 @@ import com.gresk.modules.logistics.domain.model.TourId;
 import com.gresk.modules.logistics.domain.port.out.RoomingListRepositoryPort;
 import com.gresk.modules.logistics.infrastructure.persistence.mapper.RoomingListMapper;
 import com.gresk.modules.logistics.infrastructure.persistence.repository.RoomingListJpaRepository;
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;

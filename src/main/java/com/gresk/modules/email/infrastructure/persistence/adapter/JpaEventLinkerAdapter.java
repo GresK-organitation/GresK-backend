@@ -3,7 +3,7 @@ package com.gresk.modules.email.infrastructure.persistence.adapter;
 import com.gresk.modules.email.domain.model.ThreadLink;
 import com.gresk.modules.email.domain.port.out.EventLinkerPort;
 import com.gresk.modules.email.infrastructure.persistence.repository.EmailMessageJpaRepository;
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;

@@ -1,12 +1,12 @@
 package com.gresk.modules.artist.infrastructure.persistence.adapter;
 
 import com.gresk.modules.artist.domain.model.RosterMember;
-import com.gresk.modules.artist.domain.model.valueobject.ArtistId;
+import com.gresk.shared.domain.id.ArtistId;
 import com.gresk.modules.artist.domain.model.valueobject.RosterMemberId;
 import com.gresk.modules.artist.domain.port.out.RosterMemberRepositoryPort;
 import com.gresk.modules.artist.infrastructure.persistence.mapper.RosterMemberMapper;
 import com.gresk.modules.artist.infrastructure.persistence.repository.RosterMemberJpaRepository;
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;

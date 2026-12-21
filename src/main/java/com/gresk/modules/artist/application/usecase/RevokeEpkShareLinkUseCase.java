@@ -6,7 +6,7 @@ import com.gresk.modules.artist.domain.exception.EpkShareLinkNotOwnedException;
 import com.gresk.modules.artist.domain.model.EpkShareLink;
 import com.gresk.modules.artist.domain.model.valueobject.EpkShareLinkId;
 import com.gresk.modules.artist.domain.port.out.EpkShareLinkRepositoryPort;
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;

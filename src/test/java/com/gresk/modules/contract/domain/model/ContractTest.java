@@ -2,7 +2,7 @@ package com.gresk.modules.contract.domain.model;
 
 import com.gresk.modules.contract.domain.exception.InvalidContractStatusTransitionException;
 import com.gresk.modules.contract.domain.model.valueobject.ContractParty;
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 import org.junit.jupiter.api.Test;
 
 import java.util.UUID;

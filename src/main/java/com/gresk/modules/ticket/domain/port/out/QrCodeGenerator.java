@@ -1,7 +1,7 @@
 package com.gresk.modules.ticket.domain.port.out;
 
 import com.gresk.modules.ticket.domain.model.QrCode;
-import com.gresk.modules.ticket.domain.model.TicketId;
+import com.gresk.shared.domain.id.TicketId;
 
 public interface QrCodeGenerator {
 

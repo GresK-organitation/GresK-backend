@@ -1,7 +1,7 @@
 package com.gresk.modules.contract.domain.port.out;
 
 import com.gresk.modules.contract.domain.model.AuditTrailEntry;
-import com.gresk.modules.contract.domain.model.ContractId;
+import com.gresk.shared.domain.id.ContractId;
 
 import java.util.List;
 

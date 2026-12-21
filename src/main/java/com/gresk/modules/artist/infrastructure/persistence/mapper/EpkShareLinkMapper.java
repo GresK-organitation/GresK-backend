@@ -4,7 +4,7 @@ import com.gresk.modules.artist.domain.model.EpkShareLink;
 import com.gresk.modules.artist.domain.model.valueobject.EpkAssetId;
 import com.gresk.modules.artist.domain.model.valueobject.EpkShareLinkId;
 import com.gresk.modules.artist.infrastructure.persistence.entity.EpkShareLinkEntity;
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 import org.springframework.stereotype.Component;
 
 @Component

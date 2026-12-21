@@ -3,7 +3,7 @@ package com.gresk.modules.social.infrastructure.persistence.adapter;
 import com.gresk.modules.social.domain.port.out.UserFollowRepository;
 import com.gresk.modules.social.infrastructure.persistence.entity.UserFollowEntity;
 import com.gresk.modules.social.infrastructure.persistence.repository.UserFollowJpaRepository;
-import com.gresk.modules.user.domain.model.UserId;
+import com.gresk.shared.domain.id.UserId;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Repository;

@@ -15,7 +15,7 @@ import com.gresk.modules.curation.infrastructure.web.request.AddListItemRequest;
 import com.gresk.modules.curation.infrastructure.web.request.CreateCuratedListRequest;
 import com.gresk.modules.curation.infrastructure.web.request.ReorderListItemsRequest;
 import com.gresk.modules.curation.infrastructure.web.request.UpdateCuratedListRequest;
-import com.gresk.modules.user.domain.model.UserId;
+import com.gresk.shared.domain.id.UserId;
 import com.gresk.shared.application.dto.PageResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;

@@ -1,6 +1,6 @@
 package com.gresk.modules.contract.domain.port.out;
 
-import com.gresk.modules.contract.domain.model.ContractId;
+import com.gresk.shared.domain.id.ContractId;
 import com.gresk.modules.contract.domain.model.ContractVersion;
 import com.gresk.modules.contract.domain.model.ContractVersionId;
 

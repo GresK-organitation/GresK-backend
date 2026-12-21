@@ -1,12 +1,12 @@
 package com.gresk.modules.journal.infrastructure.persistence.adapter;
 
-import com.gresk.modules.journal.domain.model.JournalEntryId;
+import com.gresk.shared.domain.id.JournalEntryId;
 import com.gresk.modules.journal.domain.model.JournalReportStatus;
 import com.gresk.modules.journal.domain.model.PendingJournalReport;
 import com.gresk.modules.journal.domain.port.out.JournalReportRepository;
 import com.gresk.modules.journal.infrastructure.persistence.entity.JournalEntryReportEntity;
 import com.gresk.modules.journal.infrastructure.persistence.repository.JournalEntryReportJpaRepository;
-import com.gresk.modules.user.domain.model.UserId;
+import com.gresk.shared.domain.id.UserId;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;

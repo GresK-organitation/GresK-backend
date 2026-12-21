@@ -1,6 +1,6 @@
 package com.gresk.modules.tastemaker.infrastructure.adapter;
 
-import com.gresk.modules.event.domain.model.EventId;
+import com.gresk.shared.domain.id.EventId;
 import com.gresk.modules.event.domain.port.out.EventRepository;
 import com.gresk.modules.tastemaker.domain.port.out.EventOwnershipPort;
 import lombok.RequiredArgsConstructor;

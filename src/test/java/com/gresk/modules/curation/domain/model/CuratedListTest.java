@@ -3,7 +3,7 @@ package com.gresk.modules.curation.domain.model;
 import com.gresk.modules.curation.domain.exception.DuplicateListItemException;
 import com.gresk.modules.curation.domain.exception.InvalidCuratedListException;
 import com.gresk.modules.curation.domain.exception.ListItemNotFoundException;
-import com.gresk.modules.user.domain.model.UserId;
+import com.gresk.shared.domain.id.UserId;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;

@@ -1,7 +1,7 @@
 package com.gresk.modules.account.infrastructure.persistence;
 
 import com.gresk.modules.account.domain.model.Account;
-import com.gresk.modules.account.domain.model.AccountId;
+import com.gresk.shared.domain.id.AccountId;
 import com.gresk.modules.account.domain.port.out.AccountRepositoryPort;
 import com.gresk.modules.account.infrastructure.persistence.jpa.AccountJpaRepository;
 import com.gresk.shared.domain.valueobject.Email;

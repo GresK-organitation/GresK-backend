@@ -3,7 +3,7 @@ package com.gresk.modules.social.infrastructure.persistence.adapter;
 import com.gresk.modules.social.domain.port.out.UserPrivacyRepository;
 import com.gresk.modules.social.infrastructure.persistence.entity.UserPrivacySettingEntity;
 import com.gresk.modules.social.infrastructure.persistence.repository.UserPrivacySettingJpaRepository;
-import com.gresk.modules.user.domain.model.UserId;
+import com.gresk.shared.domain.id.UserId;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;

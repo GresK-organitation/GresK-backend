@@ -1,7 +1,7 @@
 package com.gresk.modules.journal.application.usecase;
 
-import com.gresk.modules.artist.domain.model.valueobject.ArtistId;
-import com.gresk.modules.event.domain.model.EventId;
+import com.gresk.shared.domain.id.ArtistId;
+import com.gresk.shared.domain.id.EventId;
 import com.gresk.modules.journal.domain.exception.InvalidJournalEntryException;
 import com.gresk.modules.journal.domain.port.out.ArtistLookupPort;
 import com.gresk.modules.journal.domain.port.out.EventLookupPort;

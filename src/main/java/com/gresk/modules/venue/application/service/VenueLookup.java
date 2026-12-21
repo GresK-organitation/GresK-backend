@@ -3,7 +3,7 @@ package com.gresk.modules.venue.application.service;
 import com.gresk.modules.venue.domain.exception.VenueNotEditableException;
 import com.gresk.modules.venue.domain.exception.VenueNotFoundException;
 import com.gresk.modules.venue.domain.model.Venue;
-import com.gresk.modules.venue.domain.model.VenueId;
+import com.gresk.shared.domain.id.VenueId;
 import com.gresk.modules.venue.domain.port.out.VenueRepositoryPort;
 
 /** Helper interno: evita repetir el find-or-404 en cada servicio del catálogo global. */

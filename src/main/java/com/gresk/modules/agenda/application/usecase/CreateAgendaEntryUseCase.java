@@ -3,7 +3,7 @@ package com.gresk.modules.agenda.application.usecase;
 import com.gresk.modules.agenda.application.command.CreateAgendaEntryCommand;
 import com.gresk.modules.agenda.domain.model.AgendaEntry;
 import com.gresk.modules.agenda.domain.port.out.AgendaEntryRepository;
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;

@@ -1,10 +1,10 @@
 package com.gresk.modules.journal.domain.port.out;
 
-import com.gresk.modules.event.domain.model.EventId;
-import com.gresk.modules.user.domain.model.UserId;
+import com.gresk.shared.domain.id.EventId;
+import com.gresk.shared.domain.id.UserId;
 import java.time.Instant;
 import com.gresk.modules.journal.domain.model.JournalEntry;
-import com.gresk.modules.journal.domain.model.JournalEntryId;
+import com.gresk.shared.domain.id.JournalEntryId;
 import org.springframework.data.domain.PageRequest;
 
 import java.util.List;

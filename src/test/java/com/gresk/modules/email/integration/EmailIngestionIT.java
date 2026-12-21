@@ -8,7 +8,7 @@ import com.gresk.modules.email.application.usecase.IngestEmailUseCase;
 import com.gresk.modules.email.domain.model.*;
 import com.gresk.modules.email.domain.model.EmailProcessingResult.ExtractedEntity;
 import com.gresk.modules.email.domain.port.out.*;
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 import com.gresk.support.AbstractIntegrationTest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;

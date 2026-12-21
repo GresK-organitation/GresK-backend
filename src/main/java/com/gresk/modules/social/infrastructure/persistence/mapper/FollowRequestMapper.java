@@ -4,7 +4,7 @@ import com.gresk.modules.social.domain.model.FollowRequest;
 import com.gresk.modules.social.domain.model.FollowRequestId;
 import com.gresk.modules.social.domain.model.valueobject.FollowRequestStatus;
 import com.gresk.modules.social.infrastructure.persistence.entity.FollowRequestEntity;
-import com.gresk.modules.user.domain.model.UserId;
+import com.gresk.shared.domain.id.UserId;
 import org.springframework.stereotype.Component;
 
 @Component

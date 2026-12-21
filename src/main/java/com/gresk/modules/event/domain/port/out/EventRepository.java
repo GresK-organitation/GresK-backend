@@ -2,8 +2,8 @@ package com.gresk.modules.event.domain.port.out;
 
 import com.gresk.modules.event.domain.model.CalendarEvent;
 import com.gresk.modules.event.domain.model.Event;
-import com.gresk.modules.event.domain.model.EventId;
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.EventId;
+import com.gresk.shared.domain.id.PromoterId;
 import org.springframework.data.domain.PageRequest;
 
 import java.time.Instant;

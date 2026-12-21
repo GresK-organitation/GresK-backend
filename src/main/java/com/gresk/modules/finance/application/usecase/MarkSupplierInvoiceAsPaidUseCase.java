@@ -6,7 +6,7 @@ import com.gresk.modules.finance.domain.exception.SupplierInvoiceNotFoundExcepti
 import com.gresk.modules.finance.domain.model.SupplierInvoice;
 import com.gresk.modules.finance.domain.model.SupplierInvoiceId;
 import com.gresk.modules.finance.domain.port.out.SupplierInvoiceRepositoryPort;
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;

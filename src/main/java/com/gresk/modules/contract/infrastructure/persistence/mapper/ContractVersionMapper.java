@@ -2,7 +2,7 @@ package com.gresk.modules.contract.infrastructure.persistence.mapper;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.gresk.modules.contract.domain.model.ContractId;
+import com.gresk.shared.domain.id.ContractId;
 import com.gresk.modules.contract.domain.model.ContractVersion;
 import com.gresk.modules.contract.domain.model.ContractVersionId;
 import com.gresk.modules.contract.domain.model.valueobject.ContractClause;

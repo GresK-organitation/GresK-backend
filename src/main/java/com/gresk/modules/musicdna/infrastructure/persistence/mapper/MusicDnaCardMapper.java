@@ -3,7 +3,7 @@ package com.gresk.modules.musicdna.infrastructure.persistence.mapper;
 import com.gresk.modules.musicdna.domain.model.MusicDnaCard;
 import com.gresk.modules.musicdna.domain.model.MusicDnaCardId;
 import com.gresk.modules.musicdna.infrastructure.persistence.entity.MusicDnaCardEntity;
-import com.gresk.modules.user.domain.model.UserId;
+import com.gresk.shared.domain.id.UserId;
 import com.gresk.shared.domain.valueobject.AssetId;
 import org.springframework.stereotype.Component;
 

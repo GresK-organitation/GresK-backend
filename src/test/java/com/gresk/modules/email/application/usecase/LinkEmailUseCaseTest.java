@@ -5,7 +5,7 @@ import com.gresk.modules.email.domain.exception.InvalidLinkRequestException;
 import com.gresk.modules.email.domain.exception.ShowNotOwnedException;
 import com.gresk.modules.email.domain.model.EmailMessage;
 import com.gresk.modules.email.domain.port.out.EmailMessageRepositoryPort;
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 import com.gresk.shared.domain.LinkStatus;
 import com.gresk.shared.domain.port.out.ShowEventLookupPort;
 import com.gresk.shared.domain.port.out.ShowEventLookupPort.ShowRef;

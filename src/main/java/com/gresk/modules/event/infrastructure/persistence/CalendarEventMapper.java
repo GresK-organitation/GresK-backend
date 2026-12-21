@@ -1,7 +1,7 @@
 package com.gresk.modules.event.infrastructure.persistence;
 
 import com.gresk.modules.event.domain.model.CalendarEvent;
-import com.gresk.modules.event.domain.model.EventId;
+import com.gresk.shared.domain.id.EventId;
 import org.springframework.stereotype.Component;
 
 @Component

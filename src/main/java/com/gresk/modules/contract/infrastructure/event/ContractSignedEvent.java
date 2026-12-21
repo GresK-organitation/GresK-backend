@@ -1,8 +1,8 @@
 package com.gresk.modules.contract.infrastructure.event;
 
-import com.gresk.modules.contract.domain.model.ContractId;
+import com.gresk.shared.domain.id.ContractId;
 import com.gresk.modules.contract.domain.model.ContractType;
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 import org.springframework.context.ApplicationEvent;
 
 import java.math.BigDecimal;

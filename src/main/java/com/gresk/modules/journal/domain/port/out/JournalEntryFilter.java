@@ -1,7 +1,7 @@
 package com.gresk.modules.journal.domain.port.out;
 
-import com.gresk.modules.artist.domain.model.valueobject.ArtistId;
-import com.gresk.modules.user.domain.model.UserId;
+import com.gresk.shared.domain.id.ArtistId;
+import com.gresk.shared.domain.id.UserId;
 import com.gresk.shared.domain.MusicGenre;
 
 import java.time.LocalDate;

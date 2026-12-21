@@ -2,7 +2,7 @@ package com.gresk.modules.email.infrastructure.persistence.mapper;
 
 import com.gresk.modules.email.domain.model.PromoterGmailToken;
 import com.gresk.modules.email.infrastructure.persistence.entity.PromoterGmailTokenEntity;
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 import org.springframework.stereotype.Component;
 
 @Component

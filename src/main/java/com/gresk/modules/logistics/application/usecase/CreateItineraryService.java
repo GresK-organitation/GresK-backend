@@ -5,7 +5,7 @@ import com.gresk.modules.logistics.application.port.in.CreateItineraryUseCase;
 import com.gresk.modules.logistics.domain.model.Itinerary;
 import com.gresk.modules.logistics.domain.model.TourId;
 import com.gresk.modules.logistics.domain.port.out.ItineraryRepositoryPort;
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;

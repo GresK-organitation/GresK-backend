@@ -2,7 +2,7 @@ package com.gresk.modules.ticket.infrastructure.adapter.payment;
 
 import com.gresk.modules.ticket.domain.model.PaymentMode;
 import com.gresk.modules.ticket.domain.model.PaymentResult;
-import com.gresk.modules.ticket.domain.model.TicketId;
+import com.gresk.shared.domain.id.TicketId;
 import com.gresk.modules.ticket.domain.port.out.PaymentGateway;
 
 import java.math.BigDecimal;

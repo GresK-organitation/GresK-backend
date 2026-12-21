@@ -1,6 +1,6 @@
 package com.gresk.modules.tastemaker.infrastructure.adapter;
 
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 import com.gresk.modules.promoter.domain.port.out.PromoterRepositoryPort;
 import com.gresk.modules.tastemaker.domain.port.out.PromoterVerificationPort;
 import lombok.RequiredArgsConstructor;

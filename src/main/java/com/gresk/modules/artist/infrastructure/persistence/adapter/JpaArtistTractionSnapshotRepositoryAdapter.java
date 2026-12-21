@@ -1,7 +1,7 @@
 package com.gresk.modules.artist.infrastructure.persistence.adapter;
 
 import com.gresk.modules.artist.domain.model.ArtistTractionSnapshot;
-import com.gresk.modules.artist.domain.model.valueobject.ArtistId;
+import com.gresk.shared.domain.id.ArtistId;
 import com.gresk.modules.artist.domain.port.out.ArtistTractionSnapshotRepositoryPort;
 import com.gresk.modules.artist.infrastructure.persistence.mapper.ArtistTractionSnapshotMapper;
 import com.gresk.modules.artist.infrastructure.persistence.repository.ArtistTractionSnapshotJpaRepository;

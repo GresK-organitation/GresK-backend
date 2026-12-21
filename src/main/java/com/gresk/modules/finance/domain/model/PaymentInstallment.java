@@ -2,7 +2,7 @@ package com.gresk.modules.finance.domain.model;
 
 import com.gresk.modules.finance.domain.exception.InvalidInstallmentStatusTransitionException;
 import com.gresk.modules.finance.domain.model.valueobject.WithholdingApplication;
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 import com.gresk.shared.domain.valueobject.Money;
 
 import java.time.LocalDate;

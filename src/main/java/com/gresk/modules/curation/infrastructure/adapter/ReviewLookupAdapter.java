@@ -1,7 +1,7 @@
 package com.gresk.modules.curation.infrastructure.adapter;
 
 import com.gresk.modules.curation.domain.port.out.ReviewLookupPort;
-import com.gresk.modules.review.domain.model.ReviewId;
+import com.gresk.shared.domain.id.ReviewId;
 import com.gresk.modules.review.domain.port.out.ReviewRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;

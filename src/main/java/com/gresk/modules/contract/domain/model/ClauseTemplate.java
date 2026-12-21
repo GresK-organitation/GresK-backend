@@ -1,7 +1,7 @@
 package com.gresk.modules.contract.domain.model;
 
 import com.gresk.modules.contract.domain.model.valueobject.ClauseCategory;
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 
 import java.time.Instant;
 import java.util.List;

@@ -1,19 +1,19 @@
 package com.gresk.modules.review;
 
 import com.gresk.modules.event.domain.model.Event;
-import com.gresk.modules.event.domain.model.EventId;
+import com.gresk.shared.domain.id.EventId;
 import com.gresk.modules.event.domain.port.out.EventRepository;
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 import com.gresk.modules.review.application.usecase.GetUserAttendedEventsUseCase;
 import com.gresk.modules.review.domain.port.out.ReviewRepository;
 import com.gresk.modules.review.infrastructure.web.AttendedEventResponse;
 import com.gresk.modules.review.infrastructure.web.AttendedEventResponseMapper;
 import com.gresk.modules.ticket.domain.model.QrCode;
 import com.gresk.modules.ticket.domain.model.Ticket;
-import com.gresk.modules.ticket.domain.model.TicketId;
+import com.gresk.shared.domain.id.TicketId;
 import com.gresk.modules.ticket.domain.model.TicketStatus;
 import com.gresk.modules.ticket.domain.port.out.TicketRepository;
-import com.gresk.modules.user.domain.model.UserId;
+import com.gresk.shared.domain.id.UserId;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;

@@ -1,6 +1,6 @@
 package com.gresk.modules.review.application.usecase;
 
-import com.gresk.modules.event.domain.model.EventId;
+import com.gresk.shared.domain.id.EventId;
 import com.gresk.modules.review.application.port.in.UpdateReviewPort;
 import com.gresk.modules.review.domain.exception.ReviewForbiddenException;
 import com.gresk.modules.review.domain.exception.ReviewNotFoundException;
@@ -9,11 +9,11 @@ import com.gresk.modules.review.domain.model.DetailedRating;
 import com.gresk.modules.review.domain.model.Review;
 import com.gresk.modules.review.domain.model.ReviewComment;
 import com.gresk.modules.review.domain.model.ReviewCustomAttributes;
-import com.gresk.modules.review.domain.model.ReviewId;
+import com.gresk.shared.domain.id.ReviewId;
 import com.gresk.modules.review.domain.port.out.ArtistRatingPort;
 import com.gresk.modules.review.domain.port.out.EventRatingPort;
 import com.gresk.modules.review.domain.port.out.ReviewRepository;
-import com.gresk.modules.user.domain.model.UserId;
+import com.gresk.shared.domain.id.UserId;
 import com.gresk.shared.domain.valueobject.ImageUrl;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;

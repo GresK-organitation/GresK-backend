@@ -9,7 +9,7 @@ import com.gresk.modules.agenda.domain.model.OAuthTokenRef;
 import com.gresk.modules.agenda.domain.model.SyncStatus;
 import com.gresk.modules.agenda.infrastructure.persistence.entity.CalendarEventMappingEntity;
 import com.gresk.modules.agenda.infrastructure.persistence.entity.CalendarSyncAccountEntity;
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;

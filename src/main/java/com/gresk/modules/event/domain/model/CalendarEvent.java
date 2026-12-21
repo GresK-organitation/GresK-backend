@@ -1,5 +1,6 @@
 package com.gresk.modules.event.domain.model;
 
+import com.gresk.shared.domain.id.EventId;
 import java.time.Instant;
 
 public record CalendarEvent(

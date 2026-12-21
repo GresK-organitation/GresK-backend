@@ -1,6 +1,6 @@
 package com.gresk.modules.social.domain.port.out;
 
-import com.gresk.modules.user.domain.model.UserId;
+import com.gresk.shared.domain.id.UserId;
 
 public interface UserPrivacyRepository {
     boolean isPrivate(UserId userId);

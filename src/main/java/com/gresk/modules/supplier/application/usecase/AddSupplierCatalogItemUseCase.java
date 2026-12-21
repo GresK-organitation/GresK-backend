@@ -1,12 +1,12 @@
 package com.gresk.modules.supplier.application.usecase;
 
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 import com.gresk.modules.supplier.application.command.AddSupplierCatalogItemCommand;
 import com.gresk.modules.supplier.domain.exception.SupplierNotFoundException;
 import com.gresk.modules.supplier.domain.exception.SupplierNotOwnedException;
 import com.gresk.modules.supplier.domain.model.CatalogItem;
 import com.gresk.modules.supplier.domain.model.Supplier;
-import com.gresk.modules.supplier.domain.model.SupplierId;
+import com.gresk.shared.domain.id.SupplierId;
 import com.gresk.modules.supplier.domain.model.valueobject.PricingUnit;
 import com.gresk.modules.supplier.domain.model.valueobject.SupplierCategory;
 import com.gresk.modules.supplier.domain.port.out.SupplierRepositoryPort;

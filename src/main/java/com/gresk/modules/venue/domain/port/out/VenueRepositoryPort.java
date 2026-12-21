@@ -1,7 +1,7 @@
 package com.gresk.modules.venue.domain.port.out;
 
 import com.gresk.modules.venue.domain.model.Venue;
-import com.gresk.modules.venue.domain.model.VenueId;
+import com.gresk.shared.domain.id.VenueId;
 
 import java.util.List;
 import java.util.Optional;

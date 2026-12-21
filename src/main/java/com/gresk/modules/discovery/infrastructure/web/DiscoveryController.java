@@ -1,6 +1,6 @@
 package com.gresk.modules.discovery.infrastructure.web;
 
-import com.gresk.modules.artist.domain.model.valueobject.ArtistId;
+import com.gresk.shared.domain.id.ArtistId;
 import com.gresk.modules.discovery.application.usecase.GetArtistDiscoveryDetailUseCase;
 import com.gresk.modules.discovery.application.usecase.SearchDiscoveryArtistsUseCase;
 import com.gresk.modules.discovery.domain.port.out.DiscoveryFilters;

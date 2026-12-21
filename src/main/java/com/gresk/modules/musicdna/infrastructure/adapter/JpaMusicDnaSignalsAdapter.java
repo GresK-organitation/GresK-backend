@@ -7,7 +7,7 @@ import com.gresk.modules.musicdna.infrastructure.persistence.MusicDnaSignalsQuer
 import com.gresk.modules.musicdna.infrastructure.persistence.ReviewSignalsRow;
 import com.gresk.modules.user.domain.exception.UserNotFoundException;
 import com.gresk.modules.user.domain.model.User;
-import com.gresk.modules.user.domain.model.UserId;
+import com.gresk.shared.domain.id.UserId;
 import com.gresk.modules.user.domain.port.out.UserRepositoryPort;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;

@@ -1,7 +1,7 @@
 package com.gresk.modules.discovery.domain.exception;
 
 import com.gresk.shared.domain.exception.ConflictException;
-import com.gresk.modules.artist.domain.model.valueobject.ArtistId;
+import com.gresk.shared.domain.id.ArtistId;
 import com.gresk.modules.discovery.domain.model.SizeTier;
 
 /** El artista ya está consolidado ({@link SizeTier#ESTABLISHED}) y no admite señales "Bring Them". */

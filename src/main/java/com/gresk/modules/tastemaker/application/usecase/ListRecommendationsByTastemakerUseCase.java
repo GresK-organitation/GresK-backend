@@ -1,6 +1,6 @@
 package com.gresk.modules.tastemaker.application.usecase;
 
-import com.gresk.modules.account.domain.model.AccountId;
+import com.gresk.shared.domain.id.AccountId;
 import com.gresk.modules.tastemaker.domain.exception.TastemakerForbiddenException;
 import com.gresk.modules.tastemaker.domain.exception.TastemakerNotFoundException;
 import com.gresk.modules.tastemaker.domain.model.Recommendation;

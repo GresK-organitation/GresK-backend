@@ -1,12 +1,12 @@
 package com.gresk.modules.quotation.application.usecase;
 
-import com.gresk.modules.artist.domain.model.valueobject.ArtistId;
+import com.gresk.shared.domain.id.ArtistId;
 import com.gresk.modules.event.domain.exception.EventNotFoundException;
 import com.gresk.modules.event.domain.exception.ForbiddenOperationException;
 import com.gresk.modules.event.domain.model.Event;
-import com.gresk.modules.event.domain.model.EventId;
+import com.gresk.shared.domain.id.EventId;
 import com.gresk.modules.event.domain.port.out.EventRepository;
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 import com.gresk.modules.quotation.application.command.GenerateEventQuoteCommand;
 import com.gresk.modules.quotation.domain.exception.EventHasNoArtistException;
 import com.gresk.modules.quotation.domain.exception.EventQuoteAlreadyExistsException;

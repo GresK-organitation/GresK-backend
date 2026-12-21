@@ -1,13 +1,13 @@
 package com.gresk.modules.discovery.infrastructure.persistence.adapter;
 
-import com.gresk.modules.artist.domain.model.valueobject.ArtistId;
+import com.gresk.shared.domain.id.ArtistId;
 import com.gresk.modules.discovery.domain.model.SizeTier;
 import com.gresk.modules.discovery.domain.model.UserArtistDiscovery;
 import com.gresk.modules.discovery.domain.model.valueobject.DiscoverySource;
 import com.gresk.modules.discovery.domain.port.out.UserArtistDiscoveryRepository;
 import com.gresk.modules.discovery.infrastructure.persistence.entity.UserArtistDiscoveryEntity;
 import com.gresk.modules.discovery.infrastructure.persistence.repository.UserArtistDiscoveryJpaRepository;
-import com.gresk.modules.user.domain.model.UserId;
+import com.gresk.shared.domain.id.UserId;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;

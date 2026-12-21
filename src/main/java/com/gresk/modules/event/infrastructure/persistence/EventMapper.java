@@ -1,8 +1,9 @@
 package com.gresk.modules.event.infrastructure.persistence;
 
+import com.gresk.shared.domain.id.EventId;
 import com.gresk.modules.event.domain.model.*;
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
-import com.gresk.modules.venue.domain.model.VenueId;
+import com.gresk.shared.domain.id.PromoterId;
+import com.gresk.shared.domain.id.VenueId;
 import com.gresk.shared.domain.valueobject.AssetId;
 import org.springframework.stereotype.Component;
 

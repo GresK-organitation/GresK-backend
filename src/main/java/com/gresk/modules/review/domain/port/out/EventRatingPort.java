@@ -1,6 +1,6 @@
 package com.gresk.modules.review.domain.port.out;
 
-import com.gresk.modules.event.domain.model.EventId;
+import com.gresk.shared.domain.id.EventId;
 
 /**
  * Output port: update the event's running average ratings after a review

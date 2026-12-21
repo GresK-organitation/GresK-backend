@@ -7,7 +7,7 @@ import com.gresk.modules.musicdna.domain.model.UserMusicDna;
 import com.gresk.modules.musicdna.domain.port.out.MusicDnaCardImageRenderer;
 import com.gresk.modules.musicdna.domain.port.out.MusicDnaCardRepository;
 import com.gresk.modules.musicdna.domain.port.out.MusicDnaRepository;
-import com.gresk.modules.user.domain.model.UserId;
+import com.gresk.shared.domain.id.UserId;
 import com.gresk.shared.domain.port.out.ImageStoragePort;
 import com.gresk.shared.domain.valueobject.AssetId;
 import lombok.RequiredArgsConstructor;

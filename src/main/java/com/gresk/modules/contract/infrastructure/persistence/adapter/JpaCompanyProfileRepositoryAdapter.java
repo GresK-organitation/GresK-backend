@@ -4,7 +4,7 @@ import com.gresk.modules.contract.domain.model.valueobject.ContractParty;
 import com.gresk.modules.contract.domain.port.out.CompanyProfileRepositoryPort;
 import com.gresk.modules.contract.infrastructure.persistence.entity.CompanyProfileEntity;
 import com.gresk.modules.contract.infrastructure.persistence.repository.CompanyProfileJpaRepository;
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;

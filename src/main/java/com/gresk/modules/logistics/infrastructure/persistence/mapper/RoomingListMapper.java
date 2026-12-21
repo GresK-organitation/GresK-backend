@@ -9,7 +9,7 @@ import com.gresk.modules.logistics.domain.model.valueobject.RoomAssignment;
 import com.gresk.modules.logistics.infrastructure.persistence.entity.RoomAllotmentEmbeddable;
 import com.gresk.modules.logistics.infrastructure.persistence.entity.RoomAssignmentEntity;
 import com.gresk.modules.logistics.infrastructure.persistence.entity.RoomingListEntity;
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 import com.gresk.shared.domain.valueobject.Money;
 import org.springframework.stereotype.Component;
 

@@ -1,6 +1,6 @@
 package com.gresk.modules.setlist.application.usecase;
 
-import com.gresk.modules.event.domain.model.EventId;
+import com.gresk.shared.domain.id.EventId;
 import com.gresk.modules.setlist.domain.model.Setlist;
 import com.gresk.modules.setlist.domain.port.out.SetlistRepository;
 import lombok.RequiredArgsConstructor;

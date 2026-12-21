@@ -1,6 +1,6 @@
 package com.gresk.modules.venue.domain;
 
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 import com.gresk.modules.venue.domain.model.Venue;
 import com.gresk.modules.venue.domain.model.valueobject.VerificationStatus;
 import com.gresk.shared.domain.valueobject.Address;

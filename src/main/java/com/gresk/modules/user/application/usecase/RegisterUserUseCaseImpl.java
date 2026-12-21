@@ -1,11 +1,11 @@
 package com.gresk.modules.user.application.usecase;
 
-import com.gresk.modules.account.domain.model.AccountId;
+import com.gresk.shared.domain.id.AccountId;
 import com.gresk.modules.user.application.command.RegisterUserCommand;
 import com.gresk.shared.domain.valueobject.AssetId;
 import com.gresk.shared.domain.valueobject.City;
 import com.gresk.modules.user.domain.model.User;
-import com.gresk.modules.user.domain.model.UserId;
+import com.gresk.shared.domain.id.UserId;
 import com.gresk.modules.user.domain.port.in.RegisterUserUseCase;
 import com.gresk.modules.user.domain.port.out.UserRepositoryPort;
 import com.gresk.shared.domain.MusicGenre;

@@ -1,7 +1,7 @@
 package com.gresk.modules.musicdna.domain.port.out;
 
 import com.gresk.modules.musicdna.domain.model.UserMusicDna;
-import com.gresk.modules.user.domain.model.UserId;
+import com.gresk.shared.domain.id.UserId;
 
 import java.util.Collection;
 import java.util.List;

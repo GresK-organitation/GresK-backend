@@ -7,7 +7,7 @@ import com.gresk.modules.logistics.domain.model.TourId;
 import com.gresk.modules.logistics.domain.model.valueobject.ItinerarySegment;
 import com.gresk.modules.logistics.infrastructure.persistence.entity.ItineraryEntity;
 import com.gresk.modules.logistics.infrastructure.persistence.entity.ItinerarySegmentEntity;
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;

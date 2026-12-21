@@ -13,7 +13,7 @@ import com.gresk.modules.email.domain.port.out.MalwareScannerPort;
 import com.gresk.modules.email.domain.service.AttachmentClassifier;
 import com.gresk.modules.email.domain.service.ContentSniffer;
 import com.gresk.modules.email.domain.service.AttachmentPolicy;
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 import com.gresk.shared.domain.port.out.FileStoragePort;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

@@ -7,7 +7,7 @@ import com.gresk.modules.journal.domain.model.JournalMediaType;
 import com.gresk.modules.journal.domain.model.JournalVisibility;
 import com.gresk.modules.journal.domain.model.ApproxDate;
 import com.gresk.modules.journal.domain.port.out.JournalEntryRepository;
-import com.gresk.modules.user.domain.model.UserId;
+import com.gresk.shared.domain.id.UserId;
 import com.gresk.shared.domain.port.out.ImageStoragePort;
 import com.gresk.shared.domain.port.out.VideoStoragePort;
 import com.gresk.shared.domain.valueobject.AssetId;

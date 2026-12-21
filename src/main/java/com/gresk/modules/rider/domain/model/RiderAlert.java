@@ -1,7 +1,8 @@
 package com.gresk.modules.rider.domain.model;
 
-import com.gresk.modules.event.domain.model.EventId;
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.RiderId;
+import com.gresk.shared.domain.id.EventId;
+import com.gresk.shared.domain.id.PromoterId;
 
 import java.time.Instant;
 

@@ -1,6 +1,6 @@
 package com.gresk.modules.journal.application.usecase;
 
-import com.gresk.modules.artist.domain.model.valueobject.ArtistId;
+import com.gresk.shared.domain.id.ArtistId;
 import com.gresk.modules.journal.application.command.CreateJournalEntryCommand;
 import com.gresk.modules.journal.application.command.RatingCriterionInput;
 import com.gresk.modules.journal.domain.exception.InvalidJournalEntryException;

@@ -1,7 +1,7 @@
 package com.gresk.modules.quotation.domain.model;
 
 import com.gresk.shared.domain.exception.ConflictException;
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 import com.gresk.modules.quotation.domain.exception.QuoteLineNotFoundException;
 import com.gresk.shared.domain.valueobject.Money;
 

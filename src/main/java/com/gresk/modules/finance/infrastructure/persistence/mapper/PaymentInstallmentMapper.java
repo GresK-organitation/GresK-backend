@@ -7,7 +7,7 @@ import com.gresk.modules.finance.domain.model.PaymentInstallmentId;
 import com.gresk.modules.finance.domain.model.valueobject.WithholdingApplication;
 import com.gresk.modules.finance.domain.model.valueobject.WithholdingKind;
 import com.gresk.modules.finance.infrastructure.persistence.entity.PaymentInstallmentEntity;
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 import com.gresk.shared.domain.valueobject.Money;
 import org.springframework.stereotype.Component;
 

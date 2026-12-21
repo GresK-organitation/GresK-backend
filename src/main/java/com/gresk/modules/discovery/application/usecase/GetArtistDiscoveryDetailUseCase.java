@@ -1,6 +1,6 @@
 package com.gresk.modules.discovery.application.usecase;
 
-import com.gresk.modules.artist.domain.model.valueobject.ArtistId;
+import com.gresk.shared.domain.id.ArtistId;
 import com.gresk.modules.discovery.application.dto.ArtistDiscoveryDetail;
 import com.gresk.modules.discovery.domain.exception.ArtistDiscoveryProfileNotFoundException;
 import com.gresk.modules.discovery.domain.model.ArtistDiscoveryProfile;

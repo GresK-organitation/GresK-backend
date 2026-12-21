@@ -4,7 +4,7 @@ import com.gresk.modules.logistics.application.port.in.ListCrewMembersUseCase;
 import com.gresk.modules.logistics.application.query.ListCrewMembersQuery;
 import com.gresk.modules.logistics.domain.model.CrewMember;
 import com.gresk.modules.logistics.domain.port.out.CrewMemberRepositoryPort;
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;

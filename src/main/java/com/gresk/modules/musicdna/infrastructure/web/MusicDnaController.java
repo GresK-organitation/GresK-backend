@@ -6,7 +6,7 @@ import com.gresk.modules.musicdna.application.usecase.GetMyMusicDnaUseCase;
 import com.gresk.modules.musicdna.application.usecase.GetUserMusicDnaUseCase;
 import com.gresk.modules.musicdna.domain.exception.MusicDnaNotFoundException;
 import com.gresk.modules.musicdna.domain.model.UserMusicDna;
-import com.gresk.modules.user.domain.model.UserId;
+import com.gresk.shared.domain.id.UserId;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;

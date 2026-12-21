@@ -1,10 +1,10 @@
 package com.gresk.modules.user.infrastructure.persistence.mapper;
 
-import com.gresk.modules.account.domain.model.AccountId;
+import com.gresk.shared.domain.id.AccountId;
 import com.gresk.shared.domain.valueobject.AssetId;
 import com.gresk.shared.domain.valueobject.City;
 import com.gresk.modules.user.domain.model.User;
-import com.gresk.modules.user.domain.model.UserId;
+import com.gresk.shared.domain.id.UserId;
 import com.gresk.modules.user.infrastructure.persistence.entity.UserEntity;
 import com.gresk.shared.domain.valueobject.Description;
 import com.gresk.shared.domain.valueobject.Email;

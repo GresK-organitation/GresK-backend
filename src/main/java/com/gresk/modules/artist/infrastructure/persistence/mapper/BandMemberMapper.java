@@ -1,12 +1,12 @@
 package com.gresk.modules.artist.infrastructure.persistence.mapper;
 
 import com.gresk.modules.artist.domain.model.BandMember;
-import com.gresk.modules.artist.domain.model.valueobject.ArtistId;
+import com.gresk.shared.domain.id.ArtistId;
 import com.gresk.modules.artist.domain.model.valueobject.BandMemberId;
 import com.gresk.modules.artist.domain.model.valueobject.IdentityDocument;
 import com.gresk.modules.artist.infrastructure.persistence.entity.BandMemberEntity;
 import com.gresk.modules.artist.infrastructure.persistence.entity.IdentityDocumentEmbeddable;
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 import com.gresk.shared.domain.valueobject.Name;
 import org.springframework.stereotype.Component;
 

@@ -3,7 +3,7 @@ package com.gresk.modules.user.application.usecase;
 import com.gresk.modules.user.application.command.AddPointsCommand;
 import com.gresk.modules.user.domain.exception.UserNotFoundException;
 import com.gresk.modules.user.domain.model.User;
-import com.gresk.modules.user.domain.model.UserId;
+import com.gresk.shared.domain.id.UserId;
 import com.gresk.modules.user.domain.port.in.AddPointsUseCase;
 import com.gresk.modules.user.domain.port.out.UserRepositoryPort;
 import lombok.RequiredArgsConstructor;

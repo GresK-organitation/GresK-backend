@@ -6,7 +6,7 @@ import com.gresk.modules.finance.domain.model.PaymentInstallmentId;
 import com.gresk.modules.finance.domain.port.out.PaymentInstallmentRepositoryPort;
 import com.gresk.modules.finance.infrastructure.persistence.mapper.PaymentInstallmentMapper;
 import com.gresk.modules.finance.infrastructure.persistence.repository.PaymentInstallmentJpaRepository;
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;

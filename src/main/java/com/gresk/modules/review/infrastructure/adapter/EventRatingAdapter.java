@@ -1,7 +1,7 @@
 package com.gresk.modules.review.infrastructure.adapter;
 
 import com.gresk.modules.event.api.EventRatingApi;
-import com.gresk.modules.event.domain.model.EventId;
+import com.gresk.shared.domain.id.EventId;
 import com.gresk.modules.review.domain.port.out.EventRatingPort;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;

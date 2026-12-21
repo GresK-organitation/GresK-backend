@@ -2,10 +2,10 @@ package com.gresk.modules.artist.application.usecase;
 
 import com.gresk.modules.artist.domain.exception.ArtistNotFoundException;
 import com.gresk.modules.artist.domain.model.ArtistExploreProfile;
-import com.gresk.modules.artist.domain.model.valueobject.ArtistId;
+import com.gresk.shared.domain.id.ArtistId;
 import com.gresk.modules.artist.domain.port.out.ArtistExploreProfileRepositoryPort;
 import com.gresk.modules.artist.domain.port.out.ArtistRepositoryPort;
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;

@@ -16,7 +16,7 @@ import com.gresk.modules.contract.domain.port.out.CompanyProfileRepositoryPort;
 import com.gresk.modules.contract.domain.port.out.ContractRepositoryPort;
 import com.gresk.modules.contract.infrastructure.web.dto.ContractPartyRequest;
 import com.gresk.modules.contract.infrastructure.web.dto.ContractResponse;
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;

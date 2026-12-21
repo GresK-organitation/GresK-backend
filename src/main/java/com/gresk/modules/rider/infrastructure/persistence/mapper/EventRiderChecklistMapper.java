@@ -1,9 +1,9 @@
 package com.gresk.modules.rider.infrastructure.persistence.mapper;
 
-import com.gresk.modules.event.domain.model.EventId;
+import com.gresk.shared.domain.id.EventId;
 import com.gresk.modules.rider.domain.model.ChecklistId;
 import com.gresk.modules.rider.domain.model.EventRiderChecklist;
-import com.gresk.modules.rider.domain.model.RiderId;
+import com.gresk.shared.domain.id.RiderId;
 import com.gresk.modules.rider.domain.model.valueobject.ChecklistEntry;
 import com.gresk.modules.rider.infrastructure.persistence.entity.ChecklistEntryEntity;
 import com.gresk.modules.rider.infrastructure.persistence.entity.EventRiderChecklistEntity;

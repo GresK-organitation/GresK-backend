@@ -1,7 +1,7 @@
 package com.gresk.modules.setlist.domain.model;
 
 import com.gresk.modules.setlist.domain.exception.SongAlreadyUpvotedException;
-import com.gresk.modules.user.domain.model.UserId;
+import com.gresk.shared.domain.id.UserId;
 
 import java.util.HashSet;
 import java.util.Objects;

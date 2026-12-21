@@ -1,7 +1,7 @@
 package com.gresk.modules.artist.infrastructure.persistence.mapper;
 
 import com.gresk.modules.artist.domain.model.ArtistTractionSnapshot;
-import com.gresk.modules.artist.domain.model.valueobject.ArtistId;
+import com.gresk.shared.domain.id.ArtistId;
 import com.gresk.modules.artist.domain.model.valueobject.CityAudience;
 import com.gresk.modules.artist.domain.model.valueobject.GeographicTraction;
 import com.gresk.modules.artist.infrastructure.persistence.entity.ArtistTractionSnapshotEntity;

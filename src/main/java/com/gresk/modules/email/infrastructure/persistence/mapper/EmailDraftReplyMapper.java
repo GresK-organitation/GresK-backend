@@ -4,7 +4,7 @@ import com.gresk.modules.email.domain.model.EmailDraftReply;
 import com.gresk.modules.email.domain.model.EmailDraftReplyId;
 import com.gresk.modules.email.domain.model.EmailMessageId;
 import com.gresk.modules.email.infrastructure.persistence.entity.EmailDraftReplyEntity;
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 import org.springframework.stereotype.Component;
 
 @Component

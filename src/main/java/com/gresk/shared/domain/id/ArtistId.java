@@ -1,4 +1,4 @@
-package com.gresk.modules.artist.domain.model.valueobject;
+package com.gresk.shared.domain.id;
 
 import java.util.UUID;
 

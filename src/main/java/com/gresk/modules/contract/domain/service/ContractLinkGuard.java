@@ -1,11 +1,11 @@
 package com.gresk.modules.contract.domain.service;
 
 import com.gresk.modules.contract.domain.port.out.BrandingRepositoryPort;
-import com.gresk.modules.artist.domain.model.valueobject.ArtistId;
+import com.gresk.shared.domain.id.ArtistId;
 import com.gresk.modules.artist.domain.port.out.ArtistRepositoryPort;
 import com.gresk.modules.contract.domain.exception.ContractLinkNotOwnedException;
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
-import com.gresk.modules.rider.domain.model.RiderId;
+import com.gresk.shared.domain.id.PromoterId;
+import com.gresk.shared.domain.id.RiderId;
 import com.gresk.modules.rider.domain.port.out.RiderRepositoryPort;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;

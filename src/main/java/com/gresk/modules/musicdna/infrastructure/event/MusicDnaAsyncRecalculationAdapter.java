@@ -2,7 +2,7 @@ package com.gresk.modules.musicdna.infrastructure.event;
 
 import com.gresk.modules.musicdna.application.port.out.MusicDnaAsyncRecalculationPort;
 import com.gresk.modules.musicdna.application.usecase.CalculateUserMusicDnaUseCase;
-import com.gresk.modules.user.domain.model.UserId;
+import com.gresk.shared.domain.id.UserId;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Async;

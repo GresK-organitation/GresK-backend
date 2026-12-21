@@ -1,7 +1,7 @@
 package com.gresk.modules.quotation.application.usecase;
 
 import com.gresk.modules.event.domain.exception.ForbiddenOperationException;
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 import com.gresk.modules.quotation.domain.exception.EventQuoteNotFoundException;
 import com.gresk.modules.quotation.domain.model.EventQuote;
 import com.gresk.modules.quotation.domain.model.QuoteId;

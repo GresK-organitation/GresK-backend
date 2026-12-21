@@ -5,7 +5,7 @@ import com.gresk.modules.artist.infrastructure.persistence.entity.IdentityDocume
 import com.gresk.modules.logistics.domain.model.CrewMember;
 import com.gresk.modules.logistics.domain.model.CrewMemberId;
 import com.gresk.modules.logistics.infrastructure.persistence.entity.CrewMemberEntity;
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 import com.gresk.shared.domain.valueobject.Name;
 import org.springframework.stereotype.Component;
 

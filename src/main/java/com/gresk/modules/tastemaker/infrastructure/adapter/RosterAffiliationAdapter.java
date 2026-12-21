@@ -1,6 +1,6 @@
 package com.gresk.modules.tastemaker.infrastructure.adapter;
 
-import com.gresk.modules.artist.domain.model.valueobject.ArtistId;
+import com.gresk.shared.domain.id.ArtistId;
 import com.gresk.modules.artist.domain.port.out.RosterMemberRepositoryPort;
 import com.gresk.modules.tastemaker.domain.port.out.RosterAffiliationPort;
 import lombok.RequiredArgsConstructor;

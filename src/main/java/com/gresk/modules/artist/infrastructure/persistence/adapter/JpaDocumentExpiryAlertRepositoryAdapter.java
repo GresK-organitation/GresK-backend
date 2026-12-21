@@ -7,7 +7,7 @@ import com.gresk.modules.artist.domain.model.valueobject.IdentityDocumentType;
 import com.gresk.modules.artist.domain.port.out.DocumentExpiryAlertRepositoryPort;
 import com.gresk.modules.artist.infrastructure.persistence.mapper.DocumentExpiryAlertMapper;
 import com.gresk.modules.artist.infrastructure.persistence.repository.DocumentExpiryAlertJpaRepository;
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;

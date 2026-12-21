@@ -10,7 +10,7 @@ import com.gresk.modules.finance.domain.port.out.EventFinancialPlanRepositoryPor
 import com.gresk.modules.finance.domain.port.out.EventRevenueProviderPort;
 import com.gresk.modules.finance.domain.port.out.ProductionCostProviderPort;
 import com.gresk.modules.finance.domain.service.ProfitAndLossCalculator;
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;

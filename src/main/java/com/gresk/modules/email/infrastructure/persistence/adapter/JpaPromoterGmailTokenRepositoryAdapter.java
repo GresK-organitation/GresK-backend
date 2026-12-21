@@ -6,7 +6,7 @@ import com.gresk.modules.email.infrastructure.persistence.entity.PromoterGmailTo
 import com.gresk.modules.email.infrastructure.persistence.mapper.PromoterGmailTokenMapper;
 import com.gresk.modules.email.infrastructure.persistence.repository.PromoterGmailTokenJpaRepository;
 import com.gresk.modules.email.infrastructure.security.TokenEncryptionService;
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;

@@ -6,7 +6,7 @@ import com.gresk.modules.musicdna.application.usecase.GetShareableMusicDnaCardUs
 import com.gresk.modules.musicdna.application.usecase.RecordMusicDnaCardSharedUseCase;
 import com.gresk.modules.musicdna.domain.exception.MusicDnaNotFoundException;
 import com.gresk.modules.musicdna.domain.model.MusicDnaCard;
-import com.gresk.modules.user.domain.model.UserId;
+import com.gresk.shared.domain.id.UserId;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;

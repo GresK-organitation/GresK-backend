@@ -2,12 +2,12 @@ package com.gresk.modules.rider.application.usecase;
 
 import com.gresk.modules.contract.domain.model.valueobject.Logo;
 import com.gresk.modules.contract.domain.port.out.BrandingRepositoryPort;
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 import com.gresk.modules.rider.domain.exception.RiderNotOwnedException;
 import com.gresk.modules.artist.domain.model.Artist;
 import com.gresk.modules.artist.domain.port.out.ArtistRepositoryPort;
 import com.gresk.modules.rider.domain.exception.RiderNotFoundException;
-import com.gresk.modules.rider.domain.model.RiderId;
+import com.gresk.shared.domain.id.RiderId;
 import com.gresk.modules.rider.domain.model.TechnicalRider;
 import com.gresk.modules.rider.domain.port.out.RiderRepositoryPort;
 import com.gresk.modules.rider.infrastructure.pdf.RiderPdfGenerator;

@@ -3,7 +3,7 @@ package com.gresk.modules.finance.domain.model;
 import com.gresk.modules.finance.domain.exception.CostLineNotFoundException;
 import com.gresk.modules.finance.domain.model.valueobject.CostLine;
 import com.gresk.modules.finance.domain.model.valueobject.CostLineId;
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 
 import java.math.BigDecimal;
 import java.time.Instant;

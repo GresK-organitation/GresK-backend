@@ -1,5 +1,6 @@
 package com.gresk.modules.contract.domain.model;
 
+import com.gresk.shared.domain.id.ContractId;
 import com.gresk.modules.contract.domain.model.valueobject.ContractLayout;
 import com.gresk.shared.domain.LinkStatus;
 import com.gresk.modules.contract.domain.exception.InvalidContractStatusTransitionException;
@@ -7,7 +8,7 @@ import com.gresk.modules.contract.domain.model.valueobject.ContractClause;
 import com.gresk.modules.contract.domain.model.valueobject.ContractParty;
 import com.gresk.modules.contract.domain.model.valueobject.FinancialTerms;
 import com.gresk.modules.contract.domain.model.valueobject.PerformanceDetails;
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 
 import java.math.BigDecimal;
 import java.time.Instant;

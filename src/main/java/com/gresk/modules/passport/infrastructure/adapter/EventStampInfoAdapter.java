@@ -1,7 +1,7 @@
 package com.gresk.modules.passport.infrastructure.adapter;
 
 import com.gresk.modules.event.domain.model.Event;
-import com.gresk.modules.event.domain.model.EventId;
+import com.gresk.shared.domain.id.EventId;
 import com.gresk.modules.event.domain.model.VenueSnapshot;
 import com.gresk.modules.event.domain.port.out.EventRepository;
 import com.gresk.modules.passport.domain.exception.EventNotFoundForStampException;

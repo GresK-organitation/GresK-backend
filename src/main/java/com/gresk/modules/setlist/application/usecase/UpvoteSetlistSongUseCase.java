@@ -1,12 +1,12 @@
 package com.gresk.modules.setlist.application.usecase;
 
-import com.gresk.modules.event.domain.model.EventId;
+import com.gresk.shared.domain.id.EventId;
 import com.gresk.modules.setlist.application.port.in.UpvoteSetlistSongPort;
 import com.gresk.modules.setlist.domain.exception.SetlistNotFoundException;
 import com.gresk.modules.setlist.domain.model.Setlist;
 import com.gresk.modules.setlist.domain.model.SetlistSongId;
 import com.gresk.modules.setlist.domain.port.out.SetlistRepository;
-import com.gresk.modules.user.domain.model.UserId;
+import com.gresk.shared.domain.id.UserId;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;

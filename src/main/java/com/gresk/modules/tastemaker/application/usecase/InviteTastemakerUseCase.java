@@ -1,6 +1,6 @@
 package com.gresk.modules.tastemaker.application.usecase;
 
-import com.gresk.modules.account.domain.model.AccountId;
+import com.gresk.shared.domain.id.AccountId;
 import com.gresk.modules.tastemaker.application.command.InviteTastemakerCommand;
 import com.gresk.modules.tastemaker.application.port.in.InviteTastemakerPort;
 import com.gresk.modules.tastemaker.domain.exception.DuplicateTastemakerException;

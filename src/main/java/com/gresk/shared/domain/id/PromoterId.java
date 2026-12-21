@@ -1,4 +1,4 @@
-package com.gresk.modules.promoter.domain.model.valueobject;
+package com.gresk.shared.domain.id;
 
 import java.util.UUID;
 

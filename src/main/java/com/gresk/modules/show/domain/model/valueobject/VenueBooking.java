@@ -1,6 +1,6 @@
 package com.gresk.modules.show.domain.model.valueobject;
 
-import com.gresk.modules.venue.domain.model.VenueId;
+import com.gresk.shared.domain.id.VenueId;
 
 /**
  * Snapshot inmutable del recinto y aforo modular elegidos para el show. Se congela en el

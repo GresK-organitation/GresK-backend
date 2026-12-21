@@ -2,7 +2,7 @@ package com.gresk.modules.agenda.domain.model;
 
 import com.gresk.modules.agenda.domain.exception.CalendarSyncNotConnectedException;
 import com.gresk.modules.agenda.domain.exception.InvalidCalendarSyncStateException;
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 
 import java.time.Instant;
 import java.util.ArrayList;

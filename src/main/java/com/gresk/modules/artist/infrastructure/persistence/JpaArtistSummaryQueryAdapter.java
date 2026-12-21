@@ -2,7 +2,7 @@ package com.gresk.modules.artist.infrastructure.persistence;
 
 import com.gresk.modules.artist.domain.model.ArtistSummary;
 import com.gresk.modules.artist.domain.port.out.ArtistSummaryQueryPort;
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;

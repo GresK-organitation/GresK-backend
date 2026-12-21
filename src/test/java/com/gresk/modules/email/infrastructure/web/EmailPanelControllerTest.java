@@ -7,7 +7,7 @@ import com.gresk.modules.email.domain.exception.EmailMessageNotFoundException;
 import com.gresk.modules.email.domain.exception.ForbiddenEmailOperationException;
 import com.gresk.modules.email.domain.model.EmailMessage;
 import com.gresk.modules.email.domain.model.EmailMessageId;
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

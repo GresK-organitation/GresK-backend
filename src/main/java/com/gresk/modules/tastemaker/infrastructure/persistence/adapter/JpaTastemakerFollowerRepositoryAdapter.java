@@ -6,7 +6,7 @@ import com.gresk.modules.tastemaker.infrastructure.persistence.entity.Tastemaker
 import com.gresk.modules.tastemaker.infrastructure.persistence.entity.TastemakerProfileEntity;
 import com.gresk.modules.tastemaker.infrastructure.persistence.repository.TastemakerFollowerJpaRepository;
 import com.gresk.modules.tastemaker.infrastructure.persistence.repository.TastemakerProfileJpaRepository;
-import com.gresk.modules.user.domain.model.UserId;
+import com.gresk.shared.domain.id.UserId;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Repository;

@@ -2,7 +2,7 @@ package com.gresk.modules.discovery.infrastructure.adapter;
 
 import com.gresk.modules.discovery.domain.port.out.UserLocation;
 import com.gresk.modules.discovery.domain.port.out.UserProfilePort;
-import com.gresk.modules.user.domain.model.UserId;
+import com.gresk.shared.domain.id.UserId;
 import com.gresk.modules.user.domain.port.out.UserRepositoryPort;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;

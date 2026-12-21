@@ -4,7 +4,7 @@ import com.gresk.modules.account.application.command.RegisterUserAccountCommand;
 import com.gresk.modules.account.domain.port.out.PasswordHasherPort;
 import com.gresk.modules.account.domain.exception.AccountAlreadyExistsException;
 import com.gresk.modules.account.domain.model.Account;
-import com.gresk.modules.account.domain.model.AccountId;
+import com.gresk.shared.domain.id.AccountId;
 import com.gresk.modules.account.domain.port.out.AccountRepositoryPort;
 import com.gresk.shared.domain.AccountStatus;
 import com.gresk.modules.account.infrastructure.event.UserRegisteredEvent;

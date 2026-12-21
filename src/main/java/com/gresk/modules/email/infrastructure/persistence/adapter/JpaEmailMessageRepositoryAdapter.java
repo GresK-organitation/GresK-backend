@@ -6,7 +6,7 @@ import com.gresk.modules.email.domain.model.ProcessingStatus;
 import com.gresk.modules.email.domain.port.out.EmailMessageRepositoryPort;
 import com.gresk.modules.email.infrastructure.persistence.mapper.EmailMessageMapper;
 import com.gresk.modules.email.infrastructure.persistence.repository.EmailMessageJpaRepository;
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;

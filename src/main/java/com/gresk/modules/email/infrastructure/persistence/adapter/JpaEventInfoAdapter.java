@@ -1,7 +1,7 @@
 package com.gresk.modules.email.infrastructure.persistence.adapter;
 
 import com.gresk.modules.email.domain.port.out.EventInfoPort;
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;

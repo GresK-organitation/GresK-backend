@@ -9,7 +9,7 @@ import com.google.api.client.json.gson.GsonFactory;
 import com.google.api.services.gmail.GmailScopes;
 import com.gresk.modules.email.domain.model.PromoterGmailToken;
 import com.gresk.modules.email.domain.port.out.PromoterGmailTokenRepositoryPort;
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;

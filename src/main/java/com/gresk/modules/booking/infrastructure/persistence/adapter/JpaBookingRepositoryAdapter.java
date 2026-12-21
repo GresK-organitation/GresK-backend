@@ -6,7 +6,7 @@ import com.gresk.modules.booking.domain.model.BookingStatus;
 import com.gresk.modules.booking.domain.port.out.BookingRepositoryPort;
 import com.gresk.modules.booking.infrastructure.persistence.mapper.BookingMapper;
 import com.gresk.modules.booking.infrastructure.persistence.repository.BookingJpaRepository;
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;

@@ -1,6 +1,6 @@
 package com.gresk.modules.tastemaker.domain.model;
 
-import com.gresk.modules.account.domain.model.AccountId;
+import com.gresk.shared.domain.id.AccountId;
 import com.gresk.modules.tastemaker.domain.exception.InvalidTastemakerException;
 import org.junit.jupiter.api.Test;
 

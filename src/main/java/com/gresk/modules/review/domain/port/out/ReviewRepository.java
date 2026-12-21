@@ -1,10 +1,10 @@
 package com.gresk.modules.review.domain.port.out;
 
-import com.gresk.modules.event.domain.model.EventId;
+import com.gresk.shared.domain.id.EventId;
 import com.gresk.modules.review.domain.model.Review;
-import com.gresk.modules.review.domain.model.ReviewId;
-import com.gresk.modules.ticket.domain.model.TicketId;
-import com.gresk.modules.user.domain.model.UserId;
+import com.gresk.shared.domain.id.ReviewId;
+import com.gresk.shared.domain.id.TicketId;
+import com.gresk.shared.domain.id.UserId;
 
 import java.util.List;
 import java.util.Map;

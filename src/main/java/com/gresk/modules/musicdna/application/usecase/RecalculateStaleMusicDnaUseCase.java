@@ -1,7 +1,7 @@
 package com.gresk.modules.musicdna.application.usecase;
 
 import com.gresk.modules.musicdna.domain.port.out.MusicDnaSignalsPort;
-import com.gresk.modules.user.domain.model.UserId;
+import com.gresk.shared.domain.id.UserId;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;

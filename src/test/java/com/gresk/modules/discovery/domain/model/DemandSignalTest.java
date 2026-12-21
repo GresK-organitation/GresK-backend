@@ -1,9 +1,9 @@
 package com.gresk.modules.discovery.domain.model;
 
-import com.gresk.modules.artist.domain.model.valueobject.ArtistId;
+import com.gresk.shared.domain.id.ArtistId;
 import com.gresk.modules.discovery.domain.model.valueobject.DemandCity;
 import com.gresk.modules.discovery.domain.model.valueobject.DemandSource;
-import com.gresk.modules.user.domain.model.UserId;
+import com.gresk.shared.domain.id.UserId;
 import org.junit.jupiter.api.Test;
 
 import java.util.UUID;

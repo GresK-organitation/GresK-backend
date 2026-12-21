@@ -1,10 +1,10 @@
 package com.gresk.modules.venue.application.service;
 
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 import com.gresk.modules.venue.application.port.in.GetPromoterVenueProfileUseCase;
 import com.gresk.modules.venue.domain.exception.PromoterVenueProfileNotFoundException;
 import com.gresk.modules.venue.domain.model.PromoterVenueProfile;
-import com.gresk.modules.venue.domain.model.VenueId;
+import com.gresk.shared.domain.id.VenueId;
 import com.gresk.modules.venue.domain.port.out.PromoterVenueProfileRepositoryPort;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;

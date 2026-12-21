@@ -1,13 +1,13 @@
 package com.gresk.modules.quotation.infrastructure.persistence.mapper;
 
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 import com.gresk.modules.quotation.domain.model.EventQuote;
 import com.gresk.modules.quotation.domain.model.QuoteId;
 import com.gresk.modules.quotation.domain.model.QuoteLine;
 import com.gresk.modules.quotation.domain.model.valueobject.RiderItemReference;
 import com.gresk.modules.quotation.infrastructure.persistence.entity.EventQuoteEntity;
 import com.gresk.modules.quotation.infrastructure.persistence.entity.QuoteLineEntity;
-import com.gresk.modules.supplier.domain.model.SupplierId;
+import com.gresk.shared.domain.id.SupplierId;
 import com.gresk.shared.domain.valueobject.Money;
 import org.springframework.stereotype.Component;
 

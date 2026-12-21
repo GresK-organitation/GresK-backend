@@ -4,7 +4,7 @@ import com.gresk.modules.artist.domain.exception.EpkShareLinkExpiredException;
 import com.gresk.modules.artist.domain.exception.EpkShareLinkRevokedException;
 import com.gresk.modules.artist.domain.model.valueobject.EpkAssetId;
 import com.gresk.modules.artist.domain.model.valueobject.EpkShareLinkId;
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 
 import java.time.Duration;
 import java.time.Instant;

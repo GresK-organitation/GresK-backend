@@ -3,7 +3,7 @@ package com.gresk.modules.agenda.domain.port.out;
 import com.gresk.modules.agenda.domain.model.CalendarProvider;
 import com.gresk.modules.agenda.domain.model.CalendarSyncAccount;
 import com.gresk.modules.agenda.domain.model.CalendarSyncAccountId;
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 
 import java.util.List;
 import java.util.Optional;

@@ -5,7 +5,7 @@ import com.gresk.modules.logistics.domain.model.CrewMemberId;
 import com.gresk.modules.logistics.domain.port.out.CrewMemberRepositoryPort;
 import com.gresk.modules.logistics.infrastructure.persistence.mapper.CrewMemberMapper;
 import com.gresk.modules.logistics.infrastructure.persistence.repository.CrewMemberJpaRepository;
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;

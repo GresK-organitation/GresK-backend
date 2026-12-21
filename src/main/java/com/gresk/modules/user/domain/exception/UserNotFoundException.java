@@ -1,7 +1,7 @@
 package com.gresk.modules.user.domain.exception;
 
 import com.gresk.shared.domain.exception.NotFoundException;
-import com.gresk.modules.user.domain.model.UserId;
+import com.gresk.shared.domain.id.UserId;
 
 public class UserNotFoundException extends NotFoundException {
     public UserNotFoundException(UserId id) {

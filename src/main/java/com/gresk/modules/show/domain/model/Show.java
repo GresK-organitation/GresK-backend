@@ -1,6 +1,6 @@
 package com.gresk.modules.show.domain.model;
 
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 import com.gresk.modules.show.domain.exception.IncompleteShowException;
 import com.gresk.modules.show.domain.exception.InvalidShowStatusTransitionException;
 import com.gresk.modules.show.domain.exception.ShowAlreadySettledException;

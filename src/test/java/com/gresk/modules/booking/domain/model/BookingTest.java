@@ -8,7 +8,7 @@ import com.gresk.modules.booking.domain.model.valueobject.MilestoneBlueprint;
 import com.gresk.modules.booking.domain.model.valueobject.MilestoneOffset;
 import com.gresk.modules.booking.domain.model.valueobject.Territory;
 import com.gresk.modules.booking.domain.model.valueobject.VenueRef;
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 import org.junit.jupiter.api.Test;
 
 import java.time.Instant;

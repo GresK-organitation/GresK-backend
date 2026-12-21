@@ -19,7 +19,7 @@ import com.gresk.modules.journal.domain.model.ApproxDate;
 import com.gresk.modules.journal.domain.model.JournalEntry;
 import com.gresk.modules.journal.domain.model.JournalEntrySource;
 import com.gresk.modules.journal.domain.model.JournalVisibility;
-import com.gresk.modules.user.domain.model.UserId;
+import com.gresk.shared.domain.id.UserId;
 import com.gresk.shared.domain.port.out.ImageUrlResolverPort;
 import com.gresk.shared.domain.port.out.VideoUrlResolverPort;
 import org.junit.jupiter.api.BeforeEach;

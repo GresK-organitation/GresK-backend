@@ -5,7 +5,7 @@ import com.gresk.modules.curation.domain.model.CuratedList;
 import com.gresk.modules.curation.domain.model.ListVisibility;
 import com.gresk.modules.curation.domain.port.out.CuratedListRepository;
 import com.gresk.modules.curation.domain.port.out.ListFollowerRepository;
-import com.gresk.modules.user.domain.model.UserId;
+import com.gresk.shared.domain.id.UserId;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

@@ -5,7 +5,7 @@ import com.gresk.modules.musicdna.domain.model.DnaDataSufficiency;
 import com.gresk.modules.musicdna.domain.model.UserMusicDna;
 import com.gresk.modules.musicdna.domain.model.UserMusicDnaId;
 import com.gresk.modules.musicdna.infrastructure.persistence.entity.UserMusicDnaHistoryEntity;
-import com.gresk.modules.user.domain.model.UserId;
+import com.gresk.shared.domain.id.UserId;
 import org.springframework.stereotype.Component;
 
 import java.util.UUID;

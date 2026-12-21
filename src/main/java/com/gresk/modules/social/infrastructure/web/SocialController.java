@@ -17,7 +17,7 @@ import com.gresk.modules.social.infrastructure.web.dto.FollowStatsResponse;
 import com.gresk.modules.social.infrastructure.web.dto.SetPrivacyRequest;
 import com.gresk.modules.social.infrastructure.web.dto.UserSearchResultResponse;
 import com.gresk.modules.social.infrastructure.web.dto.UserSummaryResponse;
-import com.gresk.modules.user.domain.model.UserId;
+import com.gresk.shared.domain.id.UserId;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;

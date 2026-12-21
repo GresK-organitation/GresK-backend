@@ -1,6 +1,6 @@
 package com.gresk.modules.quotation.application.usecase;
 
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 import com.gresk.modules.quotation.domain.exception.EventQuoteNotFoundException;
 import com.gresk.modules.quotation.domain.model.EventQuote;
 import com.gresk.modules.quotation.domain.model.QuoteId;
@@ -9,7 +9,7 @@ import com.gresk.modules.quotation.domain.port.out.EventQuoteRepositoryPort;
 import com.gresk.modules.supplier.domain.exception.SupplierNotFoundException;
 import com.gresk.modules.supplier.domain.model.CatalogItem;
 import com.gresk.modules.supplier.domain.model.Supplier;
-import com.gresk.modules.supplier.domain.model.SupplierId;
+import com.gresk.shared.domain.id.SupplierId;
 import com.gresk.modules.supplier.domain.port.out.SupplierRepositoryPort;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;

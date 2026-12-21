@@ -4,7 +4,7 @@ import com.gresk.modules.email.domain.model.ClassificationResult;
 import com.gresk.modules.email.domain.model.EmailClassification;
 import com.gresk.modules.email.domain.model.EmailMessage;
 import com.gresk.modules.email.domain.model.EventContext;
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 import org.junit.jupiter.api.Test;
 
 import java.time.Instant;

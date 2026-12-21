@@ -12,7 +12,7 @@ import com.gresk.shared.domain.port.out.AccountStatusPort;
 import com.gresk.shared.domain.valueobject.Address;
 import com.gresk.shared.domain.valueobject.City;
 import com.gresk.shared.domain.valueobject.Description;
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 import com.gresk.shared.domain.valueobject.Name;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;

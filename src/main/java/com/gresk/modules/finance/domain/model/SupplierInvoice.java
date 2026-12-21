@@ -5,7 +5,7 @@ import com.gresk.modules.finance.domain.exception.InvalidSupplierInvoiceStatusTr
 import com.gresk.modules.finance.domain.model.valueobject.CostLine;
 import com.gresk.modules.finance.domain.model.valueobject.CostLineId;
 import com.gresk.modules.finance.domain.model.valueobject.InvoiceParty;
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 import com.gresk.shared.domain.valueobject.Money;
 
 import java.math.BigDecimal;

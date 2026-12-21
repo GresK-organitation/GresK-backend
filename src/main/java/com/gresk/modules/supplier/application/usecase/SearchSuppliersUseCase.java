@@ -1,6 +1,6 @@
 package com.gresk.modules.supplier.application.usecase;
 
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 import com.gresk.modules.supplier.domain.model.Supplier;
 import com.gresk.modules.supplier.domain.model.valueobject.SupplierCategory;
 import com.gresk.modules.supplier.domain.port.out.SupplierRepositoryPort;

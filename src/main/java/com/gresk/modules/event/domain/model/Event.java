@@ -1,12 +1,13 @@
 package com.gresk.modules.event.domain.model;
 
+import com.gresk.shared.domain.id.EventId;
 import com.gresk.shared.domain.exception.ValidationException;
 import com.gresk.modules.event.domain.exception.EventAlreadyStartedException;
 import com.gresk.modules.event.domain.exception.EventNotOnSaleException;
 import com.gresk.modules.event.domain.exception.EventSoldOutException;
 import com.gresk.modules.event.domain.exception.IncompleteEventException;
 import com.gresk.modules.event.domain.exception.InvalidEventTransitionException;
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 import com.gresk.shared.domain.MusicGenre;
 import com.gresk.shared.domain.valueobject.AssetId;
 import com.gresk.shared.domain.valueobject.Percentage;

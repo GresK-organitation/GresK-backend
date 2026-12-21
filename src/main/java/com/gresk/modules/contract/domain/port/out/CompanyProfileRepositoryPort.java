@@ -1,7 +1,7 @@
 package com.gresk.modules.contract.domain.port.out;
 
 import com.gresk.modules.contract.domain.model.valueobject.ContractParty;
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 
 import java.util.Optional;
 

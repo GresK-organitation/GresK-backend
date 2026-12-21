@@ -8,7 +8,7 @@ import com.gresk.modules.account.application.handler.CheckEmailHandler;
 import com.gresk.modules.account.application.usecase.LoginUseCase;
 import com.gresk.modules.account.application.usecase.RegisterPromoterAccountUseCase;
 import com.gresk.modules.account.application.usecase.RegisterUserAccountUseCase;
-import com.gresk.modules.account.domain.model.AccountId;
+import com.gresk.shared.domain.id.AccountId;
 import com.gresk.modules.account.infrastructure.web.dto.AuthResponse;
 import com.gresk.modules.account.infrastructure.web.dto.LoginRequest;
 import com.gresk.modules.account.infrastructure.web.dto.RegisterPromoterAuthRequest;

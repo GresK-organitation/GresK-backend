@@ -1,7 +1,7 @@
 package com.gresk.modules.social.domain.model;
 
 import com.gresk.modules.social.domain.model.valueobject.FollowRequestStatus;
-import com.gresk.modules.user.domain.model.UserId;
+import com.gresk.shared.domain.id.UserId;
 
 import java.time.Instant;
 import java.util.Objects;

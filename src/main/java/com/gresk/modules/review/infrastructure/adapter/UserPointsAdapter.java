@@ -3,7 +3,7 @@ package com.gresk.modules.review.infrastructure.adapter;
 import com.gresk.modules.review.domain.port.out.UserPointsPort;
 import com.gresk.modules.user.application.command.AddPointsCommand;
 import com.gresk.modules.user.domain.port.in.AddPointsUseCase;
-import com.gresk.modules.user.domain.model.UserId;
+import com.gresk.shared.domain.id.UserId;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 

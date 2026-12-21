@@ -1,6 +1,6 @@
 package com.gresk.modules.promoter.application.usecase;
 
-import com.gresk.modules.account.domain.model.AccountId;
+import com.gresk.shared.domain.id.AccountId;
 import com.gresk.modules.promoter.application.command.RegisterPromoterCommand;
 import com.gresk.modules.promoter.application.port.in.RegisterPromoterPort;
 import com.gresk.modules.promoter.domain.exception.EmailAlreadyExistsException;
@@ -11,7 +11,7 @@ import com.gresk.shared.domain.valueobject.Address;
 import com.gresk.shared.domain.valueobject.AssetId;
 import com.gresk.shared.domain.valueobject.City;
 import com.gresk.shared.domain.valueobject.Description;
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 import com.gresk.shared.domain.valueobject.Email;
 import com.gresk.shared.domain.valueobject.Name;
 import lombok.RequiredArgsConstructor;

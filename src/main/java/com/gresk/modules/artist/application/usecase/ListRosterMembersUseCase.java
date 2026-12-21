@@ -2,7 +2,7 @@ package com.gresk.modules.artist.application.usecase;
 
 import com.gresk.modules.artist.application.port.in.ListRosterMembersPort;
 import com.gresk.modules.artist.domain.model.RosterMember;
-import com.gresk.modules.artist.domain.model.valueobject.ArtistId;
+import com.gresk.shared.domain.id.ArtistId;
 import com.gresk.modules.artist.domain.port.out.RosterMemberRepositoryPort;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;

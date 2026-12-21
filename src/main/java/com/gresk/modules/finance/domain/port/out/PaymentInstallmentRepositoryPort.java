@@ -3,7 +3,7 @@ package com.gresk.modules.finance.domain.port.out;
 import com.gresk.modules.finance.domain.model.InstallmentStatus;
 import com.gresk.modules.finance.domain.model.PaymentInstallment;
 import com.gresk.modules.finance.domain.model.PaymentInstallmentId;
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 
 import java.util.List;
 import java.util.Optional;

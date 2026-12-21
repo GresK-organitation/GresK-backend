@@ -8,7 +8,7 @@ import com.gresk.modules.finance.domain.model.valueobject.CostLineId;
 import com.gresk.modules.finance.domain.model.valueobject.CostSubcategory;
 import com.gresk.modules.finance.infrastructure.persistence.entity.CostLineEntity;
 import com.gresk.modules.finance.infrastructure.persistence.entity.EventFinancialPlanEntity;
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 import com.gresk.shared.domain.valueobject.Money;
 import org.springframework.stereotype.Component;
 

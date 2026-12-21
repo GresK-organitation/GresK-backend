@@ -14,7 +14,7 @@ import com.gresk.modules.logistics.domain.model.valueobject.TravelPartyMember;
 import com.gresk.modules.logistics.infrastructure.persistence.entity.IndividualNeedEmbeddable;
 import com.gresk.modules.logistics.infrastructure.persistence.entity.TravelPartyEntity;
 import com.gresk.modules.logistics.infrastructure.persistence.entity.TravelPartyMemberEntity;
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;

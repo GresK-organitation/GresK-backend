@@ -3,7 +3,7 @@ package com.gresk.modules.logistics.domain.port.out;
 import com.gresk.modules.logistics.domain.model.TourId;
 import com.gresk.modules.logistics.domain.model.TravelParty;
 import com.gresk.modules.logistics.domain.model.TravelPartyId;
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 
 import java.util.Optional;
 

@@ -1,10 +1,10 @@
 package com.gresk.modules.contract.domain.port.out;
 
 import com.gresk.modules.contract.domain.model.Contract;
-import com.gresk.modules.contract.domain.model.ContractId;
+import com.gresk.shared.domain.id.ContractId;
 import com.gresk.modules.contract.domain.model.ContractStatus;
 import com.gresk.modules.contract.domain.model.ContractType;
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 
 import java.util.List;
 import java.util.Optional;

@@ -1,11 +1,11 @@
 package com.gresk.modules.artist.infrastructure.persistence.mapper;
 
 import com.gresk.modules.artist.domain.model.DocumentExpiryAlert;
-import com.gresk.modules.artist.domain.model.valueobject.ArtistId;
+import com.gresk.shared.domain.id.ArtistId;
 import com.gresk.modules.artist.domain.model.valueobject.BandMemberId;
 import com.gresk.modules.artist.domain.model.valueobject.DocumentExpiryAlertId;
 import com.gresk.modules.artist.infrastructure.persistence.entity.DocumentExpiryAlertEntity;
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 import org.springframework.stereotype.Component;
 
 @Component

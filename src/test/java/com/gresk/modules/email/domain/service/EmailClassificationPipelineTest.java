@@ -4,7 +4,7 @@ import com.gresk.modules.email.domain.exception.EmailClassificationException;
 import com.gresk.modules.email.domain.model.*;
 import com.gresk.modules.email.domain.port.out.AiEmailProcessorPort;
 import com.gresk.modules.email.domain.port.out.LocalEmailClassifierPort;
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

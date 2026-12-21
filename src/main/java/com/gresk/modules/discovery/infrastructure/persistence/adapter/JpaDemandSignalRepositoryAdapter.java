@@ -1,6 +1,6 @@
 package com.gresk.modules.discovery.infrastructure.persistence.adapter;
 
-import com.gresk.modules.artist.domain.model.valueobject.ArtistId;
+import com.gresk.shared.domain.id.ArtistId;
 import com.gresk.modules.discovery.domain.model.DemandSignal;
 import com.gresk.modules.discovery.domain.model.valueobject.CitySlug;
 import com.gresk.modules.discovery.domain.model.valueobject.DemandSignalStatus;
@@ -9,7 +9,7 @@ import com.gresk.modules.discovery.infrastructure.persistence.entity.DemandSigna
 import com.gresk.modules.discovery.infrastructure.persistence.mapper.DemandSignalMapper;
 import com.gresk.modules.discovery.infrastructure.persistence.repository.DemandSignalJpaRepository;
 import com.gresk.modules.discovery.infrastructure.persistence.repository.GeoCityJpaRepository;
-import com.gresk.modules.user.domain.model.UserId;
+import com.gresk.shared.domain.id.UserId;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;

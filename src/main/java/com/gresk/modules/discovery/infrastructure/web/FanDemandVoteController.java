@@ -1,7 +1,7 @@
 package com.gresk.modules.discovery.infrastructure.web;
 
 import com.gresk.infrastructure.security.SecurityContextService;
-import com.gresk.modules.artist.domain.model.valueobject.ArtistId;
+import com.gresk.shared.domain.id.ArtistId;
 import com.gresk.modules.discovery.application.command.RaiseDemandSignalCommand;
 import com.gresk.modules.discovery.application.command.WithdrawDemandSignalCommand;
 import com.gresk.modules.discovery.application.query.GetArtistDemandHeatmapQuery;
@@ -10,7 +10,7 @@ import com.gresk.modules.discovery.application.usecase.GetArtistDemandSummaryUse
 import com.gresk.modules.discovery.application.usecase.RaiseDemandSignalService;
 import com.gresk.modules.discovery.application.usecase.WithdrawDemandSignalService;
 import com.gresk.modules.discovery.domain.model.valueobject.DemandSource;
-import com.gresk.modules.user.domain.model.UserId;
+import com.gresk.shared.domain.id.UserId;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;

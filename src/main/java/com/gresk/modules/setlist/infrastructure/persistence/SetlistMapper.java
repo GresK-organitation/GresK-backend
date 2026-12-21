@@ -1,12 +1,12 @@
 package com.gresk.modules.setlist.infrastructure.persistence;
 
-import com.gresk.modules.event.domain.model.EventId;
+import com.gresk.shared.domain.id.EventId;
 import com.gresk.modules.setlist.domain.model.Setlist;
 import com.gresk.modules.setlist.domain.model.SetlistId;
 import com.gresk.modules.setlist.domain.model.SetlistSong;
 import com.gresk.modules.setlist.domain.model.SetlistSongId;
 import com.gresk.modules.setlist.domain.model.SongTitle;
-import com.gresk.modules.user.domain.model.UserId;
+import com.gresk.shared.domain.id.UserId;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;

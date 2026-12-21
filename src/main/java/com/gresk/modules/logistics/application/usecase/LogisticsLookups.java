@@ -21,7 +21,7 @@ import com.gresk.modules.logistics.domain.port.out.ItineraryRepositoryPort;
 import com.gresk.modules.logistics.domain.port.out.RoomingListRepositoryPort;
 import com.gresk.modules.logistics.domain.port.out.TourRepositoryPort;
 import com.gresk.modules.logistics.domain.port.out.TravelPartyRepositoryPort;
-import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
+import com.gresk.shared.domain.id.PromoterId;
 
 /** Búsquedas repetidas (aggregate + verificación de que pertenece a la promotora) usadas por los use cases. */
 final class LogisticsLookups {

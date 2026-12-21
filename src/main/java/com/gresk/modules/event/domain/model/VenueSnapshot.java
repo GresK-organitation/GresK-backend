@@ -1,6 +1,6 @@
 package com.gresk.modules.event.domain.model;
 
-import com.gresk.modules.venue.domain.model.VenueId;
+import com.gresk.shared.domain.id.VenueId;
 
 import java.util.Objects;
 
