@@ -1,4 +1,4 @@
-package com.gresk.infrastructure.port;
+package com.gresk.modules.account.domain.model;
 
 public record AuthToken(String token, long expiresIn) {
     public AuthToken {

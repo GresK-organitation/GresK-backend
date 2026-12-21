@@ -1,7 +1,7 @@
 package com.gresk.modules.account.infrastructure.web;
 
 import com.gresk.shared.infrastructure.web.FileUploads;
-import com.gresk.infrastructure.port.AuthToken;
+import com.gresk.modules.account.domain.model.AuthToken;
 import com.gresk.modules.account.application.command.LoginCommand;
 import com.gresk.modules.account.application.command.RegisterPromoterAccountCommand;
 import com.gresk.modules.account.application.command.RegisterUserAccountCommand;

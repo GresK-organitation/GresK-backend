@@ -1,6 +1,6 @@
 package com.gresk.modules.account.domain.port.out;
 
-import com.gresk.infrastructure.port.AuthToken;
+import com.gresk.modules.account.domain.model.AuthToken;
 import com.gresk.shared.domain.id.AccountId;
 import com.gresk.shared.domain.Role;
 import com.gresk.shared.domain.valueobject.Email;

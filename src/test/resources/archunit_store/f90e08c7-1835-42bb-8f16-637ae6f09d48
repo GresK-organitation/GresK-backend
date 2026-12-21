@@ -7,4 +7,4 @@ Class <com.gresk.modules.email.domain.service.ContentSniffer> is annotated with 
 Class <com.gresk.modules.email.domain.service.DraftGenerationService> is annotated with <org.springframework.stereotype.Component> in (DraftGenerationService.java:0)
 Class <com.gresk.modules.email.domain.service.RiderVersioningService> is annotated with <org.springframework.stereotype.Component> in (RiderVersioningService.java:0)
 Class <com.gresk.modules.email.domain.service.RuleBasedClassifier> is annotated with <org.springframework.stereotype.Component> in (RuleBasedClassifier.java:0)
-Method <com.gresk.modules.account.domain.port.out.JwtTokenGeneratorPort.generate(com.gresk.shared.domain.id.AccountId, com.gresk.shared.domain.valueobject.Email, java.util.Set)> has return type <com.gresk.infrastructure.port.AuthToken> in (JwtTokenGeneratorPort.java:0)
+Method <com.gresk.modules.account.domain.port.out.JwtTokenGeneratorPort.generate(com.gresk.shared.domain.id.AccountId, com.gresk.shared.domain.valueobject.Email, java.util.Set)> has return type <com.gresk.modules.account.domain.model.AuthToken> in (JwtTokenGeneratorPort.java:0)
