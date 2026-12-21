@@ -8,6 +8,10 @@
 # ─────────────────────────────────────────────────────────────────────────
 
 spring:
+  jpa:
+    hibernate:
+      ddl-auto: validate   # las entidades tienen que cuadrar con las migraciones
+
   mail:
     host: localhost
     port: 3025

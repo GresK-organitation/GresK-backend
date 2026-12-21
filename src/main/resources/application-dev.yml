@@ -19,8 +19,7 @@ spring:
   # ─── JPA / Hibernate ──────────────────────────────────────────────────────
   jpa:
     hibernate:
-      ddl-auto: update
-    show-sql: true
+      ddl-auto: validate   # el esquema solo lo cambia Flyway
     properties:
       hibernate:
         dialect: org.hibernate.dialect.PostgreSQLDialect
@@ -32,8 +31,7 @@ spring:
   flyway:
     enabled: true
     baseline-on-migrate: true
-    clean-on-validation-error: true
-    clean-disabled: false
+    clean-disabled: true
 
 gresk:
   images:
@@ -45,7 +43,7 @@ management:
   endpoints:
     web:
       exposure:
-        include: "*"
+        include: health,info,metrics,flyway
   endpoint:
     health:
       show-details: always
@@ -56,7 +54,6 @@ logging:
   level:
     root: INFO
     com.gresk: DEBUG
-    org.springframework.security: DEBUG
+    org.springframework.security: INFO
     org.hibernate.SQL: DEBUG
-    org.hibernate.type.descriptor.sql.BasicBinder: TRACE
     com.gresk.modules.user.infrastructure.adapters.external.spotify: DEBUG

@@ -1,0 +1,34 @@
+# ─── Perfil: prod ────────────────────────────────────────────────────────────
+# Se activa con: SPRING_PROFILES_ACTIVE=prod
+# Hereda de application.yml; aquí solo va lo que cambia en producción.
+# Sin datos demo: AdminAccountSeeder solo existe en el perfil dev.
+# ─────────────────────────────────────────────────────────────────────────────
+
+spring:
+  jpa:
+    hibernate:
+      ddl-auto: validate
+
+# Swagger UI y el contrato OpenAPI, desactivados: las rutas son públicas en
+# SecurityConfig y describirían toda la API a cualquiera. Se consultan en local.
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+      probes:
+        enabled: true
+
+logging:
+  level:
+    root: INFO
+    com.gresk: INFO

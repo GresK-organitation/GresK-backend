@@ -20,7 +20,8 @@ API REST del proyecto Gresk, construida con Spring Boot 3, Java 21 y PostgreSQL 
 cp .env.example .env
 ```
 
-Edita `.env` con tus valores locales. Este archivo **nunca** se sube al repositorio.
+Rellena los valores. `.env.example` explica para qué sirve cada variable y cuáles son obligatorias.
+El `.env` **nunca** se sube al repositorio.
 
 ### 2. Levantar la base de datos
 
@@ -28,46 +29,69 @@ Edita `.env` con tus valores locales. Este archivo **nunca** se sube al reposito
 docker compose up -d
 ```
 
-Esto levanta:
-| Servicio   | URL                        | Descripción             |
-|------------|----------------------------|-------------------------|
-| PostgreSQL | `localhost:5432`           | Base de datos principal |
-| pgAdmin    | http://localhost:5050      | Interfaz web de la BD   |
+| Servicio   | URL                   | Descripción             |
+|------------|-----------------------|-------------------------|
+| PostgreSQL | `localhost:5432`      | Base de datos principal |
+| pgAdmin    | http://localhost:5050 | Interfaz web de la BD   |
 
-> pgAdmin solo arranca cuando PostgreSQL esté healthy (healthcheck configurado).
+Los puertos se cambian con `POSTGRES_PORT` y `PGADMIN_PORT`. pgAdmin espera a que PostgreSQL esté listo.
 
-### 3. Arrancar la aplicación Spring Boot
+### 3. Arrancar la aplicación
 
 ```bash
-./mvnw spring-boot:run
+SPRING_PROFILES_ACTIVE=dev ./mvnw spring-boot:run
 ```
 
-> Asegúrate de tener las variables de `.env` exportadas en tu terminal, o usa el plugin **EnvFile** de IntelliJ para cargarlas automáticamente.
+La aplicación lee el `.env` sola y Flyway crea el esquema en el primer arranque. Swagger UI está en
+http://localhost:8080/swagger-ui.html.
+
+---
+
+## Perfiles
+
+| Perfil | Uso | Particularidades |
+|--------|-----|------------------|
+| `dev`  | Local | Crea el administrador de `ADMIN_EMAIL`/`ADMIN_PASSWORD`; Actuator expone `health,info,metrics,flyway` |
+| `prod` | Producción | Swagger UI y `/v3/api-docs` desactivados; Actuator solo expone `health` |
+| `test` | Tests de integración | PostgreSQL con Testcontainers |
+
+En todos, Hibernate no toca el esquema: `ddl-auto: validate` en los tres perfiles y cambios solo con migraciones Flyway.
+
+---
+
+## Verificar los cambios
+
+```bash
+./mvnw -B verify
+```
+
+Necesita Docker en marcha (Testcontainers). Para probar los flujos principales contra un servidor local hay un
+smoke test en `scripts/smoke_test.sh`.
+
+---
+
+## Docker
+
+```bash
+docker build -t gresk-backend .
+```
+
+La imagen se ejecuta con un usuario sin privilegios y comprueba su estado en `/actuator/health/liveness`.
 
 ---
 
 ## Parar el entorno
 
 ```bash
-docker compose down        # Para los contenedores (los datos persisten)
-docker compose down -v     # Para los contenedores Y borra los volúmenes (datos incluidos)
+docker compose down        # Para los contenedores (los datos se conservan)
+docker compose down -v     # Para los contenedores Y borra los datos
 ```
 
 ---
 
-## Estructura del proyecto
+## Documentación
 
-```
-gresk-backend/
-├── src/
-│   ├── main/
-│   │   ├── java/com/gresk/      # Código fuente
-│   │   └── resources/
-│   │       ├── application.properties
-│   │       └── db/migration/    # Scripts Flyway (V1__..., V2__...)
-│   └── test/
-├── docker-compose.yml
-├── .env.example                 # Plantilla de variables (sí se sube al repo)
-├── .env                         # Valores reales      (NO se sube al repo)
-└── pom.xml
-```
+- `docs/engineering/conventions.md`: normas de código.
+- `docs/engineering/module-checklist.md`: cuándo un módulo está terminado.
+- `docs/engineering/refactor-plan.md`: estado del refactor.
+- `docs/adr/`: decisiones de arquitectura.
