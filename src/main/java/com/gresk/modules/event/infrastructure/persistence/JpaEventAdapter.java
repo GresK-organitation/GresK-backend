@@ -42,6 +42,18 @@ public class JpaEventAdapter implements EventRepository {
     }
 
     @Override
+    @Transactional
+    public boolean tryReserveSeats(EventId id, int seats) {
+        return repo.reserveSeats(id.value(), seats) == 1;
+    }
+
+    @Override
+    @Transactional
+    public void releaseSeats(EventId id, int seats) {
+        repo.releaseSeats(id.value(), seats);
+    }
+
+    @Override
     public List<Event> findWithExpiredDiscount() {
         return repo.findWithExpiredDiscount().stream().map(mapper::toDomain).toList();
     }

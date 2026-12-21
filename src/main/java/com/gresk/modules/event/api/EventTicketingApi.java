@@ -13,4 +13,7 @@ public interface EventTicketingApi {
      *         {@code EVENT_ALREADY_STARTED} o {@code TICKETS_SOLD_OUT}
      */
     ReservedSeatView reserveSeat(UUID eventId);
+
+    /** Libera una plaza ocupada con {@link #reserveSeat}. Participa en la transacción de quien llama. */
+    void releaseSeat(UUID eventId);
 }

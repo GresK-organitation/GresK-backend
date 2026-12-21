@@ -198,26 +198,6 @@ public final class Event {
         }
     }
 
-    public void decrementCapacity() {
-        if (capacity == null) {
-            throw new IllegalStateException("Event has no capacity set");
-        }
-        this.capacity = capacity.reserve(1);
-        if (this.capacity.available() == 0 && this.status == EventStatus.PUBLISHED) {
-            this.status = EventStatus.SOLD_OUT;
-        }
-    }
-
-    public void restoreCapacity() {
-        if (capacity == null) {
-            throw new IllegalStateException("Event has no capacity set");
-        }
-        this.capacity = new Capacity(capacity.total(), capacity.available() + 1);
-        if (this.status == EventStatus.SOLD_OUT) {
-            this.status = EventStatus.PUBLISHED;
-        }
-    }
-
     /**
      * Aplica un descuento al precio original de forma inmutable.
      * El precio original se conserva; discountedPrice refleja el precio con descuento.

@@ -1,7 +1,5 @@
 package com.gresk.modules.event.domain.model;
 
-import com.gresk.modules.event.domain.exception.EventSoldOutException;
-
 public record Capacity(int total, int available) {
 
     public Capacity {
@@ -18,11 +16,5 @@ public record Capacity(int total, int available) {
 
     public static Capacity of(int total) {
         return new Capacity(total, total);
-    }
-
-    public Capacity reserve(int seats) {
-        if (seats > available)
-            throw new EventSoldOutException();
-        return new Capacity(total, available - seats);
     }
 }

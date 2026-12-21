@@ -4,6 +4,7 @@ import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -19,6 +20,31 @@ public interface EventJpaRepository
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT e FROM EventEntity e WHERE e.id = :id")
     Optional<EventEntity> findByIdWithLock(@Param("id") UUID id);
+
+    /** Una sola sentencia: la condición y el descuento de plazas se evalúan con la fila bloqueada. */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query(value = """
+            UPDATE events
+            SET    available_capacity = available_capacity - :seats,
+                   status     = CASE WHEN available_capacity = :seats THEN 'SOLD_OUT' ELSE status END,
+                   version    = version + 1,
+                   updated_at = NOW()
+            WHERE  id = :id
+              AND  status = 'PUBLISHED'
+              AND  available_capacity >= :seats
+            """, nativeQuery = true)
+    int reserveSeats(@Param("id") UUID id, @Param("seats") int seats);
+
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query(value = """
+            UPDATE events
+            SET    available_capacity = LEAST(total_capacity, available_capacity + :seats),
+                   status     = CASE WHEN status = 'SOLD_OUT' THEN 'PUBLISHED' ELSE status END,
+                   version    = version + 1,
+                   updated_at = NOW()
+            WHERE  id = :id
+            """, nativeQuery = true)
+    int releaseSeats(@Param("id") UUID id, @Param("seats") int seats);
 
     /**
      * Eventos de última hora: publicados, con inicio en las próximas 48 horas y plazas disponibles.

@@ -19,6 +19,18 @@ public interface EventRepository {
      * bloqueo una compra simultánea desharía un cambio de precio (y al revés).
      */
     Optional<Event> findByIdForUpdate(EventId id);
+    /**
+     * Ocupa {@code seats} plazas de forma atómica en la base de datos, sin leer antes el aforo: dos
+     * compras simultáneas de la última plaza no pueden conseguirla las dos. Al ocupar la última, el
+     * evento pasa a {@code SOLD_OUT}.
+     *
+     * @return {@code false} si no quedan plazas suficientes o el evento ya no está publicado
+     */
+    boolean tryReserveSeats(EventId id, int seats);
+
+    /** Devuelve plazas ocupadas; un evento {@code SOLD_OUT} vuelve a {@code PUBLISHED}. */
+    void releaseSeats(EventId id, int seats);
+
     List<Event> findAll(EventFilter filter, PageRequest pageRequest);
     long count(EventFilter filter);
     boolean     existsById(EventId id);

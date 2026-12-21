@@ -3,6 +3,7 @@ package com.gresk.modules.event.application.usecase;
 import com.gresk.modules.event.api.EventTicketingApi;
 import com.gresk.modules.event.api.ReservedSeatView;
 import com.gresk.modules.event.domain.exception.EventNotFoundException;
+import com.gresk.modules.event.domain.exception.EventSoldOutException;
 import com.gresk.modules.event.domain.model.Event;
 import com.gresk.modules.event.domain.model.EventId;
 import com.gresk.modules.event.domain.model.Price;
@@ -24,13 +25,21 @@ public class EventTicketingService implements EventTicketingApi {
 
     @Override
     public ReservedSeatView reserveSeat(UUID eventId) {
-        Event event = eventRepository.findByIdForUpdate(new EventId(eventId))
+        EventId id = new EventId(eventId);
+        Event event = eventRepository.findById(id)
                 .orElseThrow(() -> new EventNotFoundException(eventId.toString()));
         event.assertCanSellTickets(Instant.now());
-        event.decrementCapacity();
-        eventRepository.save(event);
+        // La lectura solo sirve para dar el motivo exacto: quien decide si queda plaza es la base de datos.
+        if (!eventRepository.tryReserveSeats(id, 1)) {
+            throw new EventSoldOutException();
+        }
 
         Price price = event.effectivePrice();
         return new ReservedSeatView(price.amount(), price.currency());
+    }
+
+    @Override
+    public void releaseSeat(UUID eventId) {
+        eventRepository.releaseSeats(new EventId(eventId), 1);
     }
 }
