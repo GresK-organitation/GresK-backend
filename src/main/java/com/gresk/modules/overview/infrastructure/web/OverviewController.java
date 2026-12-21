@@ -13,7 +13,6 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 
 @Tag(name = "Overview", description = "Expediente de producción, cola 'Sin asignar' y búsqueda global")
@@ -56,10 +55,5 @@ public class OverviewController {
     public ResponseEntity<List<Suggestion>> suggestedShows(@PathVariable UUID emailId,
                                                             @AuthenticationPrincipal String promoterId) {
         return ResponseEntity.ok(suggestShows.execute(emailId, UUID.fromString(promoterId)));
-    }
-
-    @ExceptionHandler({ShowOverviewUseCase.ShowNotFoundException.class, SuggestShowsForEmailUseCase.EmailNotFoundException.class})
-    ResponseEntity<Map<String, String>> notFound(RuntimeException ex) {
-        return ResponseEntity.status(404).body(Map.of("error", ex.getMessage()));
     }
 }

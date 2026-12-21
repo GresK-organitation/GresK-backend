@@ -1,7 +1,9 @@
 package com.gresk.modules.show.domain.exception;
 
-public class ShowNotFoundException extends RuntimeException {
+import com.gresk.shared.domain.exception.NotFoundException;
+
+public class ShowNotFoundException extends NotFoundException {
     public ShowNotFoundException(String id) {
-        super("Show not found: " + id);
+        super("SHOW_NOT_FOUND", "Show not found: " + id);
     }
 }

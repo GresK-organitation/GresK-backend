@@ -1,7 +1,9 @@
 package com.gresk.modules.quotation.domain.exception;
 
-public class EventHasNoArtistException extends RuntimeException {
+import com.gresk.shared.domain.exception.BusinessRuleException;
+
+public class EventHasNoArtistException extends BusinessRuleException {
     public EventHasNoArtistException(String eventId) {
-        super("Event has no artist assigned, cannot generate a quote: " + eventId);
+        super("EVENT_HAS_NO_ARTIST", "Event has no artist assigned, cannot generate a quote: " + eventId);
     }
 }

@@ -1,7 +1,9 @@
 package com.gresk.modules.promoter.domain.exception;
 
-public class PromoterNotFoundException extends RuntimeException {
+import com.gresk.shared.domain.exception.NotFoundException;
+
+public class PromoterNotFoundException extends NotFoundException {
     public PromoterNotFoundException(String promoterId) {
-        super("Promoter not found: " + promoterId);
+        super("PROMOTER_NOT_FOUND", "Promoter not found: " + promoterId);
     }
 }

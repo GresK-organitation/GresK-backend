@@ -1,5 +1,6 @@
 package com.gresk.shared.infrastructure.out;
 
+import com.gresk.shared.domain.exception.InvalidFileException;
 import com.cloudinary.Cloudinary;
 import com.cloudinary.utils.ObjectUtils;
 import com.gresk.shared.domain.exception.VideoStorageException;
@@ -32,7 +33,7 @@ public class CloudinaryVideoStorageAdapter implements VideoStoragePort {
     @Override
     public VideoUploadResult upload(MultipartFile file, String folder) {
         if (file.isEmpty()) {
-            throw new VideoStorageException("Cannot upload empty file");
+            throw new InvalidFileException("El archivo está vacío.");
         }
 
         Map<?, ?> result;
@@ -56,8 +57,7 @@ public class CloudinaryVideoStorageAdapter implements VideoStoragePort {
 
         if (durationSeconds > MAX_DURATION_SECONDS) {
             delete(AssetId.of(publicId));
-            throw new VideoStorageException(
-                    "Video exceeds the maximum allowed duration of " + MAX_DURATION_SECONDS + " seconds");
+            throw new InvalidFileException("El vídeo no puede durar más de " + MAX_DURATION_SECONDS + " segundos.");
         }
 
         return new VideoUploadResult(AssetId.of(publicId), durationSeconds);

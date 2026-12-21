@@ -1,7 +1,9 @@
 package com.gresk.modules.venue.domain.exception;
 
-public class VenueNotFoundException extends RuntimeException {
+import com.gresk.shared.domain.exception.NotFoundException;
+
+public class VenueNotFoundException extends NotFoundException {
     public VenueNotFoundException(String id) {
-        super("Venue not found: " + id);
+        super("VENUE_NOT_FOUND", "Venue not found: " + id);
     }
 }

@@ -1,5 +1,6 @@
 package com.gresk.modules.event;
 
+import com.gresk.shared.domain.exception.ValidationException;
 import com.gresk.modules.event.domain.exception.InvalidEventTransitionException;
 import com.gresk.modules.event.domain.model.Capacity;
 import com.gresk.modules.event.domain.model.Event;
@@ -116,8 +117,8 @@ class EventDiscountTest {
     @Test
     void rejectsPricesOutOfRange_andEventsAlreadyStarted() {
         Event e = onSale();
-        assertThatThrownBy(() -> e.setDiscount(eur("18"), null, null, NOW)).isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> e.setDiscount(eur("0.001"), null, null, NOW)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> e.setDiscount(eur("18"), null, null, NOW)).isInstanceOf(ValidationException.class);
+        assertThatThrownBy(() -> e.setDiscount(eur("0.001"), null, null, NOW)).isInstanceOf(ValidationException.class);
         assertThatThrownBy(() -> e.setDiscount(eur("9"), null, null, e.getEventDate()))
                 .isInstanceOf(InvalidEventTransitionException.class);
     }

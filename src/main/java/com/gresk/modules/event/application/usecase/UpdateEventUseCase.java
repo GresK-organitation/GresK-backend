@@ -63,7 +63,7 @@ public class UpdateEventUseCase {
         }
         if (event.getStatus() == EventStatus.FINISHED || event.getStatus() == EventStatus.CANCELLED) {
             throw new InvalidEventTransitionException(
-                    "Cannot update event in status " + event.getStatus());
+                    "No se puede editar un evento en estado " + event.getStatus());
         }
 
         if (command.title() != null) {

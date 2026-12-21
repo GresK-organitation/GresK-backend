@@ -1,5 +1,6 @@
 package com.gresk.modules.contract.application.usecase;
 
+import com.gresk.shared.domain.exception.BusinessRuleException;
 import com.gresk.modules.contract.domain.exception.ContractNotFoundException;
 import com.gresk.modules.contract.domain.exception.ContractNotOwnedException;
 import com.gresk.modules.contract.domain.exception.ContractShowNotOwnedException;
@@ -25,7 +26,7 @@ public class LinkContractToShowUseCase {
 
     public Contract execute(String contractId, String promoterId, UUID showId, boolean general) {
         if ((showId != null) == general) {
-            throw new IllegalArgumentException("Indica exactamente una opción: showId o general=true");
+            throw new BusinessRuleException("INVALID_LINK_REQUEST", "Indica exactamente una opción: showId o general=true");
         }
         Contract contract = contractRepository.findById(ContractId.of(contractId))
                 .orElseThrow(() -> new ContractNotFoundException(contractId));

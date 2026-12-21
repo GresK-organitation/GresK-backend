@@ -1,7 +1,9 @@
 package com.gresk.modules.logistics.domain.exception;
 
-public class TourNotFoundException extends RuntimeException {
+import com.gresk.shared.domain.exception.NotFoundException;
+
+public class TourNotFoundException extends NotFoundException {
     public TourNotFoundException(String tourId) {
-        super("Tour not found: " + tourId);
+        super("TOUR_NOT_FOUND", "Tour not found: " + tourId);
     }
 }

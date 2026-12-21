@@ -15,10 +15,10 @@ public record SponsorshipInfo(boolean sponsored, String sponsorName) {
 
     public SponsorshipInfo {
         if (sponsored && (sponsorName == null || sponsorName.isBlank())) {
-            throw new InvalidRecommendationException("Una recomendación patrocinada requiere sponsorName");
+            throw new InvalidRecommendationException("Una recomendación patrocinada tiene que decir quién la patrocina");
         }
         if (!sponsored && sponsorName != null && !sponsorName.isBlank()) {
-            throw new InvalidRecommendationException("sponsorName solo aplica a recomendaciones patrocinadas");
+            throw new InvalidRecommendationException("Solo una recomendación patrocinada puede llevar patrocinador");
         }
     }
 }

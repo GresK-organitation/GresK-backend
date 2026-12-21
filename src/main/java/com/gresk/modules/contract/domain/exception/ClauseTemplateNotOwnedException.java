@@ -1,7 +1,9 @@
 package com.gresk.modules.contract.domain.exception;
 
-public class ClauseTemplateNotOwnedException extends RuntimeException {
+import com.gresk.shared.domain.exception.ForbiddenException;
+
+public class ClauseTemplateNotOwnedException extends ForbiddenException {
     public ClauseTemplateNotOwnedException() {
-        super("You do not have permission to modify this clause template");
+        super("CLAUSE_TEMPLATE_NOT_OWNED", "You do not have permission to modify this clause template");
     }
 }

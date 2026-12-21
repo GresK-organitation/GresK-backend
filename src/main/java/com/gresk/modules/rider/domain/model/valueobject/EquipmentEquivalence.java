@@ -1,5 +1,6 @@
 package com.gresk.modules.rider.domain.model.valueobject;
 
+import com.gresk.shared.domain.exception.ConflictException;
 import java.time.Instant;
 
 public record EquipmentEquivalence(
@@ -30,7 +31,7 @@ public record EquipmentEquivalence(
 
     public EquipmentEquivalence decide(SubstitutionStatus decision) {
         if (status != SubstitutionStatus.PROPOSED)
-            throw new IllegalStateException("Equivalence already decided");
+            throw new ConflictException("SUBSTITUTION_ALREADY_DECIDED", "Equivalence already decided");
         if (decision == SubstitutionStatus.PROPOSED)
             throw new IllegalArgumentException("decision must be APPROVED or REJECTED");
         return new EquipmentEquivalence(requestedSpec, proposedAlternative, decision, proposedBy, notes,

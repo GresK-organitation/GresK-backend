@@ -1,7 +1,9 @@
 package com.gresk.modules.event.domain.exception;
 
-public class IncompleteEventException extends RuntimeException {
+import com.gresk.shared.domain.exception.BusinessRuleException;
+
+public class IncompleteEventException extends BusinessRuleException {
     public IncompleteEventException(String message) {
-        super(message);
+        super("INCOMPLETE_EVENT", message);
     }
 }

@@ -1,7 +1,9 @@
 package com.gresk.modules.tastemaker.domain.exception;
 
-public class DuplicateTastemakerException extends RuntimeException {
+import com.gresk.shared.domain.exception.ConflictException;
+
+public class DuplicateTastemakerException extends ConflictException {
     public DuplicateTastemakerException(String message) {
-        super(message);
+        super("DUPLICATE_TASTEMAKER", message);
     }
 }

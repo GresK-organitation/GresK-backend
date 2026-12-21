@@ -1,7 +1,9 @@
 package com.gresk.modules.show.domain.exception;
 
-public class VenueCapacityExceededException extends RuntimeException {
+import com.gresk.shared.domain.exception.BusinessRuleException;
+
+public class VenueCapacityExceededException extends BusinessRuleException {
     public VenueCapacityExceededException(int requested, int maxCapacity) {
-        super("Requested capacity " + requested + " exceeds venue configuration maximum of " + maxCapacity);
+        super("VENUE_CAPACITY_EXCEEDED", "Requested capacity " + requested + " exceeds venue configuration maximum of " + maxCapacity, requested, maxCapacity);
     }
 }

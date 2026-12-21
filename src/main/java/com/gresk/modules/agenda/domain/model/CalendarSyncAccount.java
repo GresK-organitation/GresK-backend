@@ -69,10 +69,10 @@ public final class CalendarSyncAccount {
                                                 String externalAccountEmail, OAuthTokenRef tokenRef,
                                                 String clientStateSecret) {
         if (provider == null) {
-            throw new InvalidCalendarSyncStateException("provider must not be null");
+            throw new InvalidCalendarSyncStateException("Falta el proveedor del calendario");
         }
         if (clientStateSecret == null || clientStateSecret.isBlank()) {
-            throw new InvalidCalendarSyncStateException("clientStateSecret must not be blank");
+            throw new InvalidCalendarSyncStateException("Falta la clave de la conexión con el calendario");
         }
         Instant now = Instant.now();
         return new CalendarSyncAccount(CalendarSyncAccountId.generate(), promoterId, provider, now,

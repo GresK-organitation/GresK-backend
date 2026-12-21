@@ -1,5 +1,6 @@
 package com.gresk.modules.supplier.domain.model;
 
+import com.gresk.shared.domain.exception.NotFoundException;
 import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
 import com.gresk.modules.supplier.domain.model.valueobject.PricingUnit;
 import com.gresk.modules.supplier.domain.model.valueobject.SupplierCategory;
@@ -63,7 +64,7 @@ public final class Supplier {
 
     public CatalogItem catalogItem(UUID catalogItemId) {
         return catalog.stream().filter(c -> c.getId().equals(catalogItemId)).findFirst()
-                .orElseThrow(() -> new java.util.NoSuchElementException("Catalog item not found: " + catalogItemId));
+                .orElseThrow(() -> new NotFoundException("CATALOG_ITEM_NOT_FOUND", "Catalog item not found: " + catalogItemId));
     }
 
     public void deactivate() {

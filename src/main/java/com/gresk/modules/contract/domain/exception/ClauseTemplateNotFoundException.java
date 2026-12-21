@@ -1,7 +1,9 @@
 package com.gresk.modules.contract.domain.exception;
 
-public class ClauseTemplateNotFoundException extends RuntimeException {
+import com.gresk.shared.domain.exception.NotFoundException;
+
+public class ClauseTemplateNotFoundException extends NotFoundException {
     public ClauseTemplateNotFoundException(String id) {
-        super("Clause template not found: " + id);
+        super("CLAUSE_TEMPLATE_NOT_FOUND", "Clause template not found: " + id);
     }
 }

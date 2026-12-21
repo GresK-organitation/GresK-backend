@@ -1,5 +1,6 @@
 package com.gresk.modules.musicdna.infrastructure.web;
 
+import com.gresk.support.ErrorHandling;
 import com.gresk.infrastructure.security.SecurityContextService;
 import com.gresk.modules.musicdna.application.usecase.GetMyMusicDnaHistoryUseCase;
 import com.gresk.modules.musicdna.application.usecase.GetMyMusicDnaUseCase;
@@ -45,7 +46,7 @@ class MusicDnaControllerTest {
         mvc = MockMvcBuilders.standaloneSetup(new MusicDnaController(
                         getMyMusicDnaUseCase, getUserMusicDnaUseCase, getMyMusicDnaHistoryUseCase,
                         new SecurityContextService(), new UserMusicDnaResponseMapper()))
-                .setControllerAdvice(new MusicDnaExceptionHandler())
+                .setControllerAdvice(ErrorHandling.advice())
                 .build();
         SecurityContextHolder.getContext().setAuthentication(
                 new UsernamePasswordAuthenticationToken(USER_ID.toString(), null,

@@ -32,17 +32,17 @@ public class CreateSettlementAgreementUseCase {
 
         Contract contract = contractProvider.findById(linkedContractId)
                 .orElseThrow(() -> new LinkedContractNotEligibleException(
-                        "Contract not found: " + cmd.linkedContractId()));
+                        "No encontramos el contrato vinculado"));
 
         if (!contract.getPromoterId().equals(promoterId)) {
             throw new FinanceResourceNotOwnedException();
         }
         if (contract.getStatus() != ContractStatus.SIGNED) {
             throw new LinkedContractNotEligibleException(
-                    "Contract must be SIGNED to configure a settlement, was: " + contract.getStatus());
+                    "El contrato tiene que estar firmado para configurar la liquidación");
         }
         if (contract.getLinkedEventId() == null) {
-            throw new LinkedContractNotEligibleException("Contract has no linked event");
+            throw new LinkedContractNotEligibleException("El contrato no está vinculado a ningún evento");
         }
         if (agreementRepository.findActiveByLinkedContractId(linkedContractId).isPresent()) {
             throw new SettlementAgreementAlreadyActiveException(cmd.linkedContractId());

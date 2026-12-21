@@ -1,7 +1,9 @@
 package com.gresk.modules.artist.domain.exception;
 
-public class EpkShareLinkNotOwnedException extends RuntimeException {
+import com.gresk.shared.domain.exception.ForbiddenException;
+
+public class EpkShareLinkNotOwnedException extends ForbiddenException {
     public EpkShareLinkNotOwnedException() {
-        super("EPK share link does not belong to this promoter");
+        super("EPK_SHARE_LINK_NOT_OWNED", "EPK share link does not belong to this promoter");
     }
 }

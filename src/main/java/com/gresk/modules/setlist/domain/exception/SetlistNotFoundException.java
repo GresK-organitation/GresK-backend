@@ -1,7 +1,9 @@
 package com.gresk.modules.setlist.domain.exception;
 
-public class SetlistNotFoundException extends RuntimeException {
+import com.gresk.shared.domain.exception.NotFoundException;
+
+public class SetlistNotFoundException extends NotFoundException {
     public SetlistNotFoundException(String message) {
-        super(message);
+        super("SETLIST_NOT_FOUND", message);
     }
 }

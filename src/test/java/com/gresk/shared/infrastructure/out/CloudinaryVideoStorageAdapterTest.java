@@ -2,7 +2,7 @@ package com.gresk.shared.infrastructure.out;
 
 import com.cloudinary.Cloudinary;
 import com.cloudinary.Uploader;
-import com.gresk.shared.domain.exception.VideoStorageException;
+import com.gresk.shared.domain.exception.InvalidFileException;
 import com.gresk.shared.domain.valueobject.VideoUploadResult;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -60,13 +60,13 @@ class CloudinaryVideoStorageAdapterTest {
         ));
         when(uploader.destroy(any(String.class), anyMap())).thenReturn(Map.of("result", "ok"));
 
-        assertThrows(VideoStorageException.class, () -> adapter.upload(file, "journal/videos"));
+        assertThrows(InvalidFileException.class, () -> adapter.upload(file, "journal/videos"));
     }
 
     @Test
     void rechazaFicheroVacio() {
         MockMultipartFile empty = new MockMultipartFile("file", "empty.mp4", "video/mp4", new byte[0]);
 
-        assertThrows(VideoStorageException.class, () -> adapter.upload(empty, "journal/videos"));
+        assertThrows(InvalidFileException.class, () -> adapter.upload(empty, "journal/videos"));
     }
 }

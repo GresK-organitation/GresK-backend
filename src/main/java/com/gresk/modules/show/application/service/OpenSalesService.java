@@ -32,11 +32,11 @@ public class OpenSalesService implements OpenSalesUseCase {
             throw new InvalidShowStatusTransitionException(from, ShowStatus.EN_VENTA);
         }
         if (show.getVenueBooking() == null || show.getFinancialSimulation() == null) {
-            throw new IncompleteShowException("Cannot open sales: venue/capacity or viability simulation is missing");
+            throw new IncompleteShowException("Para abrir la venta falta el recinto con su aforo o la simulación de viabilidad");
         }
         if (show.getLinkedMarketplaceEventId() == null) {
             throw new IncompleteShowException(
-                    "Cannot open sales: fill in the public listing (price, capacity, location) first");
+                    "Para abrir la venta, completa antes la ficha pública (precio, aforo y ubicación)");
         }
 
         marketplaceListingPort.publish(show.getLinkedMarketplaceEventId(), command.promoterId());

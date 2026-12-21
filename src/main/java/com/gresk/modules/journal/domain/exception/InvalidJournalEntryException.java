@@ -1,7 +1,9 @@
 package com.gresk.modules.journal.domain.exception;
 
-public class InvalidJournalEntryException extends RuntimeException {
+import com.gresk.shared.domain.exception.BusinessRuleException;
+
+public class InvalidJournalEntryException extends BusinessRuleException {
     public InvalidJournalEntryException(String message) {
-        super(message);
+        super("INVALID_JOURNAL_ENTRY", message);
     }
 }

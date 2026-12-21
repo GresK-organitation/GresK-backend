@@ -1,5 +1,6 @@
 package com.gresk.modules.email.infrastructure.web;
 
+import com.gresk.support.ErrorHandling;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.gresk.modules.email.application.usecase.*;
 import com.gresk.modules.email.domain.exception.InvalidDraftReplyStatusException;
@@ -46,7 +47,7 @@ class DraftReplyControllerTest {
         mvc = MockMvcBuilders.standaloneSetup(new DraftReplyController(
                         pendingDrafts, draftDetail, editDraft, approveDraft, discardDraft,
                         new EmailResponseMapper(new ObjectMapper())))
-                .setControllerAdvice(new EmailExceptionHandler())
+                .setControllerAdvice(ErrorHandling.advice())
                 .setCustomArgumentResolvers(new AuthenticationPrincipalArgumentResolver())
                 .build();
         SecurityContextHolder.getContext().setAuthentication(
@@ -57,12 +58,12 @@ class DraftReplyControllerTest {
     @Test
     void aprobarUnBorradorYaEnviadoDevuelve409() throws Exception {
         when(approveDraft.execute(any()))
-                .thenThrow(new InvalidDraftReplyStatusException("Cannot approve a draft in status: SENT"));
+                .thenThrow(new InvalidDraftReplyStatusException("No se puede aprobar un borrador en estado SENT"));
 
         mvc.perform(post("/api/v1/promoters/me/drafts/" + UUID.randomUUID() + "/approve")
                         .contentType(APPLICATION_JSON))
                 .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.error").value("Cannot approve a draft in status: SENT"));
+                .andExpect(jsonPath("$.detail").value("No se puede aprobar un borrador en estado SENT"));
     }
 
     @Test

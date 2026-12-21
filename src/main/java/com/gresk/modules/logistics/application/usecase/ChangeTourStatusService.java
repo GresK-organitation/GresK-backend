@@ -25,7 +25,7 @@ public class ChangeTourStatusService implements ChangeTourStatusUseCase {
             case ACTIVE -> tour.activate();
             case COMPLETED -> tour.complete();
             case CANCELLED -> tour.cancel(command.reason());
-            default -> throw new InvalidTourException("Unsupported target status " + target);
+            default -> throw new InvalidTourException("Una gira no puede pasar al estado " + target);
         }
         return tourRepository.save(tour);
     }

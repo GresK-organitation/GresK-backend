@@ -1,7 +1,9 @@
 package com.gresk.modules.tastemaker.domain.exception;
 
-public class TastemakerForbiddenException extends RuntimeException {
+import com.gresk.shared.domain.exception.ForbiddenException;
+
+public class TastemakerForbiddenException extends ForbiddenException {
     public TastemakerForbiddenException(String message) {
-        super(message);
+        super("TASTEMAKER_FORBIDDEN", message);
     }
 }

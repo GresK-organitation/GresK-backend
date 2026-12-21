@@ -95,7 +95,7 @@ public final class RoomingList {
         Map<RoomType, Long> used = new EnumMap<>(RoomType.class);
         for (RoomAssignment a : candidates) {
             if (a.occupantIds().size() > a.roomType().maxOccupancy()) {
-                throw new InvalidRoomingListException("Room " + a.id() + " exceeds max occupancy for " + a.roomType());
+                throw new InvalidRoomingListException("Hay más personas de las que caben en una habitación " + a.roomType());
             }
             used.merge(a.roomType(), 1L, Long::sum);
         }
@@ -103,8 +103,8 @@ public final class RoomingList {
             long usedCount = used.getOrDefault(allotment.roomType(), 0L);
             if (usedCount > allotment.quantity()) {
                 throw new InvalidRoomingListException(
-                        "Assignments use " + usedCount + " rooms of type " + allotment.roomType()
-                                + " but only " + allotment.quantity() + " are allotted");
+                        "El reparto usa " + usedCount + " habitaciones " + allotment.roomType()
+                                + " y solo hay " + allotment.quantity() + " reservadas");
             }
         }
     }
@@ -112,7 +112,7 @@ public final class RoomingList {
     private void validateNoDuplicateOccupants(List<RoomAssignment> candidates) {
         List<UUID> allOccupants = candidates.stream().flatMap(a -> a.occupantIds().stream()).toList();
         if (allOccupants.stream().distinct().count() != allOccupants.size()) {
-            throw new InvalidRoomingListException("A travel party member cannot occupy more than one room");
+            throw new InvalidRoomingListException("Una persona no puede estar en más de una habitación");
         }
     }
 
@@ -121,11 +121,11 @@ public final class RoomingList {
     }
 
     private static void validateCore(String hotelName, LocalDate checkInDate, LocalDate checkOutDate) {
-        if (hotelName == null || hotelName.isBlank()) throw new InvalidRoomingListException("hotelName must not be blank");
-        if (checkInDate == null) throw new InvalidRoomingListException("checkInDate must not be null");
-        if (checkOutDate == null) throw new InvalidRoomingListException("checkOutDate must not be null");
+        if (hotelName == null || hotelName.isBlank()) throw new InvalidRoomingListException("Indica el hotel");
+        if (checkInDate == null) throw new InvalidRoomingListException("Indica la fecha de entrada");
+        if (checkOutDate == null) throw new InvalidRoomingListException("Indica la fecha de salida");
         if (!checkOutDate.isAfter(checkInDate)) {
-            throw new InvalidRoomingListException("checkOutDate must be after checkInDate");
+            throw new InvalidRoomingListException("La salida tiene que ser posterior a la entrada");
         }
     }
 

@@ -1,7 +1,9 @@
 package com.gresk.modules.rider.domain.exception;
 
-public class RiderAlreadyPublishedException extends RuntimeException {
+import com.gresk.shared.domain.exception.ConflictException;
+
+public class RiderAlreadyPublishedException extends ConflictException {
     public RiderAlreadyPublishedException() {
-        super("Rider is already published");
+        super("RIDER_ALREADY_PUBLISHED", "Rider is already published");
     }
 }

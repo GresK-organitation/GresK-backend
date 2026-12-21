@@ -1,5 +1,6 @@
 package com.gresk.shared.infrastructure.out;
 
+import com.gresk.shared.domain.exception.InvalidFileException;
 import com.cloudinary.Cloudinary;
 import com.cloudinary.utils.ObjectUtils;
 import com.gresk.shared.domain.exception.ImageStorageException;
@@ -21,7 +22,7 @@ public class CloudinaryRawFileStorageAdapter implements RawFileStoragePort {
     @Override
     public AssetId upload(MultipartFile file, String folder) {
         if (file.isEmpty()) {
-            throw new ImageStorageException("Cannot upload empty file");
+            throw new InvalidFileException("El archivo está vacío.");
         }
         try {
             Map<?, ?> result = cloudinary.uploader().upload(

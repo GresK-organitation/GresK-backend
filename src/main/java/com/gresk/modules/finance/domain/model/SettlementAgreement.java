@@ -73,7 +73,7 @@ public final class SettlementAgreement {
     public void voidAgreement() {
         if (status != SettlementAgreementStatus.ACTIVE) {
             throw new InvalidSettlementStatusTransitionException(
-                    "Cannot void a settlement agreement in status: " + status);
+                    "No se puede anular un acuerdo de liquidación en estado " + status);
         }
         this.status = SettlementAgreementStatus.VOIDED;
     }

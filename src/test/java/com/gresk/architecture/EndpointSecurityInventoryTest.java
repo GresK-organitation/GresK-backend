@@ -2,9 +2,12 @@ package com.gresk.architecture;
 
 import com.gresk.infrastructure.config.SecurityConfig;
 import com.gresk.infrastructure.security.JwtAuthenticationFilter;
+import com.gresk.infrastructure.security.ProblemSecurityHandler;
+import com.gresk.shared.infrastructure.web.ProblemDetails;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.autoconfigure.jackson.JacksonAutoConfiguration;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.FilterType;
@@ -115,8 +118,9 @@ class EndpointSecurityInventoryTest {
 
     @Configuration
     @EnableWebMvc
-    @Import({SecurityConfig.class, JwtAuthenticationFilter.class})
+    @Import({SecurityConfig.class, JwtAuthenticationFilter.class, ProblemSecurityHandler.class, ProblemDetails.class, JacksonAutoConfiguration.class})
     @ComponentScan(basePackages = "com.gresk", lazyInit = true, useDefaultFilters = false,
-            includeFilters = @ComponentScan.Filter(type = FilterType.ANNOTATION, classes = RestController.class))
+            includeFilters = @ComponentScan.Filter(type = FilterType.ANNOTATION, classes = RestController.class),
+            excludeFilters = @ComponentScan.Filter(type = FilterType.REGEX, pattern = ".*Test\\$.*"))   // controllers de prueba
     static class WebLayer {}
 }

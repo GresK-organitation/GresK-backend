@@ -1,5 +1,6 @@
 package com.gresk.modules.email.infrastructure.gmail;
 
+import com.gresk.modules.email.domain.exception.GmailNotConnectedException;
 import com.google.api.services.gmail.Gmail;
 import com.gresk.modules.email.application.command.IngestEmailCommand;
 import com.gresk.modules.email.application.command.StoreAttachmentCommand;
@@ -52,7 +53,7 @@ public class GmailSyncService {
                             promoterId.value(), count, ids.size());
                     return count;
                 })
-                .orElseThrow(() -> new IllegalStateException("No Gmail token linked for this promoter"));
+                .orElseThrow(() -> new GmailNotConnectedException("Conecta tu Gmail en Emails → Ajustes para poder sincronizarlo."));
     }
 
     @Async

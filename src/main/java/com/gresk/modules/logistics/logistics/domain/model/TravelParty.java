@@ -51,7 +51,7 @@ public final class TravelParty {
         List<TravelPartyMember> candidates = newMembers == null ? List.of() : newMembers;
         long distinctPeople = candidates.stream().map(TravelPartyMember::personRef).distinct().count();
         if (distinctPeople != candidates.size()) {
-            throw new InvalidTravelPartyException("A person cannot appear twice in the same travel party");
+            throw new InvalidTravelPartyException("Una persona no puede estar dos veces en el mismo grupo de viaje");
         }
         this.members = new ArrayList<>(candidates);
         this.updatedAt = Instant.now();

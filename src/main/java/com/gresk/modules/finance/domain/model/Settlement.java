@@ -64,7 +64,7 @@ public final class Settlement {
     public void approve() {
         if (status != SettlementStatus.DRAFT) {
             throw new InvalidSettlementStatusTransitionException(
-                    "Cannot approve a settlement in status: " + status);
+                    "No se puede aprobar una liquidación en estado " + status);
         }
         this.status     = SettlementStatus.APPROVED;
         this.approvedAt = Instant.now();
@@ -73,14 +73,14 @@ public final class Settlement {
     public void markPaid() {
         if (status != SettlementStatus.APPROVED) {
             throw new InvalidSettlementStatusTransitionException(
-                    "Cannot mark paid a settlement in status: " + status);
+                    "No se puede marcar como pagada una liquidación en estado " + status);
         }
         this.status = SettlementStatus.PAID;
     }
 
     public void voidSettlement() {
         if (status == SettlementStatus.PAID) {
-            throw new InvalidSettlementStatusTransitionException("Cannot void a settlement already PAID");
+            throw new InvalidSettlementStatusTransitionException("Esta liquidación ya está pagada y no se puede anular");
         }
         this.status = SettlementStatus.VOIDED;
     }
@@ -88,7 +88,7 @@ public final class Settlement {
     private void guardEditable() {
         if (status != SettlementStatus.DRAFT) {
             throw new InvalidSettlementStatusTransitionException(
-                    "Settlement can only be recalculated in DRAFT status");
+                    "Solo se puede recalcular una liquidación en borrador");
         }
     }
 

@@ -1,7 +1,9 @@
 package com.gresk.modules.rider.domain.exception;
 
-public class ChecklistAlreadyExistsException extends RuntimeException {
+import com.gresk.shared.domain.exception.ConflictException;
+
+public class ChecklistAlreadyExistsException extends ConflictException {
     public ChecklistAlreadyExistsException(String eventId) {
-        super("A checklist already exists for event: " + eventId);
+        super("CHECKLIST_ALREADY_EXISTS", "A checklist already exists for event: " + eventId);
     }
 }

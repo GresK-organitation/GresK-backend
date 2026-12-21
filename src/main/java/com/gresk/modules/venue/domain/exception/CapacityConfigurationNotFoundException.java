@@ -1,7 +1,9 @@
 package com.gresk.modules.venue.domain.exception;
 
-public class CapacityConfigurationNotFoundException extends RuntimeException {
+import com.gresk.shared.domain.exception.NotFoundException;
+
+public class CapacityConfigurationNotFoundException extends NotFoundException {
     public CapacityConfigurationNotFoundException(String code) {
-        super("Capacity configuration not found: " + code);
+        super("CAPACITY_CONFIGURATION_NOT_FOUND", "Capacity configuration not found: " + code);
     }
 }

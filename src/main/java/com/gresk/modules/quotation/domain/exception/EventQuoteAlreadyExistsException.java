@@ -1,7 +1,9 @@
 package com.gresk.modules.quotation.domain.exception;
 
-public class EventQuoteAlreadyExistsException extends RuntimeException {
+import com.gresk.shared.domain.exception.ConflictException;
+
+public class EventQuoteAlreadyExistsException extends ConflictException {
     public EventQuoteAlreadyExistsException(String eventId) {
-        super("A quote already exists for event: " + eventId);
+        super("QUOTE_ALREADY_EXISTS", "A quote already exists for event: " + eventId);
     }
 }

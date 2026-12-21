@@ -1,7 +1,9 @@
 package com.gresk.modules.rider.domain.exception;
 
-public class RiderNotOwnedException extends RuntimeException {
+import com.gresk.shared.domain.exception.ForbiddenException;
+
+public class RiderNotOwnedException extends ForbiddenException {
     public RiderNotOwnedException(String riderId) {
-        super("Rider " + riderId + " does not belong to the requesting promoter");
+        super("RIDER_NOT_OWNED", "Rider " + riderId + " does not belong to the requesting promoter");
     }
 }

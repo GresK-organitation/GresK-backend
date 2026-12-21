@@ -1,7 +1,9 @@
 package com.gresk.modules.finance.domain.exception;
 
-public class EventNotFoundException extends RuntimeException {
+import com.gresk.shared.domain.exception.NotFoundException;
+
+public class EventNotFoundException extends NotFoundException {
     public EventNotFoundException(String id) {
-        super("Event not found: " + id);
+        super("EVENT_NOT_FOUND", "Event not found: " + id);
     }
 }

@@ -69,21 +69,21 @@ public final class Invoice {
 
     public void issue() {
         if (status != InvoiceStatus.DRAFT) {
-            throw new InvalidInvoiceStatusTransitionException("Cannot issue an invoice in status: " + status);
+            throw new InvalidInvoiceStatusTransitionException("No se puede emitir una factura en estado " + status);
         }
         this.status = InvoiceStatus.ISSUED;
     }
 
     public void markPaid() {
         if (status != InvoiceStatus.ISSUED) {
-            throw new InvalidInvoiceStatusTransitionException("Cannot mark paid an invoice in status: " + status);
+            throw new InvalidInvoiceStatusTransitionException("No se puede marcar como pagada una factura en estado " + status);
         }
         this.status = InvoiceStatus.PAID;
     }
 
     public void cancel() {
         if (status == InvoiceStatus.PAID || status == InvoiceStatus.CANCELLED) {
-            throw new InvalidInvoiceStatusTransitionException("Cannot cancel an invoice in status: " + status);
+            throw new InvalidInvoiceStatusTransitionException("No se puede cancelar una factura en estado " + status);
         }
         this.status = InvoiceStatus.CANCELLED;
     }

@@ -1,7 +1,9 @@
 package com.gresk.modules.review.domain.exception;
 
-public class ReviewForbiddenException extends RuntimeException {
+import com.gresk.shared.domain.exception.ForbiddenException;
+
+public class ReviewForbiddenException extends ForbiddenException {
     public ReviewForbiddenException(String message) {
-        super(message);
+        super("REVIEW_FORBIDDEN", message);
     }
 }

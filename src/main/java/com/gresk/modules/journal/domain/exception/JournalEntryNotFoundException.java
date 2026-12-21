@@ -1,7 +1,9 @@
 package com.gresk.modules.journal.domain.exception;
 
-public class JournalEntryNotFoundException extends RuntimeException {
+import com.gresk.shared.domain.exception.NotFoundException;
+
+public class JournalEntryNotFoundException extends NotFoundException {
     public JournalEntryNotFoundException(String message) {
-        super(message);
+        super("JOURNAL_ENTRY_NOT_FOUND", message);
     }
 }

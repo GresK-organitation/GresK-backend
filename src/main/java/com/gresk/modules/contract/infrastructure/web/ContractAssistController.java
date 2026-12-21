@@ -1,5 +1,6 @@
 package com.gresk.modules.contract.infrastructure.web;
 
+import com.gresk.shared.domain.exception.BusinessRuleException;
 import com.gresk.modules.contract.domain.model.valueobject.CompanyBranding;
 import com.gresk.modules.contract.domain.model.valueobject.ContractLayout;
 import com.gresk.modules.contract.domain.model.valueobject.Logo;
@@ -50,7 +51,7 @@ public class ContractAssistController {
     public BrandingResponse saveBranding(@RequestBody BrandingRequest r, @AuthenticationPrincipal String promoterId) {
         PromoterId pid = PromoterId.of(promoterId);
         String footer = blank(r.footerText());
-        if (footer != null && footer.length() > 500) throw new IllegalArgumentException("El pie admite hasta 500 caracteres");
+        if (footer != null && footer.length() > 500) throw new BusinessRuleException("INVALID_CONTRACT_BRANDING", "El pie admite hasta 500 caracteres");
         UUID logo = Boolean.TRUE.equals(r.removeLogo()) ? null : brandings.branding(pid).logoId();
         return toResponse(brandings.save(pid, new CompanyBranding(logo, ContractLayout.color(r.accentColor()), footer)));
     }
@@ -59,12 +60,12 @@ public class ContractAssistController {
     @PreAuthorize("hasRole('PROMOTER')")
     public BrandingResponse uploadLogo(@RequestParam("file") MultipartFile file,
                                        @AuthenticationPrincipal String promoterId) throws IOException {
-        if (file.getSize() > MAX_LOGO_BYTES) throw new IllegalArgumentException("El logo no puede pesar más de 500 KB");
+        if (file.getSize() > MAX_LOGO_BYTES) throw new BusinessRuleException("INVALID_CONTRACT_BRANDING", "El logo no puede pesar más de 500 KB");
         byte[] content = file.getBytes();
         String type = imageType(content);
         // Que además se pueda leer: así el PDF no falla más adelante por un fichero corrupto.
         if (type == null || ImageIO.read(new ByteArrayInputStream(content)) == null) {
-            throw new IllegalArgumentException("El logo tiene que ser una imagen PNG o JPG");
+            throw new BusinessRuleException("INVALID_CONTRACT_BRANDING", "El logo tiene que ser una imagen PNG o JPG");
         }
         PromoterId pid = PromoterId.of(promoterId);
         CompanyBranding current = brandings.branding(pid);
@@ -115,7 +116,7 @@ public class ContractAssistController {
                 r.country() == null || r.country().isBlank() ? null : r.country().trim().toUpperCase(Locale.ROOT),
                 r.taxResident() == null || r.taxResident());
         if (profile.country() != null && profile.country().length() != 2) {
-            throw new IllegalArgumentException("El país se indica con dos letras (por ejemplo, ES)");
+            throw new BusinessRuleException("INVALID_CONTRACT_BRANDING", "El país se indica con dos letras (por ejemplo, ES)");
         }
         return ResponseEntity.ok(toResponse(companyProfiles.save(PromoterId.of(promoterId), profile)));
     }

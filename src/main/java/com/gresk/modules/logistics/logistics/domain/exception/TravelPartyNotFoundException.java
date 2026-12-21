@@ -1,7 +1,9 @@
 package com.gresk.modules.logistics.domain.exception;
 
-public class TravelPartyNotFoundException extends RuntimeException {
+import com.gresk.shared.domain.exception.NotFoundException;
+
+public class TravelPartyNotFoundException extends NotFoundException {
     public TravelPartyNotFoundException(String travelPartyId) {
-        super("Travel party not found: " + travelPartyId);
+        super("TRAVEL_PARTY_NOT_FOUND", "Travel party not found: " + travelPartyId);
     }
 }

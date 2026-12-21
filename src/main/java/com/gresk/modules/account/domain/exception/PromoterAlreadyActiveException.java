@@ -1,7 +1,9 @@
 package com.gresk.modules.account.domain.exception;
 
-public class PromoterAlreadyActiveException extends RuntimeException {
+import com.gresk.shared.domain.exception.ConflictException;
+
+public class PromoterAlreadyActiveException extends ConflictException {
     public PromoterAlreadyActiveException(String message) {
-        super(message);
+        super("PROMOTER_ALREADY_ACTIVE", message);
     }
 }

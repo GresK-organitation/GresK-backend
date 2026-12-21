@@ -12,15 +12,15 @@ public record RatingCriterion(String label, int value) {
 
     public RatingCriterion {
         if (label == null || label.isBlank()) {
-            throw new InvalidRatingCriterionException("Criterion label must not be blank");
+            throw new InvalidRatingCriterionException("Ponle nombre al criterio");
         }
         if (label.length() > MAX_LABEL_LENGTH) {
             throw new InvalidRatingCriterionException(
-                    "Criterion label must not exceed " + MAX_LABEL_LENGTH + " characters");
+                    "El nombre del criterio no puede superar " + MAX_LABEL_LENGTH + " caracteres");
         }
         if (value < 1 || value > 5) {
             throw new InvalidRatingCriterionException(
-                    "Criterion value must be between 1 and 5, got: " + value);
+                    "La nota del criterio va de 1 a 5");
         }
         label = label.strip();
     }

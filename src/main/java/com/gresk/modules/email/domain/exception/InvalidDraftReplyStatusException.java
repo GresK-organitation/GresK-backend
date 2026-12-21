@@ -1,7 +1,9 @@
 package com.gresk.modules.email.domain.exception;
 
-public class InvalidDraftReplyStatusException extends RuntimeException {
+import com.gresk.shared.domain.exception.ConflictException;
+
+public class InvalidDraftReplyStatusException extends ConflictException {
     public InvalidDraftReplyStatusException(String message) {
-        super(message);
+        super("INVALID_DRAFT_REPLY_STATUS", message);
     }
 }

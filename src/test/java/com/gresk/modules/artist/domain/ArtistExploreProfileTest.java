@@ -1,5 +1,6 @@
 package com.gresk.modules.artist.domain;
 
+import com.gresk.shared.domain.exception.BusinessRuleException;
 import com.gresk.modules.artist.domain.model.ArtistExploreProfile;
 import org.junit.jupiter.api.Test;
 
@@ -27,12 +28,12 @@ class ArtistExploreProfileTest {
     @Test
     void rechazaMasEtiquetasDeLasPermitidas() {
         assertThatThrownBy(() -> new ArtistExploreProfile(true, null, List.of("a", "b", "c", "d"), List.of()))
-                .isInstanceOf(IllegalArgumentException.class);
+                .isInstanceOf(BusinessRuleException.class);
     }
 
     @Test
     void rechazaComasPorqueSeparanValores() {
         assertThatThrownBy(() -> new ArtistExploreProfile(true, null, List.of("rock, pop"), List.of()))
-                .isInstanceOf(IllegalArgumentException.class);
+                .isInstanceOf(BusinessRuleException.class);
     }
 }

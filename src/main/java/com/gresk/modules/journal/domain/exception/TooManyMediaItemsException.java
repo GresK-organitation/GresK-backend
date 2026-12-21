@@ -1,7 +1,9 @@
 package com.gresk.modules.journal.domain.exception;
 
-public class TooManyMediaItemsException extends RuntimeException {
+import com.gresk.shared.domain.exception.BusinessRuleException;
+
+public class TooManyMediaItemsException extends BusinessRuleException {
     public TooManyMediaItemsException(String message) {
-        super(message);
+        super("TOO_MANY_MEDIA_ITEMS", message);
     }
 }

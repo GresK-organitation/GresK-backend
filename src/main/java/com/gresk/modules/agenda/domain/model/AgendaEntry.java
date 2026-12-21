@@ -116,10 +116,10 @@ public final class AgendaEntry {
     /** Marca la tarea como completada. Solo aplica a {@link EntryType#TASK}. */
     public void complete() {
         if (type != EntryType.TASK) {
-            throw new InvalidAgendaEntryException("Only TASK entries can be completed");
+            throw new InvalidAgendaEntryException("Solo se pueden completar las tareas");
         }
         if (completed) {
-            throw new InvalidAgendaEntryException("Task is already completed");
+            throw new InvalidAgendaEntryException("Esta tarea ya está completada");
         }
         this.completed = true;
     }
@@ -127,7 +127,7 @@ public final class AgendaEntry {
     /** Reabre una tarea completada. */
     public void reopen() {
         if (type != EntryType.TASK) {
-            throw new InvalidAgendaEntryException("Only TASK entries can be reopened");
+            throw new InvalidAgendaEntryException("Solo se pueden reabrir las tareas");
         }
         this.completed = false;
     }
@@ -151,7 +151,7 @@ public final class AgendaEntry {
     /** Acorta la serie hasta la fecha dada (exclusive), usado en THIS_AND_FOLLOWING. */
     public void truncateSeriesUntil(Instant newUntil) {
         if (recurrenceRule == null) {
-            throw new InvalidAgendaEntryException("Entry has no recurrence rule to truncate");
+            throw new InvalidAgendaEntryException("Esta entrada no se repite");
         }
         this.recurrenceRule = new RecurrenceRule(
                 recurrenceRule.frequency(),
@@ -167,15 +167,15 @@ public final class AgendaEntry {
 
     private static void validate(EntryType type, String title, Instant startAt, Instant endAt) {
         if (title == null || title.isBlank()) {
-            throw new InvalidAgendaEntryException("Agenda entry title must not be blank");
+            throw new InvalidAgendaEntryException("Ponle un título a la entrada");
         }
         if (type == EntryType.APPOINTMENT || type == EntryType.REMINDER) {
             if (startAt == null) {
-                throw new InvalidAgendaEntryException(type + " requires a startAt date");
+                throw new InvalidAgendaEntryException("Indica cuándo empieza");
             }
         }
         if (type == EntryType.APPOINTMENT && endAt != null && startAt != null && endAt.isBefore(startAt)) {
-            throw new InvalidAgendaEntryException("APPOINTMENT endAt must be after startAt");
+            throw new InvalidAgendaEntryException("La cita tiene que terminar después de empezar");
         }
     }
 

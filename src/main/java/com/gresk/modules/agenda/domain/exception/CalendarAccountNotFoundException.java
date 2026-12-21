@@ -1,7 +1,9 @@
 package com.gresk.modules.agenda.domain.exception;
 
-public class CalendarAccountNotFoundException extends RuntimeException {
+import com.gresk.shared.domain.exception.NotFoundException;
+
+public class CalendarAccountNotFoundException extends NotFoundException {
     public CalendarAccountNotFoundException(String id) {
-        super("Calendar sync account not found: " + id);
+        super("CALENDAR_ACCOUNT_NOT_FOUND", "Calendar sync account not found: " + id);
     }
 }

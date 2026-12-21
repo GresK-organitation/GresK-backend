@@ -1,5 +1,6 @@
 package com.gresk.shared.infrastructure.share;
 
+import com.gresk.shared.domain.exception.BusinessRuleException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -43,7 +44,7 @@ public class ShareLinks {
     /** @param days validez desde ahora; 0 = sin caducidad */
     @Transactional
     public void expireIn(String token, int days) {
-        if (days < 0 || days > 365) throw new IllegalArgumentException("La validez va de 0 (sin caducidad) a 365 días");
+        if (days < 0 || days > 365) throw new BusinessRuleException("INVALID_SHARE_LINK", "La validez va de 0 (sin caducidad) a 365 días");
         ShareLinkEntity e = repository.findById(token).orElseGet(ShareLinkEntity::new);
         e.setToken(token);
         e.setExpiresAt(days == 0 ? null : Instant.now().plus(Duration.ofDays(days)));

@@ -1,7 +1,9 @@
 package com.gresk.modules.tastemaker.domain.exception;
 
-public class InvalidRecommendationException extends RuntimeException {
+import com.gresk.shared.domain.exception.BusinessRuleException;
+
+public class InvalidRecommendationException extends BusinessRuleException {
     public InvalidRecommendationException(String message) {
-        super(message);
+        super("INVALID_RECOMMENDATION", message);
     }
 }

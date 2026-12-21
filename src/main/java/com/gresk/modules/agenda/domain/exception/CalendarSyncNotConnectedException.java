@@ -1,7 +1,9 @@
 package com.gresk.modules.agenda.domain.exception;
 
-public class CalendarSyncNotConnectedException extends RuntimeException {
+import com.gresk.shared.domain.exception.BusinessRuleException;
+
+public class CalendarSyncNotConnectedException extends BusinessRuleException {
     public CalendarSyncNotConnectedException(String id) {
-        super("Calendar sync account is not connected: " + id);
+        super("CALENDAR_SYNC_NOT_CONNECTED", "Calendar sync account is not connected: " + id);
     }
 }

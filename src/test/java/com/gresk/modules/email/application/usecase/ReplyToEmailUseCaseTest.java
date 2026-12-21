@@ -1,5 +1,6 @@
 package com.gresk.modules.email.application.usecase;
 
+import com.gresk.shared.domain.exception.ValidationException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.gresk.modules.email.application.service.AttachmentScreeningService;
 import com.gresk.modules.email.domain.exception.AttachmentRejectedException;
@@ -99,7 +100,7 @@ class ReplyToEmailUseCaseTest {
 
     @Test
     void unMensajeVacioSeRechazaSinEnviar() {
-        assertThrows(IllegalArgumentException.class,
+        assertThrows(ValidationException.class,
                 () -> useCase.execute(UUID.randomUUID(), promoter, null, "   "));
         verifyNoInteractions(sender);
     }

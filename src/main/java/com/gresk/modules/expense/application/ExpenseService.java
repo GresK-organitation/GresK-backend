@@ -1,5 +1,6 @@
 package com.gresk.modules.expense.application;
 
+import com.gresk.shared.domain.exception.ValidationException;
 import com.gresk.modules.contract.application.usecase.UploadSignedPdfUseCase;
 import com.gresk.modules.email.application.service.AttachmentScreeningService;
 import com.gresk.modules.email.application.usecase.GetAttachmentDownloadUrlUseCase;
@@ -137,9 +138,9 @@ public class ExpenseService {
 
     /** Anota como pagados varios gastos a la vez. O se anotan todos o ninguno. */
     public void pay(UUID showId, UUID promoterId, List<UUID> ids, LocalDate paidDate, String method) {
-        if (ids == null || ids.isEmpty()) throw new IllegalArgumentException("Elige al menos un gasto.");
+        if (ids == null || ids.isEmpty()) throw new ValidationException("INVALID_EXPENSE", "Elige al menos un gasto.");
         LocalDate date = paidDate != null ? paidDate : LocalDate.now();
-        if (date.isAfter(LocalDate.now())) throw new IllegalArgumentException("La fecha de pago no puede ser futura.");
+        if (date.isAfter(LocalDate.now())) throw new ValidationException("INVALID_EXPENSE", "La fecha de pago no puede ser futura.");
         String how = method == null || method.isBlank() ? BANK_TRANSFER : text(method, 50);
 
         ExpenseRegister register = locked(showId, promoterId);
@@ -202,7 +203,7 @@ public class ExpenseService {
         String name = filename == null || filename.isBlank() ? "factura" : filename.replaceAll(".*[/\\\\]", "");
         if (name.length() > 300) name = name.substring(name.length() - 300);
         var verdict = screening.screen(name, content);
-        if (!verdict.allowed()) throw new IllegalArgumentException(verdict.reason());
+        if (!verdict.allowed()) throw new ValidationException("INVALID_EXPENSE", verdict.reason());
 
         ExpenseRecord current = record(id, promoterId);
         String key = KEY_PREFIX + promoterId + "/" + id + "/" + UUID.randomUUID();
@@ -227,14 +228,14 @@ public class ExpenseService {
     // ── reglas ───────────────────────────────────────────────────────────────
 
     private ExpenseRecord apply(ExpenseRecord c, Draft d) {
-        if (d.category() == null) throw new IllegalArgumentException("Elige el tipo de gasto.");
+        if (d.category() == null) throw new ValidationException("INVALID_EXPENSE", "Elige el tipo de gasto.");
         String beneficiary = text(d.beneficiary(), 255);
-        if (beneficiary == null) throw new IllegalArgumentException("Indica a quién hay que pagar.");
+        if (beneficiary == null) throw new ValidationException("INVALID_EXPENSE", "Indica a quién hay que pagar.");
         BigDecimal budget = money(d.budgetAmount(), "previsto");
         BigDecimal percentage = budget != null ? null : rate(d.budgetPercentage(), "porcentaje de taquilla");
         BigDecimal actual = money(d.actualAmount(), "de la factura");
         if (budget == null && percentage == null && actual == null) {
-            throw new IllegalArgumentException("Indica el importe previsto o el de la factura.");
+            throw new ValidationException("INVALID_EXPENSE", "Indica el importe previsto o el de la factura.");
         }
         BigDecimal vat = rate(d.vatRate(), "IVA"), withholding = rate(d.withholdingRate(), "retención");
 
@@ -251,7 +252,7 @@ public class ExpenseService {
         if (d.emailAttachmentId() != null && !d.emailAttachmentId().equals(attachment)) {
             attachment = d.emailAttachmentId();
             documentName = repository.attachmentName(attachment, c.showId(), c.promoterId())
-                    .orElseThrow(() -> new IllegalArgumentException("Ese adjunto no es de esta producción."));
+                    .orElseThrow(() -> new ValidationException("INVALID_EXPENSE", "Ese adjunto no es de esta producción."));
             documentKey = null;
         }
         return new ExpenseRecord(c.id(), c.promoterId(), c.showId(), null, d.category(), beneficiary, text(d.concept(), 500),
@@ -298,7 +299,7 @@ public class ExpenseService {
     private static BigDecimal money(BigDecimal value, String what) {
         if (value == null) return null;
         if (value.signum() < 0 || value.precision() - value.scale() > 9) {
-            throw new IllegalArgumentException("El importe " + what + " no es válido.");
+            throw new ValidationException("INVALID_EXPENSE", "El importe " + what + " no es válido.");
         }
         return value.setScale(2, java.math.RoundingMode.HALF_UP);
     }
@@ -306,7 +307,7 @@ public class ExpenseService {
     private static BigDecimal rate(BigDecimal value, String what) {
         if (value == null) return null;
         if (value.signum() < 0 || value.compareTo(BigDecimal.valueOf(100)) > 0) {
-            throw new IllegalArgumentException("El " + what + " debe estar entre 0 y 100 %.");
+            throw new ValidationException("INVALID_EXPENSE", "El " + what + " debe estar entre 0 y 100 %.");
         }
         return value;
     }
@@ -314,7 +315,7 @@ public class ExpenseService {
     private static String text(String value, int max) {
         if (value == null || value.isBlank()) return null;
         String clean = value.trim();
-        if (clean.length() > max) throw new IllegalArgumentException("Uno de los textos es demasiado largo (máximo " + max + " caracteres).");
+        if (clean.length() > max) throw new ValidationException("INVALID_EXPENSE", "Uno de los textos es demasiado largo (máximo " + max + " caracteres).");
         return clean;
     }
 

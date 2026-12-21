@@ -1,7 +1,9 @@
 package com.gresk.modules.rider.domain.exception;
 
-public class ChecklistNotFoundException extends RuntimeException {
+import com.gresk.shared.domain.exception.NotFoundException;
+
+public class ChecklistNotFoundException extends NotFoundException {
     public ChecklistNotFoundException(String eventId) {
-        super("Checklist not found for event: " + eventId);
+        super("CHECKLIST_NOT_FOUND", "Checklist not found for event: " + eventId);
     }
 }

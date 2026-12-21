@@ -1,7 +1,9 @@
 package com.gresk.modules.review.domain.exception;
 
-public class ReviewAlreadyLikedException extends RuntimeException {
+import com.gresk.shared.domain.exception.ConflictException;
+
+public class ReviewAlreadyLikedException extends ConflictException {
     public ReviewAlreadyLikedException(String message) {
-        super(message);
+        super("REVIEW_ALREADY_LIKED", message);
     }
 }

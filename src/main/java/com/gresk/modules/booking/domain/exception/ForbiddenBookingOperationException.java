@@ -1,7 +1,9 @@
 package com.gresk.modules.booking.domain.exception;
 
-public class ForbiddenBookingOperationException extends RuntimeException {
+import com.gresk.shared.domain.exception.ForbiddenException;
+
+public class ForbiddenBookingOperationException extends ForbiddenException {
     public ForbiddenBookingOperationException(String message) {
-        super(message);
+        super("BOOKING_FORBIDDEN", message);
     }
 }

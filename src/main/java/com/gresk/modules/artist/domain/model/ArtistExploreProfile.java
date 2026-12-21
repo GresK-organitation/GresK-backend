@@ -1,5 +1,6 @@
 package com.gresk.modules.artist.domain.model;
 
+import com.gresk.shared.domain.exception.BusinessRuleException;
 import java.util.List;
 
 /**
@@ -17,7 +18,7 @@ public record ArtistExploreProfile(boolean visible, String city, List<String> st
     public ArtistExploreProfile {
         city = city == null || city.isBlank() ? null : city.trim();
         if (city != null && city.length() > MAX_CITY) {
-            throw new IllegalArgumentException("La ciudad admite hasta " + MAX_CITY + " caracteres");
+            throw new BusinessRuleException("INVALID_EXPLORE_PROFILE", "La ciudad admite hasta " + MAX_CITY + " caracteres");
         }
         styleTags = clean(styleTags, MAX_TAGS, MAX_TAG_LENGTH, "etiquetas de estilo");
         soundsLike = clean(soundsLike, MAX_REFERENCES, MAX_REFERENCE_LENGTH, "referencias");
@@ -36,10 +37,10 @@ public record ArtistExploreProfile(boolean visible, String city, List<String> st
                 .distinct()
                 .toList();
         if (cleaned.size() > max) {
-            throw new IllegalArgumentException("Máximo " + max + " " + what);
+            throw new BusinessRuleException("INVALID_EXPLORE_PROFILE", "Máximo " + max + " " + what);
         }
         if (cleaned.stream().anyMatch(v -> v.length() > maxLength || v.contains(","))) {
-            throw new IllegalArgumentException(
+            throw new BusinessRuleException("INVALID_EXPLORE_PROFILE",
                     "Cada una de las " + what + " admite hasta " + maxLength + " caracteres y no puede llevar comas");
         }
         return cleaned;

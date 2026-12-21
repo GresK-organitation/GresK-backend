@@ -1,7 +1,9 @@
 package com.gresk.modules.quotation.domain.exception;
 
-public class EventQuoteNotFoundException extends RuntimeException {
+import com.gresk.shared.domain.exception.NotFoundException;
+
+public class EventQuoteNotFoundException extends NotFoundException {
     public EventQuoteNotFoundException(String eventId) {
-        super("No quote found for event: " + eventId);
+        super("QUOTE_NOT_FOUND", "No quote found for event: " + eventId);
     }
 }

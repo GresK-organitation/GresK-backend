@@ -1,5 +1,6 @@
 package com.gresk.modules.overview.application;
 
+import com.gresk.modules.overview.domain.exception.ShowNotFoundException;
 import com.gresk.modules.overview.domain.port.out.OverviewQueryPort;
 import com.gresk.modules.overview.domain.port.out.OverviewQueryPort.*;
 import com.gresk.modules.overview.domain.service.ShowReadiness;
@@ -21,12 +22,6 @@ public class ShowOverviewUseCase {
     public record Overview(ShowRow show, List<ContractRow> contracts, List<EmailRow> emails,
                            List<InstallmentRow> installments, RiderRow rider, List<TaskRow> tasks,
                            List<String> artists, ShowReadiness.Result readiness) {}
-
-    public static class ShowNotFoundException extends RuntimeException {
-        public ShowNotFoundException(UUID id) {
-            super("Producción no encontrada: " + id);
-        }
-    }
 
     public Overview execute(UUID showId, UUID promoterId) {
         ShowRow show = query.findShow(showId, promoterId).orElseThrow(() -> new ShowNotFoundException(showId));

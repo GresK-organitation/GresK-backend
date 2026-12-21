@@ -1,5 +1,6 @@
 package com.gresk.modules.email.infrastructure.web;
 
+import com.gresk.support.ErrorHandling;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.gresk.modules.email.application.usecase.*;
 import com.gresk.modules.email.domain.exception.EmailMessageNotFoundException;
@@ -52,7 +53,7 @@ class EmailPanelControllerTest {
                         timeline, summary, promoterEmails, emailDetail, linkToEvent,
                         replyToEmail, reprocessEmail, emailThread,
                         new EmailResponseMapper(new ObjectMapper())))
-                .setControllerAdvice(new EmailExceptionHandler())
+                .setControllerAdvice(ErrorHandling.advice())
                 .setCustomArgumentResolvers(new AuthenticationPrincipalArgumentResolver())
                 .build();
         SecurityContextHolder.getContext().setAuthentication(
@@ -79,7 +80,7 @@ class EmailPanelControllerTest {
 
         mvc.perform(get("/api/v1/promoters/me/emails/" + emailId))
                 .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.error").exists());
+                .andExpect(jsonPath("$.detail").exists());
     }
 
     @Test
@@ -126,7 +127,7 @@ class EmailPanelControllerTest {
                         .contentType(APPLICATION_JSON)
                         .content("{\"body\":\"Hola\"}"))
                 .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.error").value("Conecta tu Gmail"));
+                .andExpect(jsonPath("$.detail").value("Conecta tu Gmail"));
     }
 
     @Test

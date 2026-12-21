@@ -1,8 +1,10 @@
 package com.gresk.modules.account.domain.exception;
 
-public class AccountAlreadyExistsException extends RuntimeException {
+import com.gresk.shared.domain.exception.ConflictException;
+
+public class AccountAlreadyExistsException extends ConflictException {
 
     public AccountAlreadyExistsException(String email) {
-        super("Account already exists for email: " + email);
+        super("ACCOUNT_ALREADY_EXISTS", "Account already exists for email: " + email);
     }
 }

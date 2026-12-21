@@ -1,5 +1,6 @@
 package com.gresk.modules.agenda.application.usecase;
 
+import com.gresk.shared.domain.exception.ValidationException;
 import com.gresk.modules.agenda.domain.model.CalendarProvider;
 import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
 import org.springframework.stereotype.Component;
@@ -35,7 +36,7 @@ public class CalendarOAuthStateStore {
     public PendingState consume(String state) {
         PendingState pending = pendingStates.remove(state);
         if (pending == null || pending.isExpired()) {
-            throw new IllegalArgumentException("Invalid or expired OAuth state");
+            throw new ValidationException("INVALID_OAUTH_STATE", "Invalid or expired OAuth state");
         }
         return pending;
     }

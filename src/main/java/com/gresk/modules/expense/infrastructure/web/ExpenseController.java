@@ -4,17 +4,13 @@ import com.gresk.modules.expense.application.CloseProductionUseCase;
 import com.gresk.modules.expense.application.ExpenseQueryService;
 import com.gresk.modules.expense.application.ExpenseRegister;
 import com.gresk.modules.expense.application.ExpenseService;
-import com.gresk.modules.expense.domain.exception.ExpenseNotFoundException;
-import com.gresk.modules.expense.domain.exception.ExpenseRuleException;
 import com.gresk.modules.expense.domain.model.ExpenseStatus;
 import com.gresk.modules.expense.domain.model.ExpenseView;
 import com.gresk.modules.expense.domain.port.out.ExpenseRepositoryPort.Production;
-import com.gresk.modules.email.domain.exception.ScannerUnavailableException;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
@@ -138,26 +134,5 @@ public class ExpenseController {
     public Register close(@PathVariable UUID showId, @RequestBody CloseRequest body, @AuthenticationPrincipal String promoterId) {
         closing.close(showId, UUID.fromString(promoterId), body.attendance(), body.revenue());
         return register(showId, promoterId);
-    }
-
-    @ExceptionHandler(ExpenseNotFoundException.class)
-    ResponseEntity<Map<String, String>> notFound(ExpenseNotFoundException ex) {
-        return ResponseEntity.status(404).body(Map.of("error", ex.getMessage()));
-    }
-
-    @ExceptionHandler(ExpenseRuleException.class)
-    ResponseEntity<Map<String, String>> rule(ExpenseRuleException ex) {
-        return ResponseEntity.status(422).body(Map.of("error", ex.getMessage()));
-    }
-
-    @ExceptionHandler(IllegalArgumentException.class)
-    ResponseEntity<Map<String, String>> badRequest(IllegalArgumentException ex) {
-        return ResponseEntity.status(400).body(Map.of("error", ex.getMessage()));
-    }
-
-    @ExceptionHandler(ScannerUnavailableException.class)
-    ResponseEntity<Map<String, String>> scannerDown(ScannerUnavailableException ex) {
-        return ResponseEntity.status(503).body(Map.of("error",
-                "No se pudo revisar el archivo con el antivirus. Inténtalo de nuevo en unos minutos."));
     }
 }

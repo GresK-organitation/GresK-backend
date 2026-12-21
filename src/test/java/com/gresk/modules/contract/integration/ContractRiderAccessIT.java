@@ -115,7 +115,7 @@ class ContractRiderAccessIT extends AbstractIntegrationTest {
         String token = objectMapper.readTree(send(post(base + "/share-link"), OWNER, null, 200)).get("shareToken").asText();
         assertThat(anonymousStatus(base + "/public/" + token)).isEqualTo(200);
         assertThat(anonymousStatus(base + "/public/otro")).isEqualTo(404);
-        assertThat(anonymousStatus(base)).isEqualTo(403);
+        assertThat(anonymousStatus(base)).isEqualTo(401);
     }
 
     @Test

@@ -48,7 +48,7 @@ public class CalculateSettlementUseCase {
         }
         if (agreement.getStatus() != SettlementAgreementStatus.ACTIVE) {
             throw new InvalidSettlementStatusTransitionException(
-                    "Cannot calculate a settlement for a voided agreement");
+                    "El acuerdo está anulado: no se puede calcular su liquidación");
         }
 
         EventRevenueSnapshot revenue = revenueProvider.getRevenueSnapshot(agreement.getLinkedEventId());

@@ -1,7 +1,9 @@
 package com.gresk.modules.artist.domain.exception;
 
-public class DocumentExpiryAlertNotFoundException extends RuntimeException {
+import com.gresk.shared.domain.exception.NotFoundException;
+
+public class DocumentExpiryAlertNotFoundException extends NotFoundException {
     public DocumentExpiryAlertNotFoundException(String alertId) {
-        super("Document expiry alert not found: " + alertId);
+        super("DOCUMENT_EXPIRY_ALERT_NOT_FOUND", "Document expiry alert not found: " + alertId);
     }
 }

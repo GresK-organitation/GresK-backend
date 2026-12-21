@@ -13,10 +13,10 @@ public record SongTitle(String artist, String track) {
         Objects.requireNonNull(artist, "artist is required");
         Objects.requireNonNull(track, "track is required");
         if (artist.isBlank() || track.isBlank()) {
-            throw new InvalidSetlistException("A song requires both artist and track");
+            throw new InvalidSetlistException("Indica el artista y la canción");
         }
         if (artist.length() > MAX_ARTIST_LENGTH || track.length() > MAX_TRACK_LENGTH) {
-            throw new InvalidSetlistException("Artist/track name is too long");
+            throw new InvalidSetlistException("El nombre del artista o de la canción es demasiado largo");
         }
         artist = artist.strip();
         track  = track.strip();

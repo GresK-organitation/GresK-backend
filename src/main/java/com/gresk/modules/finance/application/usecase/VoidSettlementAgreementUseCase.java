@@ -37,7 +37,7 @@ public class VoidSettlementAgreementUseCase {
                 .anyMatch(status -> status == SettlementStatus.APPROVED || status == SettlementStatus.PAID);
         if (hasSettledPayment) {
             throw new InvalidSettlementStatusTransitionException(
-                    "Cannot void a settlement agreement with an approved or paid settlement");
+                    "No se puede anular un acuerdo con una liquidación aprobada o pagada");
         }
 
         agreement.voidAgreement();

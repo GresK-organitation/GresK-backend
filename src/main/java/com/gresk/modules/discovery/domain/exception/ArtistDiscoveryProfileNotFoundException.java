@@ -1,7 +1,9 @@
 package com.gresk.modules.discovery.domain.exception;
 
-public class ArtistDiscoveryProfileNotFoundException extends RuntimeException {
+import com.gresk.shared.domain.exception.NotFoundException;
+
+public class ArtistDiscoveryProfileNotFoundException extends NotFoundException {
     public ArtistDiscoveryProfileNotFoundException(String message) {
-        super(message);
+        super("ARTIST_NOT_FOUND", message);
     }
 }

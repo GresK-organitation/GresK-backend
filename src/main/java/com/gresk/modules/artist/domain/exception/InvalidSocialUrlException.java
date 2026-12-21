@@ -1,7 +1,9 @@
 package com.gresk.modules.artist.domain.exception;
 
-public class InvalidSocialUrlException extends RuntimeException {
+import com.gresk.shared.domain.exception.ValidationException;
+
+public class InvalidSocialUrlException extends ValidationException {
     public InvalidSocialUrlException(String message) {
-        super(message);
+        super("INVALID_SOCIAL_URL", message);
     }
 }

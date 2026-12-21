@@ -1,7 +1,7 @@
 package com.gresk.shared.domain.exception;
 
-public class InvalidPasswordException extends DomainException {
+public class InvalidPasswordException extends ValidationException {
     public InvalidPasswordException(String message) {
-        super(message);
+        super("INVALID_PASSWORD", message);
     }
 }

@@ -23,7 +23,7 @@ class CatalogLinkResolver {
         if (artistId == null || artistId.isBlank()) return null;
         ArtistId id = ArtistId.of(artistId);
         if (!artistLookupPort.existsById(id)) {
-            throw new InvalidJournalEntryException("Artist not found: " + artistId);
+            throw new InvalidJournalEntryException("No encontramos el artista indicado");
         }
         return id;
     }
@@ -32,7 +32,7 @@ class CatalogLinkResolver {
         if (eventId == null || eventId.isBlank()) return null;
         EventId id = EventId.of(eventId);
         if (!eventLookupPort.existsById(id)) {
-            throw new InvalidJournalEntryException("Event not found: " + eventId);
+            throw new InvalidJournalEntryException("No encontramos el evento indicado");
         }
         return id;
     }

@@ -1,7 +1,9 @@
 package com.gresk.modules.finance.domain.exception;
 
-public class InvalidInstallmentStatusTransitionException extends RuntimeException {
+import com.gresk.shared.domain.exception.BusinessRuleException;
+
+public class InvalidInstallmentStatusTransitionException extends BusinessRuleException {
     public InvalidInstallmentStatusTransitionException(String message) {
-        super(message);
+        super("INVALID_INSTALLMENT_STATUS_TRANSITION", message);
     }
 }

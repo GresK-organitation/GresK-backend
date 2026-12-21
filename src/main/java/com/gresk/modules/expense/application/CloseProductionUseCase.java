@@ -1,5 +1,6 @@
 package com.gresk.modules.expense.application;
 
+import com.gresk.shared.domain.exception.ValidationException;
 import com.gresk.modules.expense.domain.exception.ExpenseRuleException;
 import com.gresk.modules.expense.domain.model.ExpenseStatus;
 import com.gresk.modules.expense.domain.model.ExpenseView;
@@ -50,8 +51,8 @@ public class CloseProductionUseCase {
     }
 
     public void close(UUID showId, UUID promoterId, int attendance, BigDecimal revenue) {
-        if (attendance < 0) throw new IllegalArgumentException("La asistencia no puede ser negativa.");
-        if (revenue == null || revenue.signum() < 0) throw new IllegalArgumentException("Indica los ingresos.");
+        if (attendance < 0) throw new ValidationException("INVALID_CLOSING", "La asistencia no puede ser negativa.");
+        if (revenue == null || revenue.signum() < 0) throw new ValidationException("INVALID_CLOSING", "Indica los ingresos.");
 
         repository.lockProduction(showId, promoterId);
         ExpenseRegister register = query.register(showId, promoterId);

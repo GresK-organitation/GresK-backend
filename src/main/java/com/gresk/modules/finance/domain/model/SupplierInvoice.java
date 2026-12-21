@@ -102,14 +102,14 @@ public final class SupplierInvoice {
     public void validate() {
         if (status != SupplierInvoiceStatus.PENDING_REVIEW) {
             throw new InvalidSupplierInvoiceStatusTransitionException(
-                    "Cannot validate a supplier invoice in status: " + status);
+                    "No se puede validar una factura de proveedor en estado " + status);
         }
         this.status = SupplierInvoiceStatus.VALIDATED;
     }
 
     public void dispute(String reason) {
         if (status == SupplierInvoiceStatus.PAID) {
-            throw new InvalidSupplierInvoiceStatusTransitionException("Cannot dispute a supplier invoice already PAID");
+            throw new InvalidSupplierInvoiceStatusTransitionException("Esta factura ya está pagada y no se puede disputar");
         }
         this.status        = SupplierInvoiceStatus.DISPUTED;
         this.disputeReason = reason;
@@ -118,7 +118,7 @@ public final class SupplierInvoice {
     public void markPaid() {
         if (status != SupplierInvoiceStatus.VALIDATED) {
             throw new InvalidSupplierInvoiceStatusTransitionException(
-                    "Cannot mark paid a supplier invoice in status: " + status);
+                    "No se puede marcar como pagada una factura de proveedor en estado " + status);
         }
         this.status = SupplierInvoiceStatus.PAID;
     }

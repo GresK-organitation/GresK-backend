@@ -1,7 +1,9 @@
 package com.gresk.modules.finance.domain.exception;
 
-public class CostLineNotFoundException extends RuntimeException {
+import com.gresk.shared.domain.exception.NotFoundException;
+
+public class CostLineNotFoundException extends NotFoundException {
     public CostLineNotFoundException(String id) {
-        super("Cost line not found: " + id);
+        super("COST_LINE_NOT_FOUND", "Cost line not found: " + id);
     }
 }

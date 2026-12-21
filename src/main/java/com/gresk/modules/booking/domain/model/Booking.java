@@ -70,7 +70,7 @@ public final class Booking {
                                   TerritorialExclusivity exclusivity, String notes) {
         validateCore(artistId, venue, eventDate);
         if (initialStatus != BookingStatus.HOLD_1 && initialStatus != BookingStatus.HOLD_2) {
-            throw new InvalidBookingException("A booking can only be created with status HOLD_1 or HOLD_2");
+            throw new InvalidBookingException("Una reserva empieza siempre como primera o segunda opción");
         }
         validateHoldExpiration(initialStatus, holdExpiresAt);
 
@@ -122,10 +122,10 @@ public final class Booking {
 
     public void reschedule(Instant newEventDate) {
         if (status.isTerminal()) {
-            throw new InvalidBookingException("Cannot reschedule a booking in terminal status " + status);
+            throw new InvalidBookingException("Esta reserva ya está cerrada y no se puede cambiar de fecha");
         }
         if (newEventDate == null) {
-            throw new InvalidBookingException("newEventDate must not be null");
+            throw new InvalidBookingException("Indica la fecha nueva");
         }
         this.eventDate = newEventDate;
         this.milestones = new ArrayList<>(MilestoneEngine.recalculateAll(newEventDate, milestones));
@@ -149,7 +149,7 @@ public final class Booking {
 
     public void assignDaySheet(DaySheet daySheet) {
         if (status.isTerminal()) {
-            throw new InvalidBookingException("Cannot assign a day sheet to a booking in terminal status " + status);
+            throw new InvalidBookingException("Esta reserva ya está cerrada y no admite hoja de ruta");
         }
         this.daySheet = daySheet;
         touch();
@@ -196,13 +196,13 @@ public final class Booking {
 
     private static void validateCore(UUID artistId, VenueRef venue, Instant eventDate) {
         if (artistId == null) {
-            throw new InvalidBookingException("artistId must not be null");
+            throw new InvalidBookingException("Indica el artista");
         }
         if (venue == null) {
-            throw new InvalidBookingException("venue must not be null");
+            throw new InvalidBookingException("Indica el recinto");
         }
         if (eventDate == null) {
-            throw new InvalidBookingException("eventDate must not be null");
+            throw new InvalidBookingException("Indica la fecha");
         }
     }
 

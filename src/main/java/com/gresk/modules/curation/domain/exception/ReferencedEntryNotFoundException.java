@@ -1,7 +1,9 @@
 package com.gresk.modules.curation.domain.exception;
 
-public class ReferencedEntryNotFoundException extends RuntimeException {
+import com.gresk.shared.domain.exception.NotFoundException;
+
+public class ReferencedEntryNotFoundException extends NotFoundException {
     public ReferencedEntryNotFoundException(String message) {
-        super(message);
+        super("REFERENCED_ENTRY_NOT_FOUND", message);
     }
 }

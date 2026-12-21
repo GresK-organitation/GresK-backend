@@ -37,7 +37,7 @@ public class PromoteHoldService implements PromoteHoldUseCase {
         switch (target) {
             case HOLD_2 -> booking.promoteToHold2(command.newHoldExpiresAt());
             case CONFIRMED -> booking.confirm();
-            default -> throw new InvalidBookingException("Unsupported promotion target: " + target);
+            default -> throw new InvalidBookingException("Una opción no puede pasar al estado " + target);
         }
 
         Booking saved = bookingRepository.save(booking);

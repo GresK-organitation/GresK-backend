@@ -1,7 +1,9 @@
 package com.gresk.modules.email.domain.exception;
 
-public class ForbiddenEmailOperationException extends RuntimeException {
+import com.gresk.shared.domain.exception.ForbiddenException;
+
+public class ForbiddenEmailOperationException extends ForbiddenException {
     public ForbiddenEmailOperationException(String message) {
-        super(message);
+        super("EMAIL_FORBIDDEN", message);
     }
 }

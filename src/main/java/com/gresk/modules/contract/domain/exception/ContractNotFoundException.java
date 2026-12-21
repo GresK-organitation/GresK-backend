@@ -1,7 +1,9 @@
 package com.gresk.modules.contract.domain.exception;
 
-public class ContractNotFoundException extends RuntimeException {
+import com.gresk.shared.domain.exception.NotFoundException;
+
+public class ContractNotFoundException extends NotFoundException {
     public ContractNotFoundException(String id) {
-        super("Contract not found: " + id);
+        super("CONTRACT_NOT_FOUND", "Contract not found: " + id);
     }
 }

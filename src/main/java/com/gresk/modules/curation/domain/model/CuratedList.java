@@ -78,7 +78,7 @@ public final class CuratedList {
             throw new DuplicateListItemException("This item is already in the list");
         }
         if (items.size() >= MAX_ITEMS) {
-            throw new InvalidCuratedListException("A list cannot contain more than " + MAX_ITEMS + " items");
+            throw new InvalidCuratedListException("Una lista admite hasta " + MAX_ITEMS + " elementos");
         }
 
         CuratedListItem item = CuratedListItem.create(entryType, entryId, items.size());
@@ -100,7 +100,7 @@ public final class CuratedList {
         if (orderedItemIds.size() != items.size()
                 || !itemIds().containsAll(orderedItemIds)
                 || !orderedItemIds.containsAll(itemIds())) {
-            throw new InvalidCuratedListException("Reorder must include every current item exactly once");
+            throw new InvalidCuratedListException("La lista ha cambiado mientras la ordenabas. Vuelve a cargarla");
         }
 
         List<CuratedListItem> reordered = new ArrayList<>(items.size());
@@ -132,17 +132,17 @@ public final class CuratedList {
 
     private static String validateTitle(String title) {
         if (title == null || title.isBlank()) {
-            throw new InvalidCuratedListException("Title must not be blank");
+            throw new InvalidCuratedListException("Ponle un título a la lista");
         }
         if (title.length() > MAX_TITLE_LENGTH) {
-            throw new InvalidCuratedListException("Title must not exceed " + MAX_TITLE_LENGTH + " characters");
+            throw new InvalidCuratedListException("El título no puede superar " + MAX_TITLE_LENGTH + " caracteres");
         }
         return title.strip();
     }
 
     private static String validateDescription(String description) {
         if (description != null && description.length() > MAX_DESCRIPTION_LENGTH) {
-            throw new InvalidCuratedListException("Description must not exceed " + MAX_DESCRIPTION_LENGTH + " characters");
+            throw new InvalidCuratedListException("La descripción no puede superar " + MAX_DESCRIPTION_LENGTH + " caracteres");
         }
         return (description == null || description.isBlank()) ? null : description.strip();
     }

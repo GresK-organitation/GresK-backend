@@ -1,7 +1,9 @@
 package com.gresk.modules.curation.domain.exception;
 
-public class CuratedListNotFoundException extends RuntimeException {
+import com.gresk.shared.domain.exception.NotFoundException;
+
+public class CuratedListNotFoundException extends NotFoundException {
     public CuratedListNotFoundException(String message) {
-        super(message);
+        super("CURATED_LIST_NOT_FOUND", message);
     }
 }

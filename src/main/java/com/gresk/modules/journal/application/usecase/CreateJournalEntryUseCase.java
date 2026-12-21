@@ -54,7 +54,7 @@ public class CreateJournalEntryUseCase implements CreateJournalEntryPort {
         try {
             return DatePrecision.valueOf(value);
         } catch (IllegalArgumentException | NullPointerException e) {
-            throw new InvalidJournalEntryException("Invalid date precision: " + value);
+            throw new InvalidJournalEntryException("La precisión de la fecha no es válida");
         }
     }
 

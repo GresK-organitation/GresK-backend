@@ -1,5 +1,6 @@
 package com.gresk.modules.event.domain.model;
 
+import com.gresk.shared.domain.exception.ValidationException;
 import com.gresk.modules.event.domain.exception.EventAlreadyStartedException;
 import com.gresk.modules.event.domain.exception.EventNotOnSaleException;
 import com.gresk.modules.event.domain.exception.EventSoldOutException;
@@ -119,20 +120,20 @@ public final class Event {
 
     public void publish() {
         if (genres == null || genres.isEmpty()) {
-            throw new IncompleteEventException("Cannot publish event: genre is missing");
+            throw new IncompleteEventException("Para publicar el evento falta el género");
         }
         if (price == null) {
-            throw new IncompleteEventException("Cannot publish event: price is missing");
+            throw new IncompleteEventException("Para publicar el evento falta el precio");
         }
         if (capacity == null) {
-            throw new IncompleteEventException("Cannot publish event: capacity is missing");
+            throw new IncompleteEventException("Para publicar el evento falta el aforo");
         }
         if (eventDate == null) {
-            throw new IncompleteEventException("Cannot publish event: eventDate is missing");
+            throw new IncompleteEventException("Para publicar el evento falta la fecha");
         }
         if (!status.canTransitionTo(EventStatus.PUBLISHED)) {
             throw new InvalidEventTransitionException(
-                    "Cannot transition from " + status + " to PUBLISHED");
+                    "No se puede publicar un evento en estado " + status);
         }
         this.status = EventStatus.PUBLISHED;
     }
@@ -140,7 +141,7 @@ public final class Event {
     public void finish() {
         if (!status.canTransitionTo(EventStatus.FINISHED)) {
             throw new InvalidEventTransitionException(
-                    "Cannot transition from " + status + " to FINISHED");
+                    "No se puede terminar un evento en estado " + status);
         }
         this.status = EventStatus.FINISHED;
     }
@@ -148,7 +149,7 @@ public final class Event {
     public void cancel() {
         if (!status.canTransitionTo(EventStatus.CANCELLED)) {
             throw new InvalidEventTransitionException(
-                    "Cannot transition from " + status + " to CANCELLED");
+                    "No se puede cancelar un evento en estado " + status);
         }
         this.status = EventStatus.CANCELLED;
     }
@@ -206,7 +207,7 @@ public final class Event {
      */
     public void applyDiscount(Percentage percent) {
         if (price == null) {
-            throw new IllegalStateException("Cannot apply discount: event has no price set");
+            throw new IncompleteEventException("Pon primero el precio de la entrada en la ficha");
         }
         BigDecimal reduction = price.amount().multiply(percent.asFraction());
         BigDecimal newAmount = price.amount().subtract(reduction).setScale(2, RoundingMode.HALF_UP);
@@ -267,13 +268,13 @@ public final class Event {
         }
         BigDecimal target = amount.setScale(2, RoundingMode.HALF_UP);
         if (target.signum() <= 0 || target.compareTo(price.amount()) >= 0) {
-            throw new IllegalArgumentException("El precio rebajado tiene que ser mayor que 0 y menor que el original");
+            throw new ValidationException("INVALID_DISCOUNT", "El precio rebajado tiene que ser mayor que 0 y menor que el original");
         }
         if (startsHoursBefore != null && startsHoursBefore < 1) {
-            throw new IllegalArgumentException("El descuento tiene que empezar al menos 1 hora antes del evento");
+            throw new ValidationException("INVALID_DISCOUNT", "El descuento tiene que empezar al menos 1 hora antes del evento");
         }
         if (durationHours != null && durationHours < 1) {
-            throw new IllegalArgumentException("El descuento tiene que durar al menos 1 hora");
+            throw new ValidationException("INVALID_DISCOUNT", "El descuento tiene que durar al menos 1 hora");
         }
         endDiscount();
         this.flashDealEnabled         = true;

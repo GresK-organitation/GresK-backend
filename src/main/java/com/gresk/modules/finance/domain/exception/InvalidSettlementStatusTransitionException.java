@@ -1,7 +1,9 @@
 package com.gresk.modules.finance.domain.exception;
 
-public class InvalidSettlementStatusTransitionException extends RuntimeException {
+import com.gresk.shared.domain.exception.BusinessRuleException;
+
+public class InvalidSettlementStatusTransitionException extends BusinessRuleException {
     public InvalidSettlementStatusTransitionException(String message) {
-        super(message);
+        super("INVALID_SETTLEMENT_STATUS_TRANSITION", message);
     }
 }

@@ -1,7 +1,9 @@
 package com.gresk.modules.tastemaker.domain.exception;
 
-public class RecommendationForbiddenException extends RuntimeException {
+import com.gresk.shared.domain.exception.ForbiddenException;
+
+public class RecommendationForbiddenException extends ForbiddenException {
     public RecommendationForbiddenException(String message) {
-        super(message);
+        super("RECOMMENDATION_FORBIDDEN", message);
     }
 }

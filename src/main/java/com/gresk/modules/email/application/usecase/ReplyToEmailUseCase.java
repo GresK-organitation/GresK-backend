@@ -1,5 +1,6 @@
 package com.gresk.modules.email.application.usecase;
 
+import com.gresk.shared.domain.exception.ValidationException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.gresk.modules.email.application.command.StoreAttachmentCommand;
@@ -64,13 +65,13 @@ public class ReplyToEmailUseCase {
 
     public EmailMessage send(EmailMessage original, String subject, String body, List<ReplyFile> files) {
         if (body == null || body.isBlank()) {
-            throw new IllegalArgumentException("El mensaje no puede estar vacío");
+            throw new ValidationException("INVALID_EMAIL_REPLY", "El mensaje no puede estar vacío");
         }
         List<ReplyFile> attachments = screenFiles(files);
 
         String to = recipientOf(original);
         if (to == null || to.isBlank() || "unknown".equals(to)) {
-            throw new IllegalArgumentException("No se encontró un destinatario al que responder");
+            throw new ValidationException("INVALID_EMAIL_REPLY", "No se encontró un destinatario al que responder");
         }
         String finalSubject = subject != null && !subject.isBlank() ? subject.strip() : replySubject(original);
 

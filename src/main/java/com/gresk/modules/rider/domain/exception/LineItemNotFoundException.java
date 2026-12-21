@@ -1,9 +1,10 @@
 package com.gresk.modules.rider.domain.exception;
 
+import com.gresk.shared.domain.exception.NotFoundException;
 import java.util.UUID;
 
-public class LineItemNotFoundException extends RuntimeException {
+public class LineItemNotFoundException extends NotFoundException {
     public LineItemNotFoundException(UUID lineItemId) {
-        super("Rider line item not found: " + lineItemId);
+        super("RIDER_LINE_ITEM_NOT_FOUND", "Rider line item not found: " + lineItemId);
     }
 }

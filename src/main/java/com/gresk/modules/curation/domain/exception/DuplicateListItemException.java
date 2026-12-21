@@ -1,7 +1,9 @@
 package com.gresk.modules.curation.domain.exception;
 
-public class DuplicateListItemException extends RuntimeException {
+import com.gresk.shared.domain.exception.ConflictException;
+
+public class DuplicateListItemException extends ConflictException {
     public DuplicateListItemException(String message) {
-        super(message);
+        super("DUPLICATE_LIST_ITEM", message);
     }
 }

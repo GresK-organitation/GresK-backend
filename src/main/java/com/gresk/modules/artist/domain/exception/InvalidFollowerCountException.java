@@ -1,7 +1,9 @@
 package com.gresk.modules.artist.domain.exception;
 
-public class InvalidFollowerCountException extends RuntimeException {
+import com.gresk.shared.domain.exception.ValidationException;
+
+public class InvalidFollowerCountException extends ValidationException {
     public InvalidFollowerCountException(String message) {
-        super(message);
+        super("INVALID_FOLLOWER_COUNT", message);
     }
 }

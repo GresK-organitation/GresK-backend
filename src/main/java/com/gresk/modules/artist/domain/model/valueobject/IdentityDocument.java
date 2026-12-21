@@ -18,14 +18,14 @@ public record IdentityDocument(
 ) {
     public IdentityDocument {
         if (type == null) {
-            throw new InvalidIdentityDocumentException("Document type is required");
+            throw new InvalidIdentityDocumentException("Indica el tipo de documento");
         }
         if (documentNumber == null || documentNumber.isBlank()) {
-            throw new InvalidIdentityDocumentException("Document number is required");
+            throw new InvalidIdentityDocumentException("Indica el número del documento");
         }
         documentNumber = documentNumber.trim();
         if (issuingCountry == null || issuingCountry.isBlank()) {
-            throw new InvalidIdentityDocumentException("Issuing country is required");
+            throw new InvalidIdentityDocumentException("Indica el país que emitió el documento");
         }
         issuingCountry = issuingCountry.trim();
     }

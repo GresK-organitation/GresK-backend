@@ -23,7 +23,7 @@ public record ArtistFee(String value) {
             value = value.trim();
             if (value.length() > MAX_LENGTH) {
                 throw new InvalidArtistFeeException(
-                        String.format("Artist fee cannot exceed %d characters", MAX_LENGTH));
+                        String.format("El caché no puede superar %d caracteres", MAX_LENGTH));
             }
         }
     }

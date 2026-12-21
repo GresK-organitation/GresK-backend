@@ -1,7 +1,9 @@
 package com.gresk.modules.artist.domain.exception;
 
-public class RosterMemberNotFoundException extends RuntimeException {
+import com.gresk.shared.domain.exception.NotFoundException;
+
+public class RosterMemberNotFoundException extends NotFoundException {
     public RosterMemberNotFoundException(String rosterMemberId) {
-        super("Roster member not found: " + rosterMemberId);
+        super("ROSTER_MEMBER_NOT_FOUND", "Roster member not found: " + rosterMemberId);
     }
 }

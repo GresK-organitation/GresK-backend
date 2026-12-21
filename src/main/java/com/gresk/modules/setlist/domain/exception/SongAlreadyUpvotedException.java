@@ -1,7 +1,9 @@
 package com.gresk.modules.setlist.domain.exception;
 
-public class SongAlreadyUpvotedException extends RuntimeException {
+import com.gresk.shared.domain.exception.ConflictException;
+
+public class SongAlreadyUpvotedException extends ConflictException {
     public SongAlreadyUpvotedException(String message) {
-        super(message);
+        super("SONG_ALREADY_UPVOTED", message);
     }
 }

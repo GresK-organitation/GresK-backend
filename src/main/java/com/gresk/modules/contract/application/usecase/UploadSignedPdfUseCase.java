@@ -1,5 +1,6 @@
 package com.gresk.modules.contract.application.usecase;
 
+import com.gresk.shared.domain.exception.BusinessRuleException;
 import com.gresk.modules.contract.domain.exception.ContractNotFoundException;
 import com.gresk.modules.contract.domain.exception.ContractNotOwnedException;
 import com.gresk.modules.contract.domain.exception.InvalidContractStatusTransitionException;
@@ -48,9 +49,9 @@ public class UploadSignedPdfUseCase {
             throw new InvalidContractStatusTransitionException(
                     "Marca antes el contrato como enviado: el PDF firmado se sube cuando está pendiente de firma o firmado");
         }
-        if (content.length > MAX_BYTES) throw new IllegalArgumentException("El PDF no puede pesar más de 15 MB");
+        if (content.length > MAX_BYTES) throw new BusinessRuleException("INVALID_SIGNED_PDF", "El PDF no puede pesar más de 15 MB");
         var verdict = screening.screen("contrato-firmado.pdf", content);
-        if (!verdict.allowed()) throw new IllegalArgumentException(verdict.reason());
+        if (!verdict.allowed()) throw new BusinessRuleException("INVALID_SIGNED_PDF", verdict.reason());
 
         String previous = contract.getSignedPdfAssetId();
         String key = KEY_PREFIX + promoterId + "/" + contractId + "/" + UUID.randomUUID() + ".pdf";

@@ -90,7 +90,7 @@ public final class CrewMember {
 
     private static void requireRole(String defaultRole) {
         if (defaultRole == null || defaultRole.isBlank()) {
-            throw new InvalidCrewMemberException("defaultRole must not be blank");
+            throw new InvalidCrewMemberException("Indica el puesto");
         }
     }
 

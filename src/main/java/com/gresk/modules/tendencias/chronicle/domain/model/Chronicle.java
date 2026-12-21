@@ -55,7 +55,7 @@ public final class Chronicle {
 
     public void hide() {
         if (status != ChronicleStatus.PUBLISHED)
-            throw new InvalidChronicleTransitionException("Cannot hide chronicle in status " + status);
+            throw new InvalidChronicleTransitionException("No se puede ocultar una crónica en estado " + status);
         this.status = ChronicleStatus.HIDDEN;
     }
 

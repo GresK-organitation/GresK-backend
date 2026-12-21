@@ -1,7 +1,9 @@
 package com.gresk.modules.curation.domain.exception;
 
-public class CuratedListForbiddenException extends RuntimeException {
+import com.gresk.shared.domain.exception.ForbiddenException;
+
+public class CuratedListForbiddenException extends ForbiddenException {
     public CuratedListForbiddenException(String message) {
-        super(message);
+        super("CURATED_LIST_FORBIDDEN", message);
     }
 }

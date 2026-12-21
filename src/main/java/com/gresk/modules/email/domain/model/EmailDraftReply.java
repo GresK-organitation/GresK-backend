@@ -68,7 +68,7 @@ public final class EmailDraftReply {
     public void approve(String editedBody) {
         if (status != DraftReplyStatus.PENDING_REVIEW) {
             throw new InvalidDraftReplyStatusException(
-                    "Cannot approve a draft in status: " + status);
+                    "No se puede aprobar un borrador en estado " + status);
         }
         if (editedBody != null && !editedBody.isBlank()) {
             this.editedBody = editedBody;
@@ -80,7 +80,7 @@ public final class EmailDraftReply {
     public void markSent() {
         if (status != DraftReplyStatus.APPROVED) {
             throw new InvalidDraftReplyStatusException(
-                    "Cannot send a draft in status: " + status);
+                    "No se puede enviar un borrador en estado " + status);
         }
         this.status = DraftReplyStatus.SENT;
         this.sentAt = Instant.now();
@@ -89,7 +89,7 @@ public final class EmailDraftReply {
     public void discard() {
         if (status != DraftReplyStatus.PENDING_REVIEW) {
             throw new InvalidDraftReplyStatusException(
-                    "Cannot discard a draft in status: " + status);
+                    "No se puede descartar un borrador en estado " + status);
         }
         this.status = DraftReplyStatus.DISCARDED;
     }
@@ -98,7 +98,7 @@ public final class EmailDraftReply {
     public void edit(String newBody) {
         if (status != DraftReplyStatus.PENDING_REVIEW) {
             throw new InvalidDraftReplyStatusException(
-                    "Cannot edit a draft in status: " + status);
+                    "No se puede editar un borrador en estado " + status);
         }
         if (newBody == null || newBody.isBlank()) {
             throw new IllegalArgumentException("Draft body must not be blank");

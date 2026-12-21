@@ -38,13 +38,13 @@ public record SocialLinks(String instagramUrl, String spotifyUrl) {
             URI uri = URI.create(url);
             String scheme = uri.getScheme();
             if (scheme == null || !(scheme.equalsIgnoreCase("http") || scheme.equalsIgnoreCase("https"))) {
-                throw new InvalidSocialUrlException(platform + " URL must use http/https: " + url);
+                throw new InvalidSocialUrlException("El enlace de " + platform + " tiene que empezar por http o https");
             }
             if (uri.getHost() == null || uri.getHost().isBlank()) {
-                throw new InvalidSocialUrlException(platform + " URL must include a host: " + url);
+                throw new InvalidSocialUrlException("El enlace de " + platform + " no está completo");
             }
         } catch (IllegalArgumentException e) {
-            throw new InvalidSocialUrlException(platform + " URL is not a valid URI: " + url);
+            throw new InvalidSocialUrlException("El enlace de " + platform + " no es válido");
         }
         return url;
     }

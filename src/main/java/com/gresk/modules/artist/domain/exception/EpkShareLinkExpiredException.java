@@ -1,7 +1,10 @@
 package com.gresk.modules.artist.domain.exception;
 
-public class EpkShareLinkExpiredException extends RuntimeException {
+import com.gresk.shared.domain.exception.DomainException;
+import com.gresk.shared.domain.exception.ErrorCategory;
+
+public class EpkShareLinkExpiredException extends DomainException {
     public EpkShareLinkExpiredException(String shareLinkId) {
-        super("EPK share link expired or exhausted: " + shareLinkId);
+        super(ErrorCategory.GONE, "EPK_SHARE_LINK_EXPIRED", "EPK share link expired or exhausted: " + shareLinkId);
     }
 }

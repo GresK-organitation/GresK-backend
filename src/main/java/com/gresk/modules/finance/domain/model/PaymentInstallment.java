@@ -74,7 +74,7 @@ public final class PaymentInstallment {
     public void markPaid(LocalDate paidDate, String paymentMethod, WithholdingApplication withholding) {
         if (status != InstallmentStatus.PENDING) {
             throw new InvalidInstallmentStatusTransitionException(
-                    "Cannot mark paid an installment in status: " + status);
+                    "No se puede marcar como pagado un plazo en estado " + status);
         }
         this.status        = InstallmentStatus.PAID;
         this.paidDate      = paidDate;
@@ -84,7 +84,7 @@ public final class PaymentInstallment {
 
     public void cancel() {
         if (status == InstallmentStatus.PAID) {
-            throw new InvalidInstallmentStatusTransitionException("Cannot cancel an installment already PAID");
+            throw new InvalidInstallmentStatusTransitionException("Este plazo ya está pagado y no se puede cancelar");
         }
         this.status = InstallmentStatus.CANCELLED;
     }

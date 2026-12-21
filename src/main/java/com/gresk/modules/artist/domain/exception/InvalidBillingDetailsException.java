@@ -1,7 +1,9 @@
 package com.gresk.modules.artist.domain.exception;
 
-public class InvalidBillingDetailsException extends RuntimeException {
+import com.gresk.shared.domain.exception.ValidationException;
+
+public class InvalidBillingDetailsException extends ValidationException {
     public InvalidBillingDetailsException(String message) {
-        super(message);
+        super("INVALID_BILLING_DETAILS", message);
     }
 }

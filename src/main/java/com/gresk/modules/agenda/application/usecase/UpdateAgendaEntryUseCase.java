@@ -1,5 +1,6 @@
 package com.gresk.modules.agenda.application.usecase;
 
+import com.gresk.shared.domain.exception.ValidationException;
 import com.gresk.modules.agenda.application.command.UpdateAgendaEntryCommand;
 import com.gresk.modules.agenda.domain.exception.AgendaEntryNotFoundException;
 import com.gresk.modules.agenda.domain.exception.ForbiddenAgendaOperationException;
@@ -54,7 +55,7 @@ public class UpdateAgendaEntryUseCase {
 
     private AgendaEntry updateThisOnly(AgendaEntry master, UpdateAgendaEntryCommand cmd) {
         if (cmd.occurrenceDate() == null) {
-            throw new IllegalArgumentException("occurrenceDate is required for THIS_ONLY scope");
+            throw new ValidationException("OCCURRENCE_DATE_REQUIRED", "occurrenceDate is required for THIS_ONLY scope");
         }
         // Crear una entrada excepción que sobreescribe esta ocurrencia
         AgendaEntry exception = AgendaEntry.create(
@@ -79,7 +80,7 @@ public class UpdateAgendaEntryUseCase {
 
     private AgendaEntry updateThisAndFollowing(AgendaEntry master, UpdateAgendaEntryCommand cmd) {
         if (cmd.occurrenceDate() == null) {
-            throw new IllegalArgumentException("occurrenceDate is required for THIS_AND_FOLLOWING scope");
+            throw new ValidationException("OCCURRENCE_DATE_REQUIRED", "occurrenceDate is required for THIS_AND_FOLLOWING scope");
         }
         // 1. Truncar la serie original hasta el día anterior
         master.truncateSeriesUntil(cmd.occurrenceDate().minus(1, ChronoUnit.SECONDS));

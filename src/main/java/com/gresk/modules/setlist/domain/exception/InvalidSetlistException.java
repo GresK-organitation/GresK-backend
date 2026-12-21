@@ -1,7 +1,9 @@
 package com.gresk.modules.setlist.domain.exception;
 
-public class InvalidSetlistException extends RuntimeException {
+import com.gresk.shared.domain.exception.BusinessRuleException;
+
+public class InvalidSetlistException extends BusinessRuleException {
     public InvalidSetlistException(String message) {
-        super(message);
+        super("INVALID_SETLIST", message);
     }
 }

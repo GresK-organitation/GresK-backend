@@ -1,7 +1,9 @@
 package com.gresk.modules.tastemaker.domain.exception;
 
-public class InvalidTastemakerException extends RuntimeException {
+import com.gresk.shared.domain.exception.BusinessRuleException;
+
+public class InvalidTastemakerException extends BusinessRuleException {
     public InvalidTastemakerException(String message) {
-        super(message);
+        super("INVALID_TASTEMAKER", message);
     }
 }

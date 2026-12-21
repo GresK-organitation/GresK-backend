@@ -1,7 +1,9 @@
 package com.gresk.modules.finance.domain.exception;
 
-public class EventFinancialPlanNotFoundException extends RuntimeException {
+import com.gresk.shared.domain.exception.NotFoundException;
+
+public class EventFinancialPlanNotFoundException extends NotFoundException {
     public EventFinancialPlanNotFoundException(String id) {
-        super("Event financial plan not found: " + id);
+        super("FINANCIAL_PLAN_NOT_FOUND", "Event financial plan not found: " + id);
     }
 }

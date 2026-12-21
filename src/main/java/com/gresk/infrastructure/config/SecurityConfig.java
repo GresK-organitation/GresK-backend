@@ -1,6 +1,7 @@
 package com.gresk.infrastructure.config;
 
 import com.gresk.infrastructure.security.JwtAuthenticationFilter;
+import com.gresk.infrastructure.security.ProblemSecurityHandler;
 import com.gresk.shared.infrastructure.web.TraceId;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -26,12 +27,15 @@ import java.util.stream.Stream;
 public class SecurityConfig {
 
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
+    private final ProblemSecurityHandler problemSecurityHandler;
     private final List<String> allowedOrigins;
 
     public SecurityConfig(
             JwtAuthenticationFilter jwtAuthenticationFilter,
+            ProblemSecurityHandler problemSecurityHandler,
             @Value("${gresk.cors.allowed-origins}") List<String> allowedOrigins) {
         this.jwtAuthenticationFilter = jwtAuthenticationFilter;
+        this.problemSecurityHandler = problemSecurityHandler;
         this.allowedOrigins = allowedOrigins;
     }
 
@@ -41,6 +45,9 @@ public class SecurityConfig {
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .exceptionHandling(e -> e
+                        .authenticationEntryPoint(problemSecurityHandler)
+                        .accessDeniedHandler(problemSecurityHandler))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(
                                 "/actuator/**",

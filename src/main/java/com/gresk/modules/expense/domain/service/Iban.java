@@ -1,5 +1,6 @@
 package com.gresk.modules.expense.domain.service;
 
+import com.gresk.shared.domain.exception.ValidationException;
 import java.math.BigInteger;
 
 /** Limpia y comprueba un IBAN (formato y dígitos de control). */
@@ -13,7 +14,7 @@ public final class Iban {
         String iban = raw.replaceAll("[\\s-]", "").toUpperCase();
         if (iban.isEmpty()) return null;
         if (!iban.matches("[A-Z]{2}\\d{2}[A-Z0-9]{11,30}") || (iban.startsWith("ES") && iban.length() != 24) || !checksum(iban)) {
-            throw new IllegalArgumentException("El IBAN no es correcto. Revisa que no falte ni sobre ningún número.");
+            throw new ValidationException("INVALID_IBAN", "El IBAN no es correcto. Revisa que no falte ni sobre ningún número.");
         }
         return iban;
     }

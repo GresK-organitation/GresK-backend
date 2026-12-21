@@ -59,7 +59,7 @@ public final class FeedSource {
 
     public void reject(UUID adminId) {
         if (status == FeedSourceStatus.REJECTED)
-            throw new InvalidFeedSourceTransitionException("Feed source already REJECTED");
+            throw new InvalidFeedSourceTransitionException("Esta fuente ya está rechazada");
         this.status = FeedSourceStatus.REJECTED;
         this.reviewedBy = adminId;
         this.reviewedAt = Instant.now();

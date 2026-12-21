@@ -1,5 +1,6 @@
 package com.gresk.modules.overview.application;
 
+import com.gresk.modules.overview.domain.exception.EmailNotFoundException;
 import com.gresk.modules.overview.domain.port.out.OverviewQueryPort;
 import com.gresk.modules.overview.domain.service.ShowSuggestionScorer;
 import com.gresk.modules.overview.domain.service.ShowSuggestionScorer.Suggestion;
@@ -17,12 +18,6 @@ import java.util.UUID;
 public class SuggestShowsForEmailUseCase {
 
     private final OverviewQueryPort query;
-
-    public static class EmailNotFoundException extends RuntimeException {
-        public EmailNotFoundException(UUID id) {
-            super("Email no encontrado: " + id);
-        }
-    }
 
     public List<Suggestion> execute(UUID emailId, UUID promoterId) {
         var email = query.emailText(emailId, promoterId).orElseThrow(() -> new EmailNotFoundException(emailId));

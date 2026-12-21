@@ -40,7 +40,7 @@ public record BillingDetails(String legalName, String taxId, String billingAddre
         value = value.trim();
         if (value.length() > MAX_LENGTH) {
             throw new InvalidBillingDetailsException(
-                    String.format("%s cannot exceed %d characters", field, MAX_LENGTH));
+                    String.format("El campo %s no puede superar %d caracteres", field, MAX_LENGTH));
         }
         return value;
     }

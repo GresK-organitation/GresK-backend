@@ -151,20 +151,20 @@ public final class JournalEntry {
 
     private static void validateArtistPresence(String artistNameFree, ArtistId artistId) {
         if ((artistNameFree == null || artistNameFree.isBlank()) && artistId == null) {
-            throw new InvalidJournalEntryException("Either artistName or artistId is required");
+            throw new InvalidJournalEntryException("Indica el artista");
         }
     }
 
     private static String validateNotes(String notes) {
         if (notes != null && notes.length() > MAX_NOTES_LENGTH) {
-            throw new InvalidJournalEntryException("Notes must not exceed " + MAX_NOTES_LENGTH + " characters");
+            throw new InvalidJournalEntryException("Las notas no pueden superar " + MAX_NOTES_LENGTH + " caracteres");
         }
         return (notes == null || notes.isBlank()) ? null : notes.strip();
     }
 
     private static void validateCriteria(List<RatingCriterion> criteria) {
         if (criteria.size() > MAX_CRITERIA) {
-            throw new InvalidJournalEntryException("At most " + MAX_CRITERIA + " rating criteria are allowed");
+            throw new InvalidJournalEntryException("Puedes valorar hasta " + MAX_CRITERIA + " criterios");
         }
     }
 
@@ -172,10 +172,10 @@ public final class JournalEntry {
         long photoCount = media.stream().filter(m -> m.mediaType() == JournalMediaType.PHOTO).count();
         long videoCount = media.stream().filter(m -> m.mediaType() == JournalMediaType.VIDEO).count();
         if (photoCount > MAX_PHOTOS) {
-            throw new TooManyMediaItemsException("At most " + MAX_PHOTOS + " photos are allowed per entry");
+            throw new TooManyMediaItemsException("Cada entrada admite hasta " + MAX_PHOTOS + " fotos");
         }
         if (videoCount > MAX_VIDEOS) {
-            throw new TooManyMediaItemsException("At most " + MAX_VIDEOS + " video clips are allowed per entry");
+            throw new TooManyMediaItemsException("Cada entrada admite hasta " + MAX_VIDEOS + " vídeos");
         }
     }
 

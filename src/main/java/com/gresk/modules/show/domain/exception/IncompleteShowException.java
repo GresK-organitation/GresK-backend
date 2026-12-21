@@ -1,7 +1,9 @@
 package com.gresk.modules.show.domain.exception;
 
-public class IncompleteShowException extends RuntimeException {
+import com.gresk.shared.domain.exception.BusinessRuleException;
+
+public class IncompleteShowException extends BusinessRuleException {
     public IncompleteShowException(String message) {
-        super(message);
+        super("INCOMPLETE_SHOW", message);
     }
 }

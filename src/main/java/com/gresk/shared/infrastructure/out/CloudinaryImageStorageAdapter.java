@@ -1,5 +1,6 @@
 package com.gresk.shared.infrastructure.out;
 
+import com.gresk.shared.domain.exception.InvalidFileException;
 import com.cloudinary.Cloudinary;
 import com.cloudinary.utils.ObjectUtils;
 import com.gresk.shared.domain.exception.ImageStorageException;
@@ -21,7 +22,7 @@ public class CloudinaryImageStorageAdapter implements ImageStoragePort {
     @Override
     public AssetId upload(MultipartFile file, String folder) {
         if (file.isEmpty()) {
-            throw new ImageStorageException("Cannot upload empty file");
+            throw new InvalidFileException("El archivo está vacío.");
         }
 
         try {
@@ -45,7 +46,7 @@ public class CloudinaryImageStorageAdapter implements ImageStoragePort {
     @Override
     public AssetId uploadBytes(byte[] content, String filename, String folder) {
         if (content == null || content.length == 0) {
-            throw new ImageStorageException("Cannot upload empty file");
+            throw new InvalidFileException("El archivo está vacío.");
         }
 
         try {

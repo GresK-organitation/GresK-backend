@@ -1,5 +1,9 @@
 package com.gresk.modules.account.domain.exception;
 
-public class AccountNotFoundException extends RuntimeException {
-    public AccountNotFoundException(String message) {}
+import com.gresk.shared.domain.exception.NotFoundException;
+
+public class AccountNotFoundException extends NotFoundException {
+    public AccountNotFoundException(String message) {
+        super("ACCOUNT_NOT_FOUND", message);
+    }
 }

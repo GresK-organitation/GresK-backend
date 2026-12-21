@@ -1,7 +1,9 @@
 package com.gresk.modules.finance.domain.exception;
 
-public class InvoiceNotFoundException extends RuntimeException {
+import com.gresk.shared.domain.exception.NotFoundException;
+
+public class InvoiceNotFoundException extends NotFoundException {
     public InvoiceNotFoundException(String id) {
-        super("Invoice not found: " + id);
+        super("INVOICE_NOT_FOUND", "Invoice not found: " + id);
     }
 }

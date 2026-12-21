@@ -32,7 +32,7 @@ public final class ReviewCustomAttributes {
         if (raw == null || raw.isEmpty()) return EMPTY;
         if (raw.size() > MAX_ENTRIES) {
             throw new InvalidRatingException(
-                    "customAttributes must not exceed " + MAX_ENTRIES + " entries");
+                    "Puedes añadir hasta " + MAX_ENTRIES + " atributos");
         }
         Map<String, String> clean = new LinkedHashMap<>();
         raw.forEach((k, v) -> {
@@ -40,14 +40,14 @@ public final class ReviewCustomAttributes {
             String value = v == null ? "" : v.trim();
             if (key.isEmpty() || value.isEmpty()) {
                 throw new InvalidRatingException(
-                        "customAttributes keys and values must not be blank");
+                        "Los atributos no pueden estar vacíos");
             }
             if (key.length() > MAX_KEY_LEN || value.length() > MAX_VALUE_LEN) {
-                throw new InvalidRatingException("customAttributes key max " + MAX_KEY_LEN
-                        + " chars, value max " + MAX_VALUE_LEN + " chars");
+                throw new InvalidRatingException("Cada atributo admite un nombre de hasta " + MAX_KEY_LEN
+                        + " caracteres y un valor de hasta " + MAX_VALUE_LEN);
             }
             if (clean.put(key, value) != null) {
-                throw new InvalidRatingException("Duplicate customAttributes key: " + key);
+                throw new InvalidRatingException("El atributo «" + key + "» está repetido");
             }
         });
         return new ReviewCustomAttributes(clean);

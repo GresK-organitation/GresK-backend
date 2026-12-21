@@ -1,7 +1,7 @@
 package com.gresk.shared.domain.exception;
 
-public class InvalidDescriptionException extends RuntimeException {
+public class InvalidDescriptionException extends ValidationException {
     public InvalidDescriptionException(String message) {
-        super(message);
+        super("INVALID_DESCRIPTION", message);
     }
 }

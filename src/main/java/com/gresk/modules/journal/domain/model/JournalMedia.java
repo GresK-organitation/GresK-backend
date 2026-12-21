@@ -20,18 +20,18 @@ public record JournalMedia(
         Objects.requireNonNull(mediaType, "JournalMediaType is required");
         Objects.requireNonNull(assetId, "AssetId is required");
         if (assetId.isEmpty()) {
-            throw new InvalidJournalEntryException("Media assetId must not be blank");
+            throw new InvalidJournalEntryException("Falta el archivo");
         }
         if (mediaType == JournalMediaType.VIDEO) {
             if (durationSeconds == null || durationSeconds <= 0) {
-                throw new InvalidJournalEntryException("Video clips must report a positive duration");
+                throw new InvalidJournalEntryException("No se ha podido leer la duración del vídeo");
             }
             if (durationSeconds > MAX_VIDEO_DURATION_SECONDS) {
                 throw new InvalidJournalEntryException(
-                        "Video clips must be at most " + MAX_VIDEO_DURATION_SECONDS + " seconds");
+                        "El vídeo no puede durar más de " + MAX_VIDEO_DURATION_SECONDS + " segundos");
             }
         } else if (durationSeconds != null) {
-            throw new InvalidJournalEntryException("Photos must not have a duration");
+            throw new InvalidJournalEntryException("Una foto no puede tener duración");
         }
     }
 

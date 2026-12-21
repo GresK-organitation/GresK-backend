@@ -1,7 +1,9 @@
 package com.gresk.modules.journal.domain.exception;
 
-public class JournalEntryForbiddenException extends RuntimeException {
+import com.gresk.shared.domain.exception.ForbiddenException;
+
+public class JournalEntryForbiddenException extends ForbiddenException {
     public JournalEntryForbiddenException(String message) {
-        super(message);
+        super("JOURNAL_ENTRY_FORBIDDEN", message);
     }
 }

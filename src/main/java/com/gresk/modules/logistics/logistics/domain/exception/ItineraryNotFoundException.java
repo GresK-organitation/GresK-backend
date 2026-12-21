@@ -1,7 +1,9 @@
 package com.gresk.modules.logistics.domain.exception;
 
-public class ItineraryNotFoundException extends RuntimeException {
+import com.gresk.shared.domain.exception.NotFoundException;
+
+public class ItineraryNotFoundException extends NotFoundException {
     public ItineraryNotFoundException(String itineraryId) {
-        super("Itinerary not found: " + itineraryId);
+        super("ITINERARY_NOT_FOUND", "Itinerary not found: " + itineraryId);
     }
 }

@@ -1,7 +1,9 @@
 package com.gresk.modules.booking.domain.exception;
 
-public class BookingNotFoundException extends RuntimeException {
+import com.gresk.shared.domain.exception.NotFoundException;
+
+public class BookingNotFoundException extends NotFoundException {
     public BookingNotFoundException(String bookingId) {
-        super("Booking not found: " + bookingId);
+        super("BOOKING_NOT_FOUND", "Booking not found: " + bookingId);
     }
 }

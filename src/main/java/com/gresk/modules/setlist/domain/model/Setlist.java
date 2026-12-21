@@ -54,7 +54,7 @@ public final class Setlist {
     public SetlistSong proposeSong(UserId proposedBy, SongTitle title, String spotifyTrackId) {
         requireDraft();
         if (songs.size() >= MAX_SONGS) {
-            throw new InvalidSetlistException("A setlist supports at most " + MAX_SONGS + " songs");
+            throw new InvalidSetlistException("Un setlist admite hasta " + MAX_SONGS + " canciones");
         }
         SetlistSong song = SetlistSong.propose(title, spotifyTrackId, proposedBy, songs.size());
         songs.add(song);
@@ -72,7 +72,7 @@ public final class Setlist {
     public void confirm() {
         requireDraft();
         if (songs.isEmpty()) {
-            throw new InvalidSetlistException("Cannot confirm an empty setlist");
+            throw new InvalidSetlistException("No se puede confirmar un setlist vacío");
         }
         this.status = SetlistStatus.CONFIRMED;
         touch();
@@ -87,7 +87,7 @@ public final class Setlist {
 
     private void requireDraft() {
         if (status != SetlistStatus.DRAFT) {
-            throw new InvalidSetlistException("Setlist is " + status + " and can no longer be edited");
+            throw new InvalidSetlistException("Este setlist está cerrado y ya no se puede editar");
         }
     }
 

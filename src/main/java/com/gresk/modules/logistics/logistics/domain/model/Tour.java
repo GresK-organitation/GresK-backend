@@ -76,7 +76,7 @@ public final class Tour {
 
     public void updateDetails(String name, LocalDate startDate, LocalDate endDate, String notes) {
         if (status.isTerminal()) {
-            throw new InvalidTourException("Cannot update a tour in terminal status " + status);
+            throw new InvalidTourException("Esta gira ya está cerrada y no se puede editar");
         }
         validateCore(artistId, name, startDate, endDate);
         this.name = name.trim();
@@ -125,7 +125,7 @@ public final class Tour {
 
     private void requireTransition(TourStatus target) {
         if (!status.canTransitionTo(target)) {
-            throw new InvalidTourException("Cannot transition tour from " + status + " to " + target);
+            throw new InvalidTourException("Una gira en estado " + status + " no puede pasar a " + target);
         }
     }
 
@@ -139,11 +139,11 @@ public final class Tour {
     }
 
     private static void validateCore(UUID artistId, String name, LocalDate startDate, LocalDate endDate) {
-        if (artistId == null) throw new InvalidTourException("artistId must not be null");
-        if (name == null || name.isBlank()) throw new InvalidTourException("name must not be blank");
-        if (startDate == null) throw new InvalidTourException("startDate must not be null");
-        if (endDate == null) throw new InvalidTourException("endDate must not be null");
-        if (endDate.isBefore(startDate)) throw new InvalidTourException("endDate cannot precede startDate");
+        if (artistId == null) throw new InvalidTourException("Indica el artista");
+        if (name == null || name.isBlank()) throw new InvalidTourException("Ponle nombre a la gira");
+        if (startDate == null) throw new InvalidTourException("Indica cuándo empieza la gira");
+        if (endDate == null) throw new InvalidTourException("Indica cuándo termina la gira");
+        if (endDate.isBefore(startDate)) throw new InvalidTourException("La gira no puede terminar antes de empezar");
     }
 
     // ── Getters ──────────────────────────────────────────────────────────────

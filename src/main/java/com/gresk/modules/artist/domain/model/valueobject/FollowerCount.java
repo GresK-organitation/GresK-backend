@@ -13,7 +13,7 @@ public record FollowerCount(String value) {
             value = value.trim();
             if (value.length() > MAX_LENGTH) {
                 throw new InvalidFollowerCountException(
-                        String.format("Follower count cannot exceed %d characters", MAX_LENGTH));
+                        String.format("El número de seguidores no puede superar %d caracteres", MAX_LENGTH));
             }
         }
     }

@@ -1,7 +1,9 @@
 package com.gresk.modules.artist.domain.exception;
 
-public class ArtistAlreadyExistsException extends RuntimeException {
+import com.gresk.shared.domain.exception.ConflictException;
+
+public class ArtistAlreadyExistsException extends ConflictException {
     public ArtistAlreadyExistsException(String contact) {
-        super("An artist with this contact already exists for this promoter: " + contact);
+        super("ARTIST_ALREADY_EXISTS", "An artist with this contact already exists for this promoter: " + contact);
     }
 }

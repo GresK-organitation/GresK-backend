@@ -1,5 +1,6 @@
 package com.gresk.modules.agenda.application.usecase;
 
+import com.gresk.shared.domain.exception.ValidationException;
 import com.gresk.modules.agenda.domain.exception.AgendaEntryNotFoundException;
 import com.gresk.modules.agenda.domain.exception.ForbiddenAgendaOperationException;
 import com.gresk.modules.agenda.domain.model.AgendaEntry;
@@ -37,7 +38,7 @@ public class DeleteAgendaEntryUseCase {
             }
             case THIS_ONLY -> {
                 if (occurrenceDate == null) {
-                    throw new IllegalArgumentException("occurrenceDate is required for THIS_ONLY scope");
+                    throw new ValidationException("OCCURRENCE_DATE_REQUIRED", "occurrenceDate is required for THIS_ONLY scope");
                 }
                 // Crear excepción de cancelación
                 AgendaEntry cancellation = AgendaEntry.create(
@@ -50,7 +51,7 @@ public class DeleteAgendaEntryUseCase {
             }
             case THIS_AND_FOLLOWING -> {
                 if (occurrenceDate == null) {
-                    throw new IllegalArgumentException("occurrenceDate is required for THIS_AND_FOLLOWING scope");
+                    throw new ValidationException("OCCURRENCE_DATE_REQUIRED", "occurrenceDate is required for THIS_AND_FOLLOWING scope");
                 }
                 // Truncar la serie y borrar excepciones futuras
                 entry.truncateSeriesUntil(occurrenceDate.minusSeconds(1));

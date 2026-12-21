@@ -1,5 +1,6 @@
 package com.gresk.shared.infrastructure.share;
 
+import com.gresk.shared.domain.exception.BusinessRuleException;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
@@ -18,6 +19,6 @@ public record SendByEmailRequest(
     }
 
     public void requireSomethingToSend() {
-        if (!attachPdf && !includeLink) throw new IllegalArgumentException("Adjunta el PDF, incluye el enlace o ambos");
+        if (!attachPdf && !includeLink) throw new BusinessRuleException("INVALID_SEND_REQUEST", "Adjunta el PDF, incluye el enlace o ambos");
     }
 }

@@ -1,5 +1,6 @@
 package com.gresk.modules.contract.domain.model.valueobject;
 
+import com.gresk.shared.domain.exception.BusinessRuleException;
 import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
@@ -38,19 +39,19 @@ public record ContractLayout(
 
     public static String color(String value) {
         if (value == null || value.isBlank()) return DEFAULT_COLOR;
-        if (!value.matches("#[0-9a-fA-F]{6}")) throw new IllegalArgumentException("El color se indica como #RRGGBB");
+        if (!value.matches("#[0-9a-fA-F]{6}")) throw new BusinessRuleException("INVALID_CONTRACT_LAYOUT", "El color se indica como #RRGGBB");
         return value.toUpperCase(Locale.ROOT);
     }
 
     private static String oneOf(String value, Set<String> allowed, String fallback) {
         if (value == null || value.isBlank()) return fallback;
-        if (!allowed.contains(value)) throw new IllegalArgumentException("Valor no admitido: " + value);
+        if (!allowed.contains(value)) throw new BusinessRuleException("INVALID_CONTRACT_LAYOUT", "Valor no admitido: " + value);
         return value;
     }
 
     private static String blank(String value, int max) {
         if (value == null || value.isBlank()) return null;
-        if (value.length() > max) throw new IllegalArgumentException("Texto demasiado largo (máximo " + max + ")");
+        if (value.length() > max) throw new BusinessRuleException("INVALID_CONTRACT_LAYOUT", "Texto demasiado largo (máximo " + max + ")");
         return value.trim();
     }
 }

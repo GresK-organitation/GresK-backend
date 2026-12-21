@@ -27,7 +27,7 @@ public class ConfirmShowService implements ConfirmShowUseCase {
         // Un show solo se confirma sobre una sala cuya ficha técnica (aforo, curfew, licencias) ha revisado Gresk.
         if (show.getVenueBooking() != null && !venueTechnicalFile.isVerified(show.getVenueBooking().venueId().value())) {
             throw new IncompleteShowException(
-                    "Cannot confirm show: the venue's technical file has not been verified by Gresk yet");
+                    "Para confirmar, el equipo de Gresk tiene que verificar antes la ficha técnica del recinto");
         }
         ShowStatus from = show.getStatus();
         show.confirm();

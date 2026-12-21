@@ -1,7 +1,9 @@
 package com.gresk.modules.contract.domain.exception;
 
-public class ContractNotOwnedException extends RuntimeException {
+import com.gresk.shared.domain.exception.ForbiddenException;
+
+public class ContractNotOwnedException extends ForbiddenException {
     public ContractNotOwnedException() {
-        super("You do not have permission to access this contract");
+        super("CONTRACT_NOT_OWNED", "You do not have permission to access this contract");
     }
 }

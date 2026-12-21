@@ -1,7 +1,9 @@
 package com.gresk.modules.logistics.domain.exception;
 
-public class InvalidTravelPartyException extends RuntimeException {
+import com.gresk.shared.domain.exception.BusinessRuleException;
+
+public class InvalidTravelPartyException extends BusinessRuleException {
     public InvalidTravelPartyException(String message) {
-        super(message);
+        super("INVALID_TRAVEL_PARTY", message);
     }
 }

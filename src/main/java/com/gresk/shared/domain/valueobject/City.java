@@ -1,6 +1,6 @@
 package com.gresk.shared.domain.valueobject;
 
-import com.gresk.modules.user.domain.exception.InvalidCityException;
+import com.gresk.shared.domain.exception.InvalidCityException;
 
 import java.util.Objects;
 

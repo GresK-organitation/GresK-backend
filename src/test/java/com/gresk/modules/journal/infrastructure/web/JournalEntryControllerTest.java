@@ -1,5 +1,6 @@
 package com.gresk.modules.journal.infrastructure.web;
 
+import com.gresk.support.ErrorHandling;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.gresk.modules.journal.application.dto.BulkCreateFailure;
 import com.gresk.modules.journal.application.dto.BulkCreateResult;
@@ -72,7 +73,7 @@ class JournalEntryControllerTest {
                         getJournalEntryUseCase, listMyJournalEntriesUseCase, bulkCreateJournalEntriesUseCase,
                         addJournalMediaUseCase, removeJournalMediaUseCase, getSuggestedRatingCriteriaUseCase,
                         mapper))
-                .setControllerAdvice(new JournalExceptionHandler())
+                .setControllerAdvice(ErrorHandling.advice())
                 .setCustomArgumentResolvers(new AuthenticationPrincipalArgumentResolver())
                 .build();
         SecurityContextHolder.getContext().setAuthentication(
@@ -117,7 +118,7 @@ class JournalEntryControllerTest {
 
         mvc.perform(get("/api/v1/journal/entries/" + entryId))
                 .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.error").exists());
+                .andExpect(jsonPath("$.detail").exists());
     }
 
     @Test

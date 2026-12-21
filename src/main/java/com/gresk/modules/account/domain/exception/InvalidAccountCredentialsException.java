@@ -1,8 +1,10 @@
 package com.gresk.modules.account.domain.exception;
 
-public class InvalidAccountCredentialsException extends RuntimeException {
+import com.gresk.shared.domain.exception.UnauthorizedException;
+
+public class InvalidAccountCredentialsException extends UnauthorizedException {
 
     public InvalidAccountCredentialsException() {
-        super("Invalid credentials");
+        super("INVALID_CREDENTIALS", "Invalid credentials");
     }
 }

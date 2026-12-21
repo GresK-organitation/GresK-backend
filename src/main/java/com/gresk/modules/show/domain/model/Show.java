@@ -107,7 +107,7 @@ public final class Show {
     public FinancialViabilityReport runViabilitySimulation(FinancialSimulation simulation) {
         requireEditable();
         if (venueBooking == null) {
-            throw new IncompleteShowException("Cannot simulate viability: no venue/capacity selected yet");
+            throw new IncompleteShowException("Elige un recinto y su aforo antes de simular la viabilidad");
         }
         this.financialSimulation = simulation;
         touch();
@@ -119,7 +119,7 @@ public final class Show {
     public void placeHold(HoldWindow holdWindow) {
         requireTransition(ShowStatus.OPCION_HOLD);
         if (venueBooking == null) {
-            throw new IncompleteShowException("Cannot place a hold without a selected venue/capacity");
+            throw new IncompleteShowException("Elige un recinto y su aforo antes de pedir una opción");
         }
         if (holdWindow == null) {
             throw new IllegalArgumentException("holdWindow must not be null");
@@ -232,13 +232,13 @@ public final class Show {
 
     private void assertReadyToConfirm() {
         if (name == null || name.isBlank()) {
-            throw new IncompleteShowException("Cannot confirm show: name is missing");
+            throw new IncompleteShowException("Para confirmar la producción falta el nombre");
         }
         if (scheduledDate == null) {
-            throw new IncompleteShowException("Cannot confirm show: scheduledDate is missing");
+            throw new IncompleteShowException("Para confirmar la producción falta la fecha");
         }
         if (venueBooking == null) {
-            throw new IncompleteShowException("Cannot confirm show: venue/capacity is missing");
+            throw new IncompleteShowException("Para confirmar la producción falta el recinto con su aforo");
         }
         if (status == ShowStatus.OPCION_HOLD && holdWindow != null && holdWindow.isExpired(Instant.now())) {
             throw new VenueHoldExpiredException(id.toString());

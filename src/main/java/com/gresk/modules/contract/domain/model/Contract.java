@@ -1,7 +1,6 @@
 package com.gresk.modules.contract.domain.model;
 
 import com.gresk.modules.contract.domain.model.valueobject.ContractLayout;
-import com.gresk.modules.contract.domain.exception.ContractAlreadySignedException;
 import com.gresk.shared.domain.LinkStatus;
 import com.gresk.modules.contract.domain.exception.InvalidContractStatusTransitionException;
 import com.gresk.modules.contract.domain.model.valueobject.ContractClause;
@@ -134,7 +133,7 @@ public final class Contract {
     public void send() {
         if (status != ContractStatus.DRAFT) {
             throw new InvalidContractStatusTransitionException(
-                    "Cannot send a contract in status: " + status);
+                    "No se puede enviar un contrato en estado " + status);
         }
         this.status    = ContractStatus.SENT;
         this.updatedAt = Instant.now();
@@ -143,7 +142,7 @@ public final class Contract {
     public void sign() {
         if (status != ContractStatus.SENT && status != ContractStatus.DELIVERED) {
             throw new InvalidContractStatusTransitionException(
-                    "Cannot sign a contract in status: " + status);
+                    "No se puede firmar un contrato en estado " + status);
         }
         this.status    = ContractStatus.SIGNED;
         this.updatedAt = Instant.now();
@@ -152,7 +151,7 @@ public final class Contract {
     public void markDelivered() {
         if (status != ContractStatus.SENT) {
             throw new InvalidContractStatusTransitionException(
-                    "Cannot mark delivered a contract in status: " + status);
+                    "No se puede marcar como entregado un contrato en estado " + status);
         }
         this.status    = ContractStatus.DELIVERED;
         this.updatedAt = Instant.now();
@@ -162,7 +161,7 @@ public final class Contract {
     public void voidContract() {
         if (status != ContractStatus.SENT && status != ContractStatus.DELIVERED) {
             throw new InvalidContractStatusTransitionException(
-                    "Cannot void a contract in status: " + status);
+                    "No se puede anular un contrato en estado " + status);
         }
         this.status    = ContractStatus.VOIDED;
         this.updatedAt = Instant.now();
@@ -171,7 +170,7 @@ public final class Contract {
     public void archive() {
         if (status != ContractStatus.SIGNED) {
             throw new InvalidContractStatusTransitionException(
-                    "Cannot archive a contract in status: " + status);
+                    "No se puede archivar un contrato en estado " + status);
         }
         this.status    = ContractStatus.ARCHIVED;
         this.updatedAt = Instant.now();
@@ -181,7 +180,7 @@ public final class Contract {
         if (status == ContractStatus.SIGNED || status == ContractStatus.ARCHIVED
                 || status == ContractStatus.CANCELLED || status == ContractStatus.VOIDED) {
             throw new InvalidContractStatusTransitionException(
-                    "Cannot cancel a contract in status: " + status);
+                    "No se puede cancelar un contrato en estado " + status);
         }
         this.status    = ContractStatus.CANCELLED;
         this.updatedAt = Instant.now();
@@ -373,7 +372,7 @@ public final class Contract {
     private void guardEditable() {
         if (status != ContractStatus.DRAFT) {
             throw new InvalidContractStatusTransitionException(
-                    "Contract can only be edited in DRAFT status");
+                    "Solo se puede editar un contrato en borrador");
         }
     }
 

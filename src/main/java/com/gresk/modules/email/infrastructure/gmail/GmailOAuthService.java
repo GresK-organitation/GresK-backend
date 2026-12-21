@@ -1,5 +1,6 @@
 package com.gresk.modules.email.infrastructure.gmail;
 
+import com.gresk.shared.domain.exception.ValidationException;
 import com.google.api.client.googleapis.auth.oauth2.GoogleAuthorizationCodeRequestUrl;
 import com.google.api.client.googleapis.auth.oauth2.GoogleAuthorizationCodeTokenRequest;
 import com.google.api.client.googleapis.auth.oauth2.GoogleTokenResponse;
@@ -66,7 +67,7 @@ public class GmailOAuthService {
     public PromoterGmailToken handleCallback(String code, String state) {
         PendingState pending = pendingStates.remove(state);
         if (pending == null || pending.isExpired()) {
-            throw new IllegalArgumentException("Invalid or expired OAuth state");
+            throw new ValidationException("INVALID_OAUTH_STATE", "Invalid or expired OAuth state");
         }
 
         try {

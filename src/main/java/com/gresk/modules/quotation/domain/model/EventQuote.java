@@ -1,5 +1,6 @@
 package com.gresk.modules.quotation.domain.model;
 
+import com.gresk.shared.domain.exception.ConflictException;
 import com.gresk.modules.promoter.domain.model.valueobject.PromoterId;
 import com.gresk.modules.quotation.domain.exception.QuoteLineNotFoundException;
 import com.gresk.shared.domain.valueobject.Money;
@@ -69,7 +70,7 @@ public final class EventQuote {
     }
 
     private void requireEditable() {
-        if (status == QuoteStatus.CONFIRMED) throw new IllegalStateException("Cannot modify a confirmed quote");
+        if (status == QuoteStatus.CONFIRMED) throw new ConflictException("QUOTE_ALREADY_CONFIRMED", "Cannot modify a confirmed quote");
     }
 
     private void touch() {

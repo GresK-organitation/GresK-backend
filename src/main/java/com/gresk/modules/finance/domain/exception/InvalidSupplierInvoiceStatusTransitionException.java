@@ -1,7 +1,9 @@
 package com.gresk.modules.finance.domain.exception;
 
-public class InvalidSupplierInvoiceStatusTransitionException extends RuntimeException {
+import com.gresk.shared.domain.exception.BusinessRuleException;
+
+public class InvalidSupplierInvoiceStatusTransitionException extends BusinessRuleException {
     public InvalidSupplierInvoiceStatusTransitionException(String message) {
-        super(message);
+        super("INVALID_SUPPLIER_INVOICE_STATUS_TRANSITION", message);
     }
 }

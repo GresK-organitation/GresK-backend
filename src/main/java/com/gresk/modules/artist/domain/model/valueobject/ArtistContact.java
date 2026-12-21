@@ -8,12 +8,12 @@ public record ArtistContact(String value) {
 
     public ArtistContact {
         if (value == null || value.isBlank()) {
-            throw new InvalidArtistContactException("Artist contact cannot be null or blank");
+            throw new InvalidArtistContactException("Indica un contacto del artista");
         }
         value = value.trim();
         if (value.length() > MAX_LENGTH) {
             throw new InvalidArtistContactException(
-                    String.format("Artist contact cannot exceed %d characters", MAX_LENGTH));
+                    String.format("El contacto no puede superar %d caracteres", MAX_LENGTH));
         }
     }
 

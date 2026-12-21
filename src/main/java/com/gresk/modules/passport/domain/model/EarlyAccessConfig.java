@@ -1,5 +1,6 @@
 package com.gresk.modules.passport.domain.model;
 
+import com.gresk.shared.domain.exception.ValidationException;
 import com.gresk.modules.passport.domain.model.valueobject.LoyaltyLevel;
 
 import java.util.UUID;
@@ -21,7 +22,7 @@ public final class EarlyAccessConfig {
 
     public static EarlyAccessConfig configure(UUID eventId, boolean enabled, LoyaltyLevel minLevel, int quota) {
         if (quota < 0) {
-            throw new IllegalArgumentException("El cupo de early access no puede ser negativo");
+            throw new ValidationException("INVALID_EARLY_ACCESS", "El cupo de early access no puede ser negativo");
         }
         return new EarlyAccessConfig(eventId, enabled, minLevel, quota);
     }

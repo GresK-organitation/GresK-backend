@@ -1,7 +1,9 @@
 package com.gresk.modules.curation.domain.exception;
 
-public class InvalidCuratedListException extends RuntimeException {
+import com.gresk.shared.domain.exception.BusinessRuleException;
+
+public class InvalidCuratedListException extends BusinessRuleException {
     public InvalidCuratedListException(String message) {
-        super(message);
+        super("INVALID_CURATED_LIST", message);
     }
 }

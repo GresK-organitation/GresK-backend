@@ -1,7 +1,9 @@
 package com.gresk.modules.logistics.domain.exception;
 
-public class InvalidTourException extends RuntimeException {
+import com.gresk.shared.domain.exception.BusinessRuleException;
+
+public class InvalidTourException extends BusinessRuleException {
     public InvalidTourException(String message) {
-        super(message);
+        super("INVALID_TOUR", message);
     }
 }

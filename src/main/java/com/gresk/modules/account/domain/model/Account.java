@@ -47,7 +47,7 @@ public final class Account {
     public void approvePromoter() {
         if (this.status == AccountStatus.ACTIVE) {
 
-            throw new IllegalStateException("The account is already verified as a promoter");
+            throw new PromoterAlreadyActiveException("Account is already active: " + id);
         }
         this.status = AccountStatus.ACTIVE;
     }

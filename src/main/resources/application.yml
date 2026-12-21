@@ -96,6 +96,8 @@ cloudinary:
   api-secret: ${CLOUDINARY_API_SECRET}
 
 gresk:
+  i18n:
+    locales: [es]             # idiomas de los errores de la API; ca y en, cuando estén traducidos
   cors:
     # Orígenes permitidos separados por comas; se suman a los patrones fijos de SecurityConfig
     allowed-origins: ${GRESK_CORS_ALLOWED_ORIGINS:http://localhost:3000}

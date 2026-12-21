@@ -1,7 +1,9 @@
 package com.gresk.modules.user.domain.exception;
 
-public class InvalidIdException extends RuntimeException {
+import com.gresk.shared.domain.exception.ValidationException;
+
+public class InvalidIdException extends ValidationException {
     public InvalidIdException(String message) {
-        super(message);
+        super("INVALID_ID", message);
     }
 }

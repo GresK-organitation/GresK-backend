@@ -1,5 +1,7 @@
 package com.gresk.modules.expense.domain.exception;
 
-public class ExpenseNotFoundException extends RuntimeException {
-    public ExpenseNotFoundException(String message) { super(message); }
+import com.gresk.shared.domain.exception.NotFoundException;
+
+public class ExpenseNotFoundException extends NotFoundException {
+    public ExpenseNotFoundException(String message) { super("EXPENSE_NOT_FOUND", message); }
 }

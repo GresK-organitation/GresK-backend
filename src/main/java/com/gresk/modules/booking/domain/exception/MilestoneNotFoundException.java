@@ -1,7 +1,9 @@
 package com.gresk.modules.booking.domain.exception;
 
-public class MilestoneNotFoundException extends RuntimeException {
+import com.gresk.shared.domain.exception.NotFoundException;
+
+public class MilestoneNotFoundException extends NotFoundException {
     public MilestoneNotFoundException(String milestoneId) {
-        super("Milestone not found: " + milestoneId);
+        super("MILESTONE_NOT_FOUND", "Milestone not found: " + milestoneId);
     }
 }
