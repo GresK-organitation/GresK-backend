@@ -68,7 +68,11 @@ com.gresk.modules.<modulo>
 - Se consumen con `@TransactionalEventListener(phase = AFTER_COMMIT)` + `@Async`, salvo que haga falta la misma transacción; las excepciones se documentan en `docs/domain-events.md`.
 - Los handlers son idempotentes.
 ## Jobs programados
-- `@Scheduled(cron = ..., zone = "Europe/Madrid")` + `@SchedulerLock` (ShedLock). Idempotentes.
+- `@Scheduled(cron = ..., zone = "Europe/Madrid")` + `@SchedulerLock` (ShedLock). Idempotentes. Con `fixedDelay` o `fixedRate` la zona no se aplica. Lo comprueba `ScheduledJobsTest`.
+- `lockAtMostFor` tiene que superar la duración del job en el peor caso: si vence antes, otra instancia puede empezar a la vez.
+## Trabajo en segundo plano y servicios externos
+- `@Async` usa el pool de `spring.task.execution` (con límite) y conserva el `traceId`. No crear ejecutores propios sin motivo.
+- Las APIs de terceros se llaman a través de su `*Client`, con tiempo límite, reintento, circuit breaker y comportamiento degradado documentado en [`external-clients.md`](external-clients.md).
 ## Errores y logging
 - Nunca `IllegalArgumentException`/`IllegalStateException` para reglas de negocio o validación de datos del usuario: excepción de dominio con código.
 - SLF4J. Sin datos personales, tokens ni contenido de emails en los logs. INFO por defecto.

@@ -10,7 +10,7 @@ Las normas están en [`conventions.md`](conventions.md). Se actualiza al cerrar 
 | 1 | Higiene de repos, configuración y normas del proyecto | Hecha | 2026-12-21 | Ver «Fase 1» |
 | 2 | Integración continua y red de seguridad de tests | Hecha | 2026-12-21 | Ver «Fase 2» |
 | 3 | Bugs críticos de la compra y validación de entradas | Hecha | 2026-12-21 | Ver «Fase 3» |
-| 4 | Fase 4 (por definir) | Pendiente | — | — |
+| 4 | Núcleo compartido, errores y plataforma técnica | Hecha | 2026-12-21 | Ver «Fase 4» |
 | 5 | Fase 5 (por definir) | Pendiente | — | — |
 | 6 | Fase 6 (por definir) | Pendiente | — | — |
 | 7 | Fase 7 (por definir) | Pendiente | — | — |
@@ -176,6 +176,64 @@ Decisiones pendientes:
 Pendientes para la Fase 7 (`event`):
 
 - Ampliar el aforo de un evento `SOLD_OUT` no lo devuelve a la venta.
+
+## Fase 4
+
+Commits principales:
+
+| Repositorio | Commit | Qué hace |
+|---|---|---|
+| backend | `6f1c298` | `traceId` por petición en el log y en `X-Trace-Id` |
+| backend | `fb4d2de` | Jerarquía única de errores, `GlobalExceptionHandler` con ProblemDetail y 24 advices de módulo borrados |
+| backend | `8a9818d` | Ids que cruzan módulos en `shared.domain.id` |
+| backend | `b36f6df` | `PageQuery` y `PageResult` en los puertos de dominio |
+| backend | `7b3bbfc` | `PageResponse` (`content`, `page`, `size`, `total`) y máximo de 100 por página |
+| backend | `58b8c59` | `FileUpload` en lugar de `MultipartFile` fuera de los controllers |
+| backend | `a8352c2` | `AuthToken` en el dominio de `account` |
+| backend | `f1d8df0` | `com.gresk.infrastructure` desaparece; la plataforma vive en `shared.infrastructure` |
+| backend | `fa0a6df` | Clientes externos con tiempos límite, reintento, circuit breaker y caché ([`external-clients.md`](external-clients.md)) |
+| backend | `ffd2bea` | ShedLock en todos los jobs y hora de Madrid en los de hora fija |
+| backend | `4620c37` | Ejecutor de `@Async` con límites, `traceId` y registro de errores |
+| frontend | `8766bd1` | Lee ProblemDetail y muestra los errores por campo |
+| frontend | `3b8a4a9` | Usa la respuesta paginada estándar |
+
+Cambios de código HTTP:
+
+| Caso | Antes | Ahora |
+|---|---|---|
+| Petición sin sesión o con token no válido | 403 | 401 |
+| Dato no válido detectado por el código (`IllegalArgumentException`) | 422 | 400 |
+| Contrato, enlaces compartidos, envío por email y ficha de Explora con datos no válidos | 422 | 422 (sin cambio) |
+| Parámetro ausente, con formato erróneo o JSON mal formado | 500 o 400 | 400 |
+| Página negativa o tamaño 0 | 500 | 400 |
+| Nombre, descripción, contraseña, ciudad, puntos, id, contacto, caché o redes no válidos | 500 | 400 |
+| `UnauthorizedException` | 500 | 401 |
+| Cuenta, género o artículo de catálogo inexistentes | 500 | 404 |
+| Artista duplicado, promotora ya activa, cuenta ya suspendida, presupuesto ya confirmado, sustitución ya decidida, Gmail sin conectar | 500 | 409 |
+| Restricción de integridad de la base de datos | 500 | 409 |
+| Fichero demasiado grande | 413 en algunos módulos | 413 en todos |
+| Imagen vacía | 500 | 422 |
+| Fallo del proveedor de vídeo | 422 | 502 |
+| Fallo del proveedor de imágenes o de la clasificación de emails | 500 | 502 |
+
+El cuerpo de error pasa de `{error}` a ProblemDetail. En las listas paginadas, `totalElements` y `totalPages` pasan a `total`.
+
+**Reglas de arquitectura:** «solo `shared` tiene `@ControllerAdvice`» y «`shared` no depende de módulos» ya no admiten
+excepciones, y una regla nueva impide que vuelva `com.gresk.infrastructure`. «Un módulo solo usa la `api` de otro» baja de 2554 a
+919. Por eso `AccountJwtTokenGenerator` y `AdminAccountSeeder` están en `account` y no en `shared`.
+
+Ya estaba hecho: `AssetId` vive en `AssetId.java`; no queda ningún `ImageId`.
+
+Pendiente para la fase de cada módulo:
+
+- Unos 300 `IllegalArgumentException` técnicos responden 400 con el código genérico `INVALID_ARGUMENT`. Al migrar cada módulo,
+  darles excepción y código propios.
+- Listas que aún salen sin `total`: `social`, `tastemaker`, reseñas, crónicas, emails y administración.
+- `GetUsersForAdminHandler` y `GetPromotersForAdminHandler` usan `Pageable` en la capa de aplicación.
+- `messages_ca.properties` y `messages_en.properties` tienen la estructura, pero falta traducirlos.
+- `ContractSignedEventListener` escucha dentro de la transacción de la firma: si la cola de `@Async` se llenara, fallaría la firma.
+- Los jobs comparten un solo hilo (valor por defecto de Spring): uno largo, como el mensual de MusicBrainz, retrasa a los demás.
+- La canción del radar se resuelve en el `ForkJoinPool` común, fuera del ejecutor de `@Async`: esos logs no llevan `traceId`.
 
 ## Módulos
 
