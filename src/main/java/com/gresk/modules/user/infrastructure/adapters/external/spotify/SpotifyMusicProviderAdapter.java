@@ -5,10 +5,9 @@ import com.gresk.modules.user.domain.port.out.GresKArtistSpotifyPort;
 import com.gresk.modules.user.domain.port.out.MusicRecommendationProvider;
 import com.gresk.modules.user.domain.port.out.ShownArtistsPort;
 import com.gresk.shared.domain.MusicGenre;
-import com.gresk.shared.infrastructure.spotify.SpotifyApiClient;
+import com.gresk.shared.infrastructure.spotify.SpotifyClient;
 import com.gresk.shared.infrastructure.spotify.SpotifyDto;
 import com.gresk.shared.domain.recommendation.RecommendationLabel;
-import com.gresk.shared.infrastructure.spotify.SpotifyTokenService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -55,8 +54,7 @@ public class SpotifyMusicProviderAdapter implements MusicRecommendationProvider 
         new FallbackCategory("genre:\"reggaeton\" year:2025-2026",      MusicGenre.REGGAETON,   45)
     );
 
-    private final SpotifyApiClient         apiClient;
-    private final SpotifyTokenService      tokenService;
+    private final SpotifyClient            spotify;
     private final GresKArtistSpotifyPort   gresKPort;
     private final ShownArtistsPort         shownArtistsPort;
 
@@ -64,7 +62,6 @@ public class SpotifyMusicProviderAdapter implements MusicRecommendationProvider 
     public Set<MusicRecommendation> getSpotifyTopTracks(
             Set<MusicGenre> genres, String city, UUID userId) {
         try {
-            String token = tokenService.getBearerToken();
             Set<String> shown = shownArtistsPort.getShownIds(userId);
 
             List<GresKArtistSpotifyPort.GresKArtistSpotifyData> candidates =
@@ -78,7 +75,7 @@ public class SpotifyMusicProviderAdapter implements MusicRecommendationProvider 
 
             for (var candidate : candidates) {
                 if (recommendations.size() >= 3) break;
-                SpotifyDto.SpotifyTrackDTO track = fetchTopTrackForArtist(token, candidate.artistName());
+                SpotifyDto.SpotifyTrackDTO track = fetchTopTrackForArtist(candidate.artistName());
                 if (track != null) {
                     recommendations.add(
                             mapToDomain(track, genres)
@@ -92,7 +89,7 @@ public class SpotifyMusicProviderAdapter implements MusicRecommendationProvider 
             if (recommendations.size() < 3) {
                 for (MusicGenre genre : genres) {
                     if (recommendations.size() >= 3) break;
-                    recommendations.addAll(findTracksByGenre(token, genre, city));
+                    recommendations.addAll(findTracksByGenre(genre, city));
                 }
             }
 
@@ -101,7 +98,7 @@ public class SpotifyMusicProviderAdapter implements MusicRecommendationProvider 
                 log.info("nivel 3: usando {} categorías extra de fallback", EXTRA_FALLBACKS.size());
                 for (FallbackCategory fb : EXTRA_FALLBACKS) {
                     if (recommendations.size() >= 3) break;
-                    var resp = executeSearch(token, fb.query());
+                    var resp = executeSearch(fb.query());
                     if (!isResponseEmpty(resp)) {
                         resp.tracks().items().stream()
                                 .filter(t -> t.popularity() < fb.maxPopularity())
@@ -123,10 +120,9 @@ public class SpotifyMusicProviderAdapter implements MusicRecommendationProvider 
         }
     }
 
-    private SpotifyDto.SpotifyTrackDTO fetchTopTrackForArtist(String token, String artistName) {
+    private SpotifyDto.SpotifyTrackDTO fetchTopTrackForArtist(String artistName) {
         try {
-            var response = apiClient.searchTracks(
-                    token, "artist:\"" + artistName + "\"", "track", "ES", 5);
+            var response = spotify.searchTracks("artist:\"" + artistName + "\"", 5);
             if (isResponseEmpty(response)) return null;
             return response.tracks().items().get(0);
         } catch (Exception e) {
@@ -135,23 +131,23 @@ public class SpotifyMusicProviderAdapter implements MusicRecommendationProvider 
         }
     }
 
-    private Set<MusicRecommendation> findTracksByGenre(String token, MusicGenre genre, String city) {
+    private Set<MusicRecommendation> findTracksByGenre(MusicGenre genre, String city) {
         int year = LocalDate.now().getYear();
         String genreKey = genre.getSpotifyKey();
 
         String query1 = String.format("%s genre:\"%s\" year:%d-%d", city.trim(), genreKey, year - 1, year);
-        var response = executeSearch(token, query1);
+        var response = executeSearch(query1);
 
         if (isResponseEmpty(response)) {
             log.info("level 2: search just for year and genre {}", genreKey);
             String query2 = String.format("genre:\"%s\" year:%d-%d", genreKey, year - 1, year);
-            response = executeSearch(token, query2);
+            response = executeSearch(query2);
         }
 
         if (isResponseEmpty(response)) {
             log.info("level 3: expand years for same genre {}", genreKey);
             String query3 = String.format("genre:\"%s\" year:%d-%d", genreKey, year - 4, year);
-            response = executeSearch(token, query3);
+            response = executeSearch(query3);
         }
 
         if (isResponseEmpty(response)) return Set.of();
@@ -163,9 +159,9 @@ public class SpotifyMusicProviderAdapter implements MusicRecommendationProvider 
                 .collect(Collectors.toSet());
     }
 
-    private SpotifyDto.SpotifySearchResponse executeSearch(String token, String query) {
+    private SpotifyDto.SpotifySearchResponse executeSearch(String query) {
         try {
-            return apiClient.searchTracks(token, query, "track", "ES", 10);
+            return spotify.searchTracks(query, 10);
         } catch (Exception e) {
             log.warn("Query fallida [{}]: {}", query, e.getMessage());
             return null;

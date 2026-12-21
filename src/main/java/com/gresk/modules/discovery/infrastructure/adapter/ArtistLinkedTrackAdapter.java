@@ -6,9 +6,8 @@ import com.gresk.modules.artist.domain.model.valueobject.SpotifyProfile;
 import com.gresk.modules.artist.domain.port.out.ArtistRepositoryPort;
 import com.gresk.modules.discovery.domain.model.proximity.LinkedTrack;
 import com.gresk.modules.discovery.domain.port.out.ArtistLinkedTrackPort;
-import com.gresk.shared.infrastructure.spotify.SpotifyApiClient;
+import com.gresk.shared.infrastructure.spotify.SpotifyClient;
 import com.gresk.shared.infrastructure.spotify.SpotifyDto;
-import com.gresk.shared.infrastructure.spotify.SpotifyTokenService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -22,7 +21,7 @@ import java.util.stream.Collectors;
 
 /**
  * Resuelve la canción del radar reutilizando el top-tracks de Spotify que ya obtiene
- * {@link SpotifyApiClient} (hasta ahora sin usar fuera del dashboard de usuario) — no se
+ * {@link SpotifyClient} (hasta ahora sin usar fuera del dashboard de usuario) — no se
  * construye hosting de audio propio para el MVP. Si el artista no está vinculado a Spotify
  * ({@code SizeTier.NO_SPOTIFY}) o ningún top-track tiene preview, se degrada a
  * {@link LinkedTrack#none()}: la tarjeta no promete "escúchalo" (edge case documentado en el
@@ -35,12 +34,8 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class ArtistLinkedTrackAdapter implements ArtistLinkedTrackPort {
 
-    /** Mercado por defecto: catálogo de GresK centrado en España. */
-    private static final String DEFAULT_MARKET = "ES";
-
     private final ArtistRepositoryPort artistRepositoryPort;
-    private final SpotifyApiClient spotifyApiClient;
-    private final SpotifyTokenService tokenService;
+    private final SpotifyClient spotify;
 
     @Override
     public Map<ArtistId, LinkedTrack> resolveTopTracks(Set<ArtistId> artistIds) {
@@ -61,10 +56,7 @@ public class ArtistLinkedTrackAdapter implements ArtistLinkedTrackPort {
         if (spotifyProfile == null || !spotifyProfile.isLinked()) return LinkedTrack.none();
 
         try {
-            String token = tokenService.getBearerToken();
-            SpotifyDto.ArtistTopTracksResponse response =
-                    spotifyApiClient.getArtistTopTracks(token, spotifyProfile.artistId(), DEFAULT_MARKET);
-            return firstPlayableTrack(response.tracks());
+            return firstPlayableTrack(spotify.topTracks(spotifyProfile.artistId()).tracks());
         } catch (Exception ex) {
             log.warn("No se pudo resolver el top-track de Spotify para el artista {}: {}", artistId, ex.getMessage());
             return LinkedTrack.none();

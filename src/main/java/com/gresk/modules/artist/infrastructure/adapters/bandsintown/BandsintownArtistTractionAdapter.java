@@ -2,8 +2,7 @@ package com.gresk.modules.artist.infrastructure.adapters.bandsintown;
 
 import com.gresk.modules.artist.application.dto.BandsintownTractionDTO;
 import com.gresk.modules.artist.domain.port.out.BandsintownArtistTractionPort;
-import com.gresk.shared.infrastructure.bandsintown.BandsintownApiClient;
-import com.gresk.shared.infrastructure.bandsintown.BandsintownConfig;
+import com.gresk.shared.infrastructure.bandsintown.BandsintownClient;
 import com.gresk.shared.infrastructure.bandsintown.BandsintownDto;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -16,13 +15,12 @@ import java.util.Optional;
 @Slf4j
 public class BandsintownArtistTractionAdapter implements BandsintownArtistTractionPort {
 
-    private final BandsintownApiClient apiClient;
-    private final BandsintownConfig    config;
+    private final BandsintownClient bandsintown;
 
     @Override
     public Optional<BandsintownTractionDTO> fetchTraction(String artistName) {
         try {
-            BandsintownDto.ArtistResponse response = apiClient.getArtist(artistName, config.getAppId());
+            BandsintownDto.ArtistResponse response = bandsintown.getArtist(artistName);
             return Optional.of(new BandsintownTractionDTO(
                     parseIntOrNull(response.tracker_count()),
                     parseIntOrNull(response.upcoming_event_count())

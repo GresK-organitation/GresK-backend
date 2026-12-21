@@ -2,9 +2,8 @@ package com.gresk.modules.artist.infrastructure.adapters.spotify;
 
 import com.gresk.modules.artist.application.dto.SpotifyArtistSuggestionDTO;
 import com.gresk.modules.artist.domain.port.out.SpotifyArtistSearchPort;
-import com.gresk.shared.infrastructure.spotify.SpotifyApiClient;
+import com.gresk.shared.infrastructure.spotify.SpotifyClient;
 import com.gresk.shared.infrastructure.spotify.SpotifyDto;
-import com.gresk.shared.infrastructure.spotify.SpotifyTokenService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -21,16 +20,13 @@ import java.util.List;
 @RequiredArgsConstructor
 public class SpotifyArtistSearchAdapter implements SpotifyArtistSearchPort {
 
-    private final SpotifyApiClient    apiClient;
-    private final SpotifyTokenService tokenService;
+    private final SpotifyClient spotify;
 
     @Override
     public List<SpotifyArtistSuggestionDTO> searchByName(String name, int limit) {
         try {
-            String token = tokenService.getBearerToken();
-
             SpotifyDto.SpotifyArtistSearchResponse response =
-                    apiClient.searchArtists(token, name, "artist", limit);
+                    spotify.searchArtists(name, limit);
 
             if (response == null || response.artists() == null
                     || response.artists().items() == null) {

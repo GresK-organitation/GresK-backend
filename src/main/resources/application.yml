@@ -6,6 +6,21 @@ spring:
         max-page-size: 100   # el mismo tope que PageQuery.MAX_SIZE
   application:
     name: gresk-backend
+  cloud:
+    openfeign:
+      client:
+        config:                     # ms; sin esto una API caída dejaría el hilo esperando 60 s
+          default:
+            connect-timeout: ${EXTERNAL_CONNECT_TIMEOUT_MS:2000}
+            read-timeout: ${EXTERNAL_READ_TIMEOUT_MS:5000}
+          spotify-auth:
+            read-timeout: ${SPOTIFY_READ_TIMEOUT_MS:3000}
+          spotify-api:
+            read-timeout: ${SPOTIFY_READ_TIMEOUT_MS:3000}
+          bandsintown-api:
+            read-timeout: ${BANDSINTOWN_READ_TIMEOUT_MS:5000}
+          musicbrainz-api:
+            read-timeout: ${MUSICBRAINZ_READ_TIMEOUT_MS:8000}
   servlet:
     multipart:
       max-file-size: 25MB       # adjuntos de las respuestas por email
@@ -173,7 +188,7 @@ gresk:
     calendar-sync:
       encryption-key: ${CALENDAR_TOKEN_ENCRYPTION_KEY:}   # 256-bit en base64 (openssl rand -base64 32)
 
-# ── Resiliencia de la capa Claude (capa 3 del pipeline) ──────────────────────
+# ── Resiliencia de las APIs externas (docs/engineering/external-clients.md) ──
 resilience4j:
   ratelimiter:
     instances:
@@ -208,12 +223,44 @@ resilience4j:
         sliding-window-size: 6
         wait-duration-in-open-state: 5m
         permitted-number-of-calls-in-half-open-state: 2
+      spotify:
+        base-config: external
+      bandsintown:
+        base-config: external
       musicbrainz:
-        failure-rate-threshold: 50
+        base-config: external
         minimum-number-of-calls: 3
         sliding-window-size: 6
         wait-duration-in-open-state: 5m
+    configs:
+      external:
+        failure-rate-threshold: 50
+        minimum-number-of-calls: 5
+        sliding-window-size: 10
+        wait-duration-in-open-state: 60s
         permitted-number-of-calls-in-half-open-state: 2
+        # Un 404 o un 400 no dicen nada de la salud del proveedor: no cuentan como fallo
+        record-exceptions:
+          - feign.RetryableException                      # tiempo agotado o sin conexión
+          - feign.FeignException$FeignServerException     # 5xx
+          - feign.FeignException$TooManyRequests          # 429: abrir el circuito le da tregua
+  retry:
+    # Por fuera del circuit breaker: cada intento cuenta. Un 429 no se reintenta.
+    configs:
+      external:
+        max-attempts: 2
+        wait-duration: 300ms
+        retry-exceptions:
+          - feign.RetryableException
+          - feign.FeignException$FeignServerException
+    instances:
+      spotify:
+        base-config: external
+      bandsintown:
+        base-config: external
+      musicbrainz:
+        base-config: external
+        wait-duration: 1s
 
 spotify:
   client-id: ${SPOTIFY_CLIENT_ID}

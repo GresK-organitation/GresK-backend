@@ -2,9 +2,8 @@ package com.gresk.modules.artist.infrastructure.adapters.spotify;
 
 import com.gresk.modules.artist.application.dto.SpotifyArtistMetricsDTO;
 import com.gresk.modules.artist.domain.port.out.SpotifyArtistMetricsPort;
-import com.gresk.shared.infrastructure.spotify.SpotifyApiClient;
+import com.gresk.shared.infrastructure.spotify.SpotifyClient;
 import com.gresk.shared.infrastructure.spotify.SpotifyDto;
-import com.gresk.shared.infrastructure.spotify.SpotifyTokenService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -15,15 +14,12 @@ import java.time.YearMonth;
 @RequiredArgsConstructor
 public class SpotifyArtistMetricsAdapter implements SpotifyArtistMetricsPort {
 
-    private final SpotifyApiClient   apiClient;
-    private final SpotifyTokenService tokenService;
+    private final SpotifyClient spotify;
 
     @Override
     public SpotifyArtistMetricsDTO fetchMetrics(String spotifyArtistId) {
-        String token = tokenService.getBearerToken();
-
-        SpotifyDto.ArtistDetailResponse detail = apiClient.getArtistDetail(token, spotifyArtistId);
-        SpotifyDto.AlbumSearchResponse  albums = apiClient.getLatestAlbums(token, spotifyArtistId, 1, "album,single");
+        SpotifyDto.ArtistDetailResponse detail = spotify.artistDetail(spotifyArtistId);
+        SpotifyDto.AlbumSearchResponse  albums = spotify.latestAlbums(spotifyArtistId, 1);
 
         return new SpotifyArtistMetricsDTO(
                 detail.popularity(),

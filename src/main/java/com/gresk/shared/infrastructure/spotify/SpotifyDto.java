@@ -14,7 +14,8 @@ public class SpotifyDto {
     // ── Token ────────────────────────────────────────────────────────────────
 
     public record SpotifyTokenResponse(
-            @JsonProperty("access_token") String accessToken
+            @JsonProperty("access_token") String accessToken,
+            @JsonProperty("expires_in")   Integer expiresIn
     ) {}
 
     // ── Track search ─────────────────────────────────────────────────────────

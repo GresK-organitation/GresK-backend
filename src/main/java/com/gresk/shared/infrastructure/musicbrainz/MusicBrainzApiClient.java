@@ -7,7 +7,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 
 /**
  * Cliente de MusicBrainz — API pública sin autenticación, pero exige un
- * User-Agent identificable y respeta 1 req/s (ver resilience4j.musicbrainz).
+ * User-Agent identificable y respeta 1 req/s (ver {@link MusicBrainzClient}).
  */
 @FeignClient(name = "musicbrainz-api", url = "${musicbrainz.api-url}")
 public interface MusicBrainzApiClient {

@@ -1,0 +1,35 @@
+# Clientes externos compartidos
+
+Spotify, Bandsintown y MusicBrainz viven en `com.gresk.shared.infrastructure.<proveedor>`. Los módulos usan siempre
+`SpotifyClient`, `BandsintownClient` y `MusicBrainzClient`; las interfaces Feign (`*ApiClient`) son un detalle interno,
+porque son los `*Client` los que ponen reintento, circuit breaker y caché.
+
+## Protección
+
+| Proveedor | Conexión | Lectura | Reintento | Circuit breaker | Caché |
+|---|---|---|---|---|---|
+| Spotify | 2 s | 3 s | 1, tras 300 ms | 50 % de 10 llamadas (mínimo 5), abierto 60 s | Token hasta 1 min antes de caducar; canciones 1 h; búsqueda de artistas 15 min; canciones de un artista 6 h |
+| Bandsintown | 2 s | 5 s | 1, tras 300 ms | Igual que Spotify | No: solo la usa un job que guarda la evolución |
+| MusicBrainz | 2 s | 8 s | 1, tras 1 s, y como mucho 1 petición por segundo | 50 % de 6 llamadas (mínimo 3), abierto 5 min | No: el resultado se guarda en el perfil del artista |
+
+- Los tiempos límite se cambian con `EXTERNAL_CONNECT_TIMEOUT_MS`, `EXTERNAL_READ_TIMEOUT_MS`, `SPOTIFY_READ_TIMEOUT_MS`,
+  `BANDSINTOWN_READ_TIMEOUT_MS` y `MUSICBRAINZ_READ_TIMEOUT_MS`. El resto está en `resilience4j` de `application.yml`.
+- Se reintentan los 5xx, los tiempos agotados y los cortes de conexión. Un 429 no se reintenta, pero cuenta para abrir el circuito.
+- Un 4xx (por ejemplo, un artista que no existe) ni se reintenta ni cuenta como fallo del proveedor.
+- Si Spotify rechaza el token con un 401, se pide otro y se repite la llamada una vez.
+- Las cachés están en memoria, una por instancia, con 2.000 entradas como máximo. Los errores no se guardan.
+
+## Qué pasa cuando un proveedor no responde
+
+Ninguno es imprescindible: el usuario nunca recibe un error por su culpa.
+
+| Dónde | Proveedor | Comportamiento degradado |
+|---|---|---|
+| Recomendaciones del panel de usuario | Spotify | Se devuelven las que se hayan podido resolver, o ninguna |
+| Buscador de artistas de Spotify (promotora) | Spotify | Lista vacía; el artista se puede dar de alta a mano |
+| Canción de cada artista en el radar | Spotify | La tarjeta sale sin canción |
+| Job de métricas de artistas | Spotify | Ese artista se queda sin foto de ese día; el job sigue con el siguiente |
+| Job de tracción | Bandsintown | Ese artista se queda sin foto de ese día; el job sigue con el siguiente |
+| Job de enriquecimiento de perfiles | MusicBrainz | El artista no se enriquece y se vuelve a intentar en la siguiente ejecución |
+
+Los tests están en `ExternalClientsTest`, con WireMock y la configuración real de `application.yml`.
