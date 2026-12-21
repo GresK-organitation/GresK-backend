@@ -1,12 +1,15 @@
 package com.gresk.modules.ticket.infrastructure.persistence;
 
 import com.gresk.modules.event.domain.model.EventId;
+import com.gresk.modules.ticket.domain.exception.DuplicateTicketException;
 import com.gresk.modules.ticket.domain.model.Ticket;
 import com.gresk.modules.ticket.domain.model.TicketId;
 import com.gresk.modules.ticket.domain.model.TicketStatus;
 import com.gresk.modules.ticket.domain.port.out.TicketRepository;
 import com.gresk.modules.user.domain.model.UserId;
 import lombok.RequiredArgsConstructor;
+import org.hibernate.exception.ConstraintViolationException;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -21,13 +24,24 @@ import java.util.UUID;
 @Transactional(readOnly = true)
 public class JpaTicketAdapter implements TicketRepository {
 
+    private static final String ONE_TICKET_PER_USER_AND_EVENT = "uq_tickets_user_event";
+
     private final SpringDataTicketRepository repo;
     private final TicketMapper mapper;
 
     @Override
     @Transactional
     public Ticket save(Ticket ticket) {
-        return mapper.toDomain(repo.saveAndFlush(mapper.toEntity(ticket)));
+        try {
+            // Con flush, la restricción de la base de datos salta aquí y no al cerrar la transacción.
+            return mapper.toDomain(repo.saveAndFlush(mapper.toEntity(ticket)));
+        } catch (DataIntegrityViolationException e) {
+            if (e.getCause() instanceof ConstraintViolationException violation
+                    && ONE_TICKET_PER_USER_AND_EVENT.equals(violation.getConstraintName())) {
+                throw new DuplicateTicketException();
+            }
+            throw e;
+        }
     }
 
     @Override
