@@ -6,6 +6,7 @@ import net.javacrumbs.shedlock.spring.annotation.EnableSchedulerLock;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.Ordered;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.scheduling.annotation.EnableAsync;
 import org.springframework.scheduling.annotation.EnableScheduling;
@@ -24,10 +25,13 @@ import javax.sql.DataSource;
 @EnableAsync
 public class SchedulingConfig {
 
-    /** Los jobs se apagan con {@code gresk.scheduling.enabled=false} (perfil test). */
+    /**
+     * Los jobs se apagan con {@code gresk.scheduling.enabled=false} (perfil test). El bloqueo envuelve a
+     * la transacción: si se soltara antes del commit, otra instancia repetiría el trabajo.
+     */
     @Configuration
     @EnableScheduling
-    @EnableSchedulerLock(defaultLockAtMostFor = "PT10M")
+    @EnableSchedulerLock(defaultLockAtMostFor = "PT10M", order = Ordered.LOWEST_PRECEDENCE - 100)
     @ConditionalOnProperty(name = "gresk.scheduling.enabled", havingValue = "true", matchIfMissing = true)
     static class Jobs {
 

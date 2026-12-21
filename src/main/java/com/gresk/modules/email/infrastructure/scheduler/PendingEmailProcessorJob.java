@@ -7,6 +7,7 @@ import com.gresk.modules.email.infrastructure.ai.EmailAiProperties;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
+import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -31,6 +32,7 @@ public class PendingEmailProcessorJob {
     private final EmailAiProperties          properties;
 
     @Scheduled(fixedDelay = 30_000)
+    @SchedulerLock(name = "email-retry-failed", lockAtLeastFor = "PT15S", lockAtMostFor = "PT10M")
     @Transactional
     public void retryFailedEmails() {
         int maxAttempts = properties.maxAttempts();

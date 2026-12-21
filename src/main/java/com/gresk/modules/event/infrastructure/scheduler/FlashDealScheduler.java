@@ -2,6 +2,7 @@ package com.gresk.modules.event.infrastructure.scheduler;
 
 import com.gresk.modules.event.application.usecase.ApplyFlashDealsUseCase;
 import lombok.RequiredArgsConstructor;
+import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
@@ -21,6 +22,7 @@ public class FlashDealScheduler {
     private final ApplyFlashDealsUseCase applyFlashDealsUseCase;
 
     @Scheduled(fixedRate = 60_000)
+    @SchedulerLock(name = "event-apply-flash-deals", lockAtLeastFor = "PT30S", lockAtMostFor = "PT5M")
     public void applyFlashDeals() {
         applyFlashDealsUseCase.execute();
     }

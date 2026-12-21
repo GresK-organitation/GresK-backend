@@ -11,6 +11,7 @@ import com.gresk.modules.agenda.infrastructure.google.GoogleCalendarProperties;
 import com.gresk.modules.agenda.infrastructure.outlook.OutlookProperties;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -35,6 +36,7 @@ public class CalendarSyncScheduler {
     private final OutlookProperties outlookProperties;
 
     @Scheduled(fixedDelay = 900_000) // 15 minutos
+    @SchedulerLock(name = "calendar-poll-accounts", lockAtLeastFor = "PT5M", lockAtMostFor = "PT1H")
     public void pollConnectedAccounts() {
         for (CalendarSyncAccount account : accountRepository.findAllConnected()) {
             try {
@@ -47,6 +49,7 @@ public class CalendarSyncScheduler {
 
     @Transactional
     @Scheduled(fixedDelay = 3_600_000) // cada hora
+    @SchedulerLock(name = "calendar-renew-watches", lockAtLeastFor = "PT30M", lockAtMostFor = "PT1H")
     public void renewExpiringWatches() {
         Instant renewalThreshold = Instant.now().plusSeconds(6 * 3600);
         for (CalendarSyncAccount account : accountRepository.findAllConnected()) {
