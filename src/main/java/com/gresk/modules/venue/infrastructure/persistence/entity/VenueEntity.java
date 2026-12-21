@@ -45,6 +45,8 @@ public class VenueEntity {
     @JdbcTypeCode(SqlTypes.JSON)
     private String capacityConfigurationsJson;
 
+    // Hora del reloj del recinto: sin este tipo, hibernate.jdbc.time_zone=UTC la desplazaría
+    @JdbcTypeCode(SqlTypes.LOCAL_TIME)
     @Column(name = "curfew_hard_cutoff")             private LocalTime curfewHardCutoff;
     @Column(name = "curfew_max_decibels")            private Integer   curfewMaxDecibels;
     @Column(name = "curfew_restricted_days", columnDefinition = "jsonb")
@@ -64,7 +66,9 @@ public class VenueEntity {
     @Column(name = "dock_access_height_m") private BigDecimal dockAccessHeightM;
     @Column(name = "dock_access_width_m")  private BigDecimal dockAccessWidthM;
     @Column(name = "dock_max_vehicle_kg")  private BigDecimal dockMaxVehicleKg;
+    @JdbcTypeCode(SqlTypes.LOCAL_TIME)
     @Column(name = "dock_window_start")    private LocalTime  dockWindowStart;
+    @JdbcTypeCode(SqlTypes.LOCAL_TIME)
     @Column(name = "dock_window_end")      private LocalTime  dockWindowEnd;
     @Column(name = "dock_count")           private Integer    dockCount;
     @Column(name = "dock_notes", columnDefinition = "TEXT") private String dockNotes;
