@@ -7,49 +7,45 @@ import com.gresk.modules.tastemaker.domain.model.RecommendationStatus;
 import com.gresk.modules.tastemaker.domain.model.RecommendationTargetType;
 import com.gresk.modules.tastemaker.domain.port.out.RecommendationAttributionRepository;
 import com.gresk.modules.tastemaker.domain.port.out.RecommendationRepository;
-import com.gresk.modules.ticket.application.event.TicketPurchasedEvent;
+import com.gresk.modules.ticket.api.event.TicketPurchasedEvent;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.context.ApplicationListener;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.event.TransactionPhase;
+import org.springframework.transaction.event.TransactionalEventListener;
 
 /**
- * Reacciona a una compra de ticket para registrar, si aplica, la
- * atribución a una recomendación de tastemaker.
- * <p>
- * Se usa {@code @Async} + try/catch (igual que ContractSignedEventListener,
- * no el {@code @EventListener} síncrono de passport) a propósito: esto es
- * un efecto secundario puramente analítico para el CRM B2B — un fallo aquí
- * (recomendación borrada, id inválido, problema puntual en la tabla) nunca
- * puede abortar ni retrasar una compra que el usuario ya pagó.
+ * Atribuye la compra de una entrada a la recomendación de tastemaker que la trajo, si la hay. Es un
+ * dato analítico: si falla, la compra ya está hecha y no se toca. Repetir el evento no duplica la
+ * atribución, porque {@code ticket_id} es único.
  */
 @Slf4j
 @Component
 @RequiredArgsConstructor
-public class TastemakerModuleEventListener implements ApplicationListener<TicketPurchasedEvent> {
+public class TastemakerModuleEventListener {
 
     private final RecommendationRepository recommendationRepository;
     private final RecommendationAttributionRepository attributionRepository;
 
-    @Override
     @Async
-    public void onApplicationEvent(TicketPurchasedEvent event) {
-        if (event.getReferralRecommendationId() == null) {
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    public void on(TicketPurchasedEvent event) {
+        if (event.referralRecommendationId() == null) {
             return;
         }
         try {
-            RecommendationId recommendationId = RecommendationId.of(event.getReferralRecommendationId());
+            RecommendationId recommendationId = RecommendationId.of(event.referralRecommendationId());
             recommendationRepository.findById(recommendationId)
                     .filter(this::isPublished)
                     .filter(recommendation -> targetsThisEvent(recommendation, event))
                     .ifPresent(recommendation -> attributionRepository.save(RecommendationAttribution.attribute(
                             recommendationId, recommendation.getTastemakerId(),
-                            event.getTicketId(), event.getUserId(), event.getEventId())));
+                            event.ticketId(), event.userId(), event.eventId())));
         } catch (Exception e) {
             // UNIQUE(ticket_id) hace que un reintento/evento duplicado falle aquí en vez de duplicar la atribución.
             log.warn("Failed to attribute ticket {} to recommendation {}: {}",
-                    event.getTicketId(), event.getReferralRecommendationId(), e.getMessage());
+                    event.ticketId(), event.referralRecommendationId(), e.getMessage());
         }
     }
 
@@ -59,6 +55,6 @@ public class TastemakerModuleEventListener implements ApplicationListener<Ticket
 
     private boolean targetsThisEvent(Recommendation recommendation, TicketPurchasedEvent event) {
         return recommendation.getTargetType() == RecommendationTargetType.EVENT
-                && recommendation.getTargetId().equals(event.getEventId());
+                && recommendation.getTargetId().equals(event.eventId());
     }
 }

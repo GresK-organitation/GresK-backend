@@ -2,7 +2,7 @@ package com.gresk.modules.ticket;
 
 import com.gresk.modules.event.api.EventTicketingApi;
 import com.gresk.modules.event.api.ReservedSeatView;
-import com.gresk.modules.ticket.application.event.TicketPurchasedEvent;
+import com.gresk.modules.ticket.api.event.TicketPurchasedEvent;
 import com.gresk.modules.ticket.application.usecase.ExpirePendingTicketsUseCase;
 import com.gresk.modules.ticket.application.usecase.PurchaseTicketCommand;
 import com.gresk.modules.ticket.application.usecase.PurchaseTicketUseCase;
@@ -67,7 +67,7 @@ class PurchaseTicketUseCaseTest {
         assertThat(gateway.charged).containsExactly(ticket.getId());
         assertThat(seats.taken).isEqualTo(1);
         assertThat(published).singleElement().isInstanceOfSatisfying(TicketPurchasedEvent.class,
-                e -> assertThat(e.getTicketId()).isEqualTo(ticket.getId().value()));
+                e -> assertThat(e.ticketId()).isEqualTo(ticket.getId().value()));
     }
 
     @Test

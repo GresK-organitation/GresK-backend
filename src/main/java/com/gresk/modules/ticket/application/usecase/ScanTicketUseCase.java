@@ -1,7 +1,7 @@
 package com.gresk.modules.ticket.application.usecase;
 
 import com.gresk.modules.event.api.EventTicketingApi;
-import com.gresk.modules.ticket.application.event.TicketUsedEvent;
+import com.gresk.modules.ticket.api.event.TicketUsedEvent;
 import com.gresk.modules.ticket.application.port.in.ScanTicketPort;
 import com.gresk.modules.ticket.domain.exception.TicketNotFoundException;
 import com.gresk.modules.ticket.domain.model.Ticket;
@@ -36,7 +36,7 @@ public class ScanTicketUseCase implements ScanTicketPort {
 
         ticket.markAsUsed();
         ticketRepository.save(ticket);
-        eventPublisher.publishEvent(new TicketUsedEvent(this,
+        eventPublisher.publishEvent(new TicketUsedEvent(
                 ticket.getId().value(), ticket.getUserId().value(), eventId));
         return ticket;
     }

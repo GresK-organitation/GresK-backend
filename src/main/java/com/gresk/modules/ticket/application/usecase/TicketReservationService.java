@@ -2,7 +2,7 @@ package com.gresk.modules.ticket.application.usecase;
 
 import com.gresk.modules.event.api.EventTicketingApi;
 import com.gresk.modules.event.api.ReservedSeatView;
-import com.gresk.modules.ticket.application.event.TicketPurchasedEvent;
+import com.gresk.modules.ticket.api.event.TicketPurchasedEvent;
 import com.gresk.modules.ticket.domain.exception.DuplicateTicketException;
 import com.gresk.modules.ticket.domain.exception.TicketNotFoundException;
 import com.gresk.modules.ticket.domain.model.Ticket;
@@ -46,7 +46,7 @@ public class TicketReservationService {
         Ticket ticket = findForUpdate(id);
         ticket.confirmPayment(qrCodeGenerator.generate(id));
         ticketRepository.save(ticket);
-        eventPublisher.publishEvent(new TicketPurchasedEvent(this,
+        eventPublisher.publishEvent(new TicketPurchasedEvent(
                 id.value(), ticket.getUserId().value(), ticket.getEventId().value(), referralRecommendationId));
         return ticket;
     }
