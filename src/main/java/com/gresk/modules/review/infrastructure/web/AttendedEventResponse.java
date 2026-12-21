@@ -19,5 +19,6 @@ public record AttendedEventResponse(
         String  comment,
         String  photoUrl,
         int     pointsAwarded,
-        double  communityAvgRating
+        double  communityAvgRating,
+        boolean checkedIn          // la entrada se escaneó en la puerta
 ) {}

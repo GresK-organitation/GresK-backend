@@ -1,5 +1,6 @@
 package com.gresk.modules.journal.domain.port.out;
 
+import com.gresk.modules.event.domain.model.EventId;
 import com.gresk.modules.user.domain.model.UserId;
 import java.time.Instant;
 import com.gresk.modules.journal.domain.model.JournalEntry;
@@ -19,5 +20,11 @@ public interface JournalEntryRepository {
      * {@code authors}. Excluye las que {@code viewer} ha reportado y las retiradas. De nueva a antigua.
      */
     List<JournalEntry> findRecentPublicWithMedia(List<UserId> authors, Instant since, UserId viewer, int limit);
+    /**
+     * Entradas con fotos o vídeos de un concierto: las de {@code viewer} y las públicas, escritas a mano,
+     * de {@code authors}. Excluye las que {@code viewer} ha reportado y las retiradas. De nueva a antigua.
+     */
+    List<JournalEntry> findEventMedia(EventId eventId, List<UserId> authors, UserId viewer, int limit);
+
     void deleteById(JournalEntryId id);
 }

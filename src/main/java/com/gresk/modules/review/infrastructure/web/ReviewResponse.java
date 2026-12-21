@@ -18,5 +18,7 @@ public record ReviewResponse(
         String  status,
         String  createdAt,
         int     likeCount,
-        boolean likedByCurrentUser
+        boolean likedByCurrentUser,
+        String  authorId,
+        String  authorName         // null en las respuestas de escritura
 ) {}

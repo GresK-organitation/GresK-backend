@@ -11,5 +11,10 @@ import com.gresk.modules.review.domain.model.Review;
 public record ReviewWithLikeContext(
         Review  review,
         int     likeCount,
-        boolean likedByCurrentUser
-) {}
+        boolean likedByCurrentUser,
+        String  authorName          // null si quien consulta ya sabe quién es el autor
+) {
+    public ReviewWithLikeContext(Review review, int likeCount, boolean likedByCurrentUser) {
+        this(review, likeCount, likedByCurrentUser, null);
+    }
+}

@@ -3,6 +3,7 @@ package com.gresk.modules.journal.infrastructure.persistence.adapter;
 import com.gresk.modules.journal.domain.model.JournalEntrySource;
 import com.gresk.modules.journal.domain.model.JournalReportStatus;
 import com.gresk.modules.journal.domain.model.JournalVisibility;
+import com.gresk.modules.event.domain.model.EventId;
 import com.gresk.modules.user.domain.model.UserId;
 import org.springframework.data.domain.Limit;
 import java.time.Instant;
@@ -57,6 +58,17 @@ public class JpaJournalEntryRepositoryAdapter implements JournalEntryRepository 
     public List<JournalEntry> findRecentPublicWithMedia(List<UserId> authors, Instant since, UserId viewer, int limit) {
         return repo.findRecentWithMedia(
                         authors.stream().map(UserId::value).toList(), since, viewer.value(),
+                        JournalVisibility.PUBLIC, JournalEntrySource.MANUAL, JournalReportStatus.REMOVED,
+                        Limit.of(limit))
+                .stream()
+                .map(mapper::toDomain)
+                .toList();
+    }
+
+    @Override
+    public List<JournalEntry> findEventMedia(EventId eventId, List<UserId> authors, UserId viewer, int limit) {
+        return repo.findEventMedia(
+                        eventId.value(), authors.stream().map(UserId::value).toList(), viewer.value(),
                         JournalVisibility.PUBLIC, JournalEntrySource.MANUAL, JournalReportStatus.REMOVED,
                         Limit.of(limit))
                 .stream()

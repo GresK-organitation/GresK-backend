@@ -37,4 +37,23 @@ public interface JournalEntryJpaRepository
                                                  @Param("source") JournalEntrySource source,
                                                  @Param("removed") JournalReportStatus removed,
                                                  Limit limit);
+
+    @Query("""
+            select e from JournalEntryEntity e
+            where e.eventId = :eventId
+              and (e.userId = :viewer
+                   or (e.userId in :authors and e.visibility = :visibility and e.source = :source))
+              and e.media is not empty
+              and not exists (
+                  select r.id from JournalEntryReportEntity r
+                  where r.entryId = e.id and (r.reporterId = :viewer or r.status = :removed))
+            order by e.createdAt desc
+            """)
+    List<JournalEntryEntity> findEventMedia(@Param("eventId") UUID eventId,
+                                            @Param("authors") List<UUID> authors,
+                                            @Param("viewer") UUID viewer,
+                                            @Param("visibility") JournalVisibility visibility,
+                                            @Param("source") JournalEntrySource source,
+                                            @Param("removed") JournalReportStatus removed,
+                                            Limit limit);
 }

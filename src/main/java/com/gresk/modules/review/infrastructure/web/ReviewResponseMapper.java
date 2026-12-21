@@ -16,7 +16,7 @@ public class ReviewResponseMapper {
         boolean likedByCurrentUser = review.getLikedBy()
                 .contains(UserId.from(currentUserId));
 
-        return build(review, review.getLikeCount(), likedByCurrentUser);
+        return build(review, review.getLikeCount(), likedByCurrentUser, null);
     }
 
     /**
@@ -25,10 +25,10 @@ public class ReviewResponseMapper {
      * the lazy likedBy collection per review (N+1 prevention).
      */
     public ReviewResponse toResponse(ReviewWithLikeContext context) {
-        return build(context.review(), context.likeCount(), context.likedByCurrentUser());
+        return build(context.review(), context.likeCount(), context.likedByCurrentUser(), context.authorName());
     }
 
-    private ReviewResponse build(Review review, int likeCount, boolean likedByCurrentUser) {
+    private ReviewResponse build(Review review, int likeCount, boolean likedByCurrentUser, String authorName) {
         return new ReviewResponse(
                 review.getId().value().toString(),
                 review.getEventId().value().toString(),
@@ -47,7 +47,9 @@ public class ReviewResponseMapper {
                 review.getStatus().name(),
                 review.getCreatedAt().toString(),
                 likeCount,
-                likedByCurrentUser
+                likedByCurrentUser,
+                review.getUserId().value().toString(),
+                authorName
         );
     }
 }

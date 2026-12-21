@@ -3,6 +3,7 @@ package com.gresk.modules.review.infrastructure.web;
 import com.gresk.modules.event.domain.model.Event;
 import com.gresk.modules.review.domain.model.Review;
 import com.gresk.modules.ticket.domain.model.Ticket;
+import com.gresk.modules.ticket.domain.model.TicketStatus;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -37,7 +38,8 @@ public class AttendedEventResponseMapper {
                     true, null,
                     0, 0, 0, 0, 0, 0,
                     null, null, 0,
-                    event.getRatingStats().avgOverallRating()
+                    event.getRatingStats().avgOverallRating(),
+                    ticket.getStatus() == TicketStatus.USED
             );
         }
 
@@ -60,7 +62,8 @@ public class AttendedEventResponseMapper {
                 review.getDetailedRating().setlistRating().value(),
                 comment, photoUrl,
                 review.getPointsAwarded(),
-                event.getRatingStats().avgOverallRating()
+                event.getRatingStats().avgOverallRating(),
+                    ticket.getStatus() == TicketStatus.USED
         );
     }
 }
