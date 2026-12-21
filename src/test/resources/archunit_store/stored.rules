@@ -1,0 +1,11 @@
+#
+#Mon Dec 21 19:04:17 CET 2026
+classes\ that\ are\ annotated\ with\ @Entity\ should\ reside\ in\ a\ package\ '..infrastructure.persistence..'=9b54c34a-5102-4c3c-83fa-1ac9d7ee7313
+classes\ that\ are\ annotated\ with\ @RestController\ should\ reside\ in\ a\ package\ '..infrastructure.web..'=c9763247-a522-493c-96c0-c094929438a8
+classes\ that\ reside\ in\ a\ package\ 'com.gresk.modules..'\ should\ usar\ solo\ el\ paquete\ api\ de\ otros\ m\u00F3dulos=e891dbd0-8d7f-490b-91a2-61118df4da27
+no\ classes\ that\ are\ annotated\ with\ @RestController\ should\ depend\ on\ classes\ that\ son\ repositorios\ o\ entidades\ JPA=98ff9696-03dc-4362-89e6-782780f90086
+no\ classes\ that\ reside\ in\ a\ package\ '..application..'\ should\ depend\ on\ classes\ that\ reside\ in\ a\ package\ '..infrastructure..'=6a4bf485-0be4-4b41-abc8-353f33fc6173
+no\ classes\ that\ reside\ in\ a\ package\ '..domain..'\ should\ depend\ on\ classes\ that\ reside\ in\ a\ package\ 'com.gresk..application..'=b39ab219-5d69-4216-b172-c5bbc77416e1
+no\ classes\ that\ reside\ in\ a\ package\ '..domain..'\ should\ depend\ on\ classes\ that\ reside\ in\ any\ package\ ['org.springframework..',\ 'jakarta.persistence..',\ 'org.hibernate..',\ '..infrastructure..']=f90e08c7-1835-42bb-8f16-637ae6f09d48
+no\ classes\ that\ reside\ in\ a\ package\ 'com.gresk.shared..'\ should\ depend\ on\ classes\ that\ reside\ in\ a\ package\ 'com.gresk.modules..'=ae0ed6ad-7484-4ce4-b5ef-2670cabec4a6
+no\ classes\ that\ reside\ outside\ of\ package\ 'com.gresk.shared.infrastructure.web..'\ should\ be\ meta-annotated\ with\ @ControllerAdvice=81860a21-2288-44bc-b7ca-ab08498c021c
