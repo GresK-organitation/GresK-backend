@@ -102,7 +102,7 @@ public class GmailOAuthService {
             registerWatchIfConfigured(token);
 
             tokenRepository.save(token);
-            log.info("Gmail connected for promoter {} ({})", pending.promoterId(), gmailAddress);
+            log.info("Gmail connected for promoter {}", pending.promoterId());
             return token;
 
         } catch (Exception e) {

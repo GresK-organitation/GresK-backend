@@ -22,6 +22,6 @@ public class SmtpSystemEmailSenderAdapter implements SystemEmailSenderPort {
         message.setSubject(subject);
         message.setText(body);
         mailSender.send(message);
-        log.info("System email sent to {}", to);
+        log.info("System email sent");
     }
 }

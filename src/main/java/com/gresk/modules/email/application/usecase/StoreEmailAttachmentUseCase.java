@@ -72,7 +72,7 @@ public class StoreEmailAttachmentUseCase {
         if (!sentByPromoter) {
             AttachmentScreeningService.Verdict verdict = screening.screen(filename, cmd.content());
             if (!verdict.allowed()) {
-                log.warn("Attachment '{}' of email {} blocked: {}", filename, cmd.emailId(), verdict.reason());
+                log.warn("Attachment {} of email {} blocked: {}", cmd.partId(), cmd.emailId(), verdict.reason());
                 return Optional.of(attachmentRepository.save(EmailAttachment.blocked(
                         id, emailId, email.getPromoterId(), cmd.partId(), filename, mime,
                         cmd.content().length, sha, verdict.reason())));

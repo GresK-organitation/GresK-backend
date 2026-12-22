@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- La configuración de Spring Boot, con los emails y los tokens tapados en el mensaje y en las trazas. -->
+<configuration>
+    <include resource="org/springframework/boot/logging/logback/defaults.xml"/>
+
+    <conversionRule conversionWord="m" class="com.gresk.shared.infrastructure.logging.MaskingMessageConverter"/>
+    <conversionRule conversionWord="wEx" class="com.gresk.shared.infrastructure.logging.MaskingThrowableConverter"/>
+
+    <include resource="org/springframework/boot/logging/logback/console-appender.xml"/>
+
+    <root level="INFO">
+        <appender-ref ref="CONSOLE"/>
+    </root>
+</configuration>

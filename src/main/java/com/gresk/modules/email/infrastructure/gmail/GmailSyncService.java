@@ -60,7 +60,7 @@ public class GmailSyncService {
     public void sync(String emailAddress, Long notifiedHistoryId) {
         tokenRepository.findByGmailAddress(emailAddress).ifPresentOrElse(
                 token -> syncMailbox(token, notifiedHistoryId),
-                () -> log.warn("Pub/Sub notification for unknown Gmail address {}", emailAddress));
+                () -> log.warn("Pub/Sub notification for an unknown Gmail address"));
     }
 
     private void syncMailbox(PromoterGmailToken token, Long notifiedHistoryId) {
@@ -83,12 +83,12 @@ public class GmailSyncService {
 
             token.trackHistory(notifiedHistoryId);
             tokenRepository.save(token);
-            log.info("Gmail sync for {}: {} new messages", token.getGmailAddress(), messageIds.size());
+            log.info("Gmail sync for promoter {}: {} new messages", token.getPromoterId(), messageIds.size());
 
         } catch (Exception e) {
             // El historyId puede haber expirado (Gmail lo conserva ~1 semana):
             // se avanza el cursor y la siguiente notificación sincronizará desde ahí
-            log.error("Gmail sync failed for {}: {}", token.getGmailAddress(), e.getMessage());
+            log.error("Gmail sync failed for promoter {}: {}", token.getPromoterId(), e.getMessage());
             token.trackHistory(notifiedHistoryId);
             tokenRepository.save(token);
         }
@@ -112,8 +112,8 @@ public class GmailSyncService {
                 storeAttachment.execute(new StoreAttachmentCommand(
                         email.getId().value(), ref.partId(), ref.filename(), ref.mimeType(), content));
             } catch (Exception e) {
-                log.error("Failed to store attachment '{}' of Gmail message {}: {}",
-                        ref.filename(), messageId, e.getMessage());
+                log.error("Failed to store attachment {} of Gmail message {}: {}",
+                        ref.partId(), messageId, e.getMessage());
             }
         }
         return true;

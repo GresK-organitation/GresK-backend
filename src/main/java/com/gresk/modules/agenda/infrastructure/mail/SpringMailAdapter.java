@@ -26,7 +26,7 @@ public class SpringMailAdapter implements MailNotificationPort {
             message.setSubject("⏰ Recordatorio: " + entry.getTitle());
             message.setText(buildBody(entry));
             mailSender.send(message);
-            log.info("Reminder email sent for entry {} to {}", entry.getId(), promoterEmail);
+            log.info("Reminder email sent for entry {}", entry.getId());
         } catch (Exception ex) {
             log.error("Failed to send reminder email for entry {}: {}", entry.getId(), ex.getMessage());
         }
