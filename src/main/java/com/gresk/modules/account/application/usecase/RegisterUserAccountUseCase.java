@@ -2,6 +2,7 @@ package com.gresk.modules.account.application.usecase;
 
 import com.gresk.modules.account.application.command.RegisterUserAccountCommand;
 import com.gresk.modules.account.domain.port.out.PasswordHasherPort;
+import com.gresk.modules.account.domain.service.PasswordPolicy;
 import com.gresk.modules.account.domain.exception.AccountAlreadyExistsException;
 import com.gresk.modules.account.domain.model.Account;
 import com.gresk.shared.domain.id.AccountId;
@@ -25,6 +26,7 @@ public class RegisterUserAccountUseCase {
 
     private final AccountRepositoryPort accountRepositoryPort;
     private final PasswordHasherPort passwordHasherPort;
+    private final PasswordPolicy passwordPolicy;
     private final ImageStoragePort imageStorage;
     private final ApplicationEventPublisher eventPublisher;
 
@@ -34,8 +36,10 @@ public class RegisterUserAccountUseCase {
         Email email = Email.of(command.email());
 
         if (accountRepositoryPort.existsByEmail(email)) {
-            throw new AccountAlreadyExistsException(command.email());
+            throw new AccountAlreadyExistsException();
         }
+
+        passwordPolicy.check(command.rawPassword(), email);
 
         String passwordHash = passwordHasherPort.hash(command.rawPassword());
 
