@@ -1,6 +1,6 @@
 package com.gresk.modules.promoter.application.usecase;
 
-import com.gresk.modules.discovery.domain.model.valueobject.CitySlug;
+import com.gresk.shared.domain.valueobject.CitySlug;
 import com.gresk.modules.promoter.application.dto.PromoterDashboardDTO;
 import com.gresk.modules.promoter.application.port.in.GetPromoterDashboardPort;
 import com.gresk.modules.promoter.domain.exception.PromoterNotActiveException;
@@ -12,7 +12,7 @@ import com.gresk.modules.promoter.domain.port.out.PromoterRepositoryPort;
 import com.gresk.modules.promoter.domain.port.out.PromoterStatsProviderPort;
 import com.gresk.modules.promoter.infrastructure.persitence.PromoterCityDemandQueryRepository;
 import com.gresk.shared.domain.AccountStatus;
-import com.gresk.shared.domain.port.out.AccountStatusPort;
+import com.gresk.modules.account.api.AccountApi;
 import com.gresk.shared.domain.port.out.ImageUrlResolverPort;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -31,12 +31,12 @@ public class GetPromoterDashboardUseCase implements GetPromoterDashboardPort {
     private final PromoterRepositoryPort promoterRepository;
     private final PromoterStatsProviderPort statsProvider;
     private final ImageUrlResolverPort imageUrlResolver;
-    private final AccountStatusPort accountStatusPort;
+    private final AccountApi accounts;
     private final PromoterCityDemandQueryRepository cityDemandQueryRepository;
 
     @Override
     public PromoterDashboardDTO execute(UUID accountId) {
-        if (accountStatusPort.getStatus(accountId) != AccountStatus.ACTIVE) {
+        if (accounts.statusOf(accountId) != AccountStatus.ACTIVE) {
             throw new PromoterNotActiveException("Promoter account is not active: " + accountId);
         }
 

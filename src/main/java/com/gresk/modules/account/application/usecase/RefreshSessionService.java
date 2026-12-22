@@ -5,7 +5,7 @@ import com.gresk.modules.account.application.port.in.RefreshSessionUseCase;
 import com.gresk.modules.account.domain.exception.InvalidRefreshTokenException;
 import com.gresk.modules.account.domain.model.Account;
 import com.gresk.modules.account.domain.model.RefreshToken;
-import com.gresk.modules.account.domain.port.out.AccountRepositoryPort;
+import com.gresk.modules.account.domain.port.out.AccountRepository;
 import com.gresk.modules.account.domain.port.out.RefreshTokenRepository;
 import com.gresk.shared.domain.AccountStatus;
 import com.gresk.shared.domain.Secrets;
@@ -26,7 +26,7 @@ import java.time.Instant;
 @RequiredArgsConstructor
 public class RefreshSessionService implements RefreshSessionUseCase {
 
-    private final AccountRepositoryPort accounts;
+    private final AccountRepository accounts;
     private final RefreshTokenRepository refreshTokens;
     private final SessionIssuer sessions;
 

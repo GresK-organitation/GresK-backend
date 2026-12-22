@@ -2,7 +2,7 @@ package com.gresk.modules.discovery.infrastructure.adapter;
 
 import com.gresk.shared.domain.id.ArtistId;
 import com.gresk.modules.discovery.domain.model.CityDemandTally;
-import com.gresk.modules.discovery.domain.model.valueobject.CitySlug;
+import com.gresk.shared.domain.valueobject.CitySlug;
 import com.gresk.modules.discovery.domain.port.out.DemandHeatmapQueryPort;
 import com.gresk.modules.discovery.infrastructure.persistence.CityDemandRow;
 import com.gresk.modules.discovery.infrastructure.persistence.DemandHeatmapQueryRepository;

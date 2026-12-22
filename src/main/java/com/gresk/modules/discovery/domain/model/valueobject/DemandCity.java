@@ -1,5 +1,6 @@
 package com.gresk.modules.discovery.domain.model.valueobject;
 
+import com.gresk.shared.domain.valueobject.CitySlug;
 import com.gresk.shared.domain.valueobject.Coordinates;
 
 import java.util.Objects;

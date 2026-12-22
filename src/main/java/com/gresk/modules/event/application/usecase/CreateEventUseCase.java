@@ -9,7 +9,7 @@ import com.gresk.shared.domain.id.PromoterId;
 import com.gresk.shared.domain.id.VenueId;
 import com.gresk.shared.domain.AccountStatus;
 import com.gresk.shared.domain.MusicGenre;
-import com.gresk.shared.domain.port.out.AccountStatusPort;
+import com.gresk.modules.account.api.AccountApi;
 import com.gresk.shared.domain.port.out.ImageStoragePort;
 import com.gresk.shared.domain.valueobject.AssetId;
 import lombok.RequiredArgsConstructor;
@@ -26,13 +26,13 @@ public class CreateEventUseCase {
 
     private final EventRepository eventRepository;
     private final ImageStoragePort imageStorage;
-    private final AccountStatusPort accountStatusPort;
+    private final AccountApi accounts;
     private final VenueCatalogQueryPort venueCatalogQueryPort;
 
     @Transactional
     public Event execute(CreateEventCommand command) {
         UUID accountId = UUID.fromString(command.promoterId());
-        if (accountStatusPort.getStatus(accountId) != AccountStatus.ACTIVE) {
+        if (accounts.statusOf(accountId) != AccountStatus.ACTIVE) {
             throw new PromoterNotActiveException("Promoter account is not active: " + accountId);
         }
 

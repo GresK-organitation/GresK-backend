@@ -1,12 +1,13 @@
 package com.gresk.modules.account.integration;
 
-import com.gresk.modules.account.application.usecase.SuspendAccountUseCase;
+import com.gresk.modules.account.application.usecase.SuspendAccountService;
 import com.gresk.modules.account.domain.model.Account;
-import com.gresk.modules.account.domain.port.out.AccountRepositoryPort;
+import com.gresk.modules.account.domain.port.out.AccountRepository;
 import com.gresk.modules.account.domain.port.out.PasswordHasherPort;
 import com.gresk.shared.domain.AccountStatus;
 import com.gresk.shared.domain.Role;
 import com.gresk.shared.domain.Secrets;
+import com.gresk.shared.domain.id.AccountId;
 import com.gresk.shared.domain.valueobject.Email;
 import com.gresk.support.AbstractIntegrationTest;
 import com.jayway.jsonpath.JsonPath;
@@ -47,9 +48,9 @@ class AuthSessionIT extends AbstractIntegrationTest {
     private static final String COOKIE = "gresk_refresh";
 
     @Autowired private MockMvc mvc;
-    @Autowired private AccountRepositoryPort accounts;
+    @Autowired private AccountRepository accounts;
     @Autowired private PasswordHasherPort hasher;
-    @Autowired private SuspendAccountUseCase suspend;
+    @Autowired private SuspendAccountService suspend;
     @Autowired private JdbcTemplate jdbc;
 
     // ── Entrar ────────────────────────────────────────────────────────────────
@@ -93,8 +94,9 @@ class AuthSessionIT extends AbstractIntegrationTest {
 
     @Test
     void alEntrarSeRefuerzaUnHashAntiguo() throws Exception {
-        Account account = accounts.save(Account.create(Email.of("fan-" + UUID.randomUUID() + "@example.com"),
-                new BCryptPasswordEncoder(10).encode(PASSWORD), Set.of(Role.USER), AccountStatus.ACTIVE));
+        Account account = Account.registerFan(Email.of("fan-" + UUID.randomUUID() + "@example.com"),
+                new BCryptPasswordEncoder(10).encode(PASSWORD));
+        accounts.save(account);
 
         login(account, PASSWORD).andExpect(status().isOk());
 
@@ -221,8 +223,10 @@ class AuthSessionIT extends AbstractIntegrationTest {
     // ── Apoyo ─────────────────────────────────────────────────────────────────
 
     private Account account(AccountStatus status) {
-        return accounts.save(Account.create(Email.of("fan-" + UUID.randomUUID() + "@example.com"),
-                hasher.hash(PASSWORD), Set.of(Role.USER), status));
+        Account account = Account.reconstitute(AccountId.generate(), Email.of("fan-" + UUID.randomUUID() + "@example.com"),
+                hasher.hash(PASSWORD), Set.of(Role.USER), status, Instant.now());
+        accounts.save(account);
+        return account;
     }
 
     private ResultActions login(Account account, String password) throws Exception {

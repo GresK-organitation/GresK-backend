@@ -1,6 +1,6 @@
 package com.gresk.modules.discovery.domain.model;
 
-import com.gresk.modules.discovery.domain.model.valueobject.CitySlug;
+import com.gresk.shared.domain.valueobject.CitySlug;
 
 /**
  * Resultado crudo de agregar señales de demanda activas por ciudad para un

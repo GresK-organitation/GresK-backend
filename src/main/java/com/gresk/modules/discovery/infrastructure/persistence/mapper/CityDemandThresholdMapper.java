@@ -3,7 +3,7 @@ package com.gresk.modules.discovery.infrastructure.persistence.mapper;
 import com.gresk.shared.domain.id.ArtistId;
 import com.gresk.modules.discovery.domain.model.CityDemandThreshold;
 import com.gresk.modules.discovery.domain.model.CityDemandThresholdId;
-import com.gresk.modules.discovery.domain.model.valueobject.CitySlug;
+import com.gresk.shared.domain.valueobject.CitySlug;
 import com.gresk.modules.discovery.infrastructure.persistence.entity.CityDemandThresholdEntity;
 import org.springframework.stereotype.Component;
 

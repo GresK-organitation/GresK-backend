@@ -11,7 +11,7 @@ import com.gresk.modules.discovery.domain.model.DemandVotePolicy;
 import com.gresk.modules.discovery.domain.model.CityDemandThreshold;
 import com.gresk.modules.discovery.domain.model.DemandSignal;
 import com.gresk.modules.discovery.domain.model.SizeTier;
-import com.gresk.modules.discovery.domain.model.valueobject.CitySlug;
+import com.gresk.shared.domain.valueobject.CitySlug;
 import com.gresk.modules.discovery.domain.model.valueobject.DemandCity;
 import com.gresk.modules.discovery.domain.port.out.ArtistDiscoveryProfileRepository;
 import com.gresk.modules.discovery.domain.port.out.CityDemandThresholdRepository;

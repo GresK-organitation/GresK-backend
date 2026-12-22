@@ -8,7 +8,7 @@ import com.gresk.modules.promoter.domain.model.Promoter;
 import com.gresk.shared.domain.id.PromoterId;
 import com.gresk.modules.promoter.domain.port.out.PromoterRepositoryPort;
 import com.gresk.shared.domain.AccountStatus;
-import com.gresk.shared.domain.port.out.AccountStatusPort;
+import com.gresk.modules.account.api.AccountApi;
 import com.gresk.shared.domain.port.out.ImageUrlResolverPort;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -22,11 +22,11 @@ public class GetPromoterByAccountIdUseCase implements GetPromoterByAccountIdPort
 
     private final PromoterRepositoryPort promoterRepository;
     private final ImageUrlResolverPort imageUrlResolver;
-    private final AccountStatusPort accountStatusPort;
+    private final AccountApi accounts;
 
     @Override
     public PromoterProfileDTO execute(UUID accountId) {
-        if (accountStatusPort.getStatus(accountId) != AccountStatus.ACTIVE) {
+        if (accounts.statusOf(accountId) != AccountStatus.ACTIVE) {
             throw new PromoterNotActiveException("Promoter account is not active: " + accountId);
         }
 

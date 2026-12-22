@@ -4,17 +4,19 @@ import com.gresk.modules.account.application.command.LoginCommand;
 import com.gresk.modules.account.application.command.RegisterPromoterAccountCommand;
 import com.gresk.modules.account.application.command.RegisterUserAccountCommand;
 import com.gresk.modules.account.application.dto.Session;
-import com.gresk.modules.account.application.handler.CheckEmailHandler;
+import com.gresk.modules.account.application.port.in.CheckEmailUseCase;
+import com.gresk.modules.account.application.port.in.LoginUseCase;
 import com.gresk.modules.account.application.port.in.LogoutUseCase;
 import com.gresk.modules.account.application.port.in.RefreshSessionUseCase;
-import com.gresk.modules.account.application.usecase.LoginUseCase;
-import com.gresk.modules.account.application.usecase.RegisterPromoterAccountUseCase;
-import com.gresk.modules.account.application.usecase.RegisterUserAccountUseCase;
+import com.gresk.modules.account.application.port.in.RegisterPromoterAccountUseCase;
+import com.gresk.modules.account.application.port.in.RegisterUserAccountUseCase;
 import com.gresk.modules.account.domain.exception.InvalidRefreshTokenException;
 import com.gresk.modules.account.infrastructure.web.dto.AuthResponse;
+import com.gresk.modules.account.infrastructure.web.dto.EmailAvailabilityResponse;
 import com.gresk.modules.account.infrastructure.web.dto.LoginRequest;
-import com.gresk.modules.account.infrastructure.web.dto.RegisterPromoterAuthRequest;
-import com.gresk.modules.account.infrastructure.web.dto.RegisterUserAuthRequest;
+import com.gresk.modules.account.infrastructure.web.dto.RegisterPromoterRequest;
+import com.gresk.modules.account.infrastructure.web.dto.RegisterUserRequest;
+import com.gresk.modules.account.infrastructure.web.dto.RegisteredAccountResponse;
 import com.gresk.shared.domain.id.AccountId;
 import com.gresk.shared.infrastructure.ratelimit.RateLimit;
 import com.gresk.shared.infrastructure.ratelimit.RateLimits;
@@ -33,7 +35,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.util.Map;
+import java.net.URI;
 import java.util.UUID;
 
 @RestController
@@ -42,28 +44,37 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class AuthController {
 
-    private final RegisterUserAccountUseCase registerUserAccountUseCase;
-    private final RegisterPromoterAccountUseCase registerPromoterAccountUseCase;
-    private final LoginUseCase loginUseCase;
-    private final CheckEmailHandler checkEmail;
+    private final RegisterUserAccountUseCase registerUserAccount;
+    private final RegisterPromoterAccountUseCase registerPromoterAccount;
+    private final LoginUseCase login;
+    private final CheckEmailUseCase checkEmail;
     private final RefreshSessionUseCase refreshSession;
     private final LogoutUseCase logout;
     private final RefreshTokenCookie cookie;
     private final RateLimits rateLimits;
 
     @GetMapping("/check-email")
-    public ResponseEntity<Map<String, Boolean>> checkEmail(@RequestParam String email) {
-        boolean exists = checkEmail.execute(email);
-        return ResponseEntity.ok(Map.of("available", !exists));
+    @Operation(summary = "Comprobar si un email está libre",
+            description = "Permite saber si alguien tiene cuenta. Es un riesgo aceptado y limitado por IP: docs/security.md.")
+    @ApiResponse(responseCode = "200", description = "Si se puede registrar")
+    @ApiResponse(responseCode = "400", description = "No es un email")
+    @ApiResponse(responseCode = "429", description = "Demasiadas consultas")
+    public EmailAvailabilityResponse checkEmail(@RequestParam String email) {
+        return new EmailAvailabilityResponse(checkEmail.isAvailable(email));
     }
 
     @PostMapping(value = "/register/user", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public ResponseEntity<Map<String, String>> registerUser(
-            @Valid @RequestPart("data") RegisterUserAuthRequest request,
+    @Operation(summary = "Registrar un fan", description = "Parte `data` en JSON y `avatar` opcional (JPEG, PNG o WebP). La cuenta queda activa.")
+    @ApiResponse(responseCode = "201", description = "Cuenta y perfil creados")
+    @ApiResponse(responseCode = "400", description = "Datos no válidos, contraseña débil o imagen no admitida")
+    @ApiResponse(responseCode = "409", description = "Ya hay una cuenta con ese email")
+    @ApiResponse(responseCode = "429", description = "Demasiados registros")
+    public ResponseEntity<RegisteredAccountResponse> registerUser(
+            @Valid @RequestPart("data") RegisterUserRequest request,
             @RequestPart(value = "avatar", required = false) MultipartFile avatar) {
 
         rateLimits.check(RateLimit.REGISTER_EMAIL, request.email());
-        AccountId accountId = registerUserAccountUseCase.execute(
+        AccountId accountId = registerUserAccount.execute(
                 RegisterUserAccountCommand.builder()
                         .email(request.email())
                         .rawPassword(request.password())
@@ -74,18 +85,21 @@ public class AuthController {
                         .avatar(FileUploads.profileImage(avatar))
                         .build()
         );
-        return ResponseEntity.status(201).body(Map.of(
-                "accountId", accountId.value().toString()
-        ));
+        return registered(accountId, "/api/v1/users/me/dashboard");
     }
 
     @PostMapping(value = "/register/promoter", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public ResponseEntity<Map<String, String>> registerPromoter(
-            @Valid @RequestPart("data") RegisterPromoterAuthRequest request,
+    @Operation(summary = "Registrar una promotora", description = "Parte `data` en JSON y `logo` opcional (JPEG, PNG o WebP). La cuenta queda pendiente de aprobación.")
+    @ApiResponse(responseCode = "201", description = "Cuenta y perfil creados")
+    @ApiResponse(responseCode = "400", description = "Datos no válidos, contraseña débil o imagen no admitida")
+    @ApiResponse(responseCode = "409", description = "Ya hay una cuenta con ese email")
+    @ApiResponse(responseCode = "429", description = "Demasiados registros")
+    public ResponseEntity<RegisteredAccountResponse> registerPromoter(
+            @Valid @RequestPart("data") RegisterPromoterRequest request,
             @RequestPart(value = "logo", required = false) MultipartFile logo) {
 
         rateLimits.check(RateLimit.REGISTER_EMAIL, request.email());
-        AccountId accountId = registerPromoterAccountUseCase.execute(
+        AccountId accountId = registerPromoterAccount.execute(
                 RegisterPromoterAccountCommand.builder()
                         .email(request.email())
                         .rawPassword(request.password())
@@ -101,9 +115,7 @@ public class AuthController {
                         .build()
         );
 
-        return ResponseEntity.status(201).body(Map.of(
-                "accountId", accountId.value().toString()
-        ));
+        return registered(accountId, "/api/v1/promoters/me");
     }
 
     @PostMapping("/login")
@@ -116,7 +128,7 @@ public class AuthController {
     public ResponseEntity<AuthResponse> login(@Valid @RequestBody LoginRequest request,
                                               @RequestHeader(value = HttpHeaders.USER_AGENT, required = false) String userAgent) {
         rateLimits.check(RateLimit.LOGIN_EMAIL, request.email());
-        return withSession(loginUseCase.execute(new LoginCommand(request.email(), request.password(), userAgent)));
+        return withSession(login.execute(new LoginCommand(request.email(), request.password(), userAgent)));
     }
 
     @PostMapping("/refresh")
@@ -152,6 +164,10 @@ public class AuthController {
     public ResponseEntity<Void> logoutAll(@AuthenticationPrincipal String accountId) {
         logout.logoutAll(UUID.fromString(accountId));
         return loggedOut();
+    }
+
+    private static ResponseEntity<RegisteredAccountResponse> registered(AccountId accountId, String profile) {
+        return ResponseEntity.created(URI.create(profile)).body(new RegisteredAccountResponse(accountId.value()));
     }
 
     private ResponseEntity<AuthResponse> withSession(Session session) {

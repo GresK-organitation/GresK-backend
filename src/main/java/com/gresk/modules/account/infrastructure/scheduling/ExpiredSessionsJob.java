@@ -1,6 +1,6 @@
 package com.gresk.modules.account.infrastructure.scheduling;
 
-import com.gresk.modules.account.application.usecase.PurgeExpiredSessionsUseCase;
+import com.gresk.modules.account.application.port.in.PurgeExpiredSessionsUseCase;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;

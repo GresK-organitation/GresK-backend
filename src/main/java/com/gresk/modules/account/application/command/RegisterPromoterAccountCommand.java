@@ -1,7 +1,7 @@
 package com.gresk.modules.account.application.command;
 
-import lombok.Builder;
 import com.gresk.shared.domain.FileUpload;
+import lombok.Builder;
 
 import java.util.Set;
 

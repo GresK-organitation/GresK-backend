@@ -2,7 +2,7 @@ package com.gresk.modules.discovery.infrastructure.persistence.adapter;
 
 import com.gresk.shared.domain.id.ArtistId;
 import com.gresk.modules.discovery.domain.model.CityDemandThreshold;
-import com.gresk.modules.discovery.domain.model.valueobject.CitySlug;
+import com.gresk.shared.domain.valueobject.CitySlug;
 import com.gresk.modules.discovery.domain.port.out.CityDemandThresholdRepository;
 import com.gresk.modules.discovery.infrastructure.persistence.mapper.CityDemandThresholdMapper;
 import com.gresk.modules.discovery.infrastructure.persistence.repository.CityDemandThresholdJpaRepository;

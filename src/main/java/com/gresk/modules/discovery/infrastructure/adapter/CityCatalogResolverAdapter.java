@@ -1,6 +1,6 @@
 package com.gresk.modules.discovery.infrastructure.adapter;
 
-import com.gresk.modules.discovery.domain.model.valueobject.CitySlug;
+import com.gresk.shared.domain.valueobject.CitySlug;
 import com.gresk.modules.discovery.domain.model.valueobject.GeoCity;
 import com.gresk.modules.discovery.domain.port.out.CityResolverPort;
 import com.gresk.modules.discovery.infrastructure.persistence.entity.GeoCityEntity;

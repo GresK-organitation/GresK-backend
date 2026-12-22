@@ -8,7 +8,7 @@ import com.gresk.modules.promoter.domain.model.Promoter;
 import com.gresk.modules.promoter.domain.port.out.PromoterRepositoryPort;
 import com.gresk.shared.domain.AccountStatus;
 import com.gresk.shared.domain.MusicGenre;
-import com.gresk.shared.domain.port.out.AccountStatusPort;
+import com.gresk.modules.account.api.AccountApi;
 import com.gresk.shared.domain.valueobject.Address;
 import com.gresk.shared.domain.valueobject.City;
 import com.gresk.shared.domain.valueobject.Description;
@@ -28,13 +28,13 @@ import java.util.stream.Collectors;
 public class UpdatePromoterProfileUseCase implements UpdatePromoterProfilePort {
 
     private final PromoterRepositoryPort promoterRepository;
-    private final AccountStatusPort accountStatusPort;
+    private final AccountApi accounts;
 
     @Transactional
     @Override
     public void execute(UpdatePromoterProfileCommand command) {
         UUID accountId = UUID.fromString(command.promoterId());
-        if (accountStatusPort.getStatus(accountId) != AccountStatus.ACTIVE) {
+        if (accounts.statusOf(accountId) != AccountStatus.ACTIVE) {
             throw new PromoterNotActiveException("Promoter account is not active: " + accountId);
         }
 

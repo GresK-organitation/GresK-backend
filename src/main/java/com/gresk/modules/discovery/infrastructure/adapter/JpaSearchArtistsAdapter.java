@@ -1,7 +1,7 @@
 package com.gresk.modules.discovery.infrastructure.adapter;
 
 import com.gresk.modules.discovery.domain.model.SizeTier;
-import com.gresk.modules.discovery.domain.model.valueobject.CitySlug;
+import com.gresk.shared.domain.valueobject.CitySlug;
 import com.gresk.modules.discovery.domain.port.out.DiscoveryArtistSummary;
 import com.gresk.modules.discovery.domain.port.out.DiscoveryFilters;
 import com.gresk.modules.discovery.domain.port.out.SearchArtistsPort;

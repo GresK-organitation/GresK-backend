@@ -1,5 +1,6 @@
 package com.gresk.modules.account.domain.port.out;
 
+/** Hash de contraseñas, lento a propósito. */
 public interface PasswordHasherPort {
 
     String hash(String rawPassword);

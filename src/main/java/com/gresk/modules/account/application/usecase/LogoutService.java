@@ -1,7 +1,7 @@
 package com.gresk.modules.account.application.usecase;
 
 import com.gresk.modules.account.application.port.in.LogoutUseCase;
-import com.gresk.modules.account.domain.port.out.AccountRepositoryPort;
+import com.gresk.modules.account.domain.port.out.AccountRepository;
 import com.gresk.modules.account.domain.port.out.RefreshTokenRepository;
 import com.gresk.shared.domain.Secrets;
 import com.gresk.shared.domain.id.AccountId;
@@ -18,7 +18,7 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class LogoutService implements LogoutUseCase {
 
-    private final AccountRepositoryPort accounts;
+    private final AccountRepository accounts;
     private final RefreshTokenRepository refreshTokens;
 
     @Override

@@ -1,7 +1,7 @@
 package com.gresk.modules.promoter.application.usecase;
 
 import com.gresk.shared.domain.PageQuery;
-import com.gresk.modules.discovery.domain.model.valueobject.CitySlug;
+import com.gresk.shared.domain.valueobject.CitySlug;
 import com.gresk.modules.promoter.application.dto.CityDemandLeadDTO;
 import com.gresk.modules.promoter.application.port.in.GetBringThemBoardPort;
 import com.gresk.modules.promoter.application.query.BringThemBoardQuery;
