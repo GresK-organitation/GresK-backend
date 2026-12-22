@@ -116,7 +116,7 @@ class UserProfileIT extends AbstractIntegrationTest {
     @Test
     void misConciertosSiguenEnSuRuta() throws Exception {
         mvc.perform(get("/api/v1/users/me/events").with(fan(user("Barcelona", "ROCK"))))
-                .andExpect(status().isOk()).andExpect(jsonPath("$", hasSize(0)));
+                .andExpect(status().isOk()).andExpect(jsonPath("$.content", hasSize(0)));
     }
 
     @Test

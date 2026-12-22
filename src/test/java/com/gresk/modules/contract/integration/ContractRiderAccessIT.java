@@ -131,7 +131,7 @@ class ContractRiderAccessIT extends AbstractIntegrationTest {
         String byArtist = "/api/v1/artists/" + ARTIST + "/riders";
         assertThat(json(get(byArtist), OWNER)).isNotEmpty();
         send(get(byArtist), OTHER, null, 404);
-        send(get("/api/v1/events/" + event + "/checklist"), OTHER, null, 403);
+        send(get("/api/v1/events/" + event + "/checklist"), OTHER, null, 404);
         send(post("/api/v1/riders/" + rider + "/archive"), OTHER, null, 403);
     }
 
@@ -200,7 +200,7 @@ class ContractRiderAccessIT extends AbstractIntegrationTest {
         send(delete("/api/v1/riders/" + rider + "/line-items/" + drums), OWNER, null, 204);
         assertThat(json(get(url), OWNER).at("/changes/removed/0").asText()).isEqualTo("Batería");
         assertThat(objectMapper.readTree(send(put(url), OWNER, null, 200)).get("items")).hasSize(2);
-        send(put(url), OTHER, null, 403);
+        send(put(url), OTHER, null, 404);
     }
 
     @Test
