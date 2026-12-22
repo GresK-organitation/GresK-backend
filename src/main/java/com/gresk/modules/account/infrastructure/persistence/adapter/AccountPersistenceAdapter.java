@@ -1,5 +1,6 @@
 package com.gresk.modules.account.infrastructure.persistence.adapter;
 
+import com.gresk.modules.account.domain.exception.AccountAlreadyExistsException;
 import com.gresk.modules.account.domain.model.Account;
 import com.gresk.modules.account.domain.port.out.AccountRepository;
 import com.gresk.modules.account.infrastructure.persistence.entity.AccountEntity;
@@ -8,6 +9,8 @@ import com.gresk.modules.account.infrastructure.persistence.repository.AccountJp
 import com.gresk.shared.domain.id.AccountId;
 import com.gresk.shared.domain.valueobject.Email;
 import lombok.RequiredArgsConstructor;
+import org.hibernate.exception.ConstraintViolationException;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -18,6 +21,8 @@ import java.util.Optional;
 @Transactional(readOnly = true)
 public class AccountPersistenceAdapter implements AccountRepository {
 
+    private static final String UNIQUE_EMAIL = "uq_accounts_email";
+
     private final AccountJpaRepository jpa;
     private final AccountEntityMapper mapper;
 
@@ -26,7 +31,20 @@ public class AccountPersistenceAdapter implements AccountRepository {
     public void save(Account account) {
         Optional<AccountEntity> existing = jpa.findById(account.getId().value());
         if (existing.isPresent()) existing.get().updateStatus(account.getStatus());
-        else jpa.save(mapper.toEntity(account));
+        else insert(mapper.toEntity(account));
+    }
+
+    /** Dos registros a la vez con el mismo email pasan los dos la comprobación previa: aquí se queda uno fuera. */
+    private void insert(AccountEntity account) {
+        try {
+            jpa.saveAndFlush(account);
+        } catch (DataIntegrityViolationException e) {
+            if (e.getCause() instanceof ConstraintViolationException violation
+                    && UNIQUE_EMAIL.equals(violation.getConstraintName())) {
+                throw new AccountAlreadyExistsException();
+            }
+            throw e;
+        }
     }
 
     @Override

@@ -13,10 +13,18 @@ import com.gresk.shared.domain.valueobject.Email;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionOperations;
 
 
-/** Lo común a los dos registros. */
+/**
+ * Lo común a los dos registros. Queda todo (cuenta, perfil e imagen) o nada:
+ *
+ * <ul>
+ *   <li>La cuenta y el perfil se guardan en la misma transacción: quien escucha el evento lo hace en ella.</li>
+ *   <li>La imagen se sube antes y fuera de la transacción, para no retener una conexión; si la transacción falla,
+ *       se borra.</li>
+ * </ul>
+ */
 @Component
 @RequiredArgsConstructor
 class AccountRegistrar {
@@ -26,6 +34,7 @@ class AccountRegistrar {
     private final PasswordPolicy passwordPolicy;
     private final ImageStoragePort images;
     private final ApplicationEventPublisher events;
+    private final TransactionOperations transaction;
 
     /** Lo que cambia entre un fan y una promotora. */
     interface Registration {
@@ -36,16 +45,21 @@ class AccountRegistrar {
         Object profileEvent(Account account, AssetId image);
     }
 
-    @Transactional
-    public AccountId register(String rawEmail, String rawPassword, FileUpload image, String imageFolder, Registration registration) {
+    AccountId register(String rawEmail, String rawPassword, FileUpload image, String imageFolder, Registration registration) {
         Email email = Email.of(rawEmail);
         if (accounts.existsByEmail(email)) throw new AccountAlreadyExistsException();
         passwordPolicy.check(rawPassword, email);
         Account account = registration.account(email, passwordHasher.hash(rawPassword));
 
-        AssetId assetId = image == null || image.isEmpty() ? AssetId.of(null) : images.upload(image, imageFolder);
-        accounts.save(account);
-        events.publishEvent(registration.profileEvent(account, assetId));
+        if (image == null || image.isEmpty()) return save(account, registration, AssetId.of(null));
+        return images.uploadThen(image, imageFolder, assetId -> save(account, registration, assetId));
+    }
+
+    private AccountId save(Account account, Registration registration, AssetId image) {
+        transaction.executeWithoutResult(status -> {
+            accounts.save(account);
+            events.publishEvent(registration.profileEvent(account, image));
+        });
         return account.getId();
     }
 }
