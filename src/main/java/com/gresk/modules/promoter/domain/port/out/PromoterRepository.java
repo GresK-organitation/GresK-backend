@@ -5,6 +5,7 @@ import com.gresk.shared.domain.id.PromoterId;
 
 import java.util.Optional;
 
+/** Los perfiles de promotora. {@code save} crea o actualiza. */
 public interface PromoterRepository {
 
     Optional<Promoter> findById(PromoterId id);
