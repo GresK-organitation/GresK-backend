@@ -1,12 +1,14 @@
 package com.gresk.modules.ticket.infrastructure.web.dto;
 
-/** @param paymentMode {@code SIMULATED} si no se ha cobrado dinero de verdad, {@code LIVE} si sí */
+import io.swagger.v3.oas.annotations.media.Schema;
+
+import java.time.Instant;
+import java.util.UUID;
+
 public record PurchaseTicketResponse(
-        String id,
-        String eventId,
-        String status,
+        UUID id,
+        UUID eventId,
+        @Schema(example = "PURCHASED") String status,
         String qrCode,
-        String purchasedAt,
-        String paymentMode
-) {
-}
+        Instant purchasedAt,
+        @Schema(description = "SIMULATED si no se ha cobrado dinero de verdad, LIVE si sí") String paymentMode) {}

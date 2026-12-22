@@ -1,8 +1,7 @@
 package com.gresk.modules.curation.infrastructure.adapter;
 
 import com.gresk.modules.curation.domain.port.out.ReviewLookupPort;
-import com.gresk.shared.domain.id.ReviewId;
-import com.gresk.modules.review.domain.port.out.ReviewRepository;
+import com.gresk.modules.review.api.ReviewApi;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -12,10 +11,10 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class ReviewLookupAdapter implements ReviewLookupPort {
 
-    private final ReviewRepository reviewRepository;
+    private final ReviewApi reviews;
 
     @Override
     public boolean existsById(UUID reviewId) {
-        return reviewRepository.findById(ReviewId.of(reviewId)).isPresent();
+        return reviews.exists(reviewId);
     }
 }

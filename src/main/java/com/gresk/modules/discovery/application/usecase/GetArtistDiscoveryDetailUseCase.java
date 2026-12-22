@@ -1,16 +1,16 @@
 package com.gresk.modules.discovery.application.usecase;
 
-import com.gresk.shared.domain.id.ArtistId;
 import com.gresk.modules.discovery.application.dto.ArtistDiscoveryDetail;
 import com.gresk.modules.discovery.domain.exception.ArtistDiscoveryProfileNotFoundException;
 import com.gresk.modules.discovery.domain.model.ArtistDiscoveryProfile;
 import com.gresk.modules.discovery.domain.model.SizeTier;
 import com.gresk.modules.discovery.domain.port.out.ArtistCatalogInfo;
 import com.gresk.modules.discovery.domain.port.out.ArtistCatalogPort;
-import com.gresk.modules.discovery.domain.port.out.ArtistRatingPort;
-import com.gresk.modules.discovery.domain.port.out.PastEventInfo;
 import com.gresk.modules.discovery.domain.port.out.ArtistDiscoveryProfileRepository;
 import com.gresk.modules.discovery.domain.port.out.EventCatalogPort;
+import com.gresk.modules.discovery.domain.port.out.PastEventInfo;
+import com.gresk.modules.review.api.ReviewApi;
+import com.gresk.shared.domain.id.ArtistId;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -18,6 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -27,7 +28,7 @@ public class GetArtistDiscoveryDetailUseCase {
     private final ArtistCatalogPort artistCatalogPort;
     private final ArtistDiscoveryProfileRepository profileRepository;
     private final EventCatalogPort eventCatalogPort;
-    private final ArtistRatingPort artistRatingPort;
+    private final ReviewApi reviews;
 
     private static final int PAST_EVENTS_LIMIT = 20;
 
@@ -40,9 +41,9 @@ public class GetArtistDiscoveryDetailUseCase {
                 .orElseGet(() -> emptyProfile(artistId));
 
         List<PastEventInfo> past = eventCatalogPort.findPastEvents(artistId, PAST_EVENTS_LIMIT);
-        var ratings = artistRatingPort.findEventRatings(past.stream().map(PastEventInfo::eventId).toList());
+        var ratings = reviews.getEventRatings(past.stream().map(event -> UUID.fromString(event.eventId())).toList());
         List<ArtistDiscoveryDetail.PastEventWithRating> pastEvents = past.stream()
-                .map(e -> new ArtistDiscoveryDetail.PastEventWithRating(e, Optional.ofNullable(ratings.get(e.eventId()))))
+                .map(e -> new ArtistDiscoveryDetail.PastEventWithRating(e, Optional.ofNullable(ratings.get(UUID.fromString(e.eventId())))))
                 .toList();
 
         return new ArtistDiscoveryDetail(
@@ -63,7 +64,7 @@ public class GetArtistDiscoveryDetailUseCase {
                 profile.getGreskVerifiedAttendees(),
                 profile.getKnownByCount(),
                 eventCatalogPort.findNextUpcomingEvent(artistId),
-                artistRatingPort.findBreakdown(artistId),
+                reviews.getArtistRatings(artistId.value()),
                 pastEvents
         );
     }

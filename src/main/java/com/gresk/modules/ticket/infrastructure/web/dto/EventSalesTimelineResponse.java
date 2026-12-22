@@ -1,25 +1,25 @@
 package com.gresk.modules.ticket.infrastructure.web.dto;
 
-import java.math.BigDecimal;
-import java.util.List;
+import io.swagger.v3.oas.annotations.media.Schema;
 
-/**
- * Ventas de un evento agrupadas por día natural (zona Europe/Madrid), con los días sin
- * ventas incluidos como 0 entre la primera venta y hoy. {@code unitPrice} es el precio
- * original del evento; {@code revenue} y {@code prices} usan lo que se pagó por cada entrada.
- */
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.UUID;
+
 public record EventSalesTimelineResponse(
-        String eventId,
+        UUID eventId,
         int capacity,
         int totalSold,
-        BigDecimal unitPrice,
+        @Schema(description = "Precio original del evento") BigDecimal unitPrice,
         String currency,
-        String eventDate,
-        List<DayPoint> days,
-        BigDecimal revenue,
-        List<PriceTier> prices
-) {
-    public record PriceTier(BigDecimal price, String firstSoldOn, int sold, BigDecimal revenue) {}
+        Instant eventDate,
+        @Schema(description = "Un elemento por día en hora de Madrid, de la primera venta a hoy, también los días sin ventas") List<DayPoint> days,
+        @Schema(description = "Suma de lo que se pagó por cada entrada") BigDecimal revenue,
+        List<PriceTier> prices) {
 
-    public record DayPoint(String date, int sold, int cumulative) {}
+    public record PriceTier(BigDecimal price, LocalDate firstSoldOn, int sold, BigDecimal revenue) {}
+
+    public record DayPoint(LocalDate date, int sold, int cumulative) {}
 }

@@ -1,6 +1,6 @@
 package com.gresk.modules.ticket.infrastructure.scheduling;
 
-import com.gresk.modules.ticket.application.usecase.ExpirePendingTicketsUseCase;
+import com.gresk.modules.ticket.application.usecase.ExpirePendingTicketsService;
 import lombok.RequiredArgsConstructor;
 import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -13,7 +13,7 @@ import java.time.Instant;
 @RequiredArgsConstructor
 public class PendingTicketExpirationJob {
 
-    private final ExpirePendingTicketsUseCase expirePendingTickets;
+    private final ExpirePendingTicketsService expirePendingTickets;
 
     @Scheduled(cron = "0 * * * * *", zone = "Europe/Madrid")
     @SchedulerLock(name = "expire-pending-tickets", lockAtLeastFor = "PT10S", lockAtMostFor = "PT5M")

@@ -7,12 +7,9 @@ import com.gresk.modules.contract.domain.model.ContractStatus;
 import com.gresk.modules.contract.domain.port.out.ContractRepositoryPort;
 import com.gresk.modules.event.api.EventCatalogApi;
 import com.gresk.modules.event.api.EventView;
-import com.gresk.modules.ticket.domain.model.Ticket;
-import com.gresk.modules.ticket.domain.model.TicketRevenue;
-import com.gresk.modules.ticket.domain.model.TicketStatus;
-import com.gresk.modules.ticket.domain.port.out.TicketRepository;
+import com.gresk.modules.ticket.api.TicketApi;
+import com.gresk.modules.ticket.api.TicketSalesView;
 import com.gresk.shared.domain.id.ArtistId;
-import com.gresk.shared.domain.id.EventId;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -20,13 +17,14 @@ import java.math.BigDecimal;
 import java.time.ZoneOffset;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 /**
  * Lookup de solo lectura a event/ticket/contract — sin persistencia propia,
  * calculado en caliente, mismo patrón que EventCatalogAdapter (discovery).
  *
- * grossRevenue: suma de lo pagado por cada ticket no cancelado.
+ * grossRevenue: suma de lo pagado por cada entrada vendida.
  * feePaid/contractStatus: contrato SIGNED más reciente vinculado al evento; si no
  * hay ninguno SIGNED, el más reciente en cualquier estado; si no hay contrato,
  * feePaid=null y contractStatus="NO_CONTRACT".
@@ -39,22 +37,22 @@ public class ArtistTourHistoryAdapter implements ArtistTourHistoryPort {
     private static final int MAX_PERFORMANCES = 500;
 
     private final EventCatalogApi        events;
-    private final TicketRepository       ticketRepository;
+    private final TicketApi              tickets;
     private final ContractRepositoryPort contractRepository;
 
     @Override
     public List<TourPerformanceRecord> findPastPerformances(ArtistId artistId) {
-        return events.findFinishedOfArtist(artistId.value(), MAX_PERFORMANCES).stream().map(this::toRecord).toList();
+        List<EventView> finished = events.findFinishedOfArtist(artistId.value(), MAX_PERFORMANCES);
+        Map<UUID, TicketSalesView> sales = tickets.getSales(finished.stream().map(EventView::id).toList());
+        return finished.stream().map(event -> toRecord(event, sales.get(event.id()))).toList();
     }
 
-    private TourPerformanceRecord toRecord(EventView event) {
-        List<Ticket> tickets = ticketRepository.findByEventId(new EventId(event.id()));
-        long ticketsSold = tickets.stream().filter(t -> t.getStatus() != TicketStatus.CANCELLED).count();
+    private TourPerformanceRecord toRecord(EventView event, TicketSalesView sales) {
 
         BigDecimal grossRevenue = null;
         String revenueCurrency = null;
         if (event.price() != null) {
-            grossRevenue = TicketRevenue.gross(tickets, event.price());
+            grossRevenue = sales.gross(event.price());
             revenueCurrency = event.currency();
         }
 
@@ -78,7 +76,7 @@ public class ArtistTourHistoryAdapter implements ArtistTourHistoryPort {
                 event.city(),
                 event.venueName(),
                 event.totalCapacity(),
-                (int) ticketsSold,
+                sales.sold(),
                 grossRevenue,
                 revenueCurrency,
                 feePaid,

@@ -1,10 +1,10 @@
 package com.gresk.modules.discovery.application.dto;
 
 import com.gresk.modules.discovery.domain.model.SizeTier;
-import com.gresk.modules.discovery.domain.port.out.ArtistRatingBreakdown;
-import com.gresk.modules.discovery.domain.port.out.EventRatingSummary;
 import com.gresk.modules.discovery.domain.port.out.PastEventInfo;
 import com.gresk.modules.discovery.domain.port.out.UpcomingEventInfo;
+import com.gresk.modules.review.api.ArtistRatingsView;
+import com.gresk.modules.review.api.EventRatingView;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -33,10 +33,10 @@ public record ArtistDiscoveryDetail(
         int greskVerifiedAttendees,
         int knownByCount,
         Optional<UpcomingEventInfo> nextEvent,
-        ArtistRatingBreakdown ratingBreakdown,
+        ArtistRatingsView ratingBreakdown,
         List<PastEventWithRating> pastEvents
 ) {
     /** Evento ya celebrado junto a su nota media (vacía si nadie lo ha reseñado). */
-    public record PastEventWithRating(PastEventInfo event, Optional<EventRatingSummary> rating) {
+    public record PastEventWithRating(PastEventInfo event, Optional<EventRatingView> rating) {
     }
 }

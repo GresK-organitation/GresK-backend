@@ -6,10 +6,12 @@ import com.gresk.modules.ticket.api.event.TicketPurchasedEvent;
 import com.gresk.modules.ticket.domain.exception.DuplicateTicketException;
 import com.gresk.modules.ticket.domain.exception.TicketNotFoundException;
 import com.gresk.modules.ticket.domain.model.Ticket;
-import com.gresk.shared.domain.id.TicketId;
 import com.gresk.modules.ticket.domain.model.TicketStatus;
 import com.gresk.modules.ticket.domain.port.out.QrCodeGenerator;
 import com.gresk.modules.ticket.domain.port.out.TicketRepository;
+import com.gresk.shared.domain.id.EventId;
+import com.gresk.shared.domain.id.TicketId;
+import com.gresk.shared.domain.id.UserId;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
@@ -19,7 +21,7 @@ import java.util.UUID;
 
 /**
  * Los pasos de la compra que tocan la base de datos, cada uno en su transacción. El cobro va entre
- * medias y fuera de ellas (ver {@link PurchaseTicketUseCase}).
+ * medias y fuera de ellas (ver {@link PurchaseTicketService}).
  */
 @Service
 @RequiredArgsConstructor
@@ -33,7 +35,7 @@ public class TicketReservationService {
 
     /** Ocupa la plaza y deja la entrada pendiente de pago. */
     public ReservedTicket reserve(UUID userId, UUID eventId) {
-        if (ticketRepository.existsByUserIdAndEventId(userId, eventId)) {
+        if (ticketRepository.existsActive(UserId.of(userId), new EventId(eventId))) {
             throw new DuplicateTicketException();
         }
         ReservedSeatView seat = eventTicketing.reserveSeat(eventId);

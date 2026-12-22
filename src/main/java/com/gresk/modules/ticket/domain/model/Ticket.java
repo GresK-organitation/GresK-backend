@@ -1,13 +1,13 @@
 package com.gresk.modules.ticket.domain.model;
 
-import com.gresk.shared.domain.id.TicketId;
-import com.gresk.shared.domain.id.EventId;
 import com.gresk.modules.ticket.domain.exception.InvalidTicketStateException;
 import com.gresk.modules.ticket.domain.exception.TicketAlreadyUsedException;
+import com.gresk.shared.domain.id.EventId;
+import com.gresk.shared.domain.id.TicketId;
 import com.gresk.shared.domain.id.UserId;
 
 import java.math.BigDecimal;
-import java.time.ZonedDateTime;
+import java.time.Instant;
 import java.util.UUID;
 
 public final class Ticket {
@@ -17,12 +17,12 @@ public final class Ticket {
     private final EventId eventId;
     private QrCode qrCode;                // null hasta que se confirma el pago
     private TicketStatus status;
-    private ZonedDateTime purchasedAt;    // en PENDING_PAYMENT, cuándo se reservó la plaza
-    private ZonedDateTime usedAt;
+    private Instant purchasedAt;    // en PENDING_PAYMENT, cuándo se reservó la plaza
+    private Instant usedAt;
     private final BigDecimal pricePaid;   // null solo en entradas importadas sin precio
 
     private Ticket(TicketId id, UserId userId, EventId eventId,
-                   QrCode qrCode, TicketStatus status, ZonedDateTime purchasedAt, ZonedDateTime usedAt,
+                   QrCode qrCode, TicketStatus status, Instant purchasedAt, Instant usedAt,
                    BigDecimal pricePaid) {
         this.id = id;
         this.userId = userId;
@@ -37,12 +37,12 @@ public final class Ticket {
     /** Reserva una plaza a la espera del cobro. */
     public static Ticket reserve(UUID userId, UUID eventId, BigDecimal price) {
         return new Ticket(TicketId.generate(), UserId.of(userId), new EventId(eventId), null,
-                TicketStatus.PENDING_PAYMENT, ZonedDateTime.now(), null, price);
+                TicketStatus.PENDING_PAYMENT, Instant.now(), null, price);
     }
 
     public static Ticket reconstitute(TicketId id, UserId userId, EventId eventId,
-                                      QrCode qrCode, TicketStatus status, ZonedDateTime purchasedAt,
-                                      ZonedDateTime usedAt, BigDecimal pricePaid) {
+                                      QrCode qrCode, TicketStatus status, Instant purchasedAt,
+                                      Instant usedAt, BigDecimal pricePaid) {
         return new Ticket(id, userId, eventId, qrCode, status, purchasedAt, usedAt, pricePaid);
     }
 
@@ -53,7 +53,7 @@ public final class Ticket {
         }
         this.qrCode = qrCode;
         this.status = TicketStatus.PURCHASED;
-        this.purchasedAt = ZonedDateTime.now();
+        this.purchasedAt = Instant.now();
     }
 
     public void markAsUsed() {
@@ -64,7 +64,7 @@ public final class Ticket {
             throw new InvalidTicketStateException(status);
         }
         this.status = TicketStatus.USED;
-        this.usedAt = ZonedDateTime.now();
+        this.usedAt = Instant.now();
     }
 
     public void cancel() {
@@ -79,7 +79,7 @@ public final class Ticket {
     public EventId getEventId() { return eventId; }
     public QrCode getQrCode() { return qrCode; }
     public TicketStatus getStatus() { return status; }
-    public ZonedDateTime getPurchasedAt() { return purchasedAt; }
-    public ZonedDateTime getUsedAt() { return usedAt; }
+    public Instant getPurchasedAt() { return purchasedAt; }
+    public Instant getUsedAt() { return usedAt; }
     public BigDecimal getPricePaid() { return pricePaid; }
 }

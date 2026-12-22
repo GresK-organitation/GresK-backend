@@ -4,7 +4,7 @@ import com.gresk.modules.journal.application.event.JournalEntryCreatedEvent;
 import com.gresk.modules.musicdna.application.usecase.CalculateUserMusicDnaUseCase;
 import com.gresk.modules.musicdna.domain.model.UserMusicDna;
 import com.gresk.modules.musicdna.domain.port.out.MusicDnaRepository;
-import com.gresk.modules.review.application.event.ReviewSubmittedEvent;
+import com.gresk.modules.review.api.event.ReviewSubmittedEvent;
 import com.gresk.shared.domain.id.UserId;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
