@@ -6,6 +6,7 @@ import com.gresk.modules.account.application.port.in.SuspendAccountUseCase;
 import com.gresk.modules.account.application.query.ListAccountsQuery;
 import com.gresk.modules.account.infrastructure.web.dto.AccountSummaryResponse;
 import com.gresk.shared.domain.PageQuery;
+import com.gresk.shared.infrastructure.web.PageResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -19,7 +20,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.List;
 import java.util.UUID;
 
 @RestController
@@ -58,23 +58,23 @@ public class AdminAccountController {
     @Operation(summary = "Listar promotoras", description = "De la más nueva a la más antigua, 20 por página y 100 como máximo.")
     @ApiResponse(responseCode = "200", description = "Página de promotoras")
     @ApiResponse(responseCode = "400", description = "Estado o página no válidos")
-    public List<AccountSummaryResponse> promoters(@RequestParam(required = false) String city,
+    public PageResponse<AccountSummaryResponse> promoters(@RequestParam(required = false) String city,
                                                           @RequestParam(required = false) String status,
                                                           @RequestParam(defaultValue = "0") int page,
                                                           @RequestParam(defaultValue = "20") int size) {
-        return listAccounts.promoters(new ListAccountsQuery(city, status, PageQuery.of(page, size)))
-                .map(AccountSummaryResponse::from).content();
+        return PageResponse.of(listAccounts.promoters(new ListAccountsQuery(city, status, PageQuery.of(page, size)))
+                .map(AccountSummaryResponse::from));
     }
 
     @GetMapping("/users")
     @Operation(summary = "Listar fans", description = "Del más nuevo al más antiguo, 20 por página y 100 como máximo.")
     @ApiResponse(responseCode = "200", description = "Página de fans")
     @ApiResponse(responseCode = "400", description = "Estado o página no válidos")
-    public List<AccountSummaryResponse> users(@RequestParam(required = false) String city,
+    public PageResponse<AccountSummaryResponse> users(@RequestParam(required = false) String city,
                                                       @RequestParam(required = false) String status,
                                                       @RequestParam(defaultValue = "0") int page,
                                                       @RequestParam(defaultValue = "20") int size) {
-        return listAccounts.users(new ListAccountsQuery(city, status, PageQuery.of(page, size)))
-                .map(AccountSummaryResponse::from).content();
+        return PageResponse.of(listAccounts.users(new ListAccountsQuery(city, status, PageQuery.of(page, size)))
+                .map(AccountSummaryResponse::from));
     }
 }
