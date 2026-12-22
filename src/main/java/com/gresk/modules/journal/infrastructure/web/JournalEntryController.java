@@ -1,5 +1,6 @@
 package com.gresk.modules.journal.infrastructure.web;
 
+import com.gresk.shared.domain.FileUpload;
 import com.gresk.shared.infrastructure.web.FileUploads;
 import com.gresk.modules.journal.application.command.CreateJournalEntryCommand;
 import com.gresk.modules.journal.application.command.RatingCriterionInput;
@@ -168,7 +169,11 @@ public class JournalEntryController {
             @RequestParam("file") MultipartFile file,
             @AuthenticationPrincipal String userId) {
 
-        JournalEntry entry = addJournalMediaUseCase.execute(id, userId, mediaType, FileUploads.from(file));
+        FileUpload media = switch (mediaType) {
+            case PHOTO -> FileUploads.photo(file);
+            case VIDEO -> FileUploads.video(file);
+        };
+        JournalEntry entry = addJournalMediaUseCase.execute(id, userId, mediaType, media);
         return ResponseEntity.ok(mapper.toResponse(entry));
     }
 

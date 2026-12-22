@@ -52,7 +52,7 @@ public class AuthController {
                         .description(request.description())
                         .city(request.city())
                         .musicGenres(request.musicGenres())
-                        .avatar(FileUploads.from(avatar))
+                        .avatar(FileUploads.profileImage(avatar))
                         .build()
         );
         return ResponseEntity.status(201).body(Map.of(
@@ -75,7 +75,7 @@ public class AuthController {
                         .country(request.country())
                         .description(request.description())
                         .musicalGenres(request.musicalGenres())
-                        .logo(FileUploads.from(logo))
+                        .logo(FileUploads.profileImage(logo))
                         .phone(request.phone())
                         .website(request.website())
                         .build()

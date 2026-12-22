@@ -118,7 +118,7 @@ public class ShowController {
                                          @RequestPart(value = "coverImage", required = false) MultipartFile coverImage) {
         var command = new SetListingDraftCommand(showId, promoterId, request.genres(),
                 request.ticketPrice(), request.currency(), request.totalCapacity(),
-                request.description(), FileUploads.from(coverImage), request.artistIds());
+                request.description(), FileUploads.coverImage(coverImage), request.artistIds());
         return mapper.toResponse(setListingDraftUseCase.execute(command));
     }
 

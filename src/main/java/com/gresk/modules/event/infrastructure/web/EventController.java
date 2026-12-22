@@ -75,7 +75,7 @@ public class EventController {
                 request.eventDate(),
                 request.revealAt(),
                 request.venueId(),
-                FileUploads.from(coverImage),
+                FileUploads.coverImage(coverImage),
                 request.artistIds(),
                 request.flashDealEnabled(),
                 request.flashDealHoursThreshold(),
@@ -99,7 +99,7 @@ public class EventController {
                 request.title(), request.description(), request.genres(),
                 request.price(), request.currency(), request.totalCapacity(), request.eventDate(),
                 request.venueId(),
-                FileUploads.from(coverImage), request.artistIds()
+                FileUploads.coverImage(coverImage), request.artistIds()
         );
         return ResponseEntity.ok(mapper.toResponse(updateUseCase.execute(command)));
     }

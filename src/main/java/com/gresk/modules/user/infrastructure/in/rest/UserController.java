@@ -57,7 +57,7 @@ public class UserController {
     @PatchMapping(value = "/me/avatar", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<Void> updateAvatar(@RequestPart("file") MultipartFile file) {
         UUID id = securityContextService.currentUserId();
-        updateAvatarUseCase.execute(id, FileUploads.from(file));
+        updateAvatarUseCase.execute(id, FileUploads.profileImage(file));
         return ResponseEntity.noContent().build();
     }
 }

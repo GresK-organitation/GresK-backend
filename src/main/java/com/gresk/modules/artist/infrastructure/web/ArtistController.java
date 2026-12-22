@@ -57,7 +57,7 @@ public class ArtistController {
                 request.name(),
                 request.origin(),
                 request.genres(),
-                FileUploads.from(image),
+                FileUploads.coverImage(image),
                 request.bio(),
                 request.status(),
                 request.fee(),

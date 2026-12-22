@@ -92,7 +92,7 @@ public class PromoterController {
     @PatchMapping(value = "/me/logo", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<Void> updateLogo(@RequestPart("file") MultipartFile file) {
         UUID accountId = securityContextService.currentUserId();
-        updateLogoUseCase.execute(accountId, FileUploads.from(file));
+        updateLogoUseCase.execute(accountId, FileUploads.profileImage(file));
         return ResponseEntity.noContent().build();
     }
 }

@@ -41,7 +41,7 @@ public class EpkAssetController {
             @AuthenticationPrincipal String promoterId) {
 
         EpkAsset asset = uploadUseCase.execute(new UploadEpkAssetCommand(
-                artistId, promoterId, request.type(), request.label(), FileUploads.from(file), promoterId));
+                artistId, promoterId, request.type(), request.label(), FileUploads.document(file), promoterId));
 
         return ResponseEntity
                 .created(URI.create("/api/v1/artists/" + artistId + "/epk/" + asset.getId().value()))
@@ -57,7 +57,7 @@ public class EpkAssetController {
             @AuthenticationPrincipal String promoterId) {
 
         EpkAsset asset = addVersionUseCase.execute(
-                new AddEpkAssetVersionCommand(epkAssetId, promoterId, FileUploads.from(file), promoterId));
+                new AddEpkAssetVersionCommand(epkAssetId, promoterId, FileUploads.document(file), promoterId));
         return ResponseEntity.ok(mapper.toResponse(asset));
     }
 
