@@ -35,7 +35,11 @@ Lo que depende del despliegue está en [`deployment.md`](deployment.md).
 
 Una promotora pendiente no tiene ningún token, así que solo puede hacer lo que haría sin cuenta. El motivo del 403 se
 da únicamente a quien ha acertado la contraseña; si falla, la respuesta y el tiempo son los mismos exista o no la cuenta.
-`GET /auth/check-email` sí dice si un email está registrado: lo necesita el formulario de registro y tiene límite por IP.
+
+**Riesgo aceptado: `GET /auth/check-email` dice si un email tiene cuenta.** Está para avisar en el formulario antes de
+rellenarlo entero, y el propio registro revela lo mismo al responder 409. Quitarlo exigiría confirmar el email antes de
+crear la cuenta, que GresK todavía no hace. A cambio hay un límite de 30 consultas por minuto e IP: sirve para comprobar
+un email suelto, no para recorrer una lista grande. Se revisará cuando el registro verifique el email.
 
 ### Contraseñas
 
