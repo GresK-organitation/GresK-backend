@@ -1,14 +1,14 @@
 package com.gresk.modules.discovery.application.usecase;
 
-import com.gresk.shared.domain.id.ArtistId;
 import com.gresk.modules.discovery.domain.port.out.ArtistCatalogInfo;
 import com.gresk.modules.discovery.domain.port.out.ArtistCatalogPort;
 import com.gresk.modules.discovery.domain.port.out.ArtistDiscoveryProfileRepository;
-import com.gresk.modules.discovery.domain.port.out.ArtistRatingBreakdown;
-import com.gresk.modules.discovery.domain.port.out.ArtistRatingPort;
 import com.gresk.modules.discovery.domain.port.out.EventCatalogPort;
-import com.gresk.modules.discovery.domain.port.out.EventRatingSummary;
 import com.gresk.modules.discovery.domain.port.out.PastEventInfo;
+import com.gresk.modules.review.api.ArtistRatingsView;
+import com.gresk.modules.review.api.EventRatingView;
+import com.gresk.modules.review.api.ReviewApi;
+import com.gresk.shared.domain.id.ArtistId;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -24,8 +24,8 @@ import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyCollection;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -34,7 +34,7 @@ class GetArtistDiscoveryDetailUseCaseTest {
     @Mock private ArtistCatalogPort artistCatalogPort;
     @Mock private ArtistDiscoveryProfileRepository profileRepository;
     @Mock private EventCatalogPort eventCatalogPort;
-    @Mock private ArtistRatingPort artistRatingPort;
+    @Mock private ReviewApi reviews;
     @InjectMocks private GetArtistDiscoveryDetailUseCase useCase;
 
     @Test
@@ -46,13 +46,14 @@ class GetArtistDiscoveryDetailUseCaseTest {
         when(profileRepository.findByArtistId(artistId)).thenReturn(Optional.empty());
         when(eventCatalogPort.findNextUpcomingEvent(artistId)).thenReturn(Optional.empty());
 
-        PastEventInfo rated = new PastEventInfo("e1", "Con nota", Instant.now().minusSeconds(86400), "Madrid", "Sala");
-        PastEventInfo unrated = new PastEventInfo("e2", "Sin nota", Instant.now().minusSeconds(172800), "Madrid", "Sala");
+        UUID ratedId = UUID.randomUUID();
+        PastEventInfo rated = new PastEventInfo(ratedId.toString(), "Con nota", Instant.now().minusSeconds(86400), "Madrid", "Sala");
+        PastEventInfo unrated = new PastEventInfo(UUID.randomUUID().toString(), "Sin nota", Instant.now().minusSeconds(172800), "Madrid", "Sala");
         when(eventCatalogPort.findPastEvents(any(), anyInt())).thenReturn(List.of(rated, unrated));
-        when(artistRatingPort.findEventRatings(anyCollection()))
-                .thenReturn(Map.of("e1", new EventRatingSummary(4.5, 3)));
-        ArtistRatingBreakdown breakdown = new ArtistRatingBreakdown(3, 4.5, 4.0, 4.2, 3.8, 4.1, 4.3);
-        when(artistRatingPort.findBreakdown(artistId)).thenReturn(breakdown);
+        when(reviews.getEventRatings(anyCollection()))
+                .thenReturn(Map.of(ratedId, new EventRatingView(4.5, 3)));
+        ArtistRatingsView breakdown = new ArtistRatingsView(3, 4.5, 4.0, 4.2, 3.8, 4.1, 4.3);
+        when(reviews.getArtistRatings(artistId.value())).thenReturn(breakdown);
 
         var detail = useCase.execute(artistId);
 
