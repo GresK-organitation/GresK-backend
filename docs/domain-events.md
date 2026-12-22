@@ -1,15 +1,17 @@
 # Eventos de dominio
 
 Qué eventos publica cada módulo, quién los escucha y qué pasa si el que escucha falla. Las normas están en
-[`engineering/conventions.md`](engineering/conventions.md). Por ahora recoge los de `account` y `ticket`; los
-demás se añaden al refactorizar cada módulo.
+[`engineering/conventions.md`](engineering/conventions.md). Por ahora recoge los de `account`, `ticket`, `review` y
+`setlist`; los demás se añaden al refactorizar cada módulo.
 
 | Evento | Lo publica | Cuándo | Lo escucha | Cómo |
 |---|---|---|---|---|
 | `account.api.event.UserRegisteredEvent` | `account`, `RegisterUserAccountService` | Se crea la cuenta de un fan | `user`, `UserModuleEventListener`: crea su perfil | **Síncrono, en la misma transacción** |
 | `account.api.event.PromoterRegisteredEvent` | `account`, `RegisterPromoterAccountService` | Se crea la cuenta de una promotora | `promoter`, `PromoterModuleEventListener`: crea su perfil | **Síncrono, en la misma transacción** |
 | `ticket.api.event.TicketPurchasedEvent` | `ticket`, `TicketReservationService.confirm` | El pago ha ido bien y la entrada pasa a `PURCHASED` | `tastemaker`, `TastemakerModuleEventListener`: atribuye la venta a la recomendación que la trajo | Asíncrono, después del commit |
-| `ticket.api.event.TicketUsedEvent` | `ticket`, `ScanTicketUseCase` | La entrada se escanea en la puerta y pasa a `USED` | `passport`, `PassportModuleEventListener`: emite el sello, recalcula el nivel y concede insignias | Asíncrono, después del commit |
+| `ticket.api.event.TicketUsedEvent` | `ticket`, `ScanTicketService` | La entrada se escanea en la puerta y pasa a `USED` | `passport`, `PassportModuleEventListener`: emite el sello, recalcula el nivel y concede insignias | Asíncrono, después del commit |
+| `review.api.event.ReviewSubmittedEvent` | `review`, `SubmitReviewService` | Alguien publica una reseña, verificada o no | `musicdna`, `MusicDnaContentCreatedListener`: calcula su ADN musical si no lo tiene o si tiene más de 30 días | Asíncrono, después del commit |
+| `setlist.api.event.SetlistConfirmedEvent` | `setlist`, `ConfirmSetlistService` | La promotora cierra el setlist de su concierto | Nadie todavía | — |
 
 ## `UserRegisteredEvent` y `PromoterRegisteredEvent`
 
@@ -35,10 +37,20 @@ El id de la cuenta, su email, los datos del perfil y el id de la imagen, ya subi
 
 - **Idempotencia:** si la entrada ya tiene sello no se hace nada, y `passport_stamps.ticket_id` es único.
 
+## `ReviewSubmittedEvent`
+
+`userId`.
+
+- **Idempotencia:** el cálculo parte siempre de todos los datos de la persona, así que repetirlo no cambia el resultado.
+
+## `SetlistConfirmedEvent`
+
+`setlistId`, `eventId`, `songCount`.
+
 ## Si falla quien escucha
 
-Los de `ticket` usan `@TransactionalEventListener(phase = AFTER_COMMIT)` y `@Async`: la compra o el escaneo ya están guardados,
-así que un fallo en pasaporte o en tastemaker no los deshace. El error queda en el log con el id de la entrada.
+Los de `ticket` y `review` usan `@TransactionalEventListener(phase = AFTER_COMMIT)` y `@Async`: la compra, el escaneo o la
+reseña ya están guardados, así que un fallo en quien escucha no los deshace. El error queda en el log.
 
 **No hay reintentos.** Si el proceso se cae entre el commit y el listener, o el listener falla, ese sello o esa atribución
 se pierde. Los listeners son idempotentes, así que se puede volver a lanzar el evento sin duplicar nada.
