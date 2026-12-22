@@ -2,10 +2,14 @@ package com.gresk.modules.email.infrastructure.web;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.gresk.modules.email.infrastructure.gmail.GmailProperties;
 import com.gresk.modules.email.infrastructure.gmail.GmailSyncService;
+import com.gresk.modules.email.infrastructure.gmail.PubSubPushVerifier;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -14,26 +18,28 @@ import java.util.Base64;
 /**
  * Push endpoint de Gmail Pub/Sub. Google envía un POST con el envelope
  * {"message": {"data": base64({"emailAddress", "historyId"})}}.
- * Se valida un token compartido (query param) y se responde rápido:
+ * {@link PubSubPushVerifier} comprueba que lo manda Google y se responde rápido:
  * la sincronización real es asíncrona.
  */
 @Slf4j
 @RestController
 @RequestMapping("/api/v1/email/gmail/webhook")
 @RequiredArgsConstructor
+@Tag(name = "GmailWebhook", description = "Avisos de correo nuevo que manda Gmail por Pub/Sub")
 public class EmailWebhookController {
 
-    private final GmailProperties  properties;
-    private final GmailSyncService syncService;
-    private final ObjectMapper     objectMapper;
+    private final PubSubPushVerifier verifier;
+    private final GmailSyncService   syncService;
+    private final ObjectMapper       objectMapper;
 
     @PostMapping
-    public ResponseEntity<Void> receive(@RequestParam(value = "token", required = false) String token,
+    @Operation(summary = "Recibir un aviso de correo nuevo")
+    @ApiResponse(responseCode = "204", description = "Aviso aceptado; el correo se sincroniza después")
+    @ApiResponse(responseCode = "401", description = "El aviso no viene de Google")
+    public ResponseEntity<Void> receive(@RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization,
+                                        @RequestParam(value = "token", required = false) String token,
                                         @RequestBody PubSubPushRequest request) {
-        if (!isValidToken(token)) {
-            log.warn("Gmail webhook rejected: invalid Pub/Sub verification token");
-            return ResponseEntity.status(401).build();
-        }
+        verifier.verify(authorization, token);
 
         try {
             JsonNode payload = objectMapper.readTree(
@@ -55,11 +61,6 @@ public class EmailWebhookController {
         }
 
         return ResponseEntity.noContent().build();
-    }
-
-    private boolean isValidToken(String token) {
-        return !properties.pubsubVerificationToken().isBlank()
-                && properties.pubsubVerificationToken().equals(token);
     }
 
     public record PubSubPushRequest(PubSubMessage message, String subscription) {

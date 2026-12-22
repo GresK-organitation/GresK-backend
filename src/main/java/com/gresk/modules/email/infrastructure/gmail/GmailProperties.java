@@ -11,5 +11,9 @@ public record GmailProperties(
         /** Topic Pub/Sub para gmail watch(), p. ej. projects/gresk/topics/gmail-inbox */
         @DefaultValue("") String pubsubTopic,
         /** Token compartido que Google añade como query param al push del webhook */
-        @DefaultValue("") String pubsubVerificationToken
+        @DefaultValue("") String pubsubVerificationToken,
+        /** Audiencia de la suscripción push. Si está, el webhook exige el JWT que firma Google */
+        @DefaultValue("") String pubsubAudience,
+        /** Cuenta de servicio con la que la suscripción firma ese JWT */
+        @DefaultValue("") String pubsubServiceAccount
 ) {}

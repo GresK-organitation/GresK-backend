@@ -3,6 +3,8 @@ package com.gresk.modules.email.infrastructure.web;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.gresk.modules.email.infrastructure.gmail.GmailProperties;
 import com.gresk.modules.email.infrastructure.gmail.GmailSyncService;
+import com.gresk.modules.email.infrastructure.gmail.PubSubPushVerifier;
+import com.gresk.support.ErrorHandling;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -17,6 +19,7 @@ import java.util.Base64;
 import static org.mockito.Mockito.*;
 import static org.springframework.http.MediaType.APPLICATION_JSON;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @ExtendWith(MockitoExtension.class)
@@ -31,9 +34,10 @@ class EmailWebhookControllerTest {
     @BeforeEach
     void setUp() {
         GmailProperties properties = new GmailProperties(
-                "client-id", "client-secret", "http://localhost/callback", "", VALID_TOKEN);
+                "client-id", "client-secret", "http://localhost/callback", "", VALID_TOKEN, "", "");
         mvc = MockMvcBuilders.standaloneSetup(
-                new EmailWebhookController(properties, syncService, new ObjectMapper())).build();
+                new EmailWebhookController(new PubSubPushVerifier(properties), syncService, new ObjectMapper()))
+                .setControllerAdvice(ErrorHandling.advice()).build();
     }
 
     @Test
@@ -42,7 +46,8 @@ class EmailWebhookControllerTest {
                         .param("token", "token-incorrecto")
                         .contentType(APPLICATION_JSON)
                         .content(envelope("promotora@gmail.com", 4711)))
-                .andExpect(status().isUnauthorized());
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("INVALID_WEBHOOK_CREDENTIALS"));
 
         verifyNoInteractions(syncService);
     }
