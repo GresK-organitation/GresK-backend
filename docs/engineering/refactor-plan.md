@@ -13,7 +13,7 @@ Las normas están en [`conventions.md`](conventions.md). Se actualiza al cerrar 
 | 4 | Núcleo compartido, errores y plataforma técnica | Hecha | 2026-12-21 | Ver «Fase 4» |
 | 5 | Seguridad y autenticación | Hecha | 2026-12-22 | Ver «Fase 5» |
 | 6 | Módulos de identidad y perfiles: `account`, `user` y `promoter` | Hecha | 2026-12-22 | Ver «Fase 6» |
-| 7 | Fase 7 (por definir) | Pendiente | — | — |
+| 7 | Catálogo y asistencia: `venue`, `event`, `ticket`, `review` y `setlist` | Hecha | 2026-12-22 | Ver «Fase 7» |
 | 8 | Fase 8 (por definir) | Pendiente | — | — |
 | 9 | Fase 9 (por definir) | Pendiente | — | — |
 | 10 | Fase 10 (por definir) | Pendiente | — | — |
@@ -373,6 +373,108 @@ parámetro; no es una dependencia nueva.
 - **Imágenes sustituidas:** al cambiar de avatar o de logo, la anterior se queda en Cloudinary.
 - **Ciudad en texto libre:** «Barcelona» y «BCN» son dos ciudades en perfiles, filtros y recomendaciones.
 
+## Fase 7
+
+Commits principales:
+
+| Repositorio | Commit | Qué hace |
+|---|---|---|
+| backend | `5cdd4e9` | Paquetes, `VenueApi` y puertos de `venue`; V95 |
+| backend | `371c628` | Tests de `venue` |
+| backend | `16567d4` | README de `venue` |
+| backend | `2ce73aa` | `FlashDeal`, `api` de `event` para el resto de módulos y casos de uso separados |
+| backend | `87f9978` | Tests de `event` |
+| backend | `bada999` | README de `event` |
+| backend | `6e7153b` | Estructura de `setlist`, permiso al confirmar y votos simultáneos; V98 |
+| backend | `d3e31d0` | `TicketApi`, `ReviewApi` y `SocialApi`; estructura de los dos módulos; V96 y V97 |
+| backend | `e840b25` | Tests de `ticket` |
+| backend | `acd41d7` | Tests de `review` |
+| backend | `b68f073` | Tests de `setlist` |
+| backend | `826b001` | Las consultas SQL de los dos módulos que tocó la fase, contra PostgreSQL |
+| backend | `9f68780` | README de los tres módulos y `domain-events.md` |
+| backend | `b5f6368` | Los conciertos anteriores al catálogo conservan su sala |
+| frontend | `3faf3c0` | El catálogo de salas se pide por páginas |
+| frontend | `b6ad72a` | La última hora se pide por páginas |
+| frontend | `68c685c` | Las entradas y las reseñas se piden por páginas |
+
+`ticket` y `review` van en un solo commit de refactor: `review` usa las entradas, y a medias no compilaba. Ese commit, el de
+`event` y el de `setlist` llevan también los cambios de comportamiento de la tabla.
+
+Cambios que se notan desde fuera:
+
+| Caso | Antes | Ahora |
+|---|---|---|
+| `GET /venues`, ofertas de última hora, `GET /users/me/tickets`, `GET /users/me/events`, `GET /reviews/users/me`, `/reviews/events/{id}` y `/reviews/following` | Lista completa | Página, 20 por defecto y 100 como máximo |
+| Evento, QR, entrada o reseña de otra persona | 403 | 404 |
+| Comprar, reseñar y proponer una canción | 201 | 201 con `Location` |
+| Dos reseñas a la vez del mismo concierto | 409 `DATA_CONFLICT` | 409 `REVIEW_ALREADY_EXISTS` |
+| «Me gusta», votos y propuestas de canciones simultáneos | Se podían perder | Cuentan todos |
+| Confirmar el setlist de un concierto | Cualquier promotora | Solo la del concierto |
+| Proponer una canción para un evento que no existe | 409 | 404 |
+| Ampliar el aforo de un evento agotado | Seguía agotado | Vuelve a la venta |
+| Publicar un evento que ya estuvo a la venta | Se podía, y sumaba otro concierto a sus artistas | 422 |
+| Conciertos anteriores al catálogo de salas | Sin sala, y al editarlos se borraba su nombre | Con su nombre y `venueId` a `null` |
+
+**Almacén de ArchUnit:** ninguna violación de los cinco módulos. «Un módulo solo usa la `api` de otro» baja de 800 a 411 y
+«`application` no depende de `infrastructure`», de 85 a 62. Las líneas nuevas son dependencias de `artist` con `contract` que ya
+existían y cambian de texto porque cambia la firma del método.
+
+**Cobertura de `domain` + `application`** (líneas): `venue` 100 %, `event` 100 %, `ticket` 96,8 %, `review` 99,5 %, `setlist` 100 %.
+El total del backend queda en el 52,6 %.
+
+### Checklist
+
+☑ cumplido · números: ver las notas
+
+| Punto | `venue` | `event` | `ticket` | `review` | `setlist` |
+|---|:-:|:-:|:-:|:-:|:-:|
+| **A** Paquetes estándar y ruta igual a `package` | ☑ | ☑ | ☑ | ☑ | ☑ |
+| **A** Eventos publicados en `api/event` | No publica | No publica | ☑ | ☑ | ☑ |
+| **A** `*UseCase` + `*Service` | ☑ | ☑ | ☑ | ☑ | ☑ |
+| **A** Sin código muerto ni clases duplicadas con otros módulos | ☑ | ☑ | ☑ | ☑ | ☑ |
+| **B** `domain` y `application` sin infraestructura; controllers solo con puertos de entrada | ☑ | ☑ | ☑ | ☑ | ☑ |
+| **B** Sin violaciones en `archunit_store` | ☑ | ☑ | ☑ | ☑ | ☑ |
+| **C** Paquete `api`, y los demás módulos solo usan eso | ☑ | ☑ | ☑ | ☑ | ☑ |
+| **C** Solo usa la `api` de otros módulos | ☑ | ☑ | ☑ | ☑ | ☑ |
+| **D** `@Version`, sin `@Data`, `@Setter` ni `EAGER`, `Instant` | ☑ | ☑ | ☑ | ☑ | ☑ |
+| **D** Sin N+1, con índices y sin listas sin límite | ☑ | ☑ | ☑ | ☑ | ☑ |
+| **E** Validación, códigos HTTP y Swagger con ejemplos | ☑ | ☑ | ☑ | ☑ | ☑ |
+| **E** Listados paginados | ☑ | ☑ | ☑ | ☑ | No tiene |
+| **F** Errores con código estable; sin `@ControllerAdvice` ni `catch` injustificados | ☑ | ☑ | ☑ (1) | ☑ | ☑ |
+| **G** Rol en cada endpoint, recursos ajenos 404 y públicos en `security.md` | ☑ (2) | ☑ | ☑ | ☑ | ☑ |
+| **H** Listeners y jobs | No tiene | ☑ (1) | ☑ (1) | No tiene | No tiene |
+| **I** Dominio, casos de uso, controllers e `*IT`; cobertura ≥ 80 % | ☑ | ☑ | ☑ | ☑ | ☑ |
+| **J** README, Javadoc y `domain-events.md` | ☑ | ☑ | ☑ | ☑ | ☑ |
+
+1. Quedan `catch (RuntimeException)` en la compra, que libera la plaza y relanza el error, y en los jobs, para que un evento o
+   una entrada que falla no pare a los demás.
+2. Editar una sala sin permiso sigue dando 403 `VENUE_NOT_EDITABLE`: el catálogo es público y la sala no es un recurso oculto.
+
+`docs/modules.md` todavía no existe.
+
+### Reglas de valoración implementadas
+
+Una reseña por persona y evento, con una entrada pagada de ese evento. **No** se exige que la entrada esté escaneada ni que el
+concierto haya pasado, y no hay ventana de 48 h. Cada regla tiene su test.
+
+### Pendientes que deja la fase
+
+Decisiones de producto:
+
+- **Quién puede valorar:** el documento de producto pide entrada usada y 48 h de plazo; el código no hace ninguna de las dos.
+- **Media del artista:** cuenta todas las reseñas, pero solo se recalcula cuando llega una verificada.
+- **Eventos terminados y cancelados:** nada pasa un evento a `FINISHED` ni a `CANCELLED`, así que el historial de giras de un
+  artista sale vacío. Al cancelar un show, su evento sigue a la venta.
+- **De la Fase 3, aplazadas:** cuándo vale una entrada y qué pasa si se cobra y no se confirma.
+
+Técnicos:
+
+- **`show`:** al guardar la ficha desde un show, la portada se sube dentro de la transacción.
+- **`tendencias`:** las salas más visitadas solo cuentan entradas sin escanear (`PURCHASED`).
+- **`event`:** `revealAt` se guarda pero no oculta nada; el calendario agrupa por días UTC, no de Madrid.
+- **`review`:** se puede ocultar una reseña en el dominio, pero no hay caso de uso de moderación.
+- **`social`:** `SocialApi` es mínima, solo a quién sigue una persona.
+
 ## Módulos
 
 Bloques de la checklist: **A** estructura · **B** arquitectura hexagonal · **C** fronteras · **D** persistencia · **E** API REST ·
@@ -390,7 +492,7 @@ Bloques de la checklist: **A** estructura · **B** arquitectura hexagonal · **C
 | `curation` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ |
 | `discovery` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ |
 | `email` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ |
-| `event` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ |
+| `event` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 | `expense` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ |
 | `finance` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ |
 | `journal` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ |
@@ -400,16 +502,16 @@ Bloques de la checklist: **A** estructura · **B** arquitectura hexagonal · **C
 | `passport` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ |
 | `promoter` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 | `quotation` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ |
-| `review` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ |
+| `review` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 | `rider` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ |
-| `setlist` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ |
+| `setlist` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 | `show` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ |
 | `social` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ |
 | `supplier` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ |
 | `tastemaker` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ |
 | `tendencias` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ |
-| `ticket` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ |
+| `ticket` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 | `user` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
-| `venue` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ |
+| `venue` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 
 El plan partía de 28 módulos; con `expense` (gastos y cierre de producción, añadido en diciembre de 2026) son 29.
