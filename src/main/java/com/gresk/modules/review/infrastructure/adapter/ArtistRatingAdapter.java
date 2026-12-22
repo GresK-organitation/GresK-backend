@@ -1,13 +1,14 @@
 package com.gresk.modules.review.infrastructure.adapter;
 
-import com.gresk.shared.domain.id.ArtistId;
-import com.gresk.modules.artist.domain.port.out.ArtistRepositoryPort;
-import com.gresk.shared.domain.id.EventId;
-import com.gresk.modules.event.domain.port.out.EventRepository;
+import com.gresk.modules.artist.api.ArtistApi;
+import com.gresk.modules.event.api.EventApi;
 import com.gresk.modules.review.domain.port.out.ArtistRatingPort;
 import com.gresk.modules.review.infrastructure.persistence.ArtistRatingQueryRepository;
+import com.gresk.shared.domain.id.EventId;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Actualiza el avgRating del Artist vinculado al evento tras una review.
@@ -17,22 +18,17 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class ArtistRatingAdapter implements ArtistRatingPort {
 
-    private final EventRepository            eventRepository;
-    private final ArtistRepositoryPort       artistRepository;
+    private final EventApi events;
+    private final ArtistApi                  artists;
     private final ArtistRatingQueryRepository artistRatingQueryRepository;
 
     @Override
+    @Transactional(propagation = Propagation.MANDATORY)
     public void recalculateForEvent(EventId eventId) {
-        eventRepository.findById(eventId).ifPresent(event ->
-                event.getArtistIds().forEach(artistId -> {
-                    Double avg = artistRatingQueryRepository.getAvgArtistRatingByArtistId(artistId);
-                    double avgRating = avg != null ? avg : 0.0;
-
-                    artistRepository.findById(ArtistId.of(artistId.toString()))
-                            .ifPresent(artist -> {
-                                artist.updateAvgRating(avgRating);
-                                artistRepository.save(artist);
-                            });
-                }));
+        // Siempre en el mismo orden: dos carteles con los mismos artistas no se bloquean entre sí.
+        events.get(eventId.value()).artistIds().stream().sorted().forEach(artistId -> artists.updateRating(artistId, () -> {
+            Double average = artistRatingQueryRepository.getAvgArtistRatingByArtistId(artistId);
+            return average != null ? average : 0;
+        }));
     }
 }

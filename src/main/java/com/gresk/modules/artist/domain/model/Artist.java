@@ -36,8 +36,8 @@ public final class Artist {
     private ArtistContact        contact;
     private SocialLinks          socialLinks;
     private SpotifyProfile       spotifyProfile;
-    private int                  eventsPlayed;
-    private double               avgRating;
+    private final int            eventsPlayed;
+    private final double         avgRating;
     private final Instant        createdAt;
 
     private Artist(ArtistId id, PromoterId promoterId, Name name, City origin,
@@ -118,16 +118,6 @@ public final class Artist {
     public void updateContact(ArtistContact contact, SocialLinks socialLinks) {
         this.contact     = Objects.requireNonNull(contact);
         this.socialLinks = socialLinks != null ? socialLinks : SocialLinks.empty();
-    }
-
-    public void incrementEventsPlayed() {
-        this.eventsPlayed++;
-    }
-
-    public void updateAvgRating(double newAvgRating) {
-        if (newAvgRating < 0.0 || newAvgRating > 5.0)
-            throw new IllegalArgumentException("Rating must be between 0.0 and 5.0");
-        this.avgRating = newAvgRating;
     }
 
     // ── Getters ──────────────────────────────────────────────────────────────

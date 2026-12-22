@@ -18,7 +18,7 @@ public class GetMostReviewedArtistUseCase {
     @Cacheable(cacheNames = "tendenciasMostReviewedArtist", cacheManager = "tendenciasCacheManager")
     public List<MostReviewedArtistResponse> execute(MostReviewedArtistQuery query) {
         return repository.findMostReviewedArtists(query.from(), query.to(), query.limit()).stream()
-                .map(row -> new MostReviewedArtistResponse(row.getArtistId(), row.getArtistName(), row.getReviewCount()))
+                .map(row -> new MostReviewedArtistResponse(row.artistId(), row.artistName(), row.reviewCount()))
                 .toList();
     }
 }

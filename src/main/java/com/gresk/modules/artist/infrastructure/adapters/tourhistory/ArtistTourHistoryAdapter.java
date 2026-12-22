@@ -1,20 +1,18 @@
 package com.gresk.modules.artist.infrastructure.adapters.tourhistory;
 
-import com.gresk.shared.domain.id.ArtistId;
 import com.gresk.modules.artist.domain.port.out.ArtistTourHistoryPort;
 import com.gresk.modules.artist.domain.port.out.TourPerformanceRecord;
 import com.gresk.modules.contract.domain.model.Contract;
 import com.gresk.modules.contract.domain.model.ContractStatus;
 import com.gresk.modules.contract.domain.port.out.ContractRepositoryPort;
-import com.gresk.modules.event.domain.model.Event;
-import com.gresk.shared.domain.id.EventId;
-import com.gresk.modules.event.domain.model.EventStatus;
-import com.gresk.modules.event.domain.port.out.EventFilter;
-import com.gresk.modules.event.domain.port.out.EventRepository;
+import com.gresk.modules.event.api.EventCatalogApi;
+import com.gresk.modules.event.api.EventView;
 import com.gresk.modules.ticket.domain.model.Ticket;
 import com.gresk.modules.ticket.domain.model.TicketRevenue;
 import com.gresk.modules.ticket.domain.model.TicketStatus;
 import com.gresk.modules.ticket.domain.port.out.TicketRepository;
+import com.gresk.shared.domain.id.ArtistId;
+import com.gresk.shared.domain.id.EventId;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -22,7 +20,7 @@ import java.math.BigDecimal;
 import java.time.ZoneOffset;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Optional;
+import java.util.UUID;
 
 /**
  * Lookup de solo lectura a event/ticket/contract — sin persistencia propia,
@@ -40,37 +38,27 @@ public class ArtistTourHistoryAdapter implements ArtistTourHistoryPort {
 
     private static final int MAX_PERFORMANCES = 500;
 
-    private final EventRepository        eventRepository;
+    private final EventCatalogApi        events;
     private final TicketRepository       ticketRepository;
     private final ContractRepositoryPort contractRepository;
 
     @Override
     public List<TourPerformanceRecord> findPastPerformances(ArtistId artistId) {
-        EventFilter filter = new EventFilter(
-                Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(),
-                Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(),
-                Optional.of(EventStatus.FINISHED), Optional.of(artistId.value())
-        );
-        List<Event> pastEvents = eventRepository.findLatest(filter, MAX_PERFORMANCES);
-
-        return pastEvents.stream()
-                .map(this::toRecord)
-                .sorted(Comparator.comparing(TourPerformanceRecord::eventDate).reversed())
-                .toList();
+        return events.findFinishedOfArtist(artistId.value(), MAX_PERFORMANCES).stream().map(this::toRecord).toList();
     }
 
-    private TourPerformanceRecord toRecord(Event event) {
-        List<Ticket> tickets = ticketRepository.findByEventId(event.getId());
+    private TourPerformanceRecord toRecord(EventView event) {
+        List<Ticket> tickets = ticketRepository.findByEventId(new EventId(event.id()));
         long ticketsSold = tickets.stream().filter(t -> t.getStatus() != TicketStatus.CANCELLED).count();
 
         BigDecimal grossRevenue = null;
         String revenueCurrency = null;
-        if (event.getPrice() != null) {
-            grossRevenue = TicketRevenue.gross(tickets, event.getPrice());
-            revenueCurrency = event.getPrice().currency();
+        if (event.price() != null) {
+            grossRevenue = TicketRevenue.gross(tickets, event.price());
+            revenueCurrency = event.currency();
         }
 
-        Contract contract = preferredContract(event.getId());
+        Contract contract = preferredContract(event.id());
         BigDecimal feePaid = contract != null ? contract.getFeeAmount() : null;
         String feeCurrency = contract != null && contract.getFinancialTerms() != null
                 ? contract.getFinancialTerms().feeCurrency() : null;
@@ -82,16 +70,14 @@ public class ArtistTourHistoryAdapter implements ArtistTourHistoryPort {
             estimatedMargin = grossRevenue.subtract(feePaid);
         }
 
-        String city  = event.getVenueSnapshot() != null ? event.getVenueSnapshot().city()      : null;
-        String venue = event.getVenueSnapshot() != null ? event.getVenueSnapshot().venueName() : null;
 
         return new TourPerformanceRecord(
-                event.getId().toString(),
-                event.getTitle(),
-                event.getEventDate().atZone(ZoneOffset.UTC).toLocalDate(),
-                city,
-                venue,
-                event.getCapacity() != null ? event.getCapacity().total() : null,
+                event.id().toString(),
+                event.title(),
+                event.date().atZone(ZoneOffset.UTC).toLocalDate(),
+                event.city(),
+                event.venueName(),
+                event.totalCapacity(),
                 (int) ticketsSold,
                 grossRevenue,
                 revenueCurrency,
@@ -102,8 +88,8 @@ public class ArtistTourHistoryAdapter implements ArtistTourHistoryPort {
         );
     }
 
-    private Contract preferredContract(EventId eventId) {
-        List<Contract> contracts = contractRepository.findByLinkedEventId(eventId.value());
+    private Contract preferredContract(UUID eventId) {
+        List<Contract> contracts = contractRepository.findByLinkedEventId(eventId);
         return contracts.stream()
                 .filter(c -> c.getStatus() == ContractStatus.SIGNED)
                 .findFirst()

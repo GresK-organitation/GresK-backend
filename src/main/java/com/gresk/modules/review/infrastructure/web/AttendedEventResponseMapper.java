@@ -1,6 +1,6 @@
 package com.gresk.modules.review.infrastructure.web;
 
-import com.gresk.modules.event.domain.model.Event;
+import com.gresk.modules.event.api.EventView;
 import com.gresk.modules.review.domain.model.Review;
 import com.gresk.modules.ticket.domain.model.Ticket;
 import com.gresk.modules.ticket.domain.model.TicketStatus;
@@ -9,36 +9,24 @@ import org.springframework.stereotype.Component;
 @Component
 public class AttendedEventResponseMapper {
 
-    public AttendedEventResponse toResponse(Ticket ticket, Event event, Review review) {
+    public AttendedEventResponse toResponse(Ticket ticket, EventView event, Review review) {
         boolean pending = review == null;
 
-        String venue = null;
-        if (event.getVenueSnapshot() != null) {
-            venue = event.getVenueSnapshot().venueName() != null
-                    ? event.getVenueSnapshot().venueName()
-                    : event.getVenueSnapshot().city();
-        }
-
-        String coverImageUrl = event.getCoverImage() != null && !event.getCoverImage().isEmpty()
-                ? event.getCoverImage().value() : null;
-
-        String genre = event.getGenres().isEmpty() ? null
-                : event.getGenres().stream().map(Enum::name).sorted()
-                        .collect(java.util.stream.Collectors.joining(", "));
-
-        String date = event.getEventDate() != null
-                ? event.getEventDate().toString().substring(0, 10) : null;
+        String venue = event.venueName();
+        String coverImageUrl = event.coverAssetId();
+        String genre = event.genresText();
+        String date = event.date() != null ? event.date().toString().substring(0, 10) : null;
 
         if (pending) {
             return new AttendedEventResponse(
                     ticket.getId().value().toString(),
-                    event.getId().value().toString(),
-                    event.getTitle(),
+                    event.id().toString(),
+                    event.title(),
                     venue, coverImageUrl, genre, date,
                     true, null,
                     0, 0, 0, 0, 0, 0,
                     null, null, 0,
-                    event.getRatingStats().avgOverallRating(),
+                    event.ratings().overall(),
                     ticket.getStatus() == TicketStatus.USED
             );
         }
@@ -49,8 +37,8 @@ public class AttendedEventResponseMapper {
 
         return new AttendedEventResponse(
                 ticket.getId().value().toString(),
-                event.getId().value().toString(),
-                event.getTitle(),
+                event.id().toString(),
+                event.title(),
                 venue, coverImageUrl, genre, date,
                 false,
                 review.getId().value().toString(),
@@ -62,7 +50,7 @@ public class AttendedEventResponseMapper {
                 review.getDetailedRating().setlistRating().value(),
                 comment, photoUrl,
                 review.getPointsAwarded(),
-                event.getRatingStats().avgOverallRating(),
+                event.ratings().overall(),
                     ticket.getStatus() == TicketStatus.USED
         );
     }

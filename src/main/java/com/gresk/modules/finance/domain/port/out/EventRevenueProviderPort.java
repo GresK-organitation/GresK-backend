@@ -1,6 +1,5 @@
 package com.gresk.modules.finance.domain.port.out;
 
-import com.gresk.modules.finance.domain.exception.EventNotFoundException;
 import com.gresk.modules.finance.domain.model.valueobject.EventRevenueSnapshot;
 import com.gresk.shared.domain.id.PromoterId;
 
@@ -14,6 +13,6 @@ import java.util.UUID;
 public interface EventRevenueProviderPort {
     EventRevenueSnapshot getRevenueSnapshot(UUID eventId);
 
-    /** @throws EventNotFoundException si el evento no existe. */
+    /** @throws com.gresk.shared.domain.exception.NotFoundException {@code EVENT_NOT_FOUND} si el evento no existe. */
     PromoterId getPromoterIdForEvent(UUID eventId);
 }

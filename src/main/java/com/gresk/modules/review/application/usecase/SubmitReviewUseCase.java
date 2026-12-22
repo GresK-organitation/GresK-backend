@@ -1,6 +1,6 @@
 package com.gresk.modules.review.application.usecase;
 
-import com.gresk.shared.domain.id.EventId;
+import com.gresk.modules.event.api.EventRatingApi;
 import com.gresk.modules.review.application.event.ReviewSubmittedEvent;
 import com.gresk.modules.review.application.port.in.SubmitReviewPort;
 import com.gresk.modules.review.domain.exception.ReviewAlreadyExistsException;
@@ -12,11 +12,11 @@ import com.gresk.modules.review.domain.model.Review;
 import com.gresk.modules.review.domain.model.ReviewComment;
 import com.gresk.modules.review.domain.model.ReviewCustomAttributes;
 import com.gresk.modules.review.domain.port.out.ArtistRatingPort;
-import com.gresk.modules.review.domain.port.out.EventRatingPort;
 import com.gresk.modules.review.domain.port.out.ReviewRepository;
 import com.gresk.modules.review.domain.port.out.UserPointsPort;
 import com.gresk.modules.ticket.api.TicketApi;
 import com.gresk.modules.ticket.api.TicketView;
+import com.gresk.shared.domain.id.EventId;
 import com.gresk.shared.domain.id.TicketId;
 import com.gresk.shared.domain.id.UserId;
 import com.gresk.shared.domain.valueobject.ImageUrl;
@@ -34,7 +34,7 @@ public class SubmitReviewUseCase implements SubmitReviewPort {
     private final ReviewRepository  reviewRepository;
     private final TicketApi         ticketApi;
     private final UserPointsPort    userPointsPort;
-    private final EventRatingPort   eventRatingPort;
+    private final EventRatingApi    eventRatings;
     private final ArtistRatingPort  artistRatingPort;
     private final ApplicationEventPublisher eventPublisher;
 
@@ -91,15 +91,7 @@ public class SubmitReviewUseCase implements SubmitReviewPort {
         userPointsPort.addPoints(userId, review.getPointsAwarded());
 
         if (attendanceVerification == AttendanceVerification.TICKET_VERIFIED) {
-            eventRatingPort.addRating(
-                    eventId,
-                    detailedRating.artistRating().value(),
-                    detailedRating.soundRating().value(),
-                    detailedRating.ambienceRating().value(),
-                    detailedRating.venueRating().value(),
-                    detailedRating.setlistRating().value(),
-                    review.getOverallRating().value()
-            );
+            eventRatings.addRating(eventId.value(), ReviewScores.of(review));
 
             // Recalcular avgRating en el Artist vinculado (sólo artist_rating)
             artistRatingPort.recalculateForEvent(eventId);

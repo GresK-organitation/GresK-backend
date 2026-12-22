@@ -1,5 +1,7 @@
 package com.gresk.modules.event.application.query;
 
 import java.time.Instant;
+import java.util.UUID;
 
-public record CalendarEventsQuery(String promoterId, Instant from, Instant to) {}
+/** @param to excluida */
+public record CalendarEventsQuery(UUID promoterId, Instant from, Instant to) {}

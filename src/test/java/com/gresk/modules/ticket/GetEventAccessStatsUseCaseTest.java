@@ -1,34 +1,34 @@
 package com.gresk.modules.ticket;
 
-import com.gresk.modules.event.domain.model.Capacity;
-import com.gresk.modules.event.domain.model.Event;
-import com.gresk.shared.domain.id.EventId;
-import com.gresk.modules.event.domain.port.out.EventRepository;
-import com.gresk.shared.domain.id.PromoterId;
+import com.gresk.modules.event.api.EventApi;
+import com.gresk.modules.event.api.EventView;
 import com.gresk.modules.ticket.application.usecase.EventAccessStats;
 import com.gresk.modules.ticket.application.usecase.GetEventAccessStatsUseCase;
-import com.gresk.modules.ticket.domain.exception.UnauthorizedTicketAccessException;
 import com.gresk.modules.ticket.domain.model.Ticket;
-import com.gresk.shared.domain.id.TicketId;
 import com.gresk.modules.ticket.domain.model.TicketStatus;
 import com.gresk.modules.ticket.domain.port.out.TicketRepository;
+import com.gresk.shared.domain.exception.NotFoundException;
+import com.gresk.shared.domain.id.EventId;
+import com.gresk.shared.domain.id.TicketId;
 import org.junit.jupiter.api.Test;
 
+import java.math.BigDecimal;
 import java.time.ZonedDateTime;
 import java.util.List;
-import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 class GetEventAccessStatsUseCaseTest {
 
     private final TicketRepository tickets = mock(TicketRepository.class);
-    private final EventRepository events = mock(EventRepository.class);
+    private final EventApi events = mock(EventApi.class);
     private final GetEventAccessStatsUseCase useCase = new GetEventAccessStatsUseCase(tickets, events);
 
     private static Ticket ticket(TicketStatus status, ZonedDateTime usedAt) {
@@ -40,10 +40,9 @@ class GetEventAccessStatsUseCaseTest {
     }
 
     private void eventOwnedBy(String promoterId) {
-        Event e = mock(Event.class);
-        when(e.getPromoterId()).thenReturn(PromoterId.of(promoterId));
-        when(e.getCapacity()).thenReturn(Capacity.of(100));
-        when(events.findById(any())).thenReturn(Optional.of(e));
+        EventView event = new EventView(UUID.randomUUID(), UUID.fromString(promoterId), "Bolo", null, EventView.Status.PUBLISHED, null,
+                Set.of(), new BigDecimal("20"), "EUR", 100, 0, null, null, List.of(), new EventView.Ratings(0, 0, 0, 0, 0, 0, 0));
+        when(events.getOwned(any(), eq(UUID.fromString(promoterId)))).thenReturn(event);
     }
 
     @Test
@@ -71,9 +70,9 @@ class GetEventAccessStatsUseCaseTest {
 
     @Test
     void otherPromoter_isRejected() {
-        eventOwnedBy(UUID.randomUUID().toString());
+        when(events.getOwned(any(), any())).thenThrow(new NotFoundException("EVENT_NOT_FOUND", "No existe"));
 
         assertThatThrownBy(() -> useCase.execute(EventId.generate().value().toString(), UUID.randomUUID().toString()))
-                .isInstanceOf(UnauthorizedTicketAccessException.class);
+                .isInstanceOf(NotFoundException.class);
     }
 }

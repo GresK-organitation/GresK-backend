@@ -1,23 +1,20 @@
 package com.gresk.modules.musicdna.application.usecase;
 
-import com.gresk.modules.event.domain.exception.EventNotFoundException;
-import com.gresk.modules.event.domain.model.Event;
-import com.gresk.shared.domain.id.EventId;
-import com.gresk.modules.event.domain.port.out.EventRepository;
-import com.gresk.modules.musicdna.domain.exception.MusicDnaEventNotOwnedException;
+import com.gresk.modules.event.api.EventApi;
 import com.gresk.modules.musicdna.domain.model.AudienceDnaAggregator;
 import com.gresk.modules.musicdna.domain.model.AudienceDnaInsight;
 import com.gresk.modules.musicdna.domain.model.UserMusicDna;
 import com.gresk.modules.musicdna.domain.port.out.MusicDnaRepository;
-import com.gresk.shared.domain.id.PromoterId;
 import com.gresk.modules.ticket.domain.model.Ticket;
 import com.gresk.modules.ticket.domain.model.TicketStatus;
 import com.gresk.modules.ticket.domain.port.out.TicketRepository;
+import com.gresk.shared.domain.id.EventId;
 import com.gresk.shared.domain.id.UserId;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.UUID;
 
 /**
  * Perfil de audiencia (B2B): promedio del ADN Musical de los asistentes
@@ -29,29 +26,24 @@ import java.util.List;
 @Service
 public class GetEventAudienceDnaInsightsUseCase {
 
-    private final EventRepository    eventRepository;
+    private final EventApi events;
     private final TicketRepository   ticketRepository;
     private final MusicDnaRepository musicDnaRepository;
     private final int                minSampleSize;
 
     public GetEventAudienceDnaInsightsUseCase(
-            EventRepository eventRepository,
+            EventApi events,
             TicketRepository ticketRepository,
             MusicDnaRepository musicDnaRepository,
             @Value("${gresk.musicdna.b2b-min-sample-size}") int minSampleSize) {
-        this.eventRepository = eventRepository;
+        this.events = events;
         this.ticketRepository = ticketRepository;
         this.musicDnaRepository = musicDnaRepository;
         this.minSampleSize = minSampleSize;
     }
 
     public AudienceDnaInsight execute(EventId eventId, String promoterId) {
-        Event event = eventRepository.findById(eventId)
-                .orElseThrow(() -> new EventNotFoundException(eventId.toString()));
-
-        if (!event.getPromoterId().equals(PromoterId.of(promoterId))) {
-            throw new MusicDnaEventNotOwnedException();
-        }
+        events.getOwned(eventId.value(), UUID.fromString(promoterId));
 
         List<UserId> attendeeIds = ticketRepository.findByEventId(eventId).stream()
                 .filter(ticket -> ticket.getStatus() == TicketStatus.USED)

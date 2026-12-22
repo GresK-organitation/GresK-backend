@@ -12,7 +12,7 @@ import java.util.UUID;
  * Puerto anti-corrupción hacia el módulo {@code event} (el listado público de venta de
  * entradas). {@code show} nunca conoce el modelo interno del módulo {@code event} (ni al
  * revés) -- el adaptador de infraestructura traduce estas llamadas a
- * {@code event.CreateEventUseCase}/{@code event.UpdateEventUseCase}/{@code event.PublishEventUseCase}.
+ * {@code event.api.EventListingApi}.
  *
  * Se parte deliberadamente en dos operaciones: {@link #saveDraftListing} se invoca cada vez
  * que el promotor rellena o edita la ficha de venta pública en el formulario único de creación

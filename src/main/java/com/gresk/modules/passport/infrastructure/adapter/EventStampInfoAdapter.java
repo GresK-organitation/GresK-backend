@@ -1,9 +1,7 @@
 package com.gresk.modules.passport.infrastructure.adapter;
 
-import com.gresk.modules.event.domain.model.Event;
-import com.gresk.shared.domain.id.EventId;
-import com.gresk.modules.event.domain.model.VenueSnapshot;
-import com.gresk.modules.event.domain.port.out.EventRepository;
+import com.gresk.modules.event.api.EventApi;
+import com.gresk.modules.event.api.EventView;
 import com.gresk.modules.passport.domain.exception.EventNotFoundForStampException;
 import com.gresk.modules.passport.domain.port.out.EventStampInfoPort;
 import lombok.RequiredArgsConstructor;
@@ -15,25 +13,22 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class EventStampInfoAdapter implements EventStampInfoPort {
 
-    private final EventRepository eventRepository;
+    private final EventApi events;
 
     @Override
     public EventStampInfo fetch(UUID eventId) {
-        Event event = eventRepository.findById(EventId.of(eventId.toString()))
+        EventView event = events.find(eventId)
                 .orElseThrow(() -> new EventNotFoundForStampException("Evento no encontrado: " + eventId));
-
-        VenueSnapshot venue = event.getVenueSnapshot();
-
         return new EventStampInfo(
                 eventId,
-                event.getPromoterId().value(),
-                event.getTitle(),
-                event.getCoverImage() != null ? event.getCoverImage().value() : null,
-                venue != null ? venue.venueId().value() : null,
-                venue != null ? venue.venueName() : null,
-                venue != null ? venue.city() : null,
-                event.getCapacity() != null ? event.getCapacity().total() : Integer.MAX_VALUE,
-                event.getEventDate()
+                event.promoterId(),
+                event.title(),
+                event.coverAssetId(),
+                event.venue() != null ? event.venue().id() : null,
+                event.venueName(),
+                event.city(),
+                event.totalCapacity() != null ? event.totalCapacity() : Integer.MAX_VALUE,
+                event.date()
         );
     }
 }

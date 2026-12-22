@@ -1,8 +1,7 @@
 package com.gresk.modules.review.application.usecase;
 
-import com.gresk.modules.event.domain.model.Event;
-import com.gresk.modules.event.domain.model.EventStatus;
-import com.gresk.modules.event.domain.port.out.EventRepository;
+import com.gresk.modules.event.api.EventApi;
+import com.gresk.modules.event.api.EventView;
 import com.gresk.modules.review.domain.port.out.ReviewRepository;
 import com.gresk.modules.review.infrastructure.web.AttendedEventResponse;
 import com.gresk.modules.review.infrastructure.web.AttendedEventResponseMapper;
@@ -23,7 +22,7 @@ import java.util.UUID;
 public class GetUserAttendedEventsUseCase {
 
     private final TicketRepository             ticketRepository;
-    private final EventRepository              eventRepository;
+    private final EventApi events;
     private final ReviewRepository             reviewRepository;
     private final AttendedEventResponseMapper  mapper;
 
@@ -37,20 +36,14 @@ public class GetUserAttendedEventsUseCase {
         return ticketRepository.findByUserId(uid).stream()
                 .filter(ticket -> ticket.getStatus() != TicketStatus.CANCELLED)
                 .map(ticket -> {
-                    Event event = eventRepository.findById(ticket.getEventId())
+                    EventView event = events.find(ticket.getEventId().value())
                             .orElseThrow(() -> new IllegalStateException(
                                     "Event not found for ticket: " + ticket.getId()));
-                    if (!hasStarted(event, now)) return null;
+                    if (!event.hasStarted(now)) return null;
                     return mapper.toResponse(ticket, event,
                             reviewRepository.findByTicketId(ticket.getId()).orElse(null));
                 })
                 .filter(Objects::nonNull)
                 .toList();
-    }
-
-    private static boolean hasStarted(Event event, Instant now) {
-        return event.getStatus() != EventStatus.CANCELLED
-                && event.getEventDate() != null
-                && !event.getEventDate().isAfter(now);
     }
 }

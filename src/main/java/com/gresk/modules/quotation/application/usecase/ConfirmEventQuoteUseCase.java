@@ -1,11 +1,10 @@
 package com.gresk.modules.quotation.application.usecase;
 
-import com.gresk.modules.event.domain.exception.ForbiddenOperationException;
-import com.gresk.shared.domain.id.PromoterId;
 import com.gresk.modules.quotation.domain.exception.EventQuoteNotFoundException;
 import com.gresk.modules.quotation.domain.model.EventQuote;
 import com.gresk.modules.quotation.domain.model.QuoteId;
 import com.gresk.modules.quotation.domain.port.out.EventQuoteRepositoryPort;
+import com.gresk.shared.domain.id.PromoterId;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -19,11 +18,8 @@ public class ConfirmEventQuoteUseCase {
     @Transactional
     public EventQuote execute(String quoteId, String promoterId) {
         EventQuote quote = eventQuoteRepository.findById(QuoteId.of(quoteId))
+                .filter(found -> found.getPromoterId().equals(PromoterId.of(promoterId)))
                 .orElseThrow(() -> new EventQuoteNotFoundException(quoteId));
-
-        if (!quote.getPromoterId().equals(PromoterId.of(promoterId))) {
-            throw new ForbiddenOperationException("Quote does not belong to this promoter");
-        }
 
         quote.confirm();
         return eventQuoteRepository.save(quote);

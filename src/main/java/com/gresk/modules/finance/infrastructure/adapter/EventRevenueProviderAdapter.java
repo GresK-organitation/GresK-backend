@@ -1,16 +1,15 @@
 package com.gresk.modules.finance.infrastructure.adapter;
 
-import com.gresk.modules.event.domain.model.Event;
-import com.gresk.shared.domain.id.EventId;
-import com.gresk.modules.event.domain.port.out.EventRepository;
-import com.gresk.modules.finance.domain.exception.EventNotFoundException;
+import com.gresk.modules.event.api.EventApi;
+import com.gresk.modules.event.api.EventView;
 import com.gresk.modules.finance.domain.model.valueobject.EventRevenueSnapshot;
 import com.gresk.modules.finance.domain.port.out.EventRevenueProviderPort;
-import com.gresk.shared.domain.id.PromoterId;
 import com.gresk.modules.ticket.domain.model.Ticket;
 import com.gresk.modules.ticket.domain.model.TicketRevenue;
 import com.gresk.modules.ticket.domain.model.TicketStatus;
 import com.gresk.modules.ticket.domain.port.out.TicketRepository;
+import com.gresk.shared.domain.id.EventId;
+import com.gresk.shared.domain.id.PromoterId;
 import com.gresk.shared.domain.valueobject.Money;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -28,19 +27,18 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class EventRevenueProviderAdapter implements EventRevenueProviderPort {
 
-    private final EventRepository  eventRepository;
+    private final EventApi events;
     private final TicketRepository ticketRepository;
 
     @Override
     public EventRevenueSnapshot getRevenueSnapshot(UUID eventId) {
-        Event event = findEvent(eventId);
-        List<Ticket> tickets = ticketRepository.findByEventId(event.getId());
+        EventView event = events.get(eventId);
+        List<Ticket> tickets = ticketRepository.findByEventId(new EventId(eventId));
         long ticketsSold = tickets.stream().filter(t -> t.getStatus() != TicketStatus.CANCELLED).count();
 
         Money grossBoxOffice;
-        if (event.getPrice() != null) {
-            grossBoxOffice = new Money(
-                    TicketRevenue.gross(tickets, event.getPrice()), event.getPrice().currency());
+        if (event.price() != null) {
+            grossBoxOffice = new Money(TicketRevenue.gross(tickets, event.price()), event.currency());
         } else {
             grossBoxOffice = Money.zero("EUR");
         }
@@ -50,11 +48,6 @@ public class EventRevenueProviderAdapter implements EventRevenueProviderPort {
 
     @Override
     public PromoterId getPromoterIdForEvent(UUID eventId) {
-        return findEvent(eventId).getPromoterId();
-    }
-
-    private Event findEvent(UUID eventId) {
-        return eventRepository.findById(new EventId(eventId))
-                .orElseThrow(() -> new EventNotFoundException(eventId.toString()));
+        return PromoterId.of(events.get(eventId).promoterId());
     }
 }

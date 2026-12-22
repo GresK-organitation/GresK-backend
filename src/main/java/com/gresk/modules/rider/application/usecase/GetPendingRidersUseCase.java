@@ -1,14 +1,13 @@
 package com.gresk.modules.rider.application.usecase;
 
-import com.gresk.modules.event.domain.model.Event;
-import com.gresk.shared.domain.id.EventId;
-import com.gresk.modules.event.domain.port.out.EventRepository;
-import com.gresk.shared.domain.id.PromoterId;
+import com.gresk.modules.event.api.EventApi;
+import com.gresk.modules.event.api.EventView;
 import com.gresk.modules.rider.application.dto.PendingRiderDto;
 import com.gresk.modules.rider.domain.model.EventRiderChecklist;
 import com.gresk.modules.rider.domain.model.TechnicalRider;
 import com.gresk.modules.rider.domain.port.out.ChecklistRepositoryPort;
 import com.gresk.modules.rider.domain.port.out.RiderRepositoryPort;
+import com.gresk.shared.domain.id.PromoterId;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -17,7 +16,9 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -25,7 +26,7 @@ public class GetPendingRidersUseCase {
 
     private final ChecklistRepositoryPort checklistRepository;
     private final RiderRepositoryPort     riderRepository;
-    private final EventRepository         eventRepository;
+    private final EventApi events;
 
     @Transactional(readOnly = true)
     public List<PendingRiderDto> execute(String promoterId) {
@@ -35,6 +36,8 @@ public class GetPendingRidersUseCase {
         List<EventRiderChecklist> checklists = checklistRepository
                 .findByPromoterIdAndDateRange(PromoterId.of(promoterId), now, thirtyDaysOut);
 
+        Map<UUID, EventView> eventsById = events.findAll(checklists.stream().map(c -> c.getEventId().value()).toList());
+
         List<PendingRiderDto> result = new ArrayList<>();
         for (EventRiderChecklist checklist : checklists) {
             long required  = checklist.getItems().stream().filter(e -> e.required()).count();
@@ -42,17 +45,16 @@ public class GetPendingRidersUseCase {
             long pending   = required - confirmed;
             if (pending <= 0) continue;
 
-            Optional<Event> eventOpt = eventRepository.findById(checklist.getEventId());
+            EventView event = eventsById.get(checklist.getEventId().value());
             Optional<TechnicalRider> riderOpt = riderRepository.findById(checklist.getRiderId());
-            if (eventOpt.isEmpty() || riderOpt.isEmpty()) continue;
+            if (event == null || riderOpt.isEmpty()) continue;
 
-            Event event = eventOpt.get();
             TechnicalRider rider = riderOpt.get();
 
             result.add(new PendingRiderDto(
                     checklist.getEventId().toString(),
-                    event.getTitle(),
-                    event.getEventDate(),
+                    event.title(),
+                    event.date(),
                     rider.getId().toString(),
                     rider.getName(),
                     (int) pending,

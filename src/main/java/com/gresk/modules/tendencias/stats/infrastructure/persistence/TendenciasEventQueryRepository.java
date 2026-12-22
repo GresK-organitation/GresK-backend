@@ -1,17 +1,25 @@
 package com.gresk.modules.tendencias.stats.infrastructure.persistence;
 
-import com.gresk.modules.event.infrastructure.persistence.EventEntity;
-import org.springframework.data.jpa.repository.Query;
-import org.springframework.data.repository.Repository;
-import org.springframework.data.repository.query.Param;
+import com.gresk.modules.tendencias.stats.application.dto.HighestSellThroughRow;
+import com.gresk.modules.tendencias.stats.application.dto.MostDiscussedEventRow;
+import lombok.RequiredArgsConstructor;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
+import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.List;
-import java.util.UUID;
 
-public interface TendenciasEventQueryRepository extends Repository<EventEntity, UUID> {
+@Repository
+@RequiredArgsConstructor
+@Transactional(readOnly = true)
+public class TendenciasEventQueryRepository {
 
-    @Query(value = """
+    private final JdbcClient jdbc;
+
+    public List<MostDiscussedEventRow> findMostDiscussedEvents(Instant from, Instant to, int limit) {
+        return jdbc.sql("""
         SELECT r.event_id AS eventId, e.title AS eventTitle, COUNT(r.id) AS reviewCount
         FROM reviews r
         JOIN events e ON e.id = r.event_id
@@ -19,11 +27,15 @@ public interface TendenciasEventQueryRepository extends Repository<EventEntity, 
         GROUP BY r.event_id, e.title
         ORDER BY reviewCount DESC
         LIMIT :limit
-        """, nativeQuery = true)
-    List<MostDiscussedEventRow> findMostDiscussedEvents(
-            @Param("from") Instant from, @Param("to") Instant to, @Param("limit") int limit);
+        """)
+                .param("from", Timestamp.from(from))
+                .param("to", Timestamp.from(to))
+                .param("limit", limit)
+                .query(MostDiscussedEventRow.class).list();
+    }
 
-    @Query(value = """
+    public List<HighestSellThroughRow> findHighestSellThrough(Instant from, Instant to, int limit) {
+        return jdbc.sql("""
         SELECT id AS eventId, title AS eventTitle,
                CASE WHEN total_capacity > 0
                     THEN CAST(total_capacity - available_capacity AS DECIMAL(12,4)) / total_capacity * 100
@@ -35,7 +47,10 @@ public interface TendenciasEventQueryRepository extends Repository<EventEntity, 
           AND total_capacity IS NOT NULL AND total_capacity > 0
         ORDER BY sellThroughPercent DESC
         LIMIT :limit
-        """, nativeQuery = true)
-    List<HighestSellThroughRow> findHighestSellThrough(
-            @Param("from") Instant from, @Param("to") Instant to, @Param("limit") int limit);
+        """)
+                .param("from", Timestamp.from(from))
+                .param("to", Timestamp.from(to))
+                .param("limit", limit)
+                .query(HighestSellThroughRow.class).list();
+    }
 }

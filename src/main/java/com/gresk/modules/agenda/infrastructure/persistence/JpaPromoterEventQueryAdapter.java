@@ -2,12 +2,11 @@ package com.gresk.modules.agenda.infrastructure.persistence;
 
 import com.gresk.modules.agenda.domain.model.AgendaGresKEvent;
 import com.gresk.modules.agenda.domain.port.out.PromoterEventQueryPort;
-import com.gresk.modules.event.infrastructure.persistence.EventEntity;
-import com.gresk.modules.event.infrastructure.persistence.EventJpaRepository;
+import com.gresk.modules.event.api.EventApi;
+import com.gresk.modules.event.api.EventView;
 import com.gresk.shared.domain.id.PromoterId;
 import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Repository;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.stereotype.Component;
 
 import java.time.Instant;
 import java.util.List;
@@ -17,41 +16,19 @@ import java.util.List;
  * el repositorio JPA del módulo event. La dependencia es exclusivamente a
  * nivel de infraestructura — el dominio de agenda no conoce el dominio de event.
  */
-@Repository
+@Component
 @RequiredArgsConstructor
-@Transactional(readOnly = true)
 public class JpaPromoterEventQueryAdapter implements PromoterEventQueryPort {
 
-    private final EventJpaRepository eventRepo;
+    private final EventApi events;
 
     @Override
     public List<AgendaGresKEvent> findByPromoterAndDateRange(PromoterId promoterId, Instant from, Instant to) {
-        return eventRepo.findByPromoterAndDateRange(promoterId.value(), from, to)
-                .stream()
-                .map(this::toAgendaItem)
-                .toList();
+        return events.findByPromoter(promoterId.value(), from, to).stream().map(JpaPromoterEventQueryAdapter::toAgendaItem).toList();
     }
 
-    private AgendaGresKEvent toAgendaItem(EventEntity e) {
-        int soldPercentage = 0;
-        if (e.getTotalCapacity() != null && e.getTotalCapacity() > 0) {
-            int available = e.getAvailableCapacity() != null ? e.getAvailableCapacity() : 0;
-            soldPercentage = (int) Math.round(
-                    (e.getTotalCapacity() - available) / (double) e.getTotalCapacity() * 100
-            );
-        }
-        String genres = e.getGenres().isEmpty() ? null
-                : e.getGenres().stream().map(Enum::name).sorted().collect(java.util.stream.Collectors.joining(", "));
-
-        return new AgendaGresKEvent(
-                e.getId().toString(),
-                e.getTitle(),
-                e.getEventDate(),
-                e.getStatus()  != null ? e.getStatus().name()  : null,
-                genres,
-                e.getVenueCitySnapshot(),
-                e.getVenueNameSnapshot(),
-                soldPercentage
-        );
+    private static AgendaGresKEvent toAgendaItem(EventView event) {
+        return new AgendaGresKEvent(event.id().toString(), event.title(), event.date(), event.status().name(), event.genresText(),
+                event.city(), event.venueName(), event.soldPercentage());
     }
 }

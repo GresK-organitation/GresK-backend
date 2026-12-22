@@ -1,15 +1,7 @@
 package com.gresk.modules.show.infrastructure.event;
 
-import com.gresk.modules.event.application.query.GetEventQuery;
-import com.gresk.modules.event.application.usecase.CreateEventCommand;
-import com.gresk.modules.event.application.usecase.CreateEventUseCase;
-import com.gresk.modules.event.application.usecase.GetEventUseCase;
-import com.gresk.modules.event.application.usecase.PublishEventUseCase;
-import com.gresk.modules.event.application.usecase.UpdateEventCommand;
-import com.gresk.modules.event.application.usecase.UpdateEventUseCase;
-import com.gresk.modules.event.domain.exception.EventNotFoundException;
-import com.gresk.modules.event.domain.model.Event;
-import com.gresk.modules.event.domain.model.VenueSnapshot;
+import com.gresk.modules.event.api.EventApi;
+import com.gresk.modules.event.api.EventListingApi;
 import com.gresk.modules.show.domain.port.out.MarketplaceListingPort;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -17,6 +9,7 @@ import org.springframework.stereotype.Component;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 /**
  * Adaptador anti-corrupción hacia el módulo {@code event} (ver Javadoc de
@@ -29,62 +22,35 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class MarketplaceListingAdapter implements MarketplaceListingPort {
 
-    private final CreateEventUseCase  createEventUseCase;
-    private final UpdateEventUseCase  updateEventUseCase;
-    private final PublishEventUseCase publishEventUseCase;
-    private final GetEventUseCase     getEventUseCase;
+    private final EventListingApi listings;
+    private final EventApi events;
 
     @Override
     public UUID saveDraftListing(SaveDraftListingRequest r) {
-        List<String> genres = List.copyOf(r.genres());
-        List<String> artistIds = r.artistIds() != null ? r.artistIds() : List.of();
-
-        if (r.existingMarketplaceEventId() == null) {
-            CreateEventCommand command = new CreateEventCommand(
-                    r.promoterId(), r.title(), genres, r.ticketPrice(), r.currency(), r.totalCapacity(),
-                    r.eventDate(), null,
-                    r.venueId(),
-                    r.coverImageFile(), artistIds,
-                    false, null, null,
-                    r.description()
-            );
-            Event created = createEventUseCase.execute(command);
-            return created.getId().value();
-        }
-
-        UpdateEventCommand command = new UpdateEventCommand(
-                r.existingMarketplaceEventId().toString(), r.promoterId(),
-                r.title(), r.description(), genres, r.ticketPrice(), r.currency(), r.totalCapacity(),
-                r.eventDate(), r.venueId(),
-                r.coverImageFile(), artistIds
-        );
-        Event updated = updateEventUseCase.execute(command);
-        return updated.getId().value();
+        var listing = new EventListingApi.EventListing(UUID.fromString(r.promoterId()), r.title(), r.description(), List.copyOf(r.genres()),
+                r.ticketPrice(), r.currency(), r.totalCapacity(), r.eventDate(),
+                r.venueId() != null ? UUID.fromString(r.venueId()) : null,
+                r.artistIds() != null ? r.artistIds().stream().map(UUID::fromString).toList() : List.of(),
+                r.coverImageFile());
+        if (r.existingMarketplaceEventId() == null) return listings.create(listing);
+        listings.update(r.existingMarketplaceEventId(), listing);
+        return r.existingMarketplaceEventId();
     }
 
     @Override
     public void publish(UUID marketplaceEventId, String promoterId) {
-        publishEventUseCase.execute(marketplaceEventId.toString(), promoterId);
+        listings.publish(marketplaceEventId, UUID.fromString(promoterId));
     }
 
     @Override
     public Optional<DraftListingSnapshot> findDraftListing(UUID marketplaceEventId, String promoterId) {
-        Event event;
-        try {
-            event = getEventUseCase.execute(new GetEventQuery(marketplaceEventId.toString(), promoterId));
-        } catch (EventNotFoundException e) {
-            return Optional.empty();
-        }
-
-        VenueSnapshot venue = event.getVenueSnapshot();
-        return Optional.of(new DraftListingSnapshot(
-                event.getGenres().stream().map(Enum::name).collect(java.util.stream.Collectors.toSet()),
-                event.getPrice() != null ? event.getPrice().amount()   : null,
-                event.getPrice() != null ? event.getPrice().currency() : null,
-                event.getCapacity() != null ? event.getCapacity().total() : null,
-                venue != null ? venue.venueId().toString() : null,
-                event.getDescription(),
-                event.getArtistIds().stream().map(UUID::toString).toList()
-        ));
+        return events.find(marketplaceEventId)
+                .filter(event -> event.promoterId().toString().equals(promoterId))
+                .map(event -> new DraftListingSnapshot(
+                        event.genres().stream().map(Enum::name).collect(Collectors.toSet()),
+                        event.price(), event.currency(), event.totalCapacity(),
+                        event.venue() != null ? event.venue().id().toString() : null,
+                        event.description(),
+                        event.artistIds().stream().map(UUID::toString).toList()));
     }
 }

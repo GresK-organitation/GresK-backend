@@ -1,188 +1,124 @@
 package com.gresk.modules.event.domain.model;
 
-import com.gresk.shared.domain.id.EventId;
-import com.gresk.shared.domain.exception.ValidationException;
 import com.gresk.modules.event.domain.exception.EventAlreadyStartedException;
 import com.gresk.modules.event.domain.exception.EventNotOnSaleException;
 import com.gresk.modules.event.domain.exception.EventSoldOutException;
 import com.gresk.modules.event.domain.exception.IncompleteEventException;
 import com.gresk.modules.event.domain.exception.InvalidEventTransitionException;
-import com.gresk.shared.domain.id.PromoterId;
 import com.gresk.shared.domain.MusicGenre;
+import com.gresk.shared.domain.exception.ValidationException;
+import com.gresk.shared.domain.id.EventId;
+import com.gresk.shared.domain.id.PromoterId;
 import com.gresk.shared.domain.valueobject.AssetId;
-import com.gresk.shared.domain.valueobject.Percentage;
 
 import java.math.BigDecimal;
-import java.math.RoundingMode;
-import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
+/** Un concierto a la venta o en preparación: su ficha, su aforo, su precio y las medias de sus valoraciones. */
 public final class Event {
 
-    private final EventId      id;
-    private final PromoterId   promoterId;
-    private final Instant      createdAt;
+    private final EventId    id;
+    private final PromoterId promoterId;
+    private final Instant    createdAt;
 
-    private Long              version;           // bloqueo optimista; null hasta que se guarda por primera vez
-    private String            title;
-    private String            description;       // null mientras no se rellene la ficha de venta
+    private String           title;
+    private String           description;       // null mientras no se rellene la ficha de venta
     private EventStatus      status;
     private Set<MusicGenre>  genres;
     private Price            price;
-    private Price            discountedPrice;   // null mientras no se aplique descuento
+    private Price            discountedPrice;   // null si ahora mismo se vende al precio original
+    private FlashDeal        flashDeal;         // null si no hay rebaja, ni activa ni preparada
     private Capacity         capacity;
     private Instant          eventDate;
-    private VenueSnapshot    venueSnapshot;
+    private VenueSnapshot    venue;
     private Instant          revealAt;
     private AssetId          coverImage;
-    private List<UUID>       artistIds;         // FKs al agregado Artist; orden = orden de cartel (cabeza primero)
+    private List<UUID>       artistIds;         // en el orden del cartel, cabeza primero
     private EventRatingStats ratingStats;
 
-    // ── Flash Deal ───────────────────────────────────────────────────────────
-    private boolean flashDealEnabled;
-    private Integer flashDealHoursThreshold;   // null si no configurado
-    private Integer flashDealDiscountPercent;  // 1–99
-    private boolean flashDealApplied;          // true mientras la rebaja está activa
-    private BigDecimal flashDealPrice;         // precio exacto rebajado; null = calcular con el porcentaje
-    private Integer flashDealDurationHours;    // null = hasta que la promotora lo quite
-    private Instant flashDealEndsAt;           // se calcula al activarse
-
-    private Event(EventId id, String title, PromoterId promoterId,
-                  Set<MusicGenre> genres, Price price, Price discountedPrice,
-                  Capacity capacity, Instant eventDate,
-                  VenueSnapshot venueSnapshot, Instant revealAt,
-                  AssetId coverImage, List<UUID> artistIds,
-                  EventStatus status, Instant createdAt,
-                  EventRatingStats ratingStats,
-                  boolean flashDealEnabled, Integer flashDealHoursThreshold,
-                  Integer flashDealDiscountPercent, boolean flashDealApplied,
-                  String description, BigDecimal flashDealPrice,
-                  Integer flashDealDurationHours, Instant flashDealEndsAt) {
-        this.id                       = id;
-        this.title                    = title;
-        this.description              = description;
-        this.promoterId               = promoterId;
-        this.genres                   = genres != null ? new java.util.HashSet<>(genres) : new java.util.HashSet<>();
-        this.price                    = price;
-        this.discountedPrice          = discountedPrice;
-        this.capacity                 = capacity;
-        this.eventDate                = eventDate;
-        this.venueSnapshot            = venueSnapshot;
-        this.revealAt                 = revealAt;
-        this.coverImage               = coverImage;
-        this.artistIds                = artistIds != null ? new java.util.ArrayList<>(artistIds) : new java.util.ArrayList<>();
-        this.status                   = status;
-        this.createdAt                = createdAt;
-        this.ratingStats              = ratingStats != null ? ratingStats : EventRatingStats.empty();
-        this.flashDealEnabled         = flashDealEnabled;
-        this.flashDealHoursThreshold  = flashDealHoursThreshold;
-        this.flashDealDiscountPercent = flashDealDiscountPercent;
-        this.flashDealApplied         = flashDealApplied;
-        this.flashDealPrice           = flashDealPrice;
-        this.flashDealDurationHours   = flashDealDurationHours;
-        this.flashDealEndsAt          = flashDealEndsAt;
+    private Event(EventId id, PromoterId promoterId, Instant createdAt, String title, String description, EventStatus status,
+                  Set<MusicGenre> genres, Price price, Price discountedPrice, FlashDeal flashDeal, Capacity capacity,
+                  Instant eventDate, VenueSnapshot venue, Instant revealAt, AssetId coverImage, List<UUID> artistIds,
+                  EventRatingStats ratingStats) {
+        this.id              = id;
+        this.promoterId      = promoterId;
+        this.createdAt       = createdAt;
+        this.title           = title;
+        this.description     = description;
+        this.status          = status;
+        this.genres          = Set.copyOf(genres);
+        this.price           = price;
+        this.discountedPrice = discountedPrice;
+        this.flashDeal       = flashDeal;
+        this.capacity        = capacity;
+        this.eventDate       = eventDate;
+        this.venue           = venue;
+        this.revealAt        = revealAt;
+        this.coverImage      = coverImage;
+        this.artistIds       = List.copyOf(artistIds);
+        this.ratingStats     = ratingStats;
     }
 
-    // ── Factorías ────────────────────────────────────────────────────────────
-
+    /** Un borrador con solo el título; el resto de la ficha se va rellenando. */
     public static Event create(String title, PromoterId promoterId) {
-        return new Event(
-                EventId.generate(), title, promoterId,
-                null, null, null, null, null, null, null, null, null,
-                EventStatus.DRAFT, Instant.now(), EventRatingStats.empty(),
-                false, null, null, false, null, null, null, null
-        );
+        return new Event(EventId.generate(), promoterId, Instant.now(), requireTitle(title), null, EventStatus.DRAFT, Set.of(),
+                null, null, null, null, null, null, null, null, List.of(), EventRatingStats.empty());
     }
 
-    /** Reconstitución completa incluyendo stats de valoración y flash deal. */
-    public static Event reconstitute(EventId id, String title, PromoterId promoterId,
-                                     Set<MusicGenre> genres, Price price, Price discountedPrice,
-                                     Capacity capacity, Instant eventDate,
-                                     VenueSnapshot venueSnapshot, Instant revealAt,
-                                     AssetId coverImage, List<UUID> artistIds,
-                                     EventStatus status, Instant createdAt,
-                                     EventRatingStats ratingStats,
-                                     boolean flashDealEnabled, Integer flashDealHoursThreshold,
-                                     Integer flashDealDiscountPercent, boolean flashDealApplied,
-                                     String description, BigDecimal flashDealPrice,
-                                     Integer flashDealDurationHours, Instant flashDealEndsAt) {
-        return new Event(id, title, promoterId, genres, price, discountedPrice,
-                capacity, eventDate, venueSnapshot, revealAt,
-                coverImage, artistIds, status, createdAt, ratingStats,
-                flashDealEnabled, flashDealHoursThreshold,
-                flashDealDiscountPercent, flashDealApplied, description,
-                flashDealPrice, flashDealDurationHours, flashDealEndsAt);
+    /** Un evento ya guardado. */
+    public static Event reconstitute(EventId id, PromoterId promoterId, Instant createdAt, String title, String description,
+                                     EventStatus status, Set<MusicGenre> genres, Price price, Price discountedPrice,
+                                     FlashDeal flashDeal, Capacity capacity, Instant eventDate, VenueSnapshot venue,
+                                     Instant revealAt, AssetId coverImage, List<UUID> artistIds, EventRatingStats ratingStats) {
+        return new Event(id, promoterId, createdAt, title, description, status, genres, price, discountedPrice, flashDeal,
+                capacity, eventDate, venue, revealAt, coverImage, artistIds, ratingStats);
     }
 
-    // ── Comportamientos ──────────────────────────────────────────────────────
+    // ── Estados ──────────────────────────────────────────────────────────────
 
+    /** Abre la venta de un borrador con género, precio, aforo y fecha. */
     public void publish() {
-        if (genres == null || genres.isEmpty()) {
-            throw new IncompleteEventException("Para publicar el evento falta el género");
-        }
-        if (price == null) {
-            throw new IncompleteEventException("Para publicar el evento falta el precio");
-        }
-        if (capacity == null) {
-            throw new IncompleteEventException("Para publicar el evento falta el aforo");
-        }
-        if (eventDate == null) {
-            throw new IncompleteEventException("Para publicar el evento falta la fecha");
-        }
-        if (!status.canTransitionTo(EventStatus.PUBLISHED)) {
-            throw new InvalidEventTransitionException(
-                    "No se puede publicar un evento en estado " + status);
-        }
-        this.status = EventStatus.PUBLISHED;
+        // Agotado -> publicado también es una transición válida, pero la dan las plazas libres, no quien publica.
+        if (status != EventStatus.DRAFT) throw new InvalidEventTransitionException("No se puede publicar un evento en estado " + status);
+        requireForPublishing(!genres.isEmpty(), "el género");
+        requireForPublishing(price != null, "el precio");
+        requireForPublishing(capacity != null, "el aforo");
+        requireForPublishing(eventDate != null, "la fecha");
+        status = EventStatus.PUBLISHED;
     }
 
     public void finish() {
-        if (!status.canTransitionTo(EventStatus.FINISHED)) {
-            throw new InvalidEventTransitionException(
-                    "No se puede terminar un evento en estado " + status);
-        }
-        this.status = EventStatus.FINISHED;
+        transitionTo(EventStatus.FINISHED, "terminar");
     }
 
     public void cancel() {
-        if (!status.canTransitionTo(EventStatus.CANCELLED)) {
-            throw new InvalidEventTransitionException(
-                    "No se puede cancelar un evento en estado " + status);
-        }
-        this.status = EventStatus.CANCELLED;
+        transitionTo(EventStatus.CANCELLED, "cancelar");
     }
 
-    public void rename(String title) {
-        if (title == null || title.isBlank()) {
-            throw new IllegalArgumentException("Event title must not be blank");
-        }
-        this.title = title;
+    /** Un evento terminado o cancelado ya no se edita. */
+    public void assertEditable() {
+        if (isClosed()) throw new InvalidEventTransitionException("No se puede editar un evento en estado " + status);
     }
 
-    public void withDescription(String description) {
-        this.description = description;
+    private boolean isClosed() {
+        return status == EventStatus.FINISHED || status == EventStatus.CANCELLED;
     }
 
-    /**
-     * Cambia el aforo total conservando las entradas ya vendidas: {@code available} se
-     * recalcula como {@code newTotal - sold}, nunca se resetea a {@code newTotal} sin más
-     * (eso borraría el conteo de ventas reales de un evento ya publicado).
-     */
-    public void updateTotalCapacity(int newTotal) {
-        if (capacity == null) {
-            this.capacity = Capacity.of(newTotal);
-            return;
+    private void transitionTo(EventStatus target, String action) {
+        if (!status.canTransitionTo(target)) {
+            throw new InvalidEventTransitionException("No se puede " + action + " un evento en estado " + status);
         }
-        int sold = capacity.total() - capacity.available();
-        if (newTotal < sold) {
-            throw new IllegalArgumentException(
-                    "New totalCapacity (" + newTotal + ") cannot be less than tickets already sold (" + sold + ")");
-        }
-        this.capacity = new Capacity(newTotal, newTotal - sold);
+        status = target;
     }
+
+    private static void requireForPublishing(boolean present, String field) {
+        if (!present) throw new IncompleteEventException("Para publicar el evento falta " + field);
+    }
+
+    // ── Venta ────────────────────────────────────────────────────────────────
 
     /** Solo se venden entradas de conciertos publicados, que no han empezado y con plazas libres. */
     public void assertCanSellTickets(Instant now) {
@@ -195,70 +131,42 @@ public final class Event {
         if (eventDate == null || !eventDate.isAfter(now)) {
             throw new EventAlreadyStartedException();
         }
-        if (status == EventStatus.SOLD_OUT || capacity == null || capacity.available() == 0) {
+        if (status == EventStatus.SOLD_OUT || !hasFreeSeats()) {
             throw new EventSoldOutException();
         }
     }
 
-    /**
-     * Aplica un descuento al precio original de forma inmutable.
-     * El precio original se conserva; discountedPrice refleja el precio con descuento.
-     *
-     * @param percent porcentaje entre 0 y 100
-     */
-    public void applyDiscount(Percentage percent) {
-        if (price == null) {
-            throw new IncompleteEventException("Pon primero el precio de la entrada en la ficha");
-        }
-        BigDecimal reduction = price.amount().multiply(percent.asFraction());
-        BigDecimal newAmount = price.amount().subtract(reduction).setScale(2, RoundingMode.HALF_UP);
-        this.discountedPrice = new Price(newAmount, price.currency());
+    /** Lo que cuesta la entrada ahora mismo, con la rebaja si está activa. */
+    public Price effectivePrice() {
+        return discountedPrice != null ? discountedPrice : price;
     }
 
     /**
-     * Elimina el descuento activo, restaurando el precio original.
-     * Llamado automáticamente al desactivar el flash deal.
+     * Cambia el aforo sin perder las entradas vendidas. Si quedan plazas libres, un evento agotado vuelve a la venta; si no
+     * queda ninguna, uno publicado pasa a agotado.
      */
-    public void removeDiscount() {
-        this.discountedPrice = null;
+    public void changeTotalCapacity(int total) {
+        capacity = capacity == null ? Capacity.of(total) : capacity.resizedTo(total);
+        if (status == EventStatus.SOLD_OUT && hasFreeSeats()) status = EventStatus.PUBLISHED;
+        else if (status == EventStatus.PUBLISHED && !hasFreeSeats()) status = EventStatus.SOLD_OUT;
     }
 
-    // ── Flash Deal ───────────────────────────────────────────────────────────
-
-    /**
-     * Configura o actualiza el flash deal para este evento.
-     * Sustituye a cualquier descuento anterior.
-     *
-     * @param enabled          si el flash deal está activo
-     * @param hoursThreshold   horas antes del evento en que se activa (≥ 1)
-     * @param discountPercent  porcentaje de descuento a aplicar (1–99)
-     */
-    public void configureFlashDeal(boolean enabled, Integer hoursThreshold, Integer discountPercent) {
-        if (enabled) {
-            if (hoursThreshold == null || hoursThreshold < 1) {
-                throw new IllegalArgumentException("flashDealHoursThreshold must be >= 1");
-            }
-            if (discountPercent == null || discountPercent < 1 || discountPercent > 99) {
-                throw new IllegalArgumentException("flashDealDiscountPercent must be between 1 and 99");
-            }
-        }
-        endDiscount(); // una configuración nueva sustituye a la anterior, estuviera activa o no
-        if (!enabled) return;
-        this.flashDealEnabled         = true;
-        this.flashDealHoursThreshold  = hoursThreshold;
-        this.flashDealDiscountPercent = discountPercent;
+    private boolean hasFreeSeats() {
+        return capacity != null && capacity.available() > 0;
     }
 
+    // ── Rebaja ───────────────────────────────────────────────────────────────
+
     /**
-     * Fija un precio rebajado. Sustituye a cualquier descuento anterior y se activa en el
-     * acto si procede; si no, lo activan la publicación o el scheduler.
+     * Fija un precio rebajado. Sustituye a la rebaja anterior y se activa en el acto si procede; si no, la activan la
+     * publicación o el job de rebajas.
      *
-     * @param amount             precio exacto: mayor que 0 y menor que el original
-     * @param startsHoursBefore  horas antes del evento en que empieza; null = ya (o al abrir la venta)
-     * @param durationHours      cuánto dura una vez activo; null = hasta que se quite
+     * @param amount            precio exacto: mayor que 0 y menor que el original
+     * @param startsHoursBefore horas antes del evento en que empieza; {@code null} = ya, o al abrir la venta
+     * @param durationHours     cuánto dura una vez activa; {@code null} = hasta que se quite
      */
     public void setDiscount(BigDecimal amount, Integer startsHoursBefore, Integer durationHours, Instant now) {
-        if (status == EventStatus.FINISHED || status == EventStatus.CANCELLED) {
+        if (isClosed()) {
             throw new InvalidEventTransitionException("El evento ya ha terminado o está cancelado: no se puede cambiar el precio");
         }
         if (eventDate != null && !eventDate.isAfter(now)) {
@@ -267,188 +175,118 @@ public final class Event {
         if (price == null) {
             throw new IncompleteEventException("Pon primero el precio de la entrada en la ficha");
         }
-        BigDecimal target = amount.setScale(2, RoundingMode.HALF_UP);
-        if (target.signum() <= 0 || target.compareTo(price.amount()) >= 0) {
-            throw new ValidationException("INVALID_DISCOUNT", "El precio rebajado tiene que ser mayor que 0 y menor que el original");
-        }
-        if (startsHoursBefore != null && startsHoursBefore < 1) {
-            throw new ValidationException("INVALID_DISCOUNT", "El descuento tiene que empezar al menos 1 hora antes del evento");
-        }
-        if (durationHours != null && durationHours < 1) {
-            throw new ValidationException("INVALID_DISCOUNT", "El descuento tiene que durar al menos 1 hora");
-        }
-        endDiscount();
-        this.flashDealEnabled         = true;
-        this.flashDealPrice           = target;
-        this.flashDealHoursThreshold  = startsHoursBefore;
-        this.flashDealDurationHours   = durationHours;
-        this.flashDealDiscountPercent = percentOff(target);
+        scheduleDiscount(FlashDeal.toPrice(amount, price, startsHoursBefore, durationHours));
         applyDiscountIfDue(now);
     }
 
-    /** Quita el descuento, activo o programado, y vuelve al precio original. */
-    public void endDiscount() {
-        removeDiscount();
-        this.flashDealEnabled         = false;
-        this.flashDealHoursThreshold  = null;
-        this.flashDealDiscountPercent = null;
-        this.flashDealApplied         = false;
-        this.flashDealPrice           = null;
-        this.flashDealDurationHours   = null;
-        this.flashDealEndsAt          = null;
+    /** Prepara una rebaja en porcentaje para las últimas horas antes del evento. Sustituye a la anterior. */
+    public void scheduleDiscount(FlashDeal deal) {
+        endDiscount();
+        flashDeal = deal;
     }
 
-    /** Activa el descuento si ya le toca. Devuelve si lo ha activado. */
+    /** Quita la rebaja, activa o preparada, y vuelve al precio original. */
+    public void endDiscount() {
+        flashDeal = null;
+        discountedPrice = null;
+    }
+
+    /** Activa la rebaja si ya le toca. Solo con la venta abierta: en borrador espera a que se publique. */
     public boolean applyDiscountIfDue(Instant now) {
-        if (!isFlashDealEligible(now)) return false;
-        applyFlashDeal(now);
+        boolean onSale = status == EventStatus.PUBLISHED && hasFreeSeats() && eventDate != null && eventDate.isAfter(now);
+        if (flashDeal == null || !onSale || !flashDeal.isDue(eventDate, now)) return false;
+        flashDeal = flashDeal.appliedAt(now);
+        discountedPrice = flashDeal.priceOff(price);
         return true;
     }
 
-    /** Termina el descuento si se ha cumplido su duración. Devuelve si lo ha terminado. */
+    /** Termina la rebaja si se ha cumplido su duración. Devuelve si la ha terminado. */
     public boolean endDiscountIfExpired(Instant now) {
-        if (!flashDealApplied || flashDealEndsAt == null || now.isBefore(flashDealEndsAt)) return false;
+        if (flashDeal == null || !flashDeal.isExpired(now)) return false;
         endDiscount();
         return true;
     }
 
-    /**
-     * Determina si este evento debe recibir el descuento ahora mismo. Solo con la venta
-     * abierta: en borrador queda preparado hasta que se publique.
-     *
-     * @param now instante actual (inyectado para facilitar tests)
-     */
-    public boolean isFlashDealEligible(Instant now) {
-        if (!flashDealEnabled || flashDealApplied) return false;
-        if (status != EventStatus.PUBLISHED) return false;
-        if (capacity == null || capacity.available() == 0) return false;
-        if (eventDate == null || !eventDate.isAfter(now)) return false;
-        return flashDealHoursThreshold == null
-                || !now.isBefore(eventDate.minus(Duration.ofHours(flashDealHoursThreshold)));
+    // ── Ficha ────────────────────────────────────────────────────────────────
+
+    public void rename(String title) {
+        this.title = requireTitle(title);
     }
 
-    private void applyFlashDeal(Instant now) {
-        if (flashDealPrice != null) {
-            this.discountedPrice = new Price(flashDealPrice, price.currency());
-        } else {
-            applyDiscount(new Percentage(flashDealDiscountPercent));
-        }
-        this.flashDealApplied = true;
-        this.flashDealEndsAt  = flashDealDurationHours != null
-                ? now.plus(Duration.ofHours(flashDealDurationHours)) : null;
+    public void describe(String description) {
+        this.description = description;
     }
 
-    private int percentOff(BigDecimal target) {
-        int percent = BigDecimal.ONE.subtract(target.divide(price.amount(), 4, RoundingMode.HALF_UP))
-                .movePointRight(2).setScale(0, RoundingMode.HALF_UP).intValue();
-        return Math.max(1, Math.min(99, percent));
+    public void changeGenres(Set<MusicGenre> genres) {
+        this.genres = Set.copyOf(genres);
     }
 
-    // ── Builder de estado (fluent setters) ───────────────────────────────────
-
-    public Event withVersion(Long version) {
-        this.version = version;
-        return this;
-    }
-
-    public Event withGenres(Set<MusicGenre> genres) {
-        this.genres = genres != null ? new java.util.HashSet<>(genres) : new java.util.HashSet<>();
-        return this;
-    }
-
-    public Event withPrice(Price price) {
+    /** Cambia el precio original y recalcula la rebaja; si el nuevo ya es igual o más barato que la rebaja, la quita. */
+    public void changePrice(Price price) {
         this.price = price;
-        if (flashDealEnabled) {
-            if (flashDealPrice == null) {
-                if (flashDealApplied) applyDiscount(new Percentage(flashDealDiscountPercent));
-            } else if (price == null || flashDealPrice.compareTo(price.amount()) >= 0) {
-                endDiscount(); // el nuevo precio ya es igual o más barato que la rebaja
-            } else {
-                this.flashDealDiscountPercent = percentOff(flashDealPrice);
-            }
+        if (flashDeal == null) return;
+        if (!flashDeal.isCheaperThan(price)) {
+            endDiscount();
+            return;
         }
-        return this;
+        flashDeal = flashDeal.repricedFor(price);
+        if (flashDeal.applied()) discountedPrice = flashDeal.priceOff(price);
     }
 
-    public Event withCapacity(Capacity capacity) {
-        this.capacity = capacity;
-        return this;
-    }
-
-    public Event withEventDate(Instant eventDate) {
+    public void reschedule(Instant eventDate) {
         this.eventDate = eventDate;
-        return this;
     }
 
-    public Event withVenue(VenueSnapshot venueSnapshot) {
-        this.venueSnapshot = venueSnapshot;
-        return this;
+    public void moveTo(VenueSnapshot venue) {
+        this.venue = venue;
     }
 
-    public Event withRevealAt(Instant revealAt) {
+    public void revealAt(Instant revealAt) {
         this.revealAt = revealAt;
-        return this;
     }
 
-    public Event withCoverImage(AssetId coverImage) {
+    public void changeCover(AssetId coverImage) {
         this.coverImage = coverImage;
-        return this;
     }
 
-    public Event withArtistIds(List<UUID> artistIds) {
-        this.artistIds = artistIds != null ? new java.util.ArrayList<>(artistIds) : new java.util.ArrayList<>();
-        return this;
+    /** @param artistIds en el orden del cartel, cabeza primero */
+    public void changeLineup(List<UUID> artistIds) {
+        this.artistIds = List.copyOf(artistIds);
     }
 
-    // ── Getters ──────────────────────────────────────────────────────────────
-
-    public EventId       getId()              { return id; }
-    public Long          getVersion()         { return version; }
-    public String        getTitle()           { return title; }
-    public String        getDescription()     { return description; }
-    public PromoterId    getPromoterId()      { return promoterId; }
-    public EventStatus   getStatus()          { return status; }
-    public Instant       getCreatedAt()       { return createdAt; }
-    public Set<MusicGenre> getGenres()        { return java.util.Set.copyOf(genres); }
-    public Price         getPrice()           { return price; }
-    public Price         getDiscountedPrice() { return discountedPrice; }
-    public Capacity      getCapacity()        { return capacity; }
-    public Instant       getEventDate()       { return eventDate; }
-    public VenueSnapshot getVenueSnapshot()   { return venueSnapshot; }
-    public Instant       getRevealAt()        { return revealAt; }
-    public AssetId       getCoverImage()      { return coverImage; }
-    public List<UUID>    getArtistIds()       { return List.copyOf(artistIds); }
-
-    // Flash Deal getters
-    public boolean isFlashDealEnabled()          { return flashDealEnabled; }
-    public Integer getFlashDealHoursThreshold()  { return flashDealHoursThreshold; }
-    public Integer getFlashDealDiscountPercent() { return flashDealDiscountPercent; }
-    public boolean isFlashDealApplied()          { return flashDealApplied; }
-    public BigDecimal getFlashDealPrice()        { return flashDealPrice; }
-    public Integer getFlashDealDurationHours()   { return flashDealDurationHours; }
-    public Instant getFlashDealEndsAt()          { return flashDealEndsAt; }
-
-    /** Precio efectivo: usa discountedPrice si existe, si no el original. */
-    public Price effectivePrice() {
-        return discountedPrice != null ? discountedPrice : price;
+    private static String requireTitle(String title) {
+        if (title == null || title.isBlank()) throw new ValidationException("INVALID_EVENT_TITLE", "El evento necesita un título.");
+        return title;
     }
 
-    /** Incorpora una nueva valoración actualizando las medias de la comunidad. */
-    public void addRating(int artist, int sound, int ambience,
-                          int venue, int setlist, int overall) {
-        this.ratingStats = this.ratingStats.withNewRating(
-                artist, sound, ambience, venue, setlist, overall);
+    // ── Valoraciones ─────────────────────────────────────────────────────────
+
+    public void addRating(EventScores scores) {
+        ratingStats = ratingStats.plus(scores);
     }
 
-    /** Reemplaza las stats con un conjunto recalculado (usado tras editar una review). */
-    public void replaceRatingStats(int reviewCount,
-                                   double avgOverall, double avgArtist,
-                                   double avgSound, double avgAmbience,
-                                   double avgVenue, double avgSetlist) {
-        this.ratingStats = new EventRatingStats(
-                reviewCount, avgOverall, avgArtist,
-                avgSound, avgAmbience, avgVenue, avgSetlist);
+    /** Alguien ha corregido su valoración. */
+    public void changeRating(EventScores before, EventScores after) {
+        ratingStats = ratingStats.replacing(before, after);
     }
 
-    public EventRatingStats getRatingStats() { return ratingStats; }
+    // ── Datos ────────────────────────────────────────────────────────────────
+
+    public EventId          getId()              { return id; }
+    public PromoterId       getPromoterId()      { return promoterId; }
+    public Instant          getCreatedAt()       { return createdAt; }
+    public String           getTitle()           { return title; }
+    public String           getDescription()     { return description; }
+    public EventStatus      getStatus()          { return status; }
+    public Set<MusicGenre>  getGenres()          { return genres; }
+    public Price            getPrice()           { return price; }
+    public Price            getDiscountedPrice() { return discountedPrice; }
+    public FlashDeal        getFlashDeal()       { return flashDeal; }
+    public Capacity         getCapacity()        { return capacity; }
+    public Instant          getEventDate()       { return eventDate; }
+    public VenueSnapshot    getVenue()           { return venue; }
+    public Instant          getRevealAt()        { return revealAt; }
+    public AssetId          getCoverImage()      { return coverImage; }
+    public List<UUID>       getArtistIds()       { return artistIds; }
+    public EventRatingStats getRatingStats()     { return ratingStats; }
 }

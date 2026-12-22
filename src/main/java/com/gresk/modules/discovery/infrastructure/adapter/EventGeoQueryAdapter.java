@@ -36,8 +36,8 @@ public class EventGeoQueryAdapter implements EventGeoQueryPort {
 
     private NearbyEventGeoRow toRow(NearbyEventRow row) {
         return new NearbyEventGeoRow(
-                row.getEventId(), row.getEventTitle(), row.getVenueName(), row.getEventDate(), row.getPrice(),
-                row.getArtistId(), row.getArtistName(), row.getImageAssetId(), row.getSizeTier(),
-                (int) Math.round(row.getDistanceMeters()));
+                row.eventId(), row.eventTitle(), row.venueName(), row.eventDate(), row.price(),
+                row.artistId(), row.artistName(), row.imageAssetId(), row.sizeTier(),
+                (int) Math.round(row.distanceMeters()));
     }
 }

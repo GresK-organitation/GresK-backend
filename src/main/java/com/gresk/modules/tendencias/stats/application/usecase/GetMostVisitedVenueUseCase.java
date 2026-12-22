@@ -18,7 +18,7 @@ public class GetMostVisitedVenueUseCase {
     @Cacheable(cacheNames = "tendenciasMostVisitedVenue", cacheManager = "tendenciasCacheManager")
     public List<MostVisitedVenueResponse> execute(MostVisitedVenueQuery query) {
         return repository.findMostVisitedVenues(query.from(), query.to(), query.limit()).stream()
-                .map(row -> new MostVisitedVenueResponse(row.getVenueName(), row.getAttendeeCount(), row.getEventCount()))
+                .map(row -> new MostVisitedVenueResponse(row.venueName(), row.attendeeCount(), row.eventCount()))
                 .toList();
     }
 }

@@ -18,7 +18,7 @@ public class GetMostDiscussedEventUseCase {
     @Cacheable(cacheNames = "tendenciasMostDiscussedEvent", cacheManager = "tendenciasCacheManager")
     public List<MostDiscussedEventResponse> execute(MostDiscussedEventQuery query) {
         return repository.findMostDiscussedEvents(query.from(), query.to(), query.limit()).stream()
-                .map(row -> new MostDiscussedEventResponse(row.getEventId(), row.getEventTitle(), row.getReviewCount()))
+                .map(row -> new MostDiscussedEventResponse(row.eventId(), row.eventTitle(), row.reviewCount()))
                 .toList();
     }
 }

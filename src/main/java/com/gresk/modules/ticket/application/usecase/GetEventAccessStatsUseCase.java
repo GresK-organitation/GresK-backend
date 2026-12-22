@@ -1,14 +1,11 @@
 package com.gresk.modules.ticket.application.usecase;
 
-import com.gresk.modules.event.domain.exception.EventNotFoundException;
-import com.gresk.modules.event.domain.model.Event;
-import com.gresk.shared.domain.id.EventId;
-import com.gresk.modules.event.domain.port.out.EventRepository;
-import com.gresk.shared.domain.id.PromoterId;
-import com.gresk.modules.ticket.domain.exception.UnauthorizedTicketAccessException;
+import com.gresk.modules.event.api.EventApi;
+import com.gresk.modules.event.api.EventView;
 import com.gresk.modules.ticket.domain.model.Ticket;
 import com.gresk.modules.ticket.domain.model.TicketStatus;
 import com.gresk.modules.ticket.domain.port.out.TicketRepository;
+import com.gresk.shared.domain.id.EventId;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -19,6 +16,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -29,18 +27,12 @@ public class GetEventAccessStatsUseCase {
     static final int RECENT_LIMIT = 8;
 
     private final TicketRepository ticketRepository;
-    private final EventRepository eventRepository;
+    private final EventApi events;
 
     @Transactional(readOnly = true)
     public EventAccessStats execute(String eventId, String promoterId) {
         EventId id = EventId.of(eventId);
-        Event event = eventRepository.findById(id)
-                .orElseThrow(() -> new EventNotFoundException("Event not found: " + eventId));
-
-        if (!event.getPromoterId().equals(PromoterId.of(promoterId))) {
-            throw new UnauthorizedTicketAccessException(
-                    "Promoter " + promoterId + " cannot view access stats of this event");
-        }
+        EventView event = events.getOwned(id.value(), UUID.fromString(promoterId));
 
         List<Ticket> tickets = ticketRepository.findByEventId(id).stream()
                 .filter(t -> t.getStatus().isSold())
@@ -73,7 +65,7 @@ public class GetEventAccessStatsUseCase {
                 .map(t -> new EventAccessStats.Scan(t.getId().value().toString(), t.getUsedAt().toInstant()))
                 .toList();
 
-        return new EventAccessStats(eventId, event.getCapacity().total(), tickets.size(), used.size(),
+        return new EventAccessStats(eventId, event.totalCapacity(), tickets.size(), used.size(),
                 now, slots, recent);
     }
 }

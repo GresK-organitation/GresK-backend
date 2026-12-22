@@ -1,8 +1,8 @@
 package com.gresk.modules.tendencias.stats.application.usecase;
 
+import com.gresk.modules.tendencias.stats.application.dto.GenreCountRow;
 import com.gresk.modules.tendencias.stats.application.dto.TrendingGenreResponse;
 import com.gresk.modules.tendencias.stats.application.query.TrendingGenreQuery;
-import com.gresk.modules.tendencias.stats.infrastructure.persistence.GenreCountRow;
 import com.gresk.modules.tendencias.stats.infrastructure.persistence.TendenciasGenreQueryRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.cache.annotation.Cacheable;
@@ -43,7 +43,7 @@ public class GetTrendingGenreUseCase {
 
     private Map<String, Long> toMap(List<GenreCountRow> rows) {
         Map<String, Long> map = new HashMap<>();
-        rows.forEach(row -> map.put(row.getGenre(), row.getEventCount()));
+        rows.forEach(row -> map.put(row.genre(), row.eventCount()));
         return map;
     }
 }

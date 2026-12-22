@@ -1,15 +1,11 @@
 package com.gresk.modules.ticket.application.usecase;
 
-import com.gresk.modules.event.domain.exception.EventNotFoundException;
-import com.gresk.modules.event.domain.model.Event;
-import com.gresk.shared.domain.id.EventId;
-import com.gresk.modules.event.domain.model.Price;
-import com.gresk.modules.event.domain.port.out.EventRepository;
-import com.gresk.shared.domain.id.PromoterId;
-import com.gresk.modules.ticket.domain.exception.UnauthorizedTicketAccessException;
+import com.gresk.modules.event.api.EventApi;
+import com.gresk.modules.event.api.EventView;
 import com.gresk.modules.ticket.domain.model.Ticket;
 import com.gresk.modules.ticket.domain.model.TicketRevenue;
 import com.gresk.modules.ticket.domain.port.out.TicketRepository;
+import com.gresk.shared.domain.id.EventId;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,6 +17,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.TreeMap;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -29,18 +26,12 @@ public class GetEventSalesTimelineUseCase {
     private static final ZoneId ZONE = ZoneId.of("Europe/Madrid");
 
     private final TicketRepository ticketRepository;
-    private final EventRepository eventRepository;
+    private final EventApi events;
 
     @Transactional(readOnly = true)
     public EventSalesTimeline execute(String eventId, String promoterId) {
         EventId id = EventId.of(eventId);
-        Event event = eventRepository.findById(id)
-                .orElseThrow(() -> new EventNotFoundException("Event not found: " + eventId));
-
-        if (!event.getPromoterId().equals(PromoterId.of(promoterId))) {
-            throw new UnauthorizedTicketAccessException(
-                    "Promoter " + promoterId + " cannot view sales of this event");
-        }
+        EventView event = events.getOwned(id.value(), UUID.fromString(promoterId));
 
         List<Ticket> tickets = ticketRepository.findByEventId(id);
         TreeMap<LocalDate, Integer> perDay = new TreeMap<>();
@@ -63,17 +54,17 @@ public class GetEventSalesTimelineUseCase {
 
         return new EventSalesTimeline(
                 eventId,
-                event.getCapacity().total(),
+                event.totalCapacity(),
                 cumulative,
-                event.getPrice().amount(),
-                event.getPrice().currency(),
-                event.getEventDate(),
+                event.price(),
+                event.currency(),
+                event.date(),
                 days,
-                TicketRevenue.gross(tickets, event.getPrice()),
-                priceTiers(tickets, event.getPrice()));
+                TicketRevenue.gross(tickets, event.price()),
+                priceTiers(tickets, event.price()));
     }
 
-    private static List<EventSalesTimeline.PriceTier> priceTiers(List<Ticket> tickets, Price basePrice) {
+    private static List<EventSalesTimeline.PriceTier> priceTiers(List<Ticket> tickets, BigDecimal basePrice) {
         // TreeMap compara con compareTo: 15 y 15.00 son el mismo precio
         TreeMap<BigDecimal, List<Ticket>> byPrice = new TreeMap<>();
         for (Ticket t : tickets) {

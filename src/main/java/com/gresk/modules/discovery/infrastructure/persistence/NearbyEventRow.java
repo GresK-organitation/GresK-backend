@@ -4,15 +4,5 @@ import java.math.BigDecimal;
 import java.time.Instant;
 
 /** Proyección nativa de la consulta geoespacial `events` + `event_artists` + `artists`. */
-public interface NearbyEventRow {
-    String getEventId();
-    String getEventTitle();
-    String getVenueName();
-    Instant getEventDate();
-    BigDecimal getPrice();
-    String getArtistId();
-    String getArtistName();
-    String getImageAssetId();
-    String getSizeTier();
-    Double getDistanceMeters();
-}
+public record NearbyEventRow(String eventId, String eventTitle, String venueName, Instant eventDate, BigDecimal price,
+                             String artistId, String artistName, String imageAssetId, String sizeTier, Double distanceMeters) {}

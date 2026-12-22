@@ -1,8 +1,8 @@
 package com.gresk.modules.journal.infrastructure.adapter;
 
-import com.gresk.shared.domain.id.EventId;
-import com.gresk.modules.event.domain.port.out.EventRepository;
+import com.gresk.modules.event.api.EventApi;
 import com.gresk.modules.journal.domain.port.out.EventLookupPort;
+import com.gresk.shared.domain.id.EventId;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -10,10 +10,10 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class EventLookupAdapter implements EventLookupPort {
 
-    private final EventRepository eventRepository;
+    private final EventApi events;
 
     @Override
     public boolean existsById(EventId id) {
-        return eventRepository.existsById(id);
+        return events.exists(id.value());
     }
 }

@@ -1,8 +1,26 @@
 package com.gresk.modules.tendencias.stats.infrastructure.web;
 
 import com.gresk.modules.tendencias.stats.application.dto.*;
+import com.gresk.modules.tendencias.stats.application.dto.HighestSellThroughResponse;
+import com.gresk.modules.tendencias.stats.application.dto.MostDiscussedEventResponse;
+import com.gresk.modules.tendencias.stats.application.dto.MostReviewedArtistResponse;
+import com.gresk.modules.tendencias.stats.application.dto.MostVisitedVenueResponse;
+import com.gresk.modules.tendencias.stats.application.dto.TopRatedArtistResponse;
+import com.gresk.modules.tendencias.stats.application.dto.TrendingGenreResponse;
 import com.gresk.modules.tendencias.stats.application.query.*;
+import com.gresk.modules.tendencias.stats.application.query.HighestSellThroughQuery;
+import com.gresk.modules.tendencias.stats.application.query.MostDiscussedEventQuery;
+import com.gresk.modules.tendencias.stats.application.query.MostReviewedArtistQuery;
+import com.gresk.modules.tendencias.stats.application.query.MostVisitedVenueQuery;
+import com.gresk.modules.tendencias.stats.application.query.TopRatedArtistQuery;
+import com.gresk.modules.tendencias.stats.application.query.TrendingGenreQuery;
 import com.gresk.modules.tendencias.stats.application.usecase.*;
+import com.gresk.modules.tendencias.stats.application.usecase.GetHighestSellThroughUseCase;
+import com.gresk.modules.tendencias.stats.application.usecase.GetMostDiscussedEventUseCase;
+import com.gresk.modules.tendencias.stats.application.usecase.GetMostReviewedArtistUseCase;
+import com.gresk.modules.tendencias.stats.application.usecase.GetMostVisitedVenueUseCase;
+import com.gresk.modules.tendencias.stats.application.usecase.GetTopRatedArtistUseCase;
+import com.gresk.modules.tendencias.stats.application.usecase.GetTrendingGenreUseCase;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;

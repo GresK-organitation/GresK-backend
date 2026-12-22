@@ -1,12 +1,7 @@
 package com.gresk.modules.quotation.application.usecase;
 
-import com.gresk.shared.domain.id.ArtistId;
-import com.gresk.modules.event.domain.exception.EventNotFoundException;
-import com.gresk.modules.event.domain.exception.ForbiddenOperationException;
-import com.gresk.modules.event.domain.model.Event;
-import com.gresk.shared.domain.id.EventId;
-import com.gresk.modules.event.domain.port.out.EventRepository;
-import com.gresk.shared.domain.id.PromoterId;
+import com.gresk.modules.event.api.EventApi;
+import com.gresk.modules.event.api.EventView;
 import com.gresk.modules.quotation.application.command.GenerateEventQuoteCommand;
 import com.gresk.modules.quotation.domain.exception.EventHasNoArtistException;
 import com.gresk.modules.quotation.domain.exception.EventQuoteAlreadyExistsException;
@@ -24,6 +19,9 @@ import com.gresk.modules.supplier.domain.model.CatalogItem;
 import com.gresk.modules.supplier.domain.model.Supplier;
 import com.gresk.modules.supplier.domain.model.valueobject.SupplierCategory;
 import com.gresk.modules.supplier.domain.port.out.SupplierRepositoryPort;
+import com.gresk.shared.domain.id.ArtistId;
+import com.gresk.shared.domain.id.EventId;
+import com.gresk.shared.domain.id.PromoterId;
 import com.gresk.shared.domain.valueobject.Money;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -38,7 +36,7 @@ import java.util.Optional;
 public class GenerateEventQuoteUseCase {
 
     private final EventQuoteRepositoryPort eventQuoteRepository;
-    private final EventRepository eventRepository;
+    private final EventApi events;
     private final RiderRepositoryPort technicalRiderRepository;
     private final SupplierRepositoryPort supplierRepository;
 
@@ -47,12 +45,8 @@ public class GenerateEventQuoteUseCase {
         EventId eventId = EventId.of(command.eventId());
         PromoterId promoterId = PromoterId.of(command.promoterId());
 
-        Event event = eventRepository.findById(eventId)
-                .orElseThrow(() -> new EventNotFoundException("Event not found: " + command.eventId()));
-        if (!event.getPromoterId().equals(promoterId)) {
-            throw new ForbiddenOperationException("Event does not belong to this promoter");
-        }
-        if (event.getArtistIds().isEmpty()) {
+        EventView event = events.getOwned(eventId.value(), promoterId.value());
+        if (event.artistIds().isEmpty()) {
             throw new EventHasNoArtistException(command.eventId());
         }
         if (eventQuoteRepository.findByEventId(eventId.value()).isPresent()) {
@@ -61,7 +55,7 @@ public class GenerateEventQuoteUseCase {
 
         // Cotización sobre el cabeza de cartel -- mismo comportamiento que cuando el evento
         // solo admitía un artista; desglosar cotización por artista queda fuera de este cambio.
-        ArtistId artistId = ArtistId.of(event.getArtistIds().get(0).toString());
+        ArtistId artistId = ArtistId.of(event.artistIds().getFirst());
         EventQuote quote = EventQuote.open(eventId.value(), promoterId, command.currency());
 
         technicalRiderRepository.findByArtistId(artistId).stream()

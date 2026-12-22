@@ -1,14 +1,14 @@
 package com.gresk.modules.discovery.infrastructure.persistence;
 
-import com.gresk.modules.event.infrastructure.persistence.EventEntity;
-import org.springframework.data.jpa.repository.Query;
-import org.springframework.data.repository.Repository;
-import org.springframework.data.repository.query.Param;
+import lombok.RequiredArgsConstructor;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.List;
-import java.util.UUID;
 
 /**
  * Consulta geoespacial de eventos en vivo cerca de una ubicación, combinando `events`
@@ -19,9 +19,14 @@ import java.util.UUID;
  * Pre-filtro por bounding box en grados antes de la fórmula exacta para poder usar un
  * índice sobre las columnas de snapshot de lat/long.
  */
-public interface EventGeoQueryRepository extends Repository<EventEntity, UUID> {
+@Repository
+@RequiredArgsConstructor
+@Transactional(readOnly = true)
+public class EventGeoQueryRepository {
 
-    String QUERY = """
+    private final JdbcClient jdbc;
+
+    private static final String QUERY = """
         SELECT
           e.id::text                                                       AS eventId,
           e.title                                                          AS eventTitle,
@@ -51,15 +56,20 @@ public interface EventGeoQueryRepository extends Repository<EventEntity, UUID> {
           AND e.venue_longitude_snapshot BETWEEN :lng - :boundingBoxDegrees AND :lng + :boundingBoxDegrees
           AND (:genresCsv = '' OR EXISTS (
                 SELECT 1 FROM event_genres eg WHERE eg.event_id = e.id AND eg.genre = ANY(string_to_array(:genresCsv, ','))))
-          AND (:maxPrice IS NULL OR COALESCE(e.discounted_amount, e.amount) <= :maxPrice)
+          AND (CAST(:maxPrice AS NUMERIC) IS NULL OR COALESCE(e.discounted_amount, e.amount) <= :maxPrice)
         """;
 
-    @Query(value = "SELECT * FROM (" + QUERY + ") ranked WHERE distanceMeters <= :radiusMeters ORDER BY distanceMeters ASC",
-            nativeQuery = true)
-    List<NearbyEventRow> findNearby(
-            @Param("lat") double lat, @Param("lng") double lng,
-            @Param("radiusMeters") double radiusMeters, @Param("boundingBoxDegrees") double boundingBoxDegrees,
-            @Param("dateFrom") Instant dateFrom, @Param("dateTo") Instant dateTo,
-            @Param("genresCsv") String genresCsv,
-            @Param("maxPrice") BigDecimal maxPrice);
+    public List<NearbyEventRow> findNearby(double lat, double lng, double radiusMeters, double boundingBoxDegrees,
+                                           Instant dateFrom, Instant dateTo, String genresCsv, BigDecimal maxPrice) {
+        return jdbc.sql("SELECT * FROM (" + QUERY + ") ranked WHERE distanceMeters <= :radiusMeters ORDER BY distanceMeters ASC")
+                .param("lat", lat)
+                .param("lng", lng)
+                .param("radiusMeters", radiusMeters)
+                .param("boundingBoxDegrees", boundingBoxDegrees)
+                .param("dateFrom", Timestamp.from(dateFrom))
+                .param("dateTo", Timestamp.from(dateTo))
+                .param("genresCsv", genresCsv)
+                .param("maxPrice", maxPrice)
+                .query(NearbyEventRow.class).list();
+    }
 }

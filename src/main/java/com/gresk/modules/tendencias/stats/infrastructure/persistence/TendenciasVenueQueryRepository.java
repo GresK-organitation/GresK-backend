@@ -1,22 +1,29 @@
 package com.gresk.modules.tendencias.stats.infrastructure.persistence;
 
-import com.gresk.modules.event.infrastructure.persistence.EventEntity;
-import org.springframework.data.jpa.repository.Query;
-import org.springframework.data.repository.Repository;
-import org.springframework.data.repository.query.Param;
+import com.gresk.modules.tendencias.stats.application.dto.MostVisitedVenueRow;
+import lombok.RequiredArgsConstructor;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
+import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.List;
-import java.util.UUID;
 
 /**
  * "Sala más visitada": agrupa por el texto libre `events.venue` ya existente
  * (normalizado), sin necesitar un agregado Venue dedicado. Se retomará con
  * un módulo Venue completo cuando se aborde el mapa de calor por barrio.
  */
-public interface TendenciasVenueQueryRepository extends Repository<EventEntity, UUID> {
+@Repository
+@RequiredArgsConstructor
+@Transactional(readOnly = true)
+public class TendenciasVenueQueryRepository {
 
-    @Query(value = """
+    private final JdbcClient jdbc;
+
+    public List<MostVisitedVenueRow> findMostVisitedVenues(Instant from, Instant to, int limit) {
+        return jdbc.sql("""
         SELECT MIN(e.venue_name_snapshot) AS venueName,
                COUNT(DISTINCT t.id) AS attendeeCount,
                COUNT(DISTINCT e.id) AS eventCount
@@ -28,7 +35,10 @@ public interface TendenciasVenueQueryRepository extends Repository<EventEntity, 
         GROUP BY LOWER(TRIM(e.venue_name_snapshot))
         ORDER BY attendeeCount DESC
         LIMIT :limit
-        """, nativeQuery = true)
-    List<MostVisitedVenueRow> findMostVisitedVenues(
-            @Param("from") Instant from, @Param("to") Instant to, @Param("limit") int limit);
+        """)
+                .param("from", Timestamp.from(from))
+                .param("to", Timestamp.from(to))
+                .param("limit", limit)
+                .query(MostVisitedVenueRow.class).list();
+    }
 }

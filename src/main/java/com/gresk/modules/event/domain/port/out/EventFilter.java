@@ -5,54 +5,25 @@ import com.gresk.shared.domain.MusicGenre;
 
 import java.math.BigDecimal;
 import java.time.Instant;
-import java.util.Optional;
+import java.util.Collection;
+import java.util.Set;
 import java.util.UUID;
 
-public record EventFilter(
-        Optional<MusicGenre>  genre,
-        Optional<String>      city,
-        Optional<Instant>     dateFrom,
-        Optional<Instant>     dateTo,
-        Optional<BigDecimal>  minPrice,
-        Optional<BigDecimal>  maxPrice,
-        Optional<String>      artistName,
-        Optional<String>      text,
-        Optional<EventStatus> status,
-        Optional<UUID>        artistId
-) {
-    public static EventFilter empty() {
-        return new EventFilter(
-                Optional.empty(),
-                Optional.empty(),
-                Optional.empty(),
-                Optional.empty(),
-                Optional.empty(),
-                Optional.empty(),
-                Optional.empty(),
-                Optional.empty(),
-                Optional.of(EventStatus.PUBLISHED),
-                Optional.empty()
-        );
-    }
+/**
+ * Condiciones de una búsqueda de eventos; las que son {@code null} no filtran.
+ *
+ * @param city          parte del nombre de la ciudad, sin distinguir mayúsculas
+ * @param dateTo        excluida
+ * @param minPrice      sobre el precio original, igual que {@code maxPrice}
+ * @param artistIds     toca alguno de ellos
+ * @param text          aparece en el título, la sala o la ciudad, o toca alguno de {@code textArtistIds}
+ * @param textArtistIds artistas cuyo nombre contiene {@code text}
+ */
+public record EventFilter(Set<EventStatus> statuses, MusicGenre genre, String city, Instant dateFrom, Instant dateTo,
+                          BigDecimal minPrice, BigDecimal maxPrice, Collection<UUID> artistIds, String text,
+                          Collection<UUID> textArtistIds) {
 
-    public static EventFilter forArtist(UUID artistId, Instant from) {
-        return new EventFilter(
-                Optional.empty(), Optional.empty(), Optional.of(from), Optional.empty(),
-                Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(),
-                Optional.of(EventStatus.PUBLISHED), Optional.of(artistId)
-        );
-    }
-
-    /** Eventos del artista anteriores a `before`, sea cual sea su estado (el llamador descarta borradores/cancelados). */
-    public static EventFilter pastForArtist(UUID artistId, Instant before) {
-        return new EventFilter(
-                Optional.empty(), Optional.empty(), Optional.empty(), Optional.of(before),
-                Optional.empty(), Optional.empty(), Optional.empty(), Optional.empty(),
-                Optional.empty(), Optional.of(artistId)
-        );
-    }
-
-    public static EventFilter publishedOnly() {
-        return empty();
+    public static EventFilter byArtist(UUID artistId, Set<EventStatus> statuses, Instant dateFrom, Instant dateTo) {
+        return new EventFilter(statuses, null, null, dateFrom, dateTo, null, null, Set.of(artistId), null, null);
     }
 }

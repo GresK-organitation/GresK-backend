@@ -1,11 +1,12 @@
 package com.gresk.modules.rider.application.usecase;
 
-import com.gresk.modules.event.domain.model.Event;
-import com.gresk.modules.event.domain.port.out.EventRepository;
+import com.gresk.modules.event.api.EventApi;
+import com.gresk.modules.event.api.EventView;
 import com.gresk.modules.rider.domain.model.EventRiderChecklist;
 import com.gresk.modules.rider.domain.model.RiderAlert;
 import com.gresk.modules.rider.domain.port.out.ChecklistRepositoryPort;
 import com.gresk.modules.rider.domain.port.out.RiderAlertRepositoryPort;
+import com.gresk.shared.domain.id.PromoterId;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -22,7 +23,7 @@ public class SendRiderAlertUseCase {
 
     private final ChecklistRepositoryPort checklistRepository;
     private final RiderAlertRepositoryPort alertRepository;
-    private final EventRepository         eventRepository;
+    private final EventApi events;
 
     @Transactional
     public void execute(Instant from, Instant to) {
@@ -33,20 +34,20 @@ public class SendRiderAlertUseCase {
         for (EventRiderChecklist checklist : candidates) {
             if (checklist.isFullyConfirmed()) continue;
 
-            Optional<Event> eventOpt = eventRepository.findById(checklist.getEventId());
+            Optional<EventView> eventOpt = events.find(checklist.getEventId().value());
             if (eventOpt.isEmpty()) continue;
 
-            Event event = eventOpt.get();
+            EventView event = eventOpt.get();
             long pending = checklist.getItems().stream()
                     .filter(e -> e.required() && !e.confirmed())
                     .count();
 
             String message = String.format(
                     "El evento \"%s\" tiene %d ítem(s) del rider sin confirmar en menos de 72h.",
-                    event.getTitle(), pending);
+                    event.title(), pending);
 
             RiderAlert alert = RiderAlert.create(
-                    event.getPromoterId(),
+                    PromoterId.of(event.promoterId()),
                     checklist.getEventId(),
                     checklist.getRiderId(),
                     message);

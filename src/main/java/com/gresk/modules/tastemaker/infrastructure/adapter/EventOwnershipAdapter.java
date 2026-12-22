@@ -1,7 +1,7 @@
 package com.gresk.modules.tastemaker.infrastructure.adapter;
 
-import com.gresk.shared.domain.id.EventId;
-import com.gresk.modules.event.domain.port.out.EventRepository;
+import com.gresk.modules.event.api.EventApi;
+import com.gresk.modules.event.api.EventView;
 import com.gresk.modules.tastemaker.domain.port.out.EventOwnershipPort;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -18,11 +18,10 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class EventOwnershipAdapter implements EventOwnershipPort {
 
-    private final EventRepository eventRepository;
+    private final EventApi events;
 
     @Override
     public Optional<UUID> findPromoterIdForEvent(UUID eventId) {
-        return eventRepository.findById(EventId.of(eventId.toString()))
-                .map(event -> event.getPromoterId().value());
+        return events.find(eventId).map(EventView::promoterId);
     }
 }

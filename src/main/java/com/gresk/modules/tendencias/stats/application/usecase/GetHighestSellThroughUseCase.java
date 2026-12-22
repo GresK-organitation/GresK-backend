@@ -18,7 +18,7 @@ public class GetHighestSellThroughUseCase {
     @Cacheable(cacheNames = "tendenciasHighestSellThrough", cacheManager = "tendenciasCacheManager")
     public List<HighestSellThroughResponse> execute(HighestSellThroughQuery query) {
         return repository.findHighestSellThrough(query.from(), query.to(), query.limit()).stream()
-                .map(row -> new HighestSellThroughResponse(row.getEventId(), row.getEventTitle(), row.getSellThroughPercent()))
+                .map(row -> new HighestSellThroughResponse(row.eventId(), row.eventTitle(), row.sellThroughPercent()))
                 .toList();
     }
 }

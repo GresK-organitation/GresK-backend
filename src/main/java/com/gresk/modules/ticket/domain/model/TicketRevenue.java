@@ -1,7 +1,5 @@
 package com.gresk.modules.ticket.domain.model;
 
-import com.gresk.modules.event.domain.model.Price;
-
 import java.math.BigDecimal;
 import java.util.Collection;
 
@@ -14,15 +12,15 @@ public final class TicketRevenue {
     private TicketRevenue() {}
 
     /** Suma las entradas vendidas (ni canceladas ni pendientes de pago). {@code basePrice} solo cubre las que no guardaron su precio. */
-    public static BigDecimal gross(Collection<Ticket> tickets, Price basePrice) {
+    public static BigDecimal gross(Collection<Ticket> tickets, BigDecimal basePrice) {
         return tickets.stream()
                 .filter(t -> t.getStatus().isSold())
                 .map(t -> paid(t, basePrice))
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
-    public static BigDecimal paid(Ticket ticket, Price basePrice) {
+    public static BigDecimal paid(Ticket ticket, BigDecimal basePrice) {
         if (ticket.getPricePaid() != null) return ticket.getPricePaid();
-        return basePrice != null ? basePrice.amount() : BigDecimal.ZERO;
+        return basePrice != null ? basePrice : BigDecimal.ZERO;
     }
 }
