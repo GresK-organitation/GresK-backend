@@ -1,18 +1,15 @@
-package com.gresk.modules.event;
+package com.gresk.modules.event.domain.model;
 
-import com.gresk.modules.event.domain.model.Capacity;
-import com.gresk.modules.event.domain.model.Event;
-import com.gresk.modules.event.domain.model.EventStatus;
-import com.gresk.shared.domain.id.EventId;
-import com.gresk.modules.event.domain.model.Price;
-import com.gresk.shared.domain.id.PromoterId;
 import com.gresk.shared.domain.MusicGenre;
 import com.gresk.shared.domain.exception.ConflictException;
+import com.gresk.shared.domain.id.EventId;
+import com.gresk.shared.domain.id.PromoterId;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
+import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
@@ -29,9 +26,9 @@ class EventTicketSaleTest {
     private static final Instant BEFORE = START.minus(Duration.ofDays(1));
 
     private static Event event(EventStatus status, int available, Instant date) {
-        return Event.reconstitute(EventId.generate(), "Concierto", PromoterId.of(UUID.randomUUID().toString()),
-                Set.of(MusicGenre.INDIE), Price.of(18), null, new Capacity(10, available), date, null, null, null,
-                List.of(), status, BEFORE, null, false, null, null, false, null, null, null, null);
+        return Event.reconstitute(EventId.generate(), PromoterId.of(UUID.randomUUID()), BEFORE, "Concierto", null, status,
+                Set.of(MusicGenre.INDIE), new Price(BigDecimal.valueOf(18), "EUR"), null, null, new Capacity(10, available), date,
+                null, null, null, List.of(), EventRatingStats.empty());
     }
 
     private static void assertRejected(Event event, Instant now, String code) {

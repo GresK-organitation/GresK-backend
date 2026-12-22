@@ -1,12 +1,10 @@
-package com.gresk.modules.event;
+package com.gresk.modules.event.domain.model;
 
-import com.gresk.shared.domain.exception.ValidationException;
+import com.gresk.modules.event.domain.exception.IncompleteEventException;
 import com.gresk.modules.event.domain.exception.InvalidEventTransitionException;
-import com.gresk.modules.event.domain.model.Capacity;
-import com.gresk.modules.event.domain.model.Event;
-import com.gresk.modules.event.domain.model.Price;
-import com.gresk.shared.domain.id.PromoterId;
 import com.gresk.shared.domain.MusicGenre;
+import com.gresk.shared.domain.exception.ValidationException;
+import com.gresk.shared.domain.id.PromoterId;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
@@ -23,17 +21,22 @@ class EventDiscountTest {
     private static final Instant NOW = Instant.parse("2026-12-15T12:00:00Z");
 
     private static Event draft() {
-        return Event.create("Concierto", PromoterId.of(UUID.randomUUID().toString()))
-                .withGenres(Set.of(MusicGenre.INDIE))
-                .withPrice(Price.of(18))
-                .withCapacity(Capacity.of(100))
-                .withEventDate(NOW.plus(Duration.ofDays(20)));
+        Event event = Event.create("Concierto", PromoterId.of(UUID.randomUUID()));
+        event.changeGenres(Set.of(MusicGenre.INDIE));
+        event.changePrice(euros("18"));
+        event.changeTotalCapacity(100);
+        event.reschedule(NOW.plus(Duration.ofDays(20)));
+        return event;
     }
 
     private static Event onSale() {
         Event e = draft();
         e.publish();
         return e;
+    }
+
+    private static Price euros(String amount) {
+        return new Price(new BigDecimal(amount), "EUR");
     }
 
     private static BigDecimal eur(String amount) {
@@ -47,8 +50,8 @@ class EventDiscountTest {
 
         assertThat(e.effectivePrice().amount()).isEqualByComparingTo("11.34");
         assertThat(e.getPrice().amount()).isEqualByComparingTo("18");
-        assertThat(e.getFlashDealDiscountPercent()).isEqualTo(37);
-        assertThat(e.getFlashDealEndsAt()).isNull();
+        assertThat(e.getFlashDeal().percent()).isEqualTo(37);
+        assertThat(e.getFlashDeal().endsAt()).isNull();
     }
 
     @Test
@@ -60,7 +63,7 @@ class EventDiscountTest {
         assertThat(e.effectivePrice().amount()).isEqualByComparingTo("14");
         assertThat(e.endDiscountIfExpired(NOW.plus(Duration.ofHours(24)))).isTrue();
         assertThat(e.effectivePrice().amount()).isEqualByComparingTo("18");
-        assertThat(e.isFlashDealEnabled()).isFalse();
+        assertThat(e.getFlashDeal()).isNull();
     }
 
     @Test
@@ -88,12 +91,12 @@ class EventDiscountTest {
     void draftKeepsTheDiscountReadyUntilSalesOpen() {
         Event e = draft();
         e.setDiscount(eur("13"), null, 24, NOW);
-        assertThat(e.isFlashDealApplied()).isFalse();
+        assertThat(e.getFlashDeal().applied()).isFalse();
 
         e.publish();
         Instant opening = NOW.plus(Duration.ofDays(2));
         assertThat(e.applyDiscountIfDue(opening)).isTrue();
-        assertThat(e.getFlashDealEndsAt()).isEqualTo(opening.plus(Duration.ofHours(24)));
+        assertThat(e.getFlashDeal().endsAt()).isEqualTo(opening.plus(Duration.ofHours(24)));
     }
 
     @Test
@@ -109,7 +112,7 @@ class EventDiscountTest {
     void changingTheBasePriceBelowTheDiscount_dropsTheDiscount() {
         Event e = onSale();
         e.setDiscount(eur("14"), null, null, NOW);
-        e.withPrice(Price.of(12));
+        e.changePrice(euros("12"));
 
         assertThat(e.effectivePrice().amount()).isEqualByComparingTo("12");
     }
@@ -121,5 +124,37 @@ class EventDiscountTest {
         assertThatThrownBy(() -> e.setDiscount(eur("0.001"), null, null, NOW)).isInstanceOf(ValidationException.class);
         assertThatThrownBy(() -> e.setDiscount(eur("9"), null, null, e.getEventDate()))
                 .isInstanceOf(InvalidEventTransitionException.class);
+    }
+
+    @Test
+    void changingTheBasePrice_keepsACheaperDiscount() {
+        Event exact = onSale();
+        exact.setDiscount(eur("9"), null, null, NOW);
+        exact.changePrice(euros("36"));
+        assertThat(exact.effectivePrice()).isEqualTo(euros("9"));
+        assertThat(exact.getFlashDeal().percent()).isEqualTo(75);
+
+        Event percent = onSale();
+        percent.scheduleDiscount(FlashDeal.ofPercent(50, 24 * 30));
+        percent.applyDiscountIfDue(NOW);
+        percent.changePrice(euros("30"));
+        assertThat(percent.effectivePrice()).isEqualTo(euros("15"));
+    }
+
+    @Test
+    void percentDiscount_needsPercentAndHours_inRange() {
+        assertThatThrownBy(() -> FlashDeal.ofPercent(null, 24)).isInstanceOf(ValidationException.class);
+        assertThatThrownBy(() -> FlashDeal.ofPercent(20, null)).isInstanceOf(ValidationException.class);
+        assertThatThrownBy(() -> FlashDeal.ofPercent(100, 24)).isInstanceOf(ValidationException.class);
+        assertThatThrownBy(() -> FlashDeal.ofPercent(20, 0)).isInstanceOf(ValidationException.class);
+    }
+
+    @Test
+    void withoutPriceOrWhenClosed_thereIsNoDiscount() {
+        Event noPrice = Event.create("Concierto", PromoterId.of(UUID.randomUUID()));
+        assertThatThrownBy(() -> noPrice.setDiscount(eur("9"), null, null, NOW)).isInstanceOf(IncompleteEventException.class);
+        Event cancelled = onSale();
+        cancelled.cancel();
+        assertThatThrownBy(() -> cancelled.setDiscount(eur("9"), null, null, NOW)).isInstanceOf(InvalidEventTransitionException.class);
     }
 }
