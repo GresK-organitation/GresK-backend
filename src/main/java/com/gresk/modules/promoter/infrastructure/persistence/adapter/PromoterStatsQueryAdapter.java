@@ -20,7 +20,7 @@ public class PromoterStatsQueryAdapter implements PromoterStatsPort {
                 SELECT *, status IN ('PUBLISHED', 'FINISHED') AS counted FROM events WHERE promoter_id = :promoterId
             ), sold AS (
                 SELECT COALESCE(SUM(COALESCE(t.price_paid, e.amount)), 0)  AS revenue,
-                       COUNT(*) FILTER (WHERE t.status = 'PURCHASED')      AS attendees
+                       COUNT(*)                                            AS attendees
                 FROM tickets t JOIN own e ON e.id = t.event_id
                 WHERE e.counted AND t.status IN ('PURCHASED', 'USED')
             )

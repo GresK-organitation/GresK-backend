@@ -84,7 +84,7 @@ class PromoterProfileIT extends AbstractIntegrationTest {
         UUID event = event(promoter, "PUBLISHED", Instant.now().plus(5, ChronoUnit.DAYS));
         event(promoter, "DRAFT", Instant.now().plus(9, ChronoUnit.DAYS));
         ticket(event, "PURCHASED", 20);
-        ticket(event, "PURCHASED", 15);
+        ticket(event, "USED", 15);
         ticket(event, "CANCELLED", 20);
 
         mvc.perform(get("/api/v1/promoters/me/dashboard").with(promoter(promoter)))
