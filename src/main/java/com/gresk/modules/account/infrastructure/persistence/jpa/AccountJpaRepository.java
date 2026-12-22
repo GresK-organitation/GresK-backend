@@ -3,7 +3,10 @@ package com.gresk.modules.account.infrastructure.persistence.jpa;
 import com.gresk.modules.account.infrastructure.persistence.AccountEntity;
 import com.gresk.shared.domain.AccountStatus;
 import com.gresk.shared.domain.Role;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -26,4 +29,11 @@ public interface AccountJpaRepository extends JpaRepository<AccountEntity, UUID>
     Optional<AccountStatus> findStatusById(
             @Param("id") UUID id
     );
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    Optional<AccountEntity> findWithLockById(UUID id);
+
+    @Modifying
+    @Query("UPDATE AccountEntity a SET a.passwordHash = :hash WHERE a.id = :id")
+    void updatePasswordHash(@Param("id") UUID id, @Param("hash") String hash);
 }

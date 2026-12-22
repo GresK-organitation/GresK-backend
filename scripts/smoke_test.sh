@@ -125,15 +125,15 @@ b64url() {
     base64 | tr -d '\n' | tr '+/' '-_' | tr -d '='
 }
 
-# generate_jwt SUB EMAIL ROLE  — firma un JWT HS256 idéntico al de AccountJwtTokenGenerator.java
+# generate_jwt SUB ROLE  — firma un JWT HS256 idéntico al de AccountJwtTokenGenerator.java
 generate_jwt() {
-    local sub="$1" email="$2" role="$3"
+    local sub="$1" role="$2"
     local now exp header payload header_b64 payload_b64 signing_input signature
     now=$(date +%s)
     exp=$((now + 3600))
     header='{"alg":"HS256","typ":"JWT"}'
-    payload=$(printf '{"sub":"%s","email":"%s","roles":["ROLE_%s"],"iat":%d,"exp":%d}' \
-        "$sub" "$email" "$role" "$now" "$exp")
+    payload=$(printf '{"iss":"gresk-backend","aud":["gresk-api"],"sub":"%s","roles":["ROLE_%s"],"iat":%d,"exp":%d}' \
+        "$sub" "$role" "$now" "$exp")
     header_b64=$(printf '%s' "$header" | b64url)
     payload_b64=$(printf '%s' "$payload" | b64url)
     signing_input="${header_b64}.${payload_b64}"
@@ -176,7 +176,7 @@ USER_ACCOUNT_ID=""
 
 PROMOTER_ACCOUNT_ID="11111111-1111-1111-1111-111111111101"
 PROMOTER_EMAIL="contacto@barcelonalive.demo"
-PROMOTER_TOKEN=$(generate_jwt "$PROMOTER_ACCOUNT_ID" "$PROMOTER_EMAIL" "PROMOTER")
+PROMOTER_TOKEN=$(generate_jwt "$PROMOTER_ACCOUNT_ID" "PROMOTER")
 
 ADMIN_TOKEN=""
 

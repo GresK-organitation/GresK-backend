@@ -34,6 +34,7 @@ public class UserController {
     private final SecurityContextService          securityContextService;
 
     @GetMapping("/me/dashboard")
+    @PreAuthorize("hasRole('USER')")
     public ResponseEntity<UserDashboardResponseDTO> getDashboard() {
         UUID id = securityContextService.currentUserId();
         UserDashboardDTO dto = getDashboardUseCase.execute(id);
@@ -48,6 +49,7 @@ public class UserController {
     }
 
     @PutMapping("/me")
+    @PreAuthorize("hasRole('USER')")
     public ResponseEntity<Void> updateMe(@Valid @RequestBody UpdateUserProfileRequest request) {
         UUID id = securityContextService.currentUserId();
         updateUseCase.execute(id, UserRestMapper.toUpdateUsercommand(request));
@@ -55,6 +57,7 @@ public class UserController {
     }
 
     @PatchMapping(value = "/me/avatar", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PreAuthorize("hasRole('USER')")
     public ResponseEntity<Void> updateAvatar(@RequestPart("file") MultipartFile file) {
         UUID id = securityContextService.currentUserId();
         updateAvatarUseCase.execute(id, FileUploads.profileImage(file));

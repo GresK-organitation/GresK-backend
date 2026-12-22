@@ -112,7 +112,9 @@ logging:
 
 jwt:
   secret: ${JWT_SECRET}
-  expiration-ms: ${JWT_EXPIRATION_MS}
+  issuer: gresk-backend
+  audience: gresk-api
+  access-token-ttl: ${JWT_ACCESS_TOKEN_TTL:15m}
 
 springdoc:
   api-docs:

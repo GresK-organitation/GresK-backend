@@ -35,7 +35,6 @@ spring:
 
 jwt:
   secret: test-secret-key-with-enough-length-0123456789
-  expiration-ms: 3600000
 
 cloudinary:
   cloud-name: test

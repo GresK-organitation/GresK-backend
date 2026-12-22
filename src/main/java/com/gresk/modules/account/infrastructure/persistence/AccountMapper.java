@@ -5,6 +5,8 @@ import com.gresk.shared.domain.id.AccountId;
 import com.gresk.shared.domain.valueobject.Email;
 import org.springframework.stereotype.Component;
 
+import java.util.Set;
+
 @Component
 public class AccountMapper {
 
@@ -24,7 +26,7 @@ public class AccountMapper {
                 AccountId.of(entity.getId()),
                 Email.of(entity.getEmail()),
                 entity.getPasswordHash(),
-                entity.getRoles(),
+                Set.copyOf(entity.getRoles()),
                 entity.getStatus(),
                 entity.getCreatedAt()
         );

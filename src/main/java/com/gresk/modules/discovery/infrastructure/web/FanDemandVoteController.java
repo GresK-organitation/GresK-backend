@@ -59,6 +59,7 @@ public class FanDemandVoteController {
     }
 
     @GetMapping("/artists/{artistId}/heatmap")
+    @PreAuthorize("isAuthenticated()")
     @Operation(summary = "Heatmap geográfico de demanda de un artista")
     public ResponseEntity<DemandHeatmapResponse> heatmap(
             @PathVariable String artistId,
@@ -71,6 +72,7 @@ public class FanDemandVoteController {
     }
 
     @GetMapping("/artists/{artistId}/summary")
+    @PreAuthorize("isAuthenticated()")
     @Operation(summary = "Resumen público de demanda de un artista")
     public ResponseEntity<DemandSummaryResponse> summary(@PathVariable String artistId) {
         var summary = getArtistDemandSummaryUseCase.execute(ArtistId.of(artistId));

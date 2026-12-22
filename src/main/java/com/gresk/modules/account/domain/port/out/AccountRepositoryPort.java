@@ -15,4 +15,9 @@ public interface AccountRepositoryPort {
     boolean existsByEmail(Email email);
 
     Optional<Account> findById(AccountId accountId);
+
+    /** Igual, pero nadie más puede leerla así ni modificarla hasta el final de la transacción. */
+    Optional<Account> findByIdForUpdate(AccountId accountId);
+
+    void updatePasswordHash(AccountId accountId, String passwordHash);
 }

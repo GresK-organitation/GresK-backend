@@ -1,40 +1,48 @@
 package com.gresk.modules.account.application.usecase;
 
-import com.gresk.modules.account.domain.model.AuthToken;
 import com.gresk.modules.account.application.command.LoginCommand;
-import com.gresk.modules.account.domain.port.out.JwtTokenGeneratorPort;
-import com.gresk.modules.account.domain.port.out.PasswordHasherPort;
+import com.gresk.modules.account.application.dto.Session;
+import com.gresk.modules.account.domain.exception.AccountNotAllowedException;
 import com.gresk.modules.account.domain.exception.InvalidAccountCredentialsException;
+import com.gresk.modules.account.domain.model.Account;
 import com.gresk.modules.account.domain.port.out.AccountRepositoryPort;
-import com.gresk.shared.domain.AccountStatus;
+import com.gresk.modules.account.domain.port.out.PasswordHasherPort;
 import com.gresk.shared.domain.valueobject.Email;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
+/**
+ * Inicio de sesión. Sin transacción propia: BCrypt tarda a propósito y no debe retener una conexión.
+ *
+ * <p>Con la contraseña mal, la respuesta es la misma exista o no la cuenta. Solo quien la acierta se entera de que
+ * está pendiente o suspendida.
+ */
 @Service
 @RequiredArgsConstructor
 public class LoginUseCase {
 
-    private final AccountRepositoryPort accountRepositoryPort;
-    private final PasswordHasherPort passwordHasherPort;
-    private final JwtTokenGeneratorPort jwtTokenGeneratorPort;
+    private final AccountRepositoryPort accounts;
+    private final PasswordHasherPort passwordHasher;
+    private final SessionIssuer sessions;
 
-    @Transactional(readOnly = true)
-    public AuthToken execute(LoginCommand command) {
-        Email email = new Email(command.email());
-
-        var account = accountRepositoryPort.findByEmail(email)
-                .orElseThrow(InvalidAccountCredentialsException::new);
-
-        if (account.getStatus() != AccountStatus.ACTIVE) {
+    public Session execute(LoginCommand command) {
+        Account account = accounts.findByEmail(new Email(command.email())).orElse(null);
+        if (account == null) {
+            passwordHasher.simulateMatch(command.rawPassword());
             throw new InvalidAccountCredentialsException();
         }
-
-        if (!passwordHasherPort.matches(command.rawPassword(), account.getPasswordHash())) {
+        if (!passwordHasher.matches(command.rawPassword(), account.getPasswordHash())) {
             throw new InvalidAccountCredentialsException();
         }
-
-        return jwtTokenGeneratorPort.generate(account.getId(), account.getEmail(), account.getRoles());
+        switch (account.getStatus()) {
+            case ACTIVE -> { }
+            case PENDING -> throw AccountNotAllowedException.pendingApproval();
+            case SUSPENDED -> throw AccountNotAllowedException.suspended();
+            case DELETED -> throw new InvalidAccountCredentialsException();
+        }
+        if (passwordHasher.needsRehash(account.getPasswordHash())) {
+            accounts.updatePasswordHash(account.getId(), passwordHasher.hash(command.rawPassword()));
+        }
+        return sessions.open(account, command.userAgent());
     }
 }

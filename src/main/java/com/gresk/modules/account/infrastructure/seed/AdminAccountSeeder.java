@@ -57,6 +57,6 @@ public class AdminAccountSeeder {
                 .build();
 
         accountJpaRepository.save(admin);
-        log.info("[AdminSeeder] Admin account created → {}", adminEmail);
+        log.info("[AdminSeeder] Admin account created");
     }
 }

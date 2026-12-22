@@ -47,4 +47,17 @@ public class JpaAccountAdapter implements AccountRepositoryPort {
         return jpaRepository.findById(accountId.value())
                 .map(mapper::toDomain);
     }
+
+    @Override
+    @Transactional
+    public Optional<Account> findByIdForUpdate(AccountId accountId) {
+        return jpaRepository.findWithLockById(accountId.value())
+                .map(mapper::toDomain);
+    }
+
+    @Override
+    @Transactional
+    public void updatePasswordHash(AccountId accountId, String passwordHash) {
+        jpaRepository.updatePasswordHash(accountId.value(), passwordHash);
+    }
 }

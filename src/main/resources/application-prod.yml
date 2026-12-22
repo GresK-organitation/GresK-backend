@@ -17,6 +17,11 @@ springdoc:
   swagger-ui:
     enabled: false
 
+# La IP y el https del cliente, de las cabeceras X-Forwarded-* del proxy. Tomcat solo las cree si vienen de una red
+# privada; sin esto, los límites por IP contarían a todos como uno (docs/deployment.md).
+server:
+  forward-headers-strategy: native
+
 management:
   endpoints:
     web:

@@ -2,13 +2,12 @@ package com.gresk.shared.infrastructure.security;
 
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
+import io.jsonwebtoken.JwtParser;
 import io.jsonwebtoken.Jwts;
-import io.jsonwebtoken.security.Keys;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -16,64 +15,54 @@ import org.springframework.security.web.authentication.WebAuthenticationDetailsS
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
-import javax.crypto.SecretKey;
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
 import java.util.List;
 
+/**
+ * Lee el access token de {@code Authorization: Bearer}. Si la firma, el emisor, la audiencia o la caducidad no
+ * valen, la petición sigue como anónima y es {@code SecurityConfig} quien decide si eso basta.
+ */
 @Component
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
-    private final String secret;
+    private static final String BEARER = "Bearer ";
 
-    public JwtAuthenticationFilter(
-            @Value("${jwt.secret}") String secret
-    ) {
-        this.secret = secret;
+    private final JwtParser parser;
+
+    public JwtAuthenticationFilter(JwtProperties properties) {
+        this.parser = Jwts.parser()
+                .verifyWith(properties.signingKey())
+                .requireIssuer(properties.issuer())
+                .requireAudience(properties.audience())
+                .build();
     }
 
     @Override
     protected void doFilterInternal(HttpServletRequest request,
                                     HttpServletResponse response,
                                     FilterChain chain) throws ServletException, IOException {
-
         String header = request.getHeader("Authorization");
-
-        if (header == null || !header.startsWith("Bearer ")) {
-            chain.doFilter(request, response);
-            return;
+        if (header != null && header.startsWith(BEARER)) {
+            authenticate(header.substring(BEARER.length()), request);
         }
+        chain.doFilter(request, response);
+    }
 
-        String token = header.substring(7);
-
+    private void authenticate(String token, HttpServletRequest request) {
         try {
-            SecretKey key = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
-
-            Claims claims = Jwts.parser()
-                    .verifyWith(key)
-                    .build()
-                    .parseSignedClaims(token)
-                    .getPayload();
-
-            String accountId = claims.getSubject();
+            Claims claims = parser.parseSignedClaims(token).getPayload();
 
             @SuppressWarnings("unchecked")
-            List<String> roleStrings = claims.get("roles", List.class);
-
-            List<SimpleGrantedAuthority> authorities = roleStrings == null
+            List<String> roles = claims.get("roles", List.class);
+            List<SimpleGrantedAuthority> authorities = roles == null
                     ? List.of()
-                    : roleStrings.stream().map(SimpleGrantedAuthority::new).toList();
+                    : roles.stream().map(SimpleGrantedAuthority::new).toList();
 
-            UsernamePasswordAuthenticationToken authentication =
-                    new UsernamePasswordAuthenticationToken(accountId, null, authorities);
+            var authentication = new UsernamePasswordAuthenticationToken(claims.getSubject(), null, authorities);
             authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
-
             SecurityContextHolder.getContext().setAuthentication(authentication);
-
         } catch (JwtException | IllegalArgumentException ex) {
             SecurityContextHolder.clearContext();
         }
-
-        chain.doFilter(request, response);
     }
 }
