@@ -7,7 +7,6 @@ import com.gresk.modules.email.domain.exception.AttachmentRejectedException;
 import com.gresk.modules.email.domain.exception.GmailNotConnectedException;
 import com.gresk.modules.email.domain.port.out.MalwareScannerPort;
 import com.gresk.modules.email.domain.service.AttachmentPolicy;
-import com.gresk.modules.email.domain.service.ContentSniffer;
 import com.gresk.modules.email.domain.model.EmailDirection;
 import com.gresk.modules.email.domain.model.EmailMessage;
 import com.gresk.modules.email.domain.port.out.EmailMessageRepositoryPort;
@@ -50,7 +49,7 @@ class ReplyToEmailUseCaseTest {
         scanner = mock(MalwareScannerPort.class);
         when(scanner.scan(any())).thenReturn(MalwareScannerPort.ScanResult.ok());
         useCase = new ReplyToEmailUseCase(repository, getEmailDetail, sender, new ObjectMapper(),
-                new AttachmentScreeningService(new AttachmentPolicy(), new ContentSniffer(), scanner), storeAttachment,
+                new AttachmentScreeningService(new AttachmentPolicy(), scanner), storeAttachment,
                 mock(org.springframework.context.ApplicationEventPublisher.class));
 
         original = EmailMessage.receive(PromoterId.of(promoter), "ext-1", "thread-1",

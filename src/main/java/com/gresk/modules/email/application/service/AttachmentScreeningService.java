@@ -2,7 +2,7 @@ package com.gresk.modules.email.application.service;
 
 import com.gresk.modules.email.domain.port.out.MalwareScannerPort;
 import com.gresk.modules.email.domain.service.AttachmentPolicy;
-import com.gresk.modules.email.domain.service.ContentSniffer;
+import com.gresk.shared.domain.ContentSniffer;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -17,7 +17,6 @@ import org.springframework.stereotype.Service;
 public class AttachmentScreeningService {
 
     private final AttachmentPolicy   policy;
-    private final ContentSniffer     sniffer;
     private final MalwareScannerPort scanner;
 
     public Verdict screen(String filename, byte[] content) {
@@ -30,7 +29,7 @@ public class AttachmentScreeningService {
         if (!policy.isAllowed(filename, content.length)) {
             return Verdict.blocked("Tipo de archivo no permitido.");
         }
-        if (!sniffer.matches(filename, content)) {
+        if (!ContentSniffer.matches(filename, content)) {
             return Verdict.blocked("El contenido no corresponde a la extensión del archivo.");
         }
         MalwareScannerPort.ScanResult result = scanner.scan(content);

@@ -11,7 +11,6 @@ import com.gresk.modules.email.application.service.AttachmentScreeningService;
 import com.gresk.modules.email.domain.exception.ScannerUnavailableException;
 import com.gresk.modules.email.domain.port.out.MalwareScannerPort;
 import com.gresk.modules.email.domain.service.AttachmentClassifier;
-import com.gresk.modules.email.domain.service.ContentSniffer;
 import com.gresk.modules.email.domain.service.AttachmentPolicy;
 import com.gresk.shared.domain.id.PromoterId;
 import com.gresk.shared.domain.port.out.FileStoragePort;
@@ -46,7 +45,7 @@ class StoreEmailAttachmentUseCaseTest {
         when(scanner.scan(any())).thenReturn(MalwareScannerPort.ScanResult.ok());
         AttachmentPolicy policy = new AttachmentPolicy();
         useCase = new StoreEmailAttachmentUseCase(emails, attachments, storage, policy, new AttachmentClassifier(),
-                new AttachmentScreeningService(policy, new ContentSniffer(), scanner));
+                new AttachmentScreeningService(policy, scanner));
         email = EmailMessage.receive(PromoterId.of(UUID.randomUUID()), "ext", "t", "marina@costa.demo", "Marina",
                 List.of(), "Liquidación Rock en la Rambla", "Adjunto liquidación", null, null, Instant.now());
         when(emails.findById(any())).thenReturn(Optional.of(email));

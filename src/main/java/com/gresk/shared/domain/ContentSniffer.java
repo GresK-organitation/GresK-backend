@@ -1,6 +1,4 @@
-package com.gresk.modules.email.domain.service;
-
-import org.springframework.stereotype.Component;
+package com.gresk.shared.domain;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Locale;
@@ -9,8 +7,9 @@ import java.util.Locale;
  * Comprueba que el contenido real de un fichero corresponde a su extensión mirando los primeros
  * bytes ("magic numbers"). Evita el disfraz clásico: un ejecutable o un HTML renombrado a .pdf.
  */
-@Component
-public class ContentSniffer {
+public final class ContentSniffer {
+
+    private ContentSniffer() {}
 
     private static final byte[] OLE2 = {(byte) 0xD0, (byte) 0xCF, 0x11, (byte) 0xE0, (byte) 0xA1, (byte) 0xB1, 0x1A, (byte) 0xE1};
     private static final byte[] ZIP  = {'P', 'K', 0x03, 0x04};
@@ -18,7 +17,7 @@ public class ContentSniffer {
     private static final byte[] JPEG = {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF};
 
     /** @return true si el contenido es coherente con la extensión del nombre de fichero. */
-    public boolean matches(String filename, byte[] content) {
+    public static boolean matches(String filename, byte[] content) {
         if (content == null || content.length == 0) return false;
         if (looksExecutable(content)) return false;
 
