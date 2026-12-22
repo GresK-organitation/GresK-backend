@@ -23,7 +23,7 @@ public interface MusicDnaSignalsQueryRepository extends Repository<UserEntity, U
           COUNT(*)                                                             AS reviewCount,
           COUNT(*) FILTER (WHERE r.comment IS NOT NULL AND r.comment <> '')    AS writtenCount,
           COALESCE(SUM(rl.like_count), 0)                                     AS totalLikes,
-          COUNT(*) FILTER (WHERE e.city = u.city)                             AS localMatches
+          COUNT(*) FILTER (WHERE e.venue_city_snapshot = u.city)              AS localMatches
         FROM reviews r
         JOIN events e ON e.id = r.event_id
         JOIN users  u ON u.id = r.user_id
