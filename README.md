@@ -106,4 +106,6 @@ docker compose down -v     # Para los contenedores Y borra los datos
 - `docs/engineering/conventions.md`: normas de código.
 - `docs/engineering/module-checklist.md`: cuándo un módulo está terminado.
 - `docs/engineering/refactor-plan.md`: estado del refactor.
+- `docs/security.md`: sesiones, roles, endpoints públicos, límites e incidentes.
+- `docs/deployment.md`: dominios, variables y proxy en producción.
 - `docs/adr/`: decisiones de arquitectura.

@@ -11,7 +11,7 @@ Las normas están en [`conventions.md`](conventions.md). Se actualiza al cerrar 
 | 2 | Integración continua y red de seguridad de tests | Hecha | 2026-12-21 | Ver «Fase 2» |
 | 3 | Bugs críticos de la compra y validación de entradas | Hecha | 2026-12-21 | Ver «Fase 3» |
 | 4 | Núcleo compartido, errores y plataforma técnica | Hecha | 2026-12-21 | Ver «Fase 4» |
-| 5 | Fase 5 (por definir) | Pendiente | — | — |
+| 5 | Seguridad y autenticación | Hecha | 2026-12-22 | Ver «Fase 5» |
 | 6 | Fase 6 (por definir) | Pendiente | — | — |
 | 7 | Fase 7 (por definir) | Pendiente | — | — |
 | 8 | Fase 8 (por definir) | Pendiente | — | — |
@@ -47,8 +47,7 @@ Commits principales:
 Pendientes que deja la fase (sin fase asignada todavía):
 
 - **Datos de ejemplo:** `V9__createSeed.sql` los inserta en todos los entornos, producción incluida.
-- **CORS:** `SecurityConfig` sigue aceptando `https://*.vercel.app` además de `GRESK_CORS_ALLOWED_ORIGINS`.
-  Quitar el comodín exige configurar antes la variable en producción.
+- **CORS:** resuelto en la Fase 5: solo valen los orígenes de `GRESK_CORS_ALLOWED_ORIGINS`.
 - **Esquema de desarrollo:** `ddl-auto: update` amplió longitudes de texto y precisiones numéricas en bases de datos
   locales ya existentes. Hibernate no lo comprueba; se iguala recreando la base local.
 - **Salud:** `/actuator/health` da 503 si el SMTP no responde. Para comprobaciones externas, usar `/actuator/health/liveness`.
@@ -72,7 +71,7 @@ Commits principales:
 459 tests: 408 unitarios y 51 de integración, todos en verde. Todas las migraciones Flyway (hasta la V89) se aplican
 sobre una base vacía.
 
-### Bug detectado, sin corregir
+### Bug detectado, corregido en la Fase 5
 
 - **El enlace público del EPK pide iniciar sesión** (`artist`): `GET /api/v1/public/epk/{token}` está pensado para abrirse
   desde un email o WhatsApp, pero no está en la lista blanca de `SecurityConfig`. Lo detectó `EndpointSecurityInventoryTest`.
@@ -93,7 +92,8 @@ sobre una base vacía.
 | **Total** | **2934** |
 
 Además, 16 endpoints sin `@PreAuthorize` en la lista `SIN_ROL_DECLARADO` de `EndpointSecurityInventoryTest`: 7 de
-`promoter`, 5 de `discovery`, 3 de `user` y el enlace del EPK. Exigen sesión, pero no un rol.
+`promoter`, 5 de `discovery`, 3 de `user` y el enlace del EPK. Exigen sesión, pero no un rol. La Fase 5 los corrige y la
+lista desaparece.
 
 En el frontend, 39 errores de ESLint en `eslint-suppressions.json`.
 
@@ -234,6 +234,57 @@ Pendiente para la fase de cada módulo:
 - `ContractSignedEventListener` escucha dentro de la transacción de la firma: si la cola de `@Async` se llenara, fallaría la firma.
 - Los jobs comparten un solo hilo (valor por defecto de Spring): uno largo, como el mensual de MusicBrainz, retrasa a los demás.
 - La canción del radar se resuelve en el `ForkJoinPool` común, fuera del ejecutor de `@Async`: esos logs no llevan `traceId`.
+
+## Fase 5
+
+Qué hay y por qué está en [`security.md`](../security.md); lo necesario para publicarlo, en [`deployment.md`](../deployment.md).
+
+Commits principales:
+
+| Repositorio | Commit | Qué hace |
+|---|---|---|
+| backend | `cafe0bc` | ContentSniffer pasa de email a shared |
+| backend | `9ae7c94` | Límite y tipo real de cada fichero subido |
+| backend | `708291a` | Logs sin emails completos ni tokens |
+| backend | `bf2483b` | Límites de peticiones con 429 y de tamaño del cuerpo |
+| backend | `cff5ee9` | El webhook de Gmail verifica el JWT de Google |
+| backend | `df58025` | Los webhooks de calendario responden 401 sin el secreto |
+| backend | `2e70a4a` | Un borrador solo lo ve su promotora |
+| backend | `be6bdb8` | El contrato público no enseña el email de las partes |
+| backend | `55e2b4f` | Contraseñas de 10 caracteres o más y sin las comunes |
+| backend | `00dc34d` | Sesiones renovables, cabeceras de seguridad y CORS cerrado |
+| frontend | `81522f0` | Token solo en memoria y sesión que se renueva sola |
+| frontend | `2bd0f8d` | Contraseña de 10 caracteres y el motivo si no vale |
+| frontend | `5a0c515` | El contrato público deja de esperar el email de las partes |
+| frontend | `a9e0b20` | Cómo funcionan ahora la sesión y los roles |
+
+Cambios que se notan desde fuera:
+
+| Caso | Antes | Ahora |
+|---|---|---|
+| Sesión | JWT de 24 h en `localStorage` | Access token de 15 min en memoria y cookie renovable de 30 días |
+| Promotora pendiente o cuenta suspendida al entrar | 401, como una contraseña mala | 403 `ACCOUNT_PENDING_APPROVAL` o `ACCOUNT_SUSPENDED` |
+| Contraseña al registrarse | Desde 6 u 8 caracteres | Desde 10, sin las comunes |
+| Demasiados intentos | Sin límite | 429 con `Retry-After` |
+| `GET /events/{id}` de un borrador ajeno | Se veía | 404 |
+| Contrato público | Con el email de las partes | Sin él |
+| `GET /public/epk/{token}` | Pedía sesión | Público, como estaba previsto |
+| Aviso de calendario sin el secreto correcto | 200 y se ignoraba | 401 |
+| Avatar, logo, cartel y foto | Hasta 25 MB, sin mirar el contenido | 5 o 10 MB y tipo comprobado |
+| Backend caído al entrar | El frontend fingía una sesión | Mensaje de error |
+
+`EndpointSecurityInventoryTest` ya no tiene lista de incumplimientos: solo la de endpoints públicos, igual a la de
+`security.md`. **Almacén de ArchUnit:** una violación menos; 17 cambian de firma sin añadir dependencias (`findDraftListing`
+recibe ahora quién pregunta).
+
+Pendientes que deja la fase:
+
+- **Antes de producción:** cambiar los secretos que están en el historial público y poner los dominios propios. Sin ellos, la
+  sesión se pierde al recargar.
+- Recuperar la contraseña, verificar el email y segundo factor para `ADMIN`: no existen.
+- Los límites se cuentan en cada instancia; con más de una hará falta un almacén común.
+- Los tokens OAuth no guardan con qué clave se cifraron: cambiarla obliga a volver a conectar las cuentas.
+- Las rutas simuladas de `app/api/v1` del frontend no comprueban la firma del token. No las usa la aplicación real.
 
 ## Módulos
 
