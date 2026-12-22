@@ -41,7 +41,7 @@ public class DuplicateShowService implements DuplicateShowUseCase {
 
         if (source.getLinkedMarketplaceEventId() != null) {
             Optional<MarketplaceListingPort.DraftListingSnapshot> draft =
-                    marketplaceListingPort.findDraftListing(source.getLinkedMarketplaceEventId());
+                    marketplaceListingPort.findDraftListing(source.getLinkedMarketplaceEventId(), command.promoterId());
             if (draft.isPresent()) {
                 MarketplaceListingPort.DraftListingSnapshot d = draft.get();
                 Set<String> genres = d.genres() != null ? d.genres()

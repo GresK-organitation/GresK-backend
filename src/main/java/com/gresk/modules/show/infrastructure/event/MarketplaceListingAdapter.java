@@ -68,10 +68,10 @@ public class MarketplaceListingAdapter implements MarketplaceListingPort {
     }
 
     @Override
-    public Optional<DraftListingSnapshot> findDraftListing(UUID marketplaceEventId) {
+    public Optional<DraftListingSnapshot> findDraftListing(UUID marketplaceEventId, String promoterId) {
         Event event;
         try {
-            event = getEventUseCase.execute(new GetEventQuery(marketplaceEventId.toString()));
+            event = getEventUseCase.execute(new GetEventQuery(marketplaceEventId.toString(), promoterId));
         } catch (EventNotFoundException e) {
             return Optional.empty();
         }

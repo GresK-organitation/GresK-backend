@@ -115,8 +115,8 @@ public class EventController {
 
     // ── GET /api/v1/events/{id} ──────────────────────────────────────────────
     @GetMapping("/{id}")
-    public ResponseEntity<EventResponse> getById(@PathVariable String id) {
-        return ResponseEntity.ok(mapper.toResponse(getUseCase.execute(new GetEventQuery(id))));
+    public ResponseEntity<EventResponse> getById(@PathVariable String id, @AuthenticationPrincipal String viewerId) {
+        return ResponseEntity.ok(mapper.toResponse(getUseCase.execute(new GetEventQuery(id, viewerId))));
     }
 
     // ── GET /api/v1/events ───────────────────────────────────────────────────

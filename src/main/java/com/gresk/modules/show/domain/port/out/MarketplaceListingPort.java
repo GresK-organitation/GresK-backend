@@ -29,7 +29,7 @@ public interface MarketplaceListingPort {
     void publish(UUID marketplaceEventId, String promoterId);
 
     /** Lee el estado actual de un listado -- usado por {@code DuplicateShowService} para clonarlo. */
-    java.util.Optional<DraftListingSnapshot> findDraftListing(UUID marketplaceEventId);
+    java.util.Optional<DraftListingSnapshot> findDraftListing(UUID marketplaceEventId, String promoterId);
 
     record DraftListingSnapshot(
             Set<String> genres,
