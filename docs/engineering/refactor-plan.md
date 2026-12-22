@@ -12,7 +12,7 @@ Las normas están en [`conventions.md`](conventions.md). Se actualiza al cerrar 
 | 3 | Bugs críticos de la compra y validación de entradas | Hecha | 2026-12-21 | Ver «Fase 3» |
 | 4 | Núcleo compartido, errores y plataforma técnica | Hecha | 2026-12-21 | Ver «Fase 4» |
 | 5 | Seguridad y autenticación | Hecha | 2026-12-22 | Ver «Fase 5» |
-| 6 | Fase 6 (por definir) | Pendiente | — | — |
+| 6 | Módulos de identidad y perfiles: `account`, `user` y `promoter` | Hecha | 2026-12-22 | Ver «Fase 6» |
 | 7 | Fase 7 (por definir) | Pendiente | — | — |
 | 8 | Fase 8 (por definir) | Pendiente | — | — |
 | 9 | Fase 9 (por definir) | Pendiente | — | — |
@@ -286,6 +286,93 @@ Pendientes que deja la fase:
 - Los tokens OAuth no guardan con qué clave se cifraron: cambiarla obliga a volver a conectar las cuentas.
 - Las rutas simuladas de `app/api/v1` del frontend no comprueban la firma del token. No las usa la aplicación real.
 
+## Fase 6
+
+Commits principales:
+
+| Repositorio | Commit | Qué hace |
+|---|---|---|
+| backend | `351e2f5` | Tests por HTTP del comportamiento que había en los tres módulos |
+| backend | `a55ab53` | `AccountApi`, puertos de entrada y paquetes estándar |
+| backend | `8905281` | Registro todo o nada: si algo falla, ni cuenta ni imagen |
+| backend | `6cf8f22` | Listados de administración paginados |
+| backend | `e1c4558` | Tests de `account` |
+| backend | `e629305` | README de `account` y eventos de registro |
+| backend | `c1534a1` | El cálculo del ADN musical leía una columna que ya no existe |
+| backend | `71b6b45` | `UserApi`, `EventCatalogApi` y `ArtistCatalogApi`; recomendador de música fuera del adaptador de Spotify |
+| backend | `43af632` | Hora de Madrid en los conciertos recomendados |
+| backend | `4855161` | Tests de `user` |
+| backend | `104f8f8` | README de `user` |
+| backend | `26094cc` | `PromoterApi`, puertos de lectura y `persitence` → `persistence` |
+| backend | `8da9af6` | Los asistentes del panel incluyen las entradas escaneadas |
+| backend | `eed4419` | Tests de `promoter` |
+| backend | `291564c` | V94: índice de demanda por ciudad y cuatro índices repetidos menos |
+| backend | `0aaa19d` | README de `promoter` |
+| backend | `d0dc288` | Ejemplos en Swagger |
+| frontend | `144d257` | Páginas en los listados de promotoras y usuarios del panel de administración |
+
+Cambios que se notan desde fuera:
+
+| Caso | Antes | Ahora |
+|---|---|---|
+| `GET /admin/users` y `GET /admin/promoters` | Lista completa | Página (`content`, `page`, `size`, `total`), de 20 en 20 y 100 como máximo |
+| Registro | 201 | 201 con `Location` |
+| Registro que falla a medias | Podía quedar la imagen en Cloudinary | No queda nada |
+| Género que no existe | 400 `INVALID_ARGUMENT` | 400 `INVALID_GENRE` |
+| Dirección o país vacíos | 400 `INVALID_ARGUMENT` | 400 `VALIDATION_FAILED` con el campo, o `INVALID_ADDRESS` |
+| Estado de cuenta que no existe al filtrar | 400 `INVALID_ARGUMENT` | 400 `INVALID_ACCOUNT_STATUS` |
+| Hora de los conciertos recomendados | La del servidor | La de Madrid |
+| Asistentes en el panel de la promotora | Sin las entradas ya escaneadas | Con ellas |
+| ADN musical | El cálculo fallaba siempre | Se calcula |
+
+**Almacén de ArchUnit:** ninguna violación de los tres módulos. «Un módulo solo usa la `api` de otro» baja de 919 a 800 y
+«`application` no depende de `infrastructure`», de 153 a 85. Una línea de `event` cambia de texto porque cambia el tipo de un
+parámetro; no es una dependencia nueva.
+
+**Cobertura de `domain` + `application`** (líneas): `account` 98,9 %, `user` 100 %, `promoter` 100 %.
+
+### Checklist
+
+☑ cumplido · números: ver las notas
+
+| Punto | `account` | `user` | `promoter` |
+|---|:-:|:-:|:-:|
+| **A** Paquetes estándar y ruta igual a `package` | ☑ | ☑ | ☑ |
+| **A** Eventos publicados en `api/event` | ☑ | No publica | No publica |
+| **A** `*UseCase` + `*Service` | ☑ | ☑ | ☑ |
+| **A** Sin código muerto ni clases duplicadas con otros módulos | ☑ | ☑ | ☑ |
+| **B** `domain` y `application` sin infraestructura; controllers solo con puertos de entrada | ☑ | ☑ | ☑ |
+| **B** Sin violaciones en `archunit_store` | ☑ | ☑ | ☑ |
+| **C** Paquete `api`, y los demás módulos solo usan eso | ☑ | ☑ | ☑ |
+| **C** Solo usa la `api` de otros módulos | ☑ (1) | ☑ | ☑ (1) |
+| **D** `@Version`, sin `@Data`, `@Setter` ni `EAGER`, `Instant` | ☑ | ☑ | ☑ |
+| **D** Sin N+1, con índices y sin listas sin límite | ☑ | ☑ (2) | ☑ (3) |
+| **E** Validación, códigos HTTP y Swagger con ejemplos | ☑ | ☑ | ☑ |
+| **E** Listados paginados | ☑ | No tiene | (3) |
+| **F** Errores con código estable; sin `@ControllerAdvice` ni `catch` genéricos | ☑ | ☑ | ☑ |
+| **G** Rol en cada endpoint y públicos justificados en `security.md` | ☑ | ☑ | ☑ |
+| **H** Listeners | ☑ | ☑ (4) | ☑ (4) |
+| **H** Jobs con zona horaria y ShedLock | ☑ | No tiene | No tiene |
+| **I** Dominio, casos de uso, controllers e `*IT`; cobertura ≥ 80 % | ☑ | ☑ | ☑ |
+| **J** README, Javadoc y `domain-events.md` | ☑ | ☑ | ☑ |
+
+1. Sus modelos de lectura unen con SQL tablas de otros módulos: los listados de administración en `account` y las cifras del
+   panel en `promoter`. No importan código ajeno. El motivo está en cada README.
+2. La búsqueda de perfiles recorre la tabla (`LIKE '%texto%'`). Con decenas de miles de fans hará falta un índice de trigramas.
+3. `GET /promoters/me/events` devuelve todos los conciertos de la promotora: producciones y finanzas suman sobre la lista
+   entera. Paginarla exige mover antes esos totales al backend.
+4. Síncronos y en la transacción del registro, a propósito: [`domain-events.md`](../domain-events.md).
+
+`docs/modules.md` todavía no existe.
+
+### Pendientes que deja la fase
+
+- **`event` y `artist`:** `EventCatalogApi` y `ArtistCatalogApi` son mínimas y las implementan adaptadores de persistencia. Al
+  migrar cada módulo, pasarlas a un servicio de aplicación.
+- **`review`:** `AttendedEventsController` (`GET /users/me/events`) viene de `user` sin cambios; le falta la migración completa.
+- **Imágenes sustituidas:** al cambiar de avatar o de logo, la anterior se queda en Cloudinary.
+- **Ciudad en texto libre:** «Barcelona» y «BCN» son dos ciudades en perfiles, filtros y recomendaciones.
+
 ## Módulos
 
 Bloques de la checklist: **A** estructura · **B** arquitectura hexagonal · **C** fronteras · **D** persistencia · **E** API REST ·
@@ -295,7 +382,7 @@ Bloques de la checklist: **A** estructura · **B** arquitectura hexagonal · **C
 
 | Módulo | A | B | C | D | E | F | G | H | I | J |
 |---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
-| `account` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ |
+| `account` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 | `agenda` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ |
 | `artist` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ |
 | `booking` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ |
@@ -311,7 +398,7 @@ Bloques de la checklist: **A** estructura · **B** arquitectura hexagonal · **C
 | `musicdna` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ |
 | `overview` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ |
 | `passport` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ |
-| `promoter` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ |
+| `promoter` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 | `quotation` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ |
 | `review` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ |
 | `rider` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ |
@@ -322,7 +409,7 @@ Bloques de la checklist: **A** estructura · **B** arquitectura hexagonal · **C
 | `tastemaker` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ |
 | `tendencias` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ |
 | `ticket` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ |
-| `user` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ |
+| `user` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 | `venue` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ |
 
 El plan partía de 28 módulos; con `expense` (gastos y cierre de producción, añadido en diciembre de 2026) son 29.
