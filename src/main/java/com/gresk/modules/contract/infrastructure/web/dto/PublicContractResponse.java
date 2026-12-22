@@ -7,7 +7,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 
-/** Lo que ve quien abre un enlace compartido: el contenido del contrato, sin identificadores internos. */
+/** Lo que ve quien abre un enlace compartido: el contenido del contrato, sin identificadores internos ni emails. */
 public record PublicContractResponse(
         String         referenceNumber,
         ContractType   type,

@@ -3,6 +3,7 @@ package com.gresk.modules.rider.application.usecase;
 import com.gresk.modules.rider.domain.exception.RiderNotFoundException;
 import com.gresk.modules.rider.domain.model.TechnicalRider;
 import com.gresk.modules.rider.domain.port.out.RiderRepositoryPort;
+import com.gresk.shared.domain.Secrets;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -19,7 +20,7 @@ public class GetPublicRiderUseCase {
                         com.gresk.shared.domain.id.RiderId.of(riderId))
                 .orElseThrow(() -> new RiderNotFoundException(riderId));
 
-        if (rider.getShareToken() == null || !rider.getShareToken().equals(shareToken)) {
+        if (!Secrets.matches(rider.getShareToken(), shareToken)) {
             throw new RiderNotFoundException(riderId);
         }
 

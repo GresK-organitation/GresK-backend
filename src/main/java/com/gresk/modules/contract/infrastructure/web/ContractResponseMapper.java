@@ -60,7 +60,8 @@ public class ContractResponseMapper {
                         ContractTokens.resolve(cl.title(), c, artistName), ContractTokens.resolve(cl.content(), c, artistName)))
                 .toList();
         return new PublicContractResponse(
-                full.referenceNumber(), full.type(), full.status(), full.partyA(), full.partyB(),
+                full.referenceNumber(), full.type(), full.status(),
+                withoutEmail(full.partyA()), withoutEmail(full.partyB()),
                 full.performanceDetails(), full.feeAmount(), full.feeCurrency(), full.paymentTerms(),
                 clauses, full.jurisdiction(), full.contractCity(), full.contractDate(),
                 new PublicContractResponse.Look(layout.title(), ContractTokens.resolve(layout.intro(), c, artistName),
@@ -119,6 +120,12 @@ public class ContractResponseMapper {
                 party.name(), party.taxId(), party.address(),
                 party.signatoryName(), party.signatoryRole(), party.email(),
                 party.country(), party.taxResident());
+    }
+
+    /** El resto de los datos de la parte figuran en el propio contrato; el email solo sirve para avisarla. */
+    private static ContractResponse.PartyResponse withoutEmail(ContractResponse.PartyResponse p) {
+        return p == null ? null : new ContractResponse.PartyResponse(p.name(), p.taxId(), p.address(),
+                p.signatoryName(), p.signatoryRole(), null, p.country(), p.taxResident());
     }
 
     private ContractResponse.WithholdingTaxResponse toWithholdingTaxResponse(FinancialTerms ft) {

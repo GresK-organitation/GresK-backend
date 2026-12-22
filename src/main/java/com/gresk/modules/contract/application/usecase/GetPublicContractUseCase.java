@@ -24,6 +24,6 @@ public class GetPublicContractUseCase {
         // Un borrador o un contrato anulado no se enseña: para quien tiene el enlace, no existe.
         return contractRepository.findByShareToken(shareToken)
                 .filter(c -> !HIDDEN.contains(c.getStatus()))
-                .orElseThrow(() -> new ContractNotFoundException("token:" + shareToken));
+                .orElseThrow(() -> new ContractNotFoundException("token"));
     }
 }
