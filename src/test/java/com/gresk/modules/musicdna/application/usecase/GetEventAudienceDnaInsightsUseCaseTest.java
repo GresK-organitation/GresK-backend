@@ -5,9 +5,7 @@ import com.gresk.modules.musicdna.domain.model.AudienceDnaInsight;
 import com.gresk.modules.musicdna.domain.model.UserMusicDna;
 import com.gresk.modules.musicdna.domain.port.out.MusicDnaRepository;
 import com.gresk.modules.musicdna.domain.port.out.MusicDnaSignals;
-import com.gresk.modules.ticket.domain.model.QrCode;
-import com.gresk.modules.ticket.domain.model.Ticket;
-import com.gresk.modules.ticket.domain.port.out.TicketRepository;
+import com.gresk.modules.ticket.api.TicketApi;
 import com.gresk.shared.domain.exception.NotFoundException;
 import com.gresk.shared.domain.id.EventId;
 import com.gresk.shared.domain.id.PromoterId;
@@ -22,7 +20,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
-import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.when;
@@ -31,7 +29,7 @@ import static org.mockito.Mockito.when;
 class GetEventAudienceDnaInsightsUseCaseTest {
 
     @Mock private EventApi           events;
-    @Mock private TicketRepository   ticketRepository;
+    @Mock private TicketApi          tickets;
     @Mock private MusicDnaRepository musicDnaRepository;
 
     private GetEventAudienceDnaInsightsUseCase useCase;
@@ -41,14 +39,7 @@ class GetEventAudienceDnaInsightsUseCaseTest {
 
     @BeforeEach
     void setUp() {
-        useCase = new GetEventAudienceDnaInsightsUseCase(events, ticketRepository, musicDnaRepository, 20);
-    }
-
-    private Ticket usedTicketFor(UserId userId) {
-        Ticket ticket = Ticket.reserve(userId.value(), eventId.value(), java.math.BigDecimal.TEN);
-        ticket.confirmPayment(QrCode.of(UUID.randomUUID().toString()));
-        ticket.markAsUsed();
-        return ticket;
+        useCase = new GetEventAudienceDnaInsightsUseCase(events, tickets, musicDnaRepository, 20);
     }
 
     private UserMusicDna establishedDna(UserId userId) {
@@ -66,10 +57,8 @@ class GetEventAudienceDnaInsightsUseCaseTest {
 
     @Test
     void devuelveDatosInsuficientesPorDebajoDelUmbral() {
-        List<Ticket> tickets = IntStream.range(0, 5)
-                .mapToObj(i -> usedTicketFor(UserId.of(UUID.randomUUID())))
-                .toList();
-        when(ticketRepository.findByEventId(eventId)).thenReturn(tickets);
+        List<UUID> attendees = Stream.generate(UUID::randomUUID).limit(5).toList();
+        when(tickets.findAttendees(eventId.value())).thenReturn(attendees);
 
         AudienceDnaInsight insight = useCase.execute(eventId, promoterId.toString());
 
@@ -79,13 +68,11 @@ class GetEventAudienceDnaInsightsUseCaseTest {
 
     @Test
     void devuelveElAgregadoPorEncimaDelUmbral() {
-        List<Ticket> tickets = IntStream.range(0, 25)
-                .mapToObj(i -> usedTicketFor(UserId.of(UUID.randomUUID())))
-                .toList();
-        when(ticketRepository.findByEventId(eventId)).thenReturn(tickets);
+        List<UUID> attendees = Stream.generate(UUID::randomUUID).limit(25).toList();
+        when(tickets.findAttendees(eventId.value())).thenReturn(attendees);
 
-        List<UserMusicDna> profiles = tickets.stream().map(t -> establishedDna(t.getUserId())).toList();
-        when(musicDnaRepository.findByUserIds(tickets.stream().map(Ticket::getUserId).toList())).thenReturn(profiles);
+        List<UserMusicDna> profiles = attendees.stream().map(id -> establishedDna(UserId.of(id))).toList();
+        when(musicDnaRepository.findByUserIds(attendees.stream().map(UserId::of).toList())).thenReturn(profiles);
 
         AudienceDnaInsight insight = useCase.execute(eventId, promoterId.toString());
 

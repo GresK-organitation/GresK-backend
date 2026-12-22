@@ -4,12 +4,16 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.gresk.modules.passport.application.usecase.RegisterCheckInService;
 import com.gresk.modules.passport.infrastructure.event.PassportModuleEventListener;
+import com.gresk.modules.ticket.api.TicketApi;
+import com.gresk.modules.ticket.api.TicketSalesView;
+import com.gresk.modules.ticket.api.TicketView;
 import com.gresk.modules.ticket.api.event.TicketUsedEvent;
-import com.gresk.modules.ticket.application.usecase.ExpirePendingTicketsUseCase;
+import com.gresk.modules.ticket.application.port.in.ExpirePendingTicketsUseCase;
 import com.gresk.modules.ticket.application.usecase.TicketReservationService;
 import com.gresk.modules.ticket.domain.model.PaymentResult;
 import com.gresk.modules.ticket.domain.port.out.PaymentGateway;
 import com.gresk.support.AbstractIntegrationTest;
+import com.gresk.support.Concurrently;
 import net.javacrumbs.shedlock.core.LockConfiguration;
 import net.javacrumbs.shedlock.provider.jdbctemplate.JdbcTemplateLockProvider;
 import org.junit.jupiter.api.DisplayName;
@@ -23,15 +27,12 @@ import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
+import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.Callable;
-import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.Executors;
-import java.util.concurrent.Future;
 import java.util.stream.IntStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -56,6 +57,7 @@ class TicketPurchaseAndScanIT extends AbstractIntegrationTest {
     @Autowired private JdbcTemplate jdbc;
     @Autowired private TicketReservationService reservations;
     @Autowired private ExpirePendingTicketsUseCase expirePendingTickets;
+    @Autowired private TicketApi tickets;
     @Autowired private PassportModuleEventListener passportListener;
     @MockitoSpyBean private PaymentGateway paymentGateway;
     @MockitoSpyBean private RegisterCheckInService registerCheckIn;
@@ -89,7 +91,7 @@ class TicketPurchaseAndScanIT extends AbstractIntegrationTest {
         UUID event = event("PUBLISHED", 10);
         List<UUID> users = IntStream.range(0, 50).mapToObj(i -> user()).toList();
 
-        List<MockHttpServletResponse> responses = atTheSameTime(users.stream()
+        List<MockHttpServletResponse> responses = Concurrently.run(users.stream()
                 .<Callable<MockHttpServletResponse>>map(user -> () -> buy(user, event)).toList());
 
         assertThat(responses).filteredOn(r -> r.getStatus() == 201).hasSize(10);
@@ -107,7 +109,7 @@ class TicketPurchaseAndScanIT extends AbstractIntegrationTest {
         UUID event = event("PUBLISHED", 10);
         UUID user = user();
 
-        List<MockHttpServletResponse> responses = atTheSameTime(IntStream.range(0, 8)
+        List<MockHttpServletResponse> responses = Concurrently.run(IntStream.range(0, 8)
                 .<Callable<MockHttpServletResponse>>mapToObj(i -> () -> buy(user, event)).toList());
 
         assertThat(responses).filteredOn(r -> r.getStatus() == 201).hasSize(1);
@@ -167,7 +169,7 @@ class TicketPurchaseAndScanIT extends AbstractIntegrationTest {
     void escaneosSimultaneos_soloUnoPasa() throws Exception {
         String id = json(buy(user(), event("PUBLISHED", 10)), 201).get("id").asText();
 
-        List<MockHttpServletResponse> responses = atTheSameTime(IntStream.range(0, 5)
+        List<MockHttpServletResponse> responses = Concurrently.run(IntStream.range(0, 5)
                 .<Callable<MockHttpServletResponse>>mapToObj(i -> () -> scan(OWNER, id)).toList());
 
         assertThat(responses).filteredOn(r -> r.getStatus() == 200).hasSize(1);
@@ -184,6 +186,28 @@ class TicketPurchaseAndScanIT extends AbstractIntegrationTest {
         verify(registerCheckIn, timeout(10_000)).handle(any());
         assertThat(status(id)).isEqualTo("USED");
         assertThat(stamps(id)).isZero();
+    }
+
+    @Test
+    @DisplayName("Lo vendido, quién entró y mis entradas, leídos de la base de datos")
+    void consultas() throws Exception {
+        UUID event = event("PUBLISHED", 10);
+        UUID empty = event("PUBLISHED", 10);
+        UUID attendee = user();
+        String used = json(buy(attendee, event), 201).get("id").asText();
+        scan(OWNER, used);
+        String imported = json(buy(user(), event), 201).get("id").asText();
+        jdbc.update("UPDATE tickets SET price_paid = NULL WHERE id = ?::uuid", imported);
+        jdbc.update("UPDATE tickets SET status = 'CANCELLED' WHERE id = ?::uuid", json(buy(attendee, empty), 201).get("id").asText());
+
+        assertThat(tickets.getSales(List.of(event, empty)).get(event))
+                .isEqualTo(new TicketSalesView(2, new BigDecimal("20.00"), 1));
+        assertThat(tickets.getSales(List.of(empty)).get(empty)).isEqualTo(TicketSalesView.NONE);
+        assertThat(tickets.findAttendees(event)).containsExactly(attendee);
+        assertThat(tickets.findSoldTo(attendee)).extracting(TicketView::eventId).containsExactly(event);
+        JsonNode mine = json(as(attendee, "USER", get("/api/v1/users/me/tickets")), 200);
+        assertThat(mine.findValuesAsText("status")).containsExactly("CANCELLED", "USED");
+        assertThat(mine.get("total").asInt()).isEqualTo(2);
     }
 
     @Test
@@ -311,23 +335,5 @@ class TicketPurchaseAndScanIT extends AbstractIntegrationTest {
 
     private void assertProblem(MockHttpServletResponse response, int status, String code) throws Exception {
         assertThat(json(response, status).get("code").asText()).isEqualTo(code);
-    }
-
-    /** Lanza todas las acciones a la vez, cada una en su hilo, y devuelve sus resultados. */
-    private static <T> List<T> atTheSameTime(List<Callable<T>> actions) throws Exception {
-        CountDownLatch start = new CountDownLatch(1);
-        try (var pool = Executors.newFixedThreadPool(actions.size())) {
-            List<Future<T>> futures = new ArrayList<>();
-            for (Callable<T> action : actions) {
-                futures.add(pool.submit(() -> {
-                    start.await();
-                    return action.call();
-                }));
-            }
-            start.countDown();
-            List<T> results = new ArrayList<>();
-            for (Future<T> future : futures) results.add(future.get());
-            return results;
-        }
     }
 }

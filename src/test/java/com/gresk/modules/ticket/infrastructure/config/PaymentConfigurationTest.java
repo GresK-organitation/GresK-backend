@@ -1,8 +1,7 @@
-package com.gresk.modules.ticket;
+package com.gresk.modules.ticket.infrastructure.config;
 
 import com.gresk.modules.ticket.domain.model.PaymentMode;
 import com.gresk.modules.ticket.domain.port.out.PaymentGateway;
-import com.gresk.modules.ticket.infrastructure.config.PaymentConfiguration;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;

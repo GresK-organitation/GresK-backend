@@ -1,19 +1,16 @@
-package com.gresk.modules.ticket;
+package com.gresk.modules.ticket.domain.model;
 
-import com.gresk.shared.domain.id.EventId;
-import com.gresk.modules.ticket.domain.model.QrCode;
-import com.gresk.modules.ticket.domain.model.Ticket;
-import com.gresk.shared.domain.id.TicketId;
-import com.gresk.modules.ticket.domain.model.TicketStatus;
-import com.gresk.shared.domain.id.UserId;
 import com.gresk.shared.domain.exception.ConflictException;
+import com.gresk.shared.domain.id.EventId;
+import com.gresk.shared.domain.id.TicketId;
+import com.gresk.shared.domain.id.UserId;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
 import java.math.BigDecimal;
-import java.time.ZonedDateTime;
+import java.time.Instant;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -30,7 +27,7 @@ class TicketTest {
 
     private static Ticket in(TicketStatus status) {
         return Ticket.reconstitute(TicketId.generate(), UserId.of(UUID.randomUUID()), EventId.generate(),
-                QR, status, ZonedDateTime.now(), null, BigDecimal.TEN);
+                QR, status, Instant.now(), null, BigDecimal.TEN);
     }
 
     @Test

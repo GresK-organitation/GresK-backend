@@ -1,22 +1,21 @@
-package com.gresk.modules.ticket;
+package com.gresk.modules.ticket.application.usecase;
 
 import com.gresk.modules.event.api.EventTicketingApi;
 import com.gresk.modules.event.api.ReservedSeatView;
 import com.gresk.modules.ticket.api.event.TicketPurchasedEvent;
-import com.gresk.modules.ticket.application.usecase.ExpirePendingTicketsUseCase;
-import com.gresk.modules.ticket.application.usecase.PurchaseTicketCommand;
-import com.gresk.modules.ticket.application.usecase.PurchaseTicketUseCase;
-import com.gresk.modules.ticket.application.usecase.PurchasedTicket;
-import com.gresk.modules.ticket.application.usecase.TicketReservationService;
+import com.gresk.modules.ticket.application.command.PurchaseTicketCommand;
+import com.gresk.modules.ticket.application.dto.PurchasedTicket;
 import com.gresk.modules.ticket.domain.exception.DuplicateTicketException;
 import com.gresk.modules.ticket.domain.exception.PaymentFailedException;
 import com.gresk.modules.ticket.domain.model.PaymentMode;
 import com.gresk.modules.ticket.domain.model.PaymentResult;
 import com.gresk.modules.ticket.domain.model.Ticket;
-import com.gresk.shared.domain.id.TicketId;
 import com.gresk.modules.ticket.domain.model.TicketStatus;
 import com.gresk.modules.ticket.domain.port.out.PaymentGateway;
-import com.gresk.modules.ticket.infrastructure.qr.ZXingQrCodeGenerator;
+import com.gresk.modules.ticket.infrastructure.adapter.qr.ZXingQrCodeGenerator;
+import com.gresk.shared.domain.PageQuery;
+import com.gresk.shared.domain.id.TicketId;
+import com.gresk.shared.domain.id.UserId;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -32,26 +31,26 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /** Compra y expiración con los puertos falsos en memoria. */
-class PurchaseTicketUseCaseTest {
+class PurchaseTicketServiceTest {
 
     private final UUID user = UUID.randomUUID();
     private final UUID event = UUID.randomUUID();
 
-    private final InMemoryTicketRepository tickets = new InMemoryTicketRepository();
+    private final InMemoryTickets tickets = new InMemoryTickets();
     private final FakeSeats seats = new FakeSeats();
     private final FakeGateway gateway = new FakeGateway();
     private final List<Object> published = new ArrayList<>();
     private final TicketReservationService reservations =
             new TicketReservationService(tickets, seats, new ZXingQrCodeGenerator(), published::add);
-    private final PurchaseTicketUseCase purchase = new PurchaseTicketUseCase(reservations, gateway);
-    private final ExpirePendingTicketsUseCase expire = new ExpirePendingTicketsUseCase(tickets, reservations);
+    private final PurchaseTicketService purchase = new PurchaseTicketService(reservations, gateway);
+    private final ExpirePendingTicketsService expire = new ExpirePendingTicketsService(tickets, reservations);
 
     private PurchasedTicket buy() {
-        return purchase.execute(new PurchaseTicketCommand(user.toString(), event.toString(), null));
+        return purchase.execute(new PurchaseTicketCommand(user, event, null));
     }
 
     private List<Ticket> mine() {
-        return tickets.findAllByUserId(user);
+        return tickets.findByUser(UserId.of(user), PageQuery.of(0, 100)).content();
     }
 
     @Test

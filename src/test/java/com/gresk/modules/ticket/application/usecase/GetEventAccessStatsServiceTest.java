@@ -1,19 +1,18 @@
-package com.gresk.modules.ticket;
+package com.gresk.modules.ticket.application.usecase;
 
 import com.gresk.modules.event.api.EventApi;
 import com.gresk.modules.event.api.EventView;
-import com.gresk.modules.ticket.application.usecase.EventAccessStats;
-import com.gresk.modules.ticket.application.usecase.GetEventAccessStatsUseCase;
+import com.gresk.modules.ticket.application.dto.EventAccessStats;
 import com.gresk.modules.ticket.domain.model.Ticket;
 import com.gresk.modules.ticket.domain.model.TicketStatus;
 import com.gresk.modules.ticket.domain.port.out.TicketRepository;
 import com.gresk.shared.domain.exception.NotFoundException;
-import com.gresk.shared.domain.id.EventId;
 import com.gresk.shared.domain.id.TicketId;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
-import java.time.ZonedDateTime;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -25,13 +24,13 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-class GetEventAccessStatsUseCaseTest {
+class GetEventAccessStatsServiceTest {
 
     private final TicketRepository tickets = mock(TicketRepository.class);
     private final EventApi events = mock(EventApi.class);
-    private final GetEventAccessStatsUseCase useCase = new GetEventAccessStatsUseCase(tickets, events);
+    private final GetEventAccessStatsService useCase = new GetEventAccessStatsService(tickets, events);
 
-    private static Ticket ticket(TicketStatus status, ZonedDateTime usedAt) {
+    private static Ticket ticket(TicketStatus status, Instant usedAt) {
         Ticket t = mock(Ticket.class);
         when(t.getStatus()).thenReturn(status);
         when(t.getUsedAt()).thenReturn(usedAt);
@@ -39,26 +38,25 @@ class GetEventAccessStatsUseCaseTest {
         return t;
     }
 
-    private void eventOwnedBy(String promoterId) {
-        EventView event = new EventView(UUID.randomUUID(), UUID.fromString(promoterId), "Bolo", null, EventView.Status.PUBLISHED, null,
+    private void eventOwnedBy(UUID promoterId) {
+        EventView event = new EventView(UUID.randomUUID(), promoterId, "Bolo", null, EventView.Status.PUBLISHED, null,
                 Set.of(), new BigDecimal("20"), "EUR", 100, 0, null, null, List.of(), new EventView.Ratings(0, 0, 0, 0, 0, 0, 0));
-        when(events.getOwned(any(), eq(UUID.fromString(promoterId)))).thenReturn(event);
+        when(events.getOwned(any(), eq(promoterId))).thenReturn(event);
     }
 
     @Test
-    void countsSoldAndScanned_buildsFlowAndRecent_ignoringCancelled() {
-        String promoter = UUID.randomUUID().toString();
+    void countsSoldAndScanned_buildsFlowAndRecent() {
+        UUID promoter = UUID.randomUUID();
         eventOwnedBy(promoter);
-        ZonedDateTime now = ZonedDateTime.now();
+        Instant now = Instant.now();
         List<Ticket> all = List.of(
-                ticket(TicketStatus.USED, now.minusMinutes(1)),
-                ticket(TicketStatus.USED, now.minusMinutes(20)),
+                ticket(TicketStatus.USED, now.minus(Duration.ofMinutes(1))),
+                ticket(TicketStatus.USED, now.minus(Duration.ofMinutes(20))),
                 ticket(TicketStatus.USED, null),          // usada antes de registrar la hora
-                ticket(TicketStatus.PURCHASED, null),
-                ticket(TicketStatus.CANCELLED, null));
-        when(tickets.findByEventId(any())).thenReturn(all);
+                ticket(TicketStatus.PURCHASED, null));
+        when(tickets.findSold(any())).thenReturn(all);
 
-        EventAccessStats r = useCase.execute(EventId.generate().value().toString(), promoter);
+        EventAccessStats r = useCase.execute(UUID.randomUUID(), promoter);
 
         assertThat(r.sold()).isEqualTo(4);
         assertThat(r.scanned()).isEqualTo(3);
@@ -72,7 +70,7 @@ class GetEventAccessStatsUseCaseTest {
     void otherPromoter_isRejected() {
         when(events.getOwned(any(), any())).thenThrow(new NotFoundException("EVENT_NOT_FOUND", "No existe"));
 
-        assertThatThrownBy(() -> useCase.execute(EventId.generate().value().toString(), UUID.randomUUID().toString()))
+        assertThatThrownBy(() -> useCase.execute(UUID.randomUUID(), UUID.randomUUID()))
                 .isInstanceOf(NotFoundException.class);
     }
 }

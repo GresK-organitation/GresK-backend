@@ -5,7 +5,7 @@ import com.gresk.modules.musicdna.application.usecase.CalculateUserMusicDnaUseCa
 import com.gresk.modules.musicdna.domain.model.UserMusicDna;
 import com.gresk.modules.musicdna.domain.port.out.MusicDnaRepository;
 import com.gresk.modules.musicdna.domain.port.out.MusicDnaSignals;
-import com.gresk.modules.review.application.event.ReviewSubmittedEvent;
+import com.gresk.modules.review.api.event.ReviewSubmittedEvent;
 import com.gresk.shared.domain.id.UserId;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
