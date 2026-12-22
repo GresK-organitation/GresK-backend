@@ -1,8 +1,8 @@
 package com.gresk.modules.user.infrastructure.event;
 
-import com.gresk.modules.user.application.command.RegisterUserCommand;
-import com.gresk.modules.user.domain.port.in.RegisterUserUseCase;
 import com.gresk.modules.account.api.event.UserRegisteredEvent;
+import com.gresk.modules.user.application.command.RegisterUserCommand;
+import com.gresk.modules.user.application.port.in.RegisterUserUseCase;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;

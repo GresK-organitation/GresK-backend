@@ -2,13 +2,13 @@ package com.gresk.modules.social.application.usecase;
 
 import com.gresk.modules.social.application.dto.FollowOutcome;
 import com.gresk.modules.social.domain.exception.CannotFollowSelfException;
-import com.gresk.modules.social.domain.exception.UserNotFoundException;
 import com.gresk.modules.social.domain.model.FollowRequest;
 import com.gresk.modules.social.domain.model.valueobject.FollowRequestStatus;
 import com.gresk.modules.social.domain.port.out.FollowRequestRepository;
 import com.gresk.modules.social.domain.port.out.UserDirectoryPort;
 import com.gresk.modules.social.domain.port.out.UserFollowRepository;
 import com.gresk.modules.social.domain.port.out.UserPrivacyRepository;
+import com.gresk.shared.domain.exception.NotFoundException;
 import com.gresk.shared.domain.id.UserId;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -59,7 +59,7 @@ class RequestFollowServiceTest {
     void rechazaSiElUsuarioObjetivoNoExiste() {
         when(userDirectoryPort.existsById(targetId)).thenReturn(false);
 
-        assertThrows(UserNotFoundException.class, () -> service.execute(requesterId, targetId));
+        assertThrows(NotFoundException.class, () -> service.execute(requesterId, targetId));
     }
 
     @Test

@@ -1,10 +1,10 @@
 package com.gresk.modules.user.domain.model;
 
-import com.gresk.shared.domain.id.UserId;
-import com.gresk.shared.domain.id.AccountId;
 import com.gresk.modules.user.domain.exception.InvalidPointsException;
 import com.gresk.shared.domain.MusicGenre;
 import com.gresk.shared.domain.Role;
+import com.gresk.shared.domain.id.AccountId;
+import com.gresk.shared.domain.id.UserId;
 import com.gresk.shared.domain.valueobject.AssetId;
 import com.gresk.shared.domain.valueobject.City;
 import com.gresk.shared.domain.valueobject.Description;
@@ -16,6 +16,7 @@ import java.util.HashSet;
 import java.util.Objects;
 import java.util.Set;
 
+/** Perfil de un fan: quién es, qué le gusta y cuántos puntos lleva. */
 public final class User {
     private static final int PREMIUM_THRESHOLD = 500;
 
@@ -48,12 +49,11 @@ public final class User {
         this.createdAt = Objects.requireNonNull(createdAt);
     }
 
-    public static User create(AccountId accountId, UserId id, Email email, Name name, Description description, City city, Set<MusicGenre> musicGenres) {
-        return new User(accountId, id, email, name, description, city, new AssetId(null), musicGenres, UserTier.FREE, 0, Set.of(Role.USER), Instant.now());
-    }
-
-    public static User create(AccountId accountId, UserId id, Email email, Name name, Description description, City city, AssetId avatarAssetId, Set<MusicGenre> musicGenres) {
-        return new User(accountId, id, email, name, description, city, avatarAssetId, musicGenres, UserTier.FREE, 0, Set.of(Role.USER), Instant.now());
+    /** El perfil nace con el registro: usa el mismo id que la cuenta, sin puntos y en el nivel gratuito. */
+    public static User create(AccountId accountId, Email email, Name name, Description description, City city,
+                              AssetId avatarAssetId, Set<MusicGenre> musicGenres) {
+        return new User(accountId, UserId.of(accountId.value()), email, name, description, city, avatarAssetId, musicGenres,
+                UserTier.FREE, 0, Set.of(Role.USER), Instant.now());
     }
 
     public static User reconstitute(AccountId accountId, UserId id, Email email, Name name, Description description, City city, AssetId avatarAssetId, Set<MusicGenre> musicGenres, UserTier tier, int loyaltyPoints, Set<Role> roles, Instant createdAt) {
@@ -67,6 +67,7 @@ public final class User {
         this.musicGenres = genres != null ? new HashSet<>(genres) : new HashSet<>();
     }
 
+    /** Al llegar a 500 puntos sube a {@link UserTier#PREMIUM}, y ya no baja. */
     public void addPoints(int points) {
         if (points <= 0) throw new InvalidPointsException("Points must be positive");
         this.loyaltyPoints += points;
@@ -81,10 +82,6 @@ public final class User {
 
     public void updateAvatar(AssetId assetId) {
         this.avatarAssetId = assetId != null ? assetId : new AssetId(null);
-    }
-
-    public void changeCity(City newCity) {
-        this.city = Objects.requireNonNull(newCity);
     }
 
     public AccountId getAccountId() {

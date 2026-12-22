@@ -19,7 +19,7 @@ import com.gresk.modules.discovery.domain.port.out.CityResolverPort;
 import com.gresk.modules.discovery.domain.port.out.DemandSignalRepository;
 import com.gresk.modules.discovery.domain.port.out.UserLocation;
 import com.gresk.modules.discovery.domain.port.out.UserProfilePort;
-import com.gresk.modules.user.domain.exception.UserNotFoundException;
+import com.gresk.shared.domain.exception.NotFoundException;
 import com.gresk.shared.domain.id.UserId;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
@@ -67,7 +67,7 @@ public class RaiseDemandSignalService {
         }
 
         UserLocation location = userProfilePort.findLocationByUserId(userId)
-                .orElseThrow(() -> new UserNotFoundException(userId));
+                .orElseThrow(() -> new NotFoundException("USER_NOT_FOUND", "User not found: " + userId.value()));
 
         DemandCity demandCity = cityResolverPort.resolve(location.city())
                 .map(geoCity -> DemandCity.of(location.city(), geoCity))

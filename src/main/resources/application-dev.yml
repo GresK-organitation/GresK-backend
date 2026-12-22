@@ -56,4 +56,4 @@ logging:
     com.gresk: DEBUG
     org.springframework.security: INFO
     org.hibernate.SQL: DEBUG
-    com.gresk.modules.user.infrastructure.adapters.external.spotify: DEBUG
+    com.gresk.modules.user.infrastructure.adapter.spotify: DEBUG

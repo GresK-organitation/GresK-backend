@@ -1,6 +1,6 @@
 package com.gresk.modules.musicdna.infrastructure.persistence;
 
-import com.gresk.modules.user.infrastructure.persistence.entity.UserEntity;
+import com.gresk.modules.musicdna.infrastructure.persistence.entity.UserMusicDnaEntity;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.Repository;
 import org.springframework.data.repository.query.Param;
@@ -16,7 +16,7 @@ import java.util.UUID;
  * dependencias inversas, mismo criterio que TendenciasArtistQueryRepository.
  * Cada query está indexada por user_id — O(1) queries por usuario, no N+1.
  */
-public interface MusicDnaSignalsQueryRepository extends Repository<UserEntity, UUID> {
+public interface MusicDnaSignalsQueryRepository extends Repository<UserMusicDnaEntity, UUID> {
 
     @Query(value = """
         SELECT

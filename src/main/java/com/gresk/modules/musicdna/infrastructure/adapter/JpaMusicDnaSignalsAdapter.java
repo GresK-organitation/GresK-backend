@@ -5,10 +5,9 @@ import com.gresk.modules.musicdna.domain.port.out.MusicDnaSignalsPort;
 import com.gresk.modules.musicdna.infrastructure.persistence.JournalSignalsRow;
 import com.gresk.modules.musicdna.infrastructure.persistence.MusicDnaSignalsQueryRepository;
 import com.gresk.modules.musicdna.infrastructure.persistence.ReviewSignalsRow;
-import com.gresk.modules.user.domain.exception.UserNotFoundException;
-import com.gresk.modules.user.domain.model.User;
+import com.gresk.modules.user.api.UserApi;
+import com.gresk.modules.user.api.UserView;
 import com.gresk.shared.domain.id.UserId;
-import com.gresk.modules.user.domain.port.out.UserRepositoryPort;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -18,7 +17,7 @@ import java.util.List;
 
 /**
  * Compone las queries agregadas de {@link MusicDnaSignalsQueryRepository}
- * con el puerto de lectura ya existente de `user` para ensamblar el DTO
+ * con la api de `user` para ensamblar el DTO
  * {@link MusicDnaSignals} — lo único que ve el dominio de musicdna.
  */
 @Component
@@ -26,12 +25,11 @@ import java.util.List;
 public class JpaMusicDnaSignalsAdapter implements MusicDnaSignalsPort {
 
     private final MusicDnaSignalsQueryRepository queryRepository;
-    private final UserRepositoryPort             userRepositoryPort;
+    private final UserApi users;
 
     @Override
     public MusicDnaSignals findSignals(UserId userId) {
-        User user = userRepositoryPort.findById(userId)
-                .orElseThrow(() -> new UserNotFoundException(userId));
+        UserView user = users.get(userId.value());
 
         ReviewSignalsRow  reviewSignals  = queryRepository.findReviewSignals(userId.value());
         JournalSignalsRow journalSignals = queryRepository.findJournalSignals(userId.value());
@@ -49,7 +47,7 @@ public class JpaMusicDnaSignalsAdapter implements MusicDnaSignalsPort {
                 reviewSignals.getLocalMatches(),
                 journalSignals.getLocalMatches(),
                 oldestDocumentedDate,
-                user.getCreatedAt()
+                user.createdAt()
         );
     }
 
