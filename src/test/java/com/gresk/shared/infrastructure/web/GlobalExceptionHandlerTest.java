@@ -1,6 +1,8 @@
 package com.gresk.shared.infrastructure.web;
 
 import com.gresk.shared.infrastructure.config.SecurityConfig;
+import com.gresk.shared.infrastructure.ratelimit.RateLimitFilter;
+import com.gresk.shared.infrastructure.ratelimit.RateLimits;
 import com.gresk.shared.infrastructure.security.JwtAuthenticationFilter;
 import com.gresk.shared.infrastructure.security.ProblemSecurityHandler;
 import com.gresk.shared.domain.exception.BusinessRuleException;
@@ -66,7 +68,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @ContextConfiguration(classes = {
         GlobalExceptionHandlerTest.FailingController.class, GlobalExceptionHandler.class, ProblemDetails.class,
         TraceIdFilter.class, I18nConfig.class})
-@Import({SecurityConfig.class, JwtAuthenticationFilter.class, ProblemSecurityHandler.class})
+@Import({SecurityConfig.class, JwtAuthenticationFilter.class, RateLimitFilter.class, RateLimits.class, RequestSizeFilter.class,
+        ProblemWriter.class, ProblemSecurityHandler.class})
 @ActiveProfiles("test")
 @WithMockUser(roles = "USER")
 class GlobalExceptionHandlerTest {

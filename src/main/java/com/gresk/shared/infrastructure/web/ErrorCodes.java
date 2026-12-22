@@ -13,6 +13,7 @@ public final class ErrorCodes {
     public static final String MISSING_PARAMETER = "MISSING_PARAMETER";
     public static final String MALFORMED_REQUEST = "MALFORMED_REQUEST";
     public static final String FILE_TOO_LARGE = "FILE_TOO_LARGE";
+    public static final String REQUEST_TOO_LARGE = "REQUEST_TOO_LARGE";
     public static final String RESOURCE_NOT_FOUND = "RESOURCE_NOT_FOUND";
     public static final String METHOD_NOT_ALLOWED = "METHOD_NOT_ALLOWED";
     public static final String NOT_ACCEPTABLE = "NOT_ACCEPTABLE";

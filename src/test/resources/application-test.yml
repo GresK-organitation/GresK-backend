@@ -52,6 +52,12 @@ bandsintown:
 gresk:
   scheduling:
     enabled: false   # los tests lanzan los casos de uso a mano; un job a destiempo los haría inestables
+  rate-limit:
+    rules:   # todos los tests llaman desde la misma IP; los de límites usan los suyos
+      login-ip:       { limit: 100000, period: 1m }
+      register-ip:    { limit: 100000, period: 1m }
+      check-email-ip: { limit: 100000, period: 1m }
+      session-ip:     { limit: 100000, period: 1m }
   storage:
     s3:
       access-key: test

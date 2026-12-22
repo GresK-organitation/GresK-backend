@@ -129,7 +129,7 @@ gresk:
   i18n:
     locales: [es]             # idiomas de los errores de la API; ca y en, cuando estén traducidos
   cors:
-    # Orígenes permitidos separados por comas; se suman a los patrones fijos de SecurityConfig
+    # Los únicos orígenes que pueden llamar desde un navegador, separados por comas y sin comodines
     allowed-origins: ${GRESK_CORS_ALLOWED_ORIGINS:http://localhost:3000}
   payments:
     provider: ${GRESK_PAYMENTS_PROVIDER:fake}        # fake = aprueba todo sin cobrar
@@ -152,14 +152,33 @@ gresk:
       redirect-uri: ${APP_BASE_URL:http://localhost:8080}/api/v1/email/gmail/callback
       pubsub-topic: ${GMAIL_PUBSUB_TOPIC:}
       pubsub-verification-token: ${GMAIL_PUBSUB_TOKEN:}
+      # Con audiencia, el webhook exige el JWT que firma Google y el token compartido deja de valer
+      pubsub-audience: ${GMAIL_PUBSUB_AUDIENCE:}
+      pubsub-service-account: ${GMAIL_PUBSUB_SERVICE_ACCOUNT:}
     encryption:
       key: ${EMAIL_TOKEN_ENCRYPTION_KEY:}   # 256-bit en base64 (openssl rand -base64 32)
   security:
+    max-body-size: 1MB           # cuerpos que no son multipart
+    refresh-token:
+      ttl: ${REFRESH_TOKEN_TTL:30d}
+      cookie-secure: ${REFRESH_TOKEN_COOKIE_SECURE:true}
     malware-scan:
       provider: ${MALWARE_SCAN_PROVIDER:off}   # off (solo desarrollo) | clamav — activar en producción
       host: ${CLAMAV_HOST:localhost}
       port: ${CLAMAV_PORT:3310}
       timeout-millis: 20000
+  # Peticiones que llegan, por IP o por email y en cada instancia (docs/security.md). Las salas y las oficinas
+  # comparten IP: los límites por IP son más amplios que los de email.
+  rate-limit:
+    rules:
+      login-ip:       { limit: 30,  period: 1m }
+      login-email:    { limit: 10,  period: 15m }
+      register-ip:    { limit: 20,  period: 1h }
+      register-email: { limit: 5,   period: 1h }
+      check-email-ip: { limit: 30,  period: 1m }
+      session-ip:     { limit: 120, period: 1m }
+      card-share-ip:  { limit: 30,  period: 1m }
+      webhook-ip:     { limit: 600, period: 1m }
   storage:
     s3:
       bucket: ${S3_BUCKET:gresk-attachments}

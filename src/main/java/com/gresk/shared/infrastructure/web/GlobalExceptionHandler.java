@@ -3,6 +3,7 @@ package com.gresk.shared.infrastructure.web;
 import com.fasterxml.jackson.databind.JsonMappingException;
 import com.gresk.shared.domain.exception.DomainException;
 import com.gresk.shared.domain.exception.ErrorCategory;
+import com.gresk.shared.infrastructure.ratelimit.RateLimitExceededException;
 import com.gresk.shared.infrastructure.web.ProblemDetails.FieldProblem;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
@@ -60,6 +61,13 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
             log.error("Fallo de un servicio externo en {} {}: {}", request.getMethod(), request.getRequestURI(), ex.getCode(), ex);
         }
         return problems.of(ex);
+    }
+
+    @ExceptionHandler(RateLimitExceededException.class)
+    ResponseEntity<ProblemDetail> handleRateLimit(RateLimitExceededException ex) {
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                .header(HttpHeaders.RETRY_AFTER, String.valueOf(ex.retryAfterSeconds()))
+                .body(problems.of(ex));
     }
 
     // ── Seguridad ──────────────────────────────────────────────────────────────
