@@ -49,7 +49,7 @@ public class MarketplaceListingAdapter implements MarketplaceListingPort {
                 .map(event -> new DraftListingSnapshot(
                         event.genres().stream().map(Enum::name).collect(Collectors.toSet()),
                         event.price(), event.currency(), event.totalCapacity(),
-                        event.venue() != null ? event.venue().id().toString() : null,
+                        event.venue() != null && event.venue().id() != null ? event.venue().id().toString() : null,
                         event.description(),
                         event.artistIds().stream().map(UUID::toString).toList()));
     }

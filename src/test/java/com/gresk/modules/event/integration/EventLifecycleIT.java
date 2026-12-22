@@ -104,6 +104,19 @@ class EventLifecycleIT extends AbstractIntegrationTest {
     }
 
     @Test
+    @DisplayName("Un concierto anterior al catálogo, sin id de sala, enseña su sala y la conserva al editarlo")
+    void salaAnteriorAlCatalogo() throws Exception {
+        String id = create("Antiguo", 5, null);
+        jdbc.update("UPDATE events SET status = 'PUBLISHED', venue_id = NULL WHERE id = ?::uuid", id);
+
+        JsonNode edited = expect(update(id, "{\"title\": \"Editado\"}"), 200);
+        assertThat(edited.get("venueId").isNull()).isTrue();
+        assertThat(edited.get("venue").asText()).isEqualTo("Sala");
+        assertThat(jdbc.queryForMap("SELECT title, venue_name_snapshot, venue_city_snapshot FROM events WHERE id = ?::uuid", id))
+                .containsAllEntriesOf(java.util.Map.of("title", "Editado", "venue_name_snapshot", "Sala", "venue_city_snapshot", "Barcelona"));
+    }
+
+    @Test
     @DisplayName("El job activa la rebaja preparada y luego la termina")
     void rebajasProgramadas() throws Exception {
         String id = create("Rebaja", 5, null);

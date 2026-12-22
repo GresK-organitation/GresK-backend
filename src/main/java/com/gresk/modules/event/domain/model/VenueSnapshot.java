@@ -9,12 +9,13 @@ import java.util.Objects;
  * editar la ficha de venta pública -- mismo motivo que {@code show.VenueBooking}: un evento se
  * anuncia con meses de antelación, así que si alguien edita después la ficha del recinto en el
  * catálogo global, un evento ya publicado no debe cambiar de dirección bajo los compradores.
+ *
+ * @param venueId {@code null} en los conciertos anteriores al catálogo de salas, que solo guardaron el nombre y la ciudad
  */
 public record VenueSnapshot(VenueId venueId, String venueName, String street, String city,
                              String country, Double latitude, Double longitude) {
 
     public VenueSnapshot {
-        Objects.requireNonNull(venueId, "VenueSnapshot venueId must not be null");
         Objects.requireNonNull(venueName, "VenueSnapshot venueName must not be null");
     }
 }

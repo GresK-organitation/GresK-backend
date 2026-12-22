@@ -41,7 +41,7 @@ public class EventWebMapper {
                 event.getEventDate(),
                 event.getRevealAt(),
                 event.getCreatedAt(),
-                venue != null ? venue.venueId().toString() : null,
+                venue != null && venue.venueId() != null ? venue.venueId().toString() : null,
                 venue != null ? venue.street() : null,
                 venue != null ? venue.city() : null,
                 venue != null ? venue.country() : null,

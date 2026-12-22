@@ -69,7 +69,7 @@ public class EventEntityMapper {
     }
 
     private static void copy(VenueSnapshot venue, EventEntity.EventEntityBuilder entity) {
-        entity.venueId(venue.venueId().value())
+        entity.venueId(venue.venueId() != null ? venue.venueId().value() : null)
                 .venueNameSnapshot(venue.venueName())
                 .venueStreetSnapshot(venue.street())
                 .venueCitySnapshot(venue.city())
@@ -98,7 +98,8 @@ public class EventEntityMapper {
     }
 
     private static VenueSnapshot venue(EventEntity e) {
-        return e.getVenueId() == null ? null : new VenueSnapshot(new VenueId(e.getVenueId()), e.getVenueNameSnapshot(),
+        if (e.getVenueId() == null && e.getVenueNameSnapshot() == null) return null;
+        return new VenueSnapshot(e.getVenueId() != null ? new VenueId(e.getVenueId()) : null, e.getVenueNameSnapshot(),
                 e.getVenueStreetSnapshot(), e.getVenueCitySnapshot(), e.getVenueCountrySnapshot(), e.getVenueLatitudeSnapshot(),
                 e.getVenueLongitudeSnapshot());
     }

@@ -22,7 +22,7 @@ final class EventViews {
                 EventView.Status.valueOf(event.getStatus().name()), event.getEventDate(), event.getGenres(),
                 price != null ? price.amount() : null, price != null ? price.currency() : null,
                 capacity != null ? capacity.total() : null, capacity != null ? capacity.soldPercentage() : 0,
-                venue != null ? new EventView.Venue(venue.venueId().value(), venue.venueName(), venue.city()) : null,
+                venue != null ? new EventView.Venue(venue.venueId() != null ? venue.venueId().value() : null, venue.venueName(), venue.city()) : null,
                 coverOf(event), event.getArtistIds(),
                 new EventView.Ratings(ratings.reviewCount(), ratings.avgOverallRating(), ratings.avgArtistRating(),
                         ratings.avgSoundRating(), ratings.avgAmbienceRating(), ratings.avgVenueRating(), ratings.avgSetlistRating()));

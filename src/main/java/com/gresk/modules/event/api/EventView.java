@@ -22,7 +22,11 @@ public record EventView(UUID id, UUID promoterId, String title, String descripti
 
     public enum Status { DRAFT, PUBLISHED, SOLD_OUT, FINISHED, CANCELLED }
 
-    /** La sala tal como estaba al elegirla. */
+    /**
+     * La sala tal como estaba al elegirla.
+     *
+     * @param id {@code null} en los conciertos anteriores al catálogo de salas
+     */
     public record Venue(UUID id, String name, String city) {}
 
     /** Medias de las valoraciones verificadas; todo a cero si no hay ninguna. */
