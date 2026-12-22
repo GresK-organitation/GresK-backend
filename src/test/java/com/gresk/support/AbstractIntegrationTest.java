@@ -7,7 +7,7 @@ import com.gresk.modules.agenda.infrastructure.outlook.OutlookOAuthAdapter;
 import com.gresk.modules.email.domain.port.out.EmailSenderPort;
 import com.gresk.modules.email.infrastructure.gmail.GmailApiAdapter;
 import com.gresk.modules.tendencias.chronicle.application.port.out.FeedFetcherPort;
-import com.gresk.modules.venue.domain.port.out.VenueGeocodingPort;
+import com.gresk.modules.venue.domain.port.out.PlaceSearchPort;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -42,7 +42,7 @@ import org.testcontainers.containers.PostgreSQLContainer;
         GoogleCalendarEventSyncAdapter.class,
         OutlookOAuthAdapter.class,
         OutlookGraphEventSyncAdapter.class,
-        VenueGeocodingPort.class,
+        PlaceSearchPort.class,
         FeedFetcherPort.class
 })
 public abstract class AbstractIntegrationTest {

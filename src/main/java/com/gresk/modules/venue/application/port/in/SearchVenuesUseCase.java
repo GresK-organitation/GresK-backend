@@ -1,22 +1,11 @@
 package com.gresk.modules.venue.application.port.in;
 
+import com.gresk.modules.venue.application.dto.VenueSearchResult;
+
 import java.util.List;
 
+/** Autocompletado del alta: primero las salas que ya existen y después sitios que aún no están en el catálogo. */
 public interface SearchVenuesUseCase {
 
-    List<VenueSearchResult> execute(String query);
-
-    /** {@code existingVenueId} es null si aún no está en el catálogo de Gresk (solo Google Places). */
-    record VenueSearchResult(
-            String existingVenueId,
-            String externalPlaceId,
-            String name,
-            String street,
-            String city,
-            String country,
-            Double latitude,
-            Double longitude,
-            boolean alreadyInCatalog
-    ) {
-    }
+    List<VenueSearchResult> execute(String text);
 }

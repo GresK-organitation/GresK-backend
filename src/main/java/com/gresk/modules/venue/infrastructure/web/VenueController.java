@@ -1,11 +1,5 @@
 package com.gresk.modules.venue.infrastructure.web;
 
-import com.gresk.modules.venue.application.command.AddCapacityConfigurationCommand;
-import com.gresk.modules.venue.application.command.RegisterVenueCommand;
-import com.gresk.modules.venue.application.command.UpdateCurfewPolicyCommand;
-import com.gresk.modules.venue.application.command.UpdateEvacuationPlanCommand;
-import com.gresk.modules.venue.application.command.UpdateLoadingDockSpecCommand;
-import com.gresk.modules.venue.application.command.UpdateMunicipalLicenseCommand;
 import com.gresk.modules.venue.application.port.in.AddCapacityConfigurationUseCase;
 import com.gresk.modules.venue.application.port.in.GetVenueUseCase;
 import com.gresk.modules.venue.application.port.in.ListVenuesUseCase;
@@ -16,8 +10,9 @@ import com.gresk.modules.venue.application.port.in.UpdateEvacuationPlanUseCase;
 import com.gresk.modules.venue.application.port.in.UpdateLoadingDockSpecUseCase;
 import com.gresk.modules.venue.application.port.in.UpdateMunicipalLicenseUseCase;
 import com.gresk.modules.venue.application.port.in.VerifyVenueUseCase;
+import com.gresk.modules.venue.application.query.ListVenuesQuery;
+import com.gresk.modules.venue.domain.model.VenueEditor;
 import com.gresk.modules.venue.domain.model.valueobject.VerificationStatus;
-import org.springframework.security.core.Authentication;
 import com.gresk.modules.venue.infrastructure.web.dto.AddCapacityConfigurationRequest;
 import com.gresk.modules.venue.infrastructure.web.dto.RegisterVenueRequest;
 import com.gresk.modules.venue.infrastructure.web.dto.UpdateCurfewPolicyRequest;
@@ -26,140 +21,161 @@ import com.gresk.modules.venue.infrastructure.web.dto.UpdateLoadingDockSpecReque
 import com.gresk.modules.venue.infrastructure.web.dto.UpdateMunicipalLicenseRequest;
 import com.gresk.modules.venue.infrastructure.web.dto.VenueResponse;
 import com.gresk.modules.venue.infrastructure.web.dto.VenueSearchResultResponse;
+import com.gresk.modules.venue.infrastructure.web.mapper.VenueWebMapper;
+import com.gresk.shared.domain.PageQuery;
+import com.gresk.shared.infrastructure.security.SecurityContextService;
+import com.gresk.shared.infrastructure.web.PageResponse;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 
 import java.net.URI;
 import java.util.List;
+import java.util.UUID;
 
-/**
- * Catálogo global de recintos, mantenido por el equipo de Gresk. Cualquier {@code PROMOTER} puede
- * consultarlo, pero la ficha técnica (aforos, curfew, carga/descarga, evacuación, licencias) la
- * gestiona el rol {@code ADMIN}. Lo único que una promotora hace sobre la ficha es proponer un
- * recinto que no exista — queda {@code PENDING_VERIFICATION} y ella puede completarlo hasta que un
- * ADMIN lo verifique — y sus notas privadas, que viven en {@link PromoterVenueProfileController}.
- */
+/** El catálogo es común: una sala ajena no se oculta, así que editarla sin permiso responde 403 y no 404. */
 @RestController
 @RequestMapping("/api/v1/venues")
+@PreAuthorize("hasAnyRole('PROMOTER', 'ADMIN')")
+@Tag(name = "Salas", description = "Catálogo común de salas y su ficha técnica, que mantiene el equipo de Gresk")
 @RequiredArgsConstructor
 public class VenueController {
 
-    private final RegisterVenueUseCase registerVenueUseCase;
-    private final AddCapacityConfigurationUseCase addCapacityConfigurationUseCase;
-    private final UpdateCurfewPolicyUseCase updateCurfewPolicyUseCase;
-    private final UpdateEvacuationPlanUseCase updateEvacuationPlanUseCase;
-    private final UpdateMunicipalLicenseUseCase updateMunicipalLicenseUseCase;
-    private final UpdateLoadingDockSpecUseCase updateLoadingDockSpecUseCase;
-    private final GetVenueUseCase getVenueUseCase;
-    private final VerifyVenueUseCase verifyVenueUseCase;
-    private final ListVenuesUseCase listVenuesUseCase;
-    private final SearchVenuesUseCase searchVenuesUseCase;
-    private final VenueResponseMapper mapper;
+    private final RegisterVenueUseCase registerVenue;
+    private final AddCapacityConfigurationUseCase addCapacityConfiguration;
+    private final UpdateCurfewPolicyUseCase updateCurfewPolicy;
+    private final UpdateEvacuationPlanUseCase updateEvacuationPlan;
+    private final UpdateMunicipalLicenseUseCase updateMunicipalLicense;
+    private final UpdateLoadingDockSpecUseCase updateLoadingDockSpec;
+    private final GetVenueUseCase getVenue;
+    private final VerifyVenueUseCase verifyVenue;
+    private final ListVenuesUseCase listVenues;
+    private final SearchVenuesUseCase searchVenues;
+    private final VenueWebMapper mapper;
+    private final SecurityContextService security;
 
     @PostMapping
-    @PreAuthorize("hasAnyRole('PROMOTER', 'ADMIN')")
-    public ResponseEntity<VenueResponse> register(@AuthenticationPrincipal String requesterId,
-                                                   Authentication authentication,
-                                                   @Valid @RequestBody RegisterVenueRequest request) {
-        var venue = registerVenueUseCase.execute(new RegisterVenueCommand(
-                requesterId, isAdmin(authentication), request.name(), request.street(), request.city(), request.country(),
-                request.latitude(), request.longitude(), request.externalPlaceId()));
-        return ResponseEntity.created(URI.create("/api/v1/venues/" + venue.getId()))
-                .body(mapper.toResponse(venue));
+    @Operation(summary = "Dar de alta una sala", description = """
+            Si la da de alta una promotora queda pendiente de verificar y ella puede completar su ficha hasta entonces. \
+            Si el sitio de Google Places ya está en el catálogo, devuelve esa sala en vez de crear otra.""")
+    @ApiResponse(responseCode = "201", description = "La sala, con su dirección en `Location`")
+    @ApiResponse(responseCode = "400", description = "Datos no válidos")
+    public ResponseEntity<VenueResponse> register(@Valid @RequestBody RegisterVenueRequest request, Authentication caller) {
+        VenueResponse venue = mapper.toResponse(registerVenue.execute(request.toCommand(editor(caller))));
+        return ResponseEntity.created(URI.create("/api/v1/venues/" + venue.id())).body(venue);
     }
 
     @GetMapping
-    @PreAuthorize("hasAnyRole('PROMOTER', 'ADMIN')")
-    public List<VenueResponse> list(@RequestParam(required = false, defaultValue = "") String q,
-                                     @RequestParam(required = false) VerificationStatus status) {
-        return listVenuesUseCase.execute(q, status).stream().map(mapper::toResponse).toList();
+    @Operation(summary = "Catálogo de salas", description = "En orden alfabético.")
+    @ApiResponse(responseCode = "200", description = "Una página de salas")
+    @ApiResponse(responseCode = "400", description = "Página no válida")
+    public PageResponse<VenueResponse> list(
+            @Parameter(description = "Parte del nombre o de la ciudad") @RequestParam(defaultValue = "") String q,
+            @Parameter(description = "Solo las que estén en este estado") @RequestParam(required = false) VerificationStatus status,
+            @RequestParam(defaultValue = "0") int page,
+            @Parameter(description = "Hasta 100") @RequestParam(defaultValue = "20") int size) {
+        var query = new ListVenuesQuery(q, status, PageQuery.of(page, size));
+        return PageResponse.of(listVenues.execute(query).map(mapper::toResponse));
     }
 
     @GetMapping("/{venueId}")
-    @PreAuthorize("hasAnyRole('PROMOTER', 'ADMIN')")
-    public VenueResponse getById(@PathVariable String venueId) {
-        return mapper.toResponse(getVenueUseCase.execute(venueId));
+    @Operation(summary = "Ficha de una sala")
+    @ApiResponse(responseCode = "200", description = "La ficha")
+    @ApiResponse(responseCode = "404", description = "No existe")
+    public VenueResponse getById(@PathVariable UUID venueId) {
+        return mapper.toResponse(getVenue.execute(venueId));
     }
 
-    /** Combina el catálogo interno con sugerencias de Google Places para evitar altas duplicadas. */
     @GetMapping("/search")
     @PreAuthorize("hasRole('PROMOTER')")
+    @Operation(summary = "Buscar una sala para darla de alta", description = """
+            Hasta 20 salas del catálogo y, detrás, sitios de Google Places que aún no están en él. \
+            Si Google no responde, solo las del catálogo.""")
+    @ApiResponse(responseCode = "200", description = "Las sugerencias")
     public List<VenueSearchResultResponse> search(@RequestParam String q) {
-        return searchVenuesUseCase.execute(q).stream()
-                .map(r -> new VenueSearchResultResponse(r.existingVenueId(), r.externalPlaceId(), r.name(),
-                        r.street(), r.city(), r.country(), r.latitude(), r.longitude(), r.alreadyInCatalog()))
-                .toList();
+        return searchVenues.execute(q).stream().map(VenueSearchResultResponse::from).toList();
     }
 
-    /** Marca la ficha técnica como revisada por Gresk; a partir de aquí las promotoras ya no pueden editarla. */
     @PostMapping("/{venueId}/verify")
     @PreAuthorize("hasRole('ADMIN')")
-    public VenueResponse verify(@AuthenticationPrincipal String adminId, @PathVariable String venueId) {
-        return mapper.toResponse(verifyVenueUseCase.execute(venueId, adminId));
+    @Operation(summary = "Verificar una sala", description = "Desde entonces solo el equipo de Gresk puede cambiar su ficha.")
+    @ApiResponse(responseCode = "200", description = "La ficha, ya verificada")
+    @ApiResponse(responseCode = "404", description = "No existe")
+    public VenueResponse verify(@PathVariable UUID venueId) {
+        return mapper.toResponse(verifyVenue.execute(venueId, security.currentUserId()));
     }
 
     @PostMapping("/{venueId}/capacity-configurations")
-    @PreAuthorize("hasAnyRole('PROMOTER', 'ADMIN')")
-    @ResponseStatus(HttpStatus.CREATED)
-    public VenueResponse addCapacityConfiguration(@AuthenticationPrincipal String requesterId,
-                                                   Authentication authentication,
-                                                   @PathVariable String venueId,
-                                                   @Valid @RequestBody AddCapacityConfigurationRequest request) {
-        var command = new AddCapacityConfigurationCommand(
-                venueId, request.code(), request.label(), request.layout(), request.maxCapacity(),
-                requesterId, isAdmin(authentication));
-        return mapper.toResponse(addCapacityConfigurationUseCase.execute(command));
+    @Operation(summary = "Añadir un aforo", description = "Una forma de montar la sala: de pie, sentada, solo la pista...")
+    @ApiResponse(responseCode = "201", description = "La ficha con el aforo nuevo")
+    @ApiResponse(responseCode = "400", description = "Datos no válidos")
+    @ApiResponse(responseCode = "403", description = "La ficha ya solo la edita el equipo de Gresk")
+    @ApiResponse(responseCode = "404", description = "No existe la sala")
+    @ApiResponse(responseCode = "409", description = "Ya hay un aforo con ese código")
+    public ResponseEntity<VenueResponse> addCapacityConfiguration(@PathVariable UUID venueId, Authentication caller,
+                                                                  @Valid @RequestBody AddCapacityConfigurationRequest request) {
+        var venue = addCapacityConfiguration.execute(request.toCommand(venueId, editor(caller)));
+        return ResponseEntity.created(URI.create("/api/v1/venues/" + venueId)).body(mapper.toResponse(venue));
     }
 
     @PutMapping("/{venueId}/curfew")
-    @PreAuthorize("hasAnyRole('PROMOTER', 'ADMIN')")
-    public VenueResponse updateCurfew(@AuthenticationPrincipal String requesterId,
-                                       Authentication authentication,
-                                       @PathVariable String venueId,
-                                       @Valid @RequestBody UpdateCurfewPolicyRequest request) {
-        var command = new UpdateCurfewPolicyCommand(venueId,
-                request.hardCutoff(), request.maxDecibels(), request.restrictedDays(), request.notes(),
-                requesterId, isAdmin(authentication));
-        return mapper.toResponse(updateCurfewPolicyUseCase.execute(command));
+    @Operation(summary = "Cambiar la hora límite y el ruido máximo")
+    @ApiResponse(responseCode = "200", description = "La ficha actualizada")
+    @ApiResponse(responseCode = "400", description = "Datos no válidos")
+    @ApiResponse(responseCode = "403", description = "La ficha ya solo la edita el equipo de Gresk")
+    @ApiResponse(responseCode = "404", description = "No existe la sala")
+    public VenueResponse updateCurfew(@PathVariable UUID venueId, Authentication caller,
+                                      @Valid @RequestBody UpdateCurfewPolicyRequest request) {
+        return mapper.toResponse(updateCurfewPolicy.execute(request.toCommand(venueId, editor(caller))));
     }
 
     @PutMapping("/{venueId}/evacuation-plan")
     @PreAuthorize("hasRole('ADMIN')")
-    public VenueResponse updateEvacuationPlan(@PathVariable String venueId,
-                                               @Valid @RequestBody UpdateEvacuationPlanRequest request) {
-        var command = new UpdateEvacuationPlanCommand(venueId,
-                request.documentAssetId(), request.certifiedCapacity(), request.lastReviewedAt(), request.reviewedBy());
-        return mapper.toResponse(updateEvacuationPlanUseCase.execute(command));
+    @Operation(summary = "Cambiar el plan de evacuación")
+    @ApiResponse(responseCode = "200", description = "La ficha actualizada")
+    @ApiResponse(responseCode = "400", description = "Datos no válidos")
+    @ApiResponse(responseCode = "404", description = "No existe la sala")
+    public VenueResponse updateEvacuationPlan(@PathVariable UUID venueId, @Valid @RequestBody UpdateEvacuationPlanRequest request) {
+        return mapper.toResponse(updateEvacuationPlan.execute(request.toCommand(venueId)));
     }
 
     @PutMapping("/{venueId}/license")
     @PreAuthorize("hasRole('ADMIN')")
-    public VenueResponse updateLicense(@PathVariable String venueId,
-                                        @Valid @RequestBody UpdateMunicipalLicenseRequest request) {
-        var command = new UpdateMunicipalLicenseCommand(venueId, request.licenseNumber(),
-                request.type(), request.issuingAuthority(), request.validFrom(), request.validUntil());
-        return mapper.toResponse(updateMunicipalLicenseUseCase.execute(command));
+    @Operation(summary = "Guardar una licencia", description = "Sustituye la que hubiera del mismo tipo.")
+    @ApiResponse(responseCode = "200", description = "La ficha actualizada")
+    @ApiResponse(responseCode = "400", description = "Datos no válidos")
+    @ApiResponse(responseCode = "404", description = "No existe la sala")
+    public VenueResponse updateLicense(@PathVariable UUID venueId, @Valid @RequestBody UpdateMunicipalLicenseRequest request) {
+        return mapper.toResponse(updateMunicipalLicense.execute(request.toCommand(venueId)));
     }
 
     @PutMapping("/{venueId}/loading-dock")
-    @PreAuthorize("hasAnyRole('PROMOTER', 'ADMIN')")
-    public VenueResponse updateLoadingDock(@AuthenticationPrincipal String requesterId,
-                                            Authentication authentication,
-                                            @PathVariable String venueId,
-                                            @Valid @RequestBody UpdateLoadingDockSpecRequest request) {
-        var command = new UpdateLoadingDockSpecCommand(venueId, request.accessHeightMeters(),
-                request.accessWidthMeters(), request.maxVehicleWeightKg(), request.windowStart(),
-                request.windowEnd(), request.dockCount(), request.notes(),
-                requesterId, isAdmin(authentication));
-        return mapper.toResponse(updateLoadingDockSpecUseCase.execute(command));
+    @Operation(summary = "Cambiar los datos de carga y descarga")
+    @ApiResponse(responseCode = "200", description = "La ficha actualizada")
+    @ApiResponse(responseCode = "400", description = "Datos no válidos")
+    @ApiResponse(responseCode = "403", description = "La ficha ya solo la edita el equipo de Gresk")
+    @ApiResponse(responseCode = "404", description = "No existe la sala")
+    public VenueResponse updateLoadingDock(@PathVariable UUID venueId, Authentication caller,
+                                           @Valid @RequestBody UpdateLoadingDockSpecRequest request) {
+        return mapper.toResponse(updateLoadingDockSpec.execute(request.toCommand(venueId, editor(caller))));
     }
 
-    private static boolean isAdmin(Authentication authentication) {
-        return authentication.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
+    private VenueEditor editor(Authentication caller) {
+        boolean admin = caller.getAuthorities().stream().anyMatch(role -> role.getAuthority().equals("ROLE_ADMIN"));
+        return new VenueEditor(security.currentUserId(), admin);
     }
 }

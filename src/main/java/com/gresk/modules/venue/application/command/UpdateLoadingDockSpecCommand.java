@@ -1,9 +1,12 @@
 package com.gresk.modules.venue.application.command;
 
+import com.gresk.modules.venue.domain.model.VenueEditor;
+
 import java.time.LocalTime;
+import java.util.UUID;
 
 public record UpdateLoadingDockSpecCommand(
-        String venueId,
+        UUID venueId,
         double accessHeightMeters,
         double accessWidthMeters,
         double maxVehicleWeightKg,
@@ -11,7 +14,6 @@ public record UpdateLoadingDockSpecCommand(
         LocalTime windowEnd,
         int dockCount,
         String notes,
-        String requesterId,
-        boolean requesterIsAdmin
+        VenueEditor editor
 ) {
 }

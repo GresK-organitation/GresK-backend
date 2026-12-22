@@ -15,10 +15,9 @@ import java.util.UUID;
 @Entity
 @Table(name = "venues")
 @Getter
-@Setter
 @Builder
-@NoArgsConstructor
-@AllArgsConstructor
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
+@AllArgsConstructor(access = AccessLevel.PRIVATE)
 public class VenueEntity {
 
     @Id
@@ -85,15 +84,31 @@ public class VenueEntity {
     @Column(name = "created_at", nullable = false, updatable = false) private Instant createdAt;
     @Column(name = "updated_at", nullable = false)                    private Instant updatedAt;
 
-    @PrePersist
-    protected void onCreate() {
-        Instant now = Instant.now();
-        if (createdAt == null) createdAt = now;
-        updatedAt = now;
-    }
+    @Version
+    private Long version;
 
-    @PreUpdate
-    protected void onUpdate() {
-        updatedAt = Instant.now();
+    /** Copia la ficha técnica y la verificación; el nombre, la dirección y quién la propuso no cambian. */
+    public void updateSheet(VenueEntity changed) {
+        capacityConfigurationsJson = changed.capacityConfigurationsJson;
+        curfewHardCutoff           = changed.curfewHardCutoff;
+        curfewMaxDecibels          = changed.curfewMaxDecibels;
+        curfewRestrictedDaysJson   = changed.curfewRestrictedDaysJson;
+        curfewNotes                = changed.curfewNotes;
+        evacDocumentAssetId        = changed.evacDocumentAssetId;
+        evacCertifiedCapacity      = changed.evacCertifiedCapacity;
+        evacLastReviewedAt         = changed.evacLastReviewedAt;
+        evacReviewedBy             = changed.evacReviewedBy;
+        licensesJson               = changed.licensesJson;
+        dockAccessHeightM          = changed.dockAccessHeightM;
+        dockAccessWidthM           = changed.dockAccessWidthM;
+        dockMaxVehicleKg           = changed.dockMaxVehicleKg;
+        dockWindowStart            = changed.dockWindowStart;
+        dockWindowEnd              = changed.dockWindowEnd;
+        dockCount                  = changed.dockCount;
+        dockNotes                  = changed.dockNotes;
+        verificationStatus         = changed.verificationStatus;
+        verifiedAt                 = changed.verifiedAt;
+        verifiedBy                 = changed.verifiedBy;
+        updatedAt                  = changed.updatedAt;
     }
 }

@@ -1,5 +1,6 @@
 package com.gresk.modules.venue.domain.model.valueobject;
 
+import com.gresk.modules.venue.domain.exception.InvalidVenueDataException;
 import com.gresk.shared.domain.valueobject.AssetId;
 
 import java.time.LocalDate;
@@ -9,17 +10,13 @@ public record EvacuationPlan(AssetId documentAsset, int certifiedCapacity, Local
 
     public EvacuationPlan {
         if (documentAsset == null || documentAsset.isEmpty()) {
-            throw new IllegalArgumentException("EvacuationPlan documentAsset must not be empty");
+            throw new InvalidVenueDataException("El plan de evacuación necesita su documento.");
         }
         if (certifiedCapacity < 1) {
-            throw new IllegalArgumentException("EvacuationPlan certifiedCapacity must be at least 1");
+            throw new InvalidVenueDataException("El aforo certificado debe ser de al menos 1 persona.");
         }
         if (lastReviewedAt == null) {
-            throw new IllegalArgumentException("EvacuationPlan lastReviewedAt must not be null");
+            throw new InvalidVenueDataException("Falta la fecha de la última revisión del plan de evacuación.");
         }
-    }
-
-    public boolean coversCapacity(int requestedCapacity) {
-        return certifiedCapacity >= requestedCapacity;
     }
 }

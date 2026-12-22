@@ -11,10 +11,9 @@ import java.util.UUID;
 @Entity
 @Table(name = "promoter_venue_profiles")
 @Getter
-@Setter
 @Builder
-@NoArgsConstructor
-@AllArgsConstructor
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
+@AllArgsConstructor(access = AccessLevel.PRIVATE)
 public class PromoterVenueProfileEntity {
 
     @Id
@@ -40,15 +39,15 @@ public class PromoterVenueProfileEntity {
     @Column(name = "created_at", nullable = false, updatable = false) private Instant createdAt;
     @Column(name = "updated_at", nullable = false)                    private Instant updatedAt;
 
-    @PrePersist
-    protected void onCreate() {
-        Instant now = Instant.now();
-        if (createdAt == null) createdAt = now;
-        updatedAt = now;
-    }
+    @Version
+    private Long version;
 
-    @PreUpdate
-    protected void onUpdate() {
-        updatedAt = Instant.now();
+    public void updateNotes(PromoterVenueProfileEntity changed) {
+        contactName   = changed.contactName;
+        contactPhone  = changed.contactPhone;
+        contactEmail  = changed.contactEmail;
+        internalNotes = changed.internalNotes;
+        tagsJson      = changed.tagsJson;
+        updatedAt     = changed.updatedAt;
     }
 }

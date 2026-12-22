@@ -1,11 +1,11 @@
 package com.gresk.modules.venue.application.port.in;
 
+import com.gresk.modules.venue.application.query.ListVenuesQuery;
 import com.gresk.modules.venue.domain.model.Venue;
-import com.gresk.modules.venue.domain.model.valueobject.VerificationStatus;
+import com.gresk.shared.domain.PageResult;
 
-import java.util.List;
-
+/** El catálogo de salas, por páginas. */
 public interface ListVenuesUseCase {
-    /** {@code status} opcional: filtra por estado de verificación (cola de revisión del ADMIN). */
-    List<Venue> execute(String query, VerificationStatus status);
+
+    PageResult<Venue> execute(ListVenuesQuery query);
 }

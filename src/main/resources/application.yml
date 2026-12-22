@@ -31,6 +31,8 @@ spring:
             read-timeout: ${BANDSINTOWN_READ_TIMEOUT_MS:5000}
           musicbrainz-api:
             read-timeout: ${MUSICBRAINZ_READ_TIMEOUT_MS:8000}
+          google-places-api:
+            read-timeout: ${GOOGLE_PLACES_READ_TIMEOUT_MS:3000}
   servlet:
     multipart:
       max-file-size: 25MB       # adjuntos de las respuestas por email
@@ -200,6 +202,10 @@ gresk:
     # Umbral de k-anonimato: por debajo de este nº de asistentes verificados
     # no se devuelve el agregado de ADN musical a la promotora.
     b2b-min-sample-size: ${MUSICDNA_B2B_MIN_SAMPLE_SIZE:5}
+  venue:
+    google-places:
+      api-key: ${GRESK_VENUE_GOOGLE_PLACES_API_KEY:}   # sin clave, el alta de salas no sugiere sitios
+      api-url: https://places.googleapis.com/v1
   tendencias:
     chronicle:
       polling-interval-ms: 1800000   # 30 min
@@ -258,6 +264,8 @@ resilience4j:
         base-config: external
       bandsintown:
         base-config: external
+      googlePlaces:
+        base-config: external
       musicbrainz:
         base-config: external
         minimum-number-of-calls: 3
@@ -288,6 +296,8 @@ resilience4j:
       spotify:
         base-config: external
       bandsintown:
+        base-config: external
+      googlePlaces:
         base-config: external
       musicbrainz:
         base-config: external
