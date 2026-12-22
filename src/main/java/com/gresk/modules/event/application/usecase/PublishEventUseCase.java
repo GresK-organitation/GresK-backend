@@ -1,17 +1,15 @@
 package com.gresk.modules.event.application.usecase;
 
 import com.gresk.modules.artist.domain.model.Artist;
-import com.gresk.shared.domain.id.ArtistId;
 import com.gresk.modules.artist.domain.port.out.ArtistRepositoryPort;
 import com.gresk.modules.event.domain.exception.EventNotFoundException;
 import com.gresk.modules.event.domain.exception.ForbiddenOperationException;
 import com.gresk.modules.event.domain.model.Event;
-import com.gresk.shared.domain.id.EventId;
 import com.gresk.modules.event.domain.port.out.EventRepository;
-import com.gresk.modules.promoter.domain.exception.PromoterNotActiveException;
+import com.gresk.modules.promoter.api.PromoterApi;
+import com.gresk.shared.domain.id.ArtistId;
+import com.gresk.shared.domain.id.EventId;
 import com.gresk.shared.domain.id.PromoterId;
-import com.gresk.shared.domain.AccountStatus;
-import com.gresk.modules.account.api.AccountApi;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -25,14 +23,12 @@ public class PublishEventUseCase {
 
     private final EventRepository      eventRepository;
     private final ArtistRepositoryPort artistRepository;
-    private final AccountApi    accounts;
+    private final PromoterApi    promoters;
 
     @Transactional
     public Event execute(String eventId, String requesterId) {
         UUID accountId = UUID.fromString(requesterId);
-        if (accounts.statusOf(accountId) != AccountStatus.ACTIVE) {
-            throw new PromoterNotActiveException("Promoter account is not active: " + accountId);
-        }
+        promoters.requireActive(accountId);
 
         EventId id = EventId.of(eventId);
         PromoterId requester = PromoterId.of(requesterId);

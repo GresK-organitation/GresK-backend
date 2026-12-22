@@ -1,7 +1,6 @@
 package com.gresk.modules.tastemaker.infrastructure.adapter;
 
-import com.gresk.shared.domain.id.PromoterId;
-import com.gresk.modules.promoter.domain.port.out.PromoterRepositoryPort;
+import com.gresk.modules.promoter.api.PromoterApi;
 import com.gresk.modules.tastemaker.domain.port.out.PromoterVerificationPort;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -18,10 +17,10 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class PromoterVerificationAdapter implements PromoterVerificationPort {
 
-    private final PromoterRepositoryPort promoterRepositoryPort;
+    private final PromoterApi promoters;
 
     @Override
     public boolean existsAsPromoter(UUID accountId) {
-        return promoterRepositoryPort.findById(PromoterId.of(accountId)).isPresent();
+        return promoters.exists(accountId);
     }
 }

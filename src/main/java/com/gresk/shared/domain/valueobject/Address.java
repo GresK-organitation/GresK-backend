@@ -1,5 +1,7 @@
 package com.gresk.shared.domain.valueobject;
 
+import com.gresk.shared.domain.exception.ValidationException;
+
 import java.util.Objects;
 
 public final class Address {
@@ -10,13 +12,11 @@ public final class Address {
 
     public Address(String street, City city, String country) {
         if (street == null || street.isBlank()) {
-            throw new IllegalArgumentException("Street cannot be empty");
+            throw new ValidationException("INVALID_ADDRESS", "Street cannot be empty");
         }
-        if (city == null) {
-            throw new IllegalArgumentException("City cannot be null");
-        }
+        Objects.requireNonNull(city, "city");
         if (country == null || country.isBlank()) {
-            throw new IllegalArgumentException("Country cannot be empty");
+            throw new ValidationException("INVALID_ADDRESS", "Country cannot be empty");
         }
 
         this.street = street.trim();

@@ -3,7 +3,7 @@ package com.gresk.modules.agenda.infrastructure.scheduler;
 import com.gresk.modules.agenda.domain.model.AgendaEntry;
 import com.gresk.modules.agenda.domain.port.out.AgendaEntryRepository;
 import com.gresk.modules.agenda.domain.port.out.MailNotificationPort;
-import com.gresk.modules.promoter.infrastructure.persitence.PromoterJpaRepository;
+import com.gresk.modules.promoter.api.PromoterApi;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
@@ -21,7 +21,7 @@ public class ReminderEmailScheduler {
 
     private final AgendaEntryRepository agendaRepository;
     private final MailNotificationPort  mailPort;
-    private final PromoterJpaRepository promoterRepo;
+    private final PromoterApi promoters;
 
     @Scheduled(fixedDelay = 60_000)
     @SchedulerLock(name = "agenda-reminder-emails", lockAtLeastFor = "PT30S", lockAtMostFor = "PT15M")
@@ -33,8 +33,8 @@ public class ReminderEmailScheduler {
         log.debug("Processing {} pending reminder(s)", pending.size());
 
         for (AgendaEntry entry : pending) {
-            promoterRepo.findById(entry.getPromoterId().value()).ifPresent(promoter -> {
-                mailPort.sendReminderEmail(entry, promoter.getEmail());
+            promoters.find(entry.getPromoterId().value()).ifPresent(promoter -> {
+                mailPort.sendReminderEmail(entry, promoter.email());
                 entry.markReminderSent();
                 agendaRepository.save(entry);
             });

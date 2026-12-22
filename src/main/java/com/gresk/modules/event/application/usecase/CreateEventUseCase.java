@@ -4,12 +4,10 @@ import com.gresk.modules.event.domain.exception.VenueNotFoundException;
 import com.gresk.modules.event.domain.model.*;
 import com.gresk.modules.event.domain.port.out.EventRepository;
 import com.gresk.modules.event.domain.port.out.VenueCatalogQueryPort;
-import com.gresk.modules.promoter.domain.exception.PromoterNotActiveException;
+import com.gresk.modules.promoter.api.PromoterApi;
+import com.gresk.shared.domain.MusicGenre;
 import com.gresk.shared.domain.id.PromoterId;
 import com.gresk.shared.domain.id.VenueId;
-import com.gresk.shared.domain.AccountStatus;
-import com.gresk.shared.domain.MusicGenre;
-import com.gresk.modules.account.api.AccountApi;
 import com.gresk.shared.domain.port.out.ImageStoragePort;
 import com.gresk.shared.domain.valueobject.AssetId;
 import lombok.RequiredArgsConstructor;
@@ -26,15 +24,13 @@ public class CreateEventUseCase {
 
     private final EventRepository eventRepository;
     private final ImageStoragePort imageStorage;
-    private final AccountApi accounts;
+    private final PromoterApi promoters;
     private final VenueCatalogQueryPort venueCatalogQueryPort;
 
     @Transactional
     public Event execute(CreateEventCommand command) {
         UUID accountId = UUID.fromString(command.promoterId());
-        if (accounts.statusOf(accountId) != AccountStatus.ACTIVE) {
-            throw new PromoterNotActiveException("Promoter account is not active: " + accountId);
-        }
+        promoters.requireActive(accountId);
 
         PromoterId promoterId = PromoterId.of(command.promoterId());
         Event event = Event.create(command.title(), promoterId);
