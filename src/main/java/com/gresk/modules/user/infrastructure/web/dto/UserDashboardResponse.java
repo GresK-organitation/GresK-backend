@@ -18,8 +18,8 @@ import java.util.UUID;
 public record UserDashboardResponse(UUID userId, String name, UserTier tier, int points, String avatarUrl,
                                     Set<MusicGenre> musicGenres, List<Event> events, List<Music> music) {
 
-    /** La hora de un concierto. */
-    private static final ZoneId VENUE_ZONE = ZoneId.systemDefault();
+    /** La hora de un concierto es la de la sala, no la del servidor. */
+    private static final ZoneId VENUE_ZONE = ZoneId.of("Europe/Madrid");
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm");
 
     @Schema(name = "RecommendedEvent")
