@@ -1,8 +1,9 @@
 package com.gresk.modules.booking.application.port.in;
 
 import com.gresk.modules.booking.application.command.UpdateDaySheetCommand;
-import com.gresk.modules.booking.domain.model.Booking;
+import com.gresk.modules.booking.application.dto.BookingDetails;
 
 public interface UpdateDaySheetUseCase {
-    Booking execute(UpdateDaySheetCommand command);
+
+    BookingDetails execute(UpdateDaySheetCommand command);
 }

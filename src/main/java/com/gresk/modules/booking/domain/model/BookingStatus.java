@@ -1,35 +1,28 @@
 package com.gresk.modules.booking.domain.model;
 
-import java.util.EnumSet;
 import java.util.Set;
 
-/**
- * Máquina de estados del ciclo de vida de una reserva (hold) de artista+venue+fecha.
- * Inspirada en el sistema "First Hold / Second Hold" de la industria de booking musical.
- * Las transiciones válidas se declaran explícitamente aquí (no hay motor BPMN externo).
- */
+/** El recorrido de una reserva de fecha, con el sistema de primera y segunda opción del sector. */
 public enum BookingStatus {
+    /** Primera opción: caduca. */
     HOLD_1,
+    /** Segunda opción: caduca. */
     HOLD_2,
     CONFIRMED,
     CANCELLED,
+    /** Era una opción y ha pasado su caducidad. */
     EXPIRED;
 
-    private static final Set<BookingStatus> HOLD_1_TARGETS = EnumSet.of(HOLD_2, CONFIRMED, CANCELLED, EXPIRED);
-    private static final Set<BookingStatus> HOLD_2_TARGETS = EnumSet.of(CONFIRMED, CANCELLED, EXPIRED);
-    private static final Set<BookingStatus> CONFIRMED_TARGETS = EnumSet.of(CANCELLED);
+    /** Las que ocupan la fecha del artista. */
+    public static final Set<BookingStatus> ACTIVE = Set.of(HOLD_1, HOLD_2, CONFIRMED);
 
     public boolean canTransitionTo(BookingStatus target) {
         return switch (this) {
-            case HOLD_1 -> HOLD_1_TARGETS.contains(target);
-            case HOLD_2 -> HOLD_2_TARGETS.contains(target);
-            case CONFIRMED -> CONFIRMED_TARGETS.contains(target);
+            case HOLD_1 -> target != HOLD_1;
+            case HOLD_2 -> target == CONFIRMED || target == CANCELLED || target == EXPIRED;
+            case CONFIRMED -> target == CANCELLED;
             case CANCELLED, EXPIRED -> false;
         };
-    }
-
-    public boolean isActive() {
-        return this == HOLD_1 || this == HOLD_2 || this == CONFIRMED;
     }
 
     public boolean isHold() {

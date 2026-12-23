@@ -1,8 +1,9 @@
 package com.gresk.modules.booking.application.port.in;
 
 import com.gresk.modules.booking.application.command.CreateHoldCommand;
-import com.gresk.modules.booking.domain.model.Booking;
+import com.gresk.modules.booking.application.dto.BookingDetails;
 
 public interface CreateHoldUseCase {
-    Booking execute(CreateHoldCommand command);
+
+    BookingDetails execute(CreateHoldCommand command);
 }

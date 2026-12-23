@@ -1,15 +1,22 @@
 package com.gresk.modules.booking.integration;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.gresk.modules.booking.api.BookingApi;
+import com.gresk.modules.booking.api.BookingView;
+import com.gresk.modules.booking.application.port.in.ExpireBookingHoldsUseCase;
 import com.gresk.support.CommunityIntegrationTest;
+import com.gresk.support.Concurrently;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.List;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 import static com.gresk.support.Callers.promoter;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -23,6 +30,9 @@ class BookingLifecycleIT extends CommunityIntegrationTest {
 
     private static final UUID OTHER = UUID.fromString("11111111-1111-1111-1111-111111111102");
     private static final String BOOKINGS = "/api/v1/bookings";
+
+    @Autowired private BookingApi bookings;
+    @Autowired private ExpireBookingHoldsUseCase expireHolds;
     private static final Instant TOMORROW = Instant.now().plus(1, ChronoUnit.DAYS).truncatedTo(ChronoUnit.SECONDS);
 
     @Test
@@ -43,6 +53,9 @@ class BookingLifecycleIT extends CommunityIntegrationTest {
                 {"showDate":"2031-05-10","entries":[{"time":"20:00","type":"DOORS","label":"Puertas"},
                                                      {"time":"10:30","type":"LOAD_IN","label":"Carga","notes":"Muelle"}]}"""), 200);
         assertThat(sheet.at("/daySheet/entries").findValuesAsText("time")).containsExactly("10:30", "20:00");
+
+        assertThat(bookings.findAll(List.of(UUID.fromString(sheet.get("id").asText())), PROMOTER).getFirst().daySheet())
+                .extracting(BookingView.DaySheetLine::label).containsExactly("Carga", "Puertas");
 
         String payment = milestone(confirmed, "PAYMENT").get("milestoneId").asText();
         String rider = milestone(confirmed, "RIDER_SUBMISSION").get("milestoneId").asText();
@@ -103,10 +116,41 @@ class BookingLifecycleIT extends CommunityIntegrationTest {
     }
 
     @Test
+    @DisplayName("Una opción vencida caduca sola; una confirmada, no")
+    void caducidad() throws Exception {
+        UUID artist = artist("Caduca " + UUID.randomUUID());
+        String expired = hold(artist, "Girona", "2033-05-10T20:00:00Z", true, 201).get("id").asText();
+        String confirmed = hold(artist, "Girona", "2033-05-11T20:00:00Z", true, 201).get("id").asText();
+        expect(send(patch(BOOKINGS + "/" + confirmed + "/promote"), "{\"targetStatus\":\"CONFIRMED\"}"), 200);
+        jdbc.update("UPDATE bookings SET hold_expires_at = now() - interval '1 hour' WHERE id IN (?::uuid, ?::uuid)", expired, confirmed);
+
+        expireHolds.execute();
+
+        assertThat(status(expired)).isEqualTo("EXPIRED");
+        assertThat(status(confirmed)).isEqualTo("CONFIRMED");
+    }
+
+    @Test
+    @DisplayName("Si se confirma ocho veces a la vez, solo vale una")
+    void cambiosSimultaneos() throws Exception {
+        String url = BOOKINGS + "/" + hold(artist("Carrera " + UUID.randomUUID()), "Girona", "2033-06-10T20:00:00Z", true, 201).get("id").asText();
+        List<Integer> statuses = Concurrently.run(Stream.generate(() ->
+                statusOf(send(patch(url + "/promote"), "{\"targetStatus\":\"CONFIRMED\"}"))).limit(8).toList());
+        assertThat(statuses).containsOnlyOnce(200);
+        assertThat(statuses).allMatch(status -> List.of(200, 409, 422).contains(status));
+    }
+
+    private String status(String id) throws Exception {
+        return expect(get(BOOKINGS + "/" + id).with(promoter(PROMOTER)), 200).get("status").asText();
+    }
+
+    @Test
     @DisplayName("Una reserva ajena no se ve")
     void ajena() throws Exception {
         String id = hold(artist("Ajena " + UUID.randomUUID()), "Girona", "2031-05-10T20:00:00Z", false, 201).get("id").asText();
-        expect(get(BOOKINGS + "/" + id).with(promoter(OTHER)), 403);
+        assertThat(expect(get(BOOKINGS + "/" + id).with(promoter(OTHER)), 404).get("code").asText()).isEqualTo("BOOKING_NOT_FOUND");
+        assertThat(bookings.findAll(List.of(UUID.fromString(id)), OTHER)).isEmpty();
+        assertThat(bookings.findAll(List.of(UUID.fromString(id)), PROMOTER)).extracting(BookingView::venueCity).containsExactly("Girona");
         expect(get(BOOKINGS + "/" + UUID.randomUUID()).with(promoter(PROMOTER)), 404);
     }
 

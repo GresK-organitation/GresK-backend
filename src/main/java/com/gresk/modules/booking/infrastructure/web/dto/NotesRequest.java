@@ -1,4 +1,5 @@
 package com.gresk.modules.booking.infrastructure.web.dto;
 
-public record NotesRequest(String notes) {
-}
+import jakarta.validation.constraints.Size;
+
+public record NotesRequest(@Size(max = 2000) String notes) {}

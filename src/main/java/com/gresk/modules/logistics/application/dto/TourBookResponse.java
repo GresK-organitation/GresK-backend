@@ -9,7 +9,7 @@ import java.util.List;
  * Vista compilada del Tour Book: agenda día a día de un Tour, lista para render en PDF
  * o en la vista responsive del móvil del Tour Manager. No es un aggregate persistido,
  * se recompone en cada consulta a partir de Tour + TravelParty + Itinerary + RoomingList
- * y del day sheet de cada Booking vía BookingLogisticsQueryPort.
+ * y del day sheet de cada Booking vía BookingApi.
  */
 public record TourBookResponse(String tourId, String tourName, String artistId, LocalDate startDate,
                                 LocalDate endDate, List<EmergencyContactView> emergencyContacts,

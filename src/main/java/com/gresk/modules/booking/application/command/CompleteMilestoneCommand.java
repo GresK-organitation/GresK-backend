@@ -1,4 +1,5 @@
 package com.gresk.modules.booking.application.command;
 
-public record CompleteMilestoneCommand(String bookingId, String milestoneId, String promoterId, String notes) {
-}
+import java.util.UUID;
+
+public record CompleteMilestoneCommand(UUID bookingId, UUID milestoneId, UUID promoterId, String notes) {}

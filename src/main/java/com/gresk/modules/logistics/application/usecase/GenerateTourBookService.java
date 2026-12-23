@@ -1,5 +1,7 @@
 package com.gresk.modules.logistics.application.usecase;
 
+import com.gresk.modules.booking.api.BookingApi;
+import com.gresk.modules.booking.api.BookingView;
 import com.gresk.modules.logistics.application.dto.TourBookResponse;
 import com.gresk.modules.logistics.application.port.in.GenerateTourBookUseCase;
 import com.gresk.modules.logistics.application.query.GenerateTourBookQuery;
@@ -16,8 +18,6 @@ import com.gresk.modules.logistics.domain.model.valueobject.TourLeg;
 import com.gresk.modules.logistics.domain.model.valueobject.TravelPartyMember;
 import com.gresk.modules.logistics.domain.port.out.BandMemberLogisticsQueryPort;
 import com.gresk.modules.logistics.domain.port.out.BandMemberLogisticsQueryPort.BandMemberLogisticsView;
-import com.gresk.modules.logistics.domain.port.out.BookingLogisticsQueryPort;
-import com.gresk.modules.logistics.domain.port.out.BookingLogisticsQueryPort.BookingLogisticsView;
 import com.gresk.modules.logistics.domain.port.out.CrewMemberRepositoryPort;
 import com.gresk.modules.logistics.domain.port.out.ItineraryRepositoryPort;
 import com.gresk.modules.logistics.domain.port.out.RoomingListRepositoryPort;
@@ -35,11 +35,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
  * Compila el Tour Book de un Tour: agenda día a día combinando el day sheet de cada
- * Booking (booking.DaySheet, vía puerto anti-corrupción), los tramos de transporte del
+ * Booking (vía BookingApi), los tramos de transporte del
  * Itinerary, el hotel vigente según el RoomingList y alertas de documentación caducada.
  * No persiste nada: es una vista de solo lectura recompuesta en cada llamada.
  */
@@ -53,7 +54,7 @@ public class GenerateTourBookService implements GenerateTourBookUseCase {
     private final ItineraryRepositoryPort itineraryRepository;
     private final RoomingListRepositoryPort roomingListRepository;
     private final CrewMemberRepositoryPort crewMemberRepository;
-    private final BookingLogisticsQueryPort bookingLogisticsQueryPort;
+    private final BookingApi bookings;
     private final BandMemberLogisticsQueryPort bandMemberLogisticsQueryPort;
 
     @Override
@@ -72,7 +73,8 @@ public class GenerateTourBookService implements GenerateTourBookUseCase {
         List<RoomingList> roomingLists = roomingListRepository.findAllByTourId(tourId);
 
         Set<UUID> bookingIds = tour.getLegs().stream().map(TourLeg::bookingId).collect(Collectors.toSet());
-        Map<UUID, BookingLogisticsView> bookingViews = bookingLogisticsQueryPort.findViews(bookingIds);
+        Map<UUID, BookingView> bookingViews = bookings.findAll(bookingIds, tour.getPromoterId().value()).stream()
+                .collect(Collectors.toMap(BookingView::id, Function.identity()));
 
         List<TourBookResponse.DayView> days = tour.getLegs().stream()
                 .map(leg -> toDayView(leg, bookingViews.get(leg.bookingId()), segments, roomingLists, memberNames))
@@ -96,11 +98,11 @@ public class GenerateTourBookService implements GenerateTourBookUseCase {
                 days);
     }
 
-    private TourBookResponse.DayView toDayView(TourLeg leg, BookingLogisticsView bookingView,
+    private TourBookResponse.DayView toDayView(TourLeg leg, BookingView bookingView,
                                                 List<ItinerarySegment> segments, List<RoomingList> roomingLists,
                                                 Map<UUID, String> memberNames) {
         List<TourBookResponse.ScheduleLineView> schedule = bookingView == null ? List.of()
-                : bookingView.daySheetLines().stream()
+                : bookingView.daySheet().stream()
                         .map(l -> new TourBookResponse.ScheduleLineView(l.time(), l.type(), l.label(), l.notes()))
                         .toList();
 

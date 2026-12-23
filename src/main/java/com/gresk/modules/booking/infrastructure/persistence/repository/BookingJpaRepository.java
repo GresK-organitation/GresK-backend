@@ -1,34 +1,39 @@
 package com.gresk.modules.booking.infrastructure.persistence.repository;
 
+import com.gresk.modules.booking.domain.model.BookingStatus;
 import com.gresk.modules.booking.infrastructure.persistence.entity.BookingEntity;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 public interface BookingJpaRepository extends JpaRepository<BookingEntity, UUID> {
 
-    @Query("SELECT b FROM BookingEntity b WHERE b.artistId = :artistId AND b.promoterId = :promoterId "
-            + "AND b.status IN ('HOLD_1','HOLD_2','CONFIRMED')")
-    List<BookingEntity> findActiveByArtistAndPromoter(@Param("artistId") UUID artistId, @Param("promoterId") UUID promoterId);
+    Optional<BookingEntity> findByIdAndPromoterId(UUID id, UUID promoterId);
 
-    @Query("SELECT b FROM BookingEntity b WHERE b.promoterId = :promoterId AND b.eventDate BETWEEN :from AND :to")
-    List<BookingEntity> findByPromoterAndDateRange(@Param("promoterId") UUID promoterId,
-                                                    @Param("from") Instant from, @Param("to") Instant to);
+    List<BookingEntity> findByIdInAndPromoterId(Collection<UUID> ids, UUID promoterId);
 
-    @Query("SELECT b FROM BookingEntity b WHERE b.promoterId = :promoterId AND b.venueId = :venueId "
-            + "AND b.eventDate BETWEEN :from AND :to")
-    List<BookingEntity> findByVenueAndDateRange(@Param("promoterId") UUID promoterId, @Param("venueId") UUID venueId,
-                                                 @Param("from") Instant from, @Param("to") Instant to);
+    List<BookingEntity> findByArtistIdAndPromoterIdAndStatusIn(UUID artistId, UUID promoterId, Collection<BookingStatus> statuses);
 
-    @Query("SELECT b FROM BookingEntity b WHERE b.status IN ('HOLD_1','HOLD_2') AND b.holdExpiresAt <= :now")
-    List<BookingEntity> findExpirable(@Param("now") Instant now);
+    Page<BookingEntity> findByPromoterIdAndEventDateBetween(UUID promoterId, Instant from, Instant to, Pageable page);
 
-    @Query("SELECT b FROM BookingEntity b WHERE b.promoterId = :promoterId AND b.eventDate BETWEEN :from AND :to "
-            + "AND (:status IS NULL OR b.status = :status)")
-    List<BookingEntity> findByPromoter(@Param("promoterId") UUID promoterId, @Param("from") Instant from,
-                                        @Param("to") Instant to, @Param("status") String status);
+    Page<BookingEntity> findByPromoterIdAndStatusAndEventDateBetween(UUID promoterId, BookingStatus status, Instant from, Instant to,
+                                                                     Pageable page);
+
+    List<BookingEntity> findByPromoterIdAndEventDateBetween(UUID promoterId, Instant from, Instant to, Sort sort);
+
+    List<BookingEntity> findByPromoterIdAndVenueIdAndEventDateBetween(UUID promoterId, UUID venueId, Instant from, Instant to, Sort sort);
+
+    List<BookingEntity> findByPromoterIdAndArtistIdAndEventDateBetween(UUID promoterId, UUID artistId, Instant from, Instant to, Sort sort);
+
+    @Query("SELECT b.id FROM BookingEntity b WHERE b.status IN (HOLD_1, HOLD_2) AND b.holdExpiresAt <= :now ORDER BY b.holdExpiresAt")
+    List<UUID> findIdsWithHoldExpired(@Param("now") Instant now);
 }

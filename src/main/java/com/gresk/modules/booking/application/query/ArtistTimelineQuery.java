@@ -1,6 +1,7 @@
 package com.gresk.modules.booking.application.query;
 
-import java.time.Instant;
+import com.gresk.modules.booking.domain.model.valueobject.DateRange;
 
-public record ArtistTimelineQuery(String promoterId, String artistId, Instant from, Instant to) {
-}
+import java.util.UUID;
+
+public record ArtistTimelineQuery(UUID promoterId, UUID artistId, DateRange range) {}

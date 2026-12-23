@@ -2,8 +2,10 @@ package com.gresk.modules.booking.domain.exception;
 
 import com.gresk.shared.domain.exception.BusinessRuleException;
 
+/** Una opción sin caducidad, o con una que ya ha pasado. */
 public class HoldExpirationRequiredException extends BusinessRuleException {
+
     public HoldExpirationRequiredException() {
-        super("HOLD_EXPIRATION_REQUIRED", "A hold (HOLD_1/HOLD_2) requires a future holdExpiresAt");
+        super("HOLD_EXPIRATION_REQUIRED", "Una opción necesita una fecha de caducidad futura");
     }
 }

@@ -1,8 +1,9 @@
 package com.gresk.modules.booking.application.port.in;
 
 import com.gresk.modules.booking.application.command.CompleteMilestoneCommand;
-import com.gresk.modules.booking.domain.model.Booking;
+import com.gresk.modules.booking.application.dto.BookingDetails;
 
 public interface CompleteMilestoneUseCase {
-    Booking execute(CompleteMilestoneCommand command);
+
+    BookingDetails execute(CompleteMilestoneCommand command);
 }

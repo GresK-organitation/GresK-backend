@@ -1,73 +1,42 @@
 package com.gresk.modules.booking.domain.model.valueobject;
 
 import com.gresk.modules.booking.domain.exception.MilestoneAlreadyCompletedException;
-import com.gresk.modules.booking.domain.model.MilestoneStatus;
-import com.gresk.modules.booking.domain.model.MilestoneType;
 
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.UUID;
 
 /**
- * Hito automático de un {@code Booking} (pago, licencia, envío de rider, campaña de marketing...).
- * Vive como entrada de la lista {@code Booking.milestones}, mutada vía el patrón
- * "reemplazo inmutable" (igual que {@code rider.ChecklistEntry}): cada método de transición
- * devuelve una nueva instancia en lugar de mutar el objeto.
+ * Algo que hay que hacer antes o después del concierto, a unos días de su fecha.
+ *
+ * @param offsetDays  días respecto al concierto: -30 es un mes antes y 0, el mismo día
+ * @param completedAt {@code null} si no está hecho
  */
-public record Milestone(
-        UUID milestoneId,
-        MilestoneType type,
-        String title,
-        MilestoneOffset offset,
-        Instant dueDate,
-        MilestoneStatus status,
-        Instant completedAt,
-        String notes
-) {
-
-    public Milestone {
-        if (milestoneId == null) milestoneId = UUID.randomUUID();
-        if (title == null || title.isBlank()) {
-            throw new IllegalArgumentException("Milestone title must not be blank");
-        }
-        if (offset == null) {
-            throw new IllegalArgumentException("Milestone offset must not be null");
-        }
-        if (dueDate == null) {
-            throw new IllegalArgumentException("Milestone dueDate must not be null");
-        }
-        if (status == null) {
-            throw new IllegalArgumentException("Milestone status must not be null");
-        }
-    }
+public record Milestone(UUID id, MilestoneType type, String title, int offsetDays, Instant dueDate, MilestoneStatus status,
+                        Instant completedAt, String notes) {
 
     public static Milestone schedule(MilestoneBlueprint blueprint, Instant eventDate) {
-        return new Milestone(UUID.randomUUID(), blueprint.type(), blueprint.title(), blueprint.offset(),
-                blueprint.offset().applyTo(eventDate), MilestoneStatus.PENDING, null, null);
+        return new Milestone(UUID.randomUUID(), blueprint.type(), blueprint.title(), blueprint.offsetDays(),
+                eventDate.plus(blueprint.offsetDays(), ChronoUnit.DAYS), MilestoneStatus.PENDING, null, null);
     }
 
-    public Milestone complete(String notes) {
-        if (status == MilestoneStatus.COMPLETED) {
-            throw new MilestoneAlreadyCompletedException(milestoneId.toString());
-        }
-        return new Milestone(milestoneId, type, title, offset, dueDate, MilestoneStatus.COMPLETED, Instant.now(), notes);
-    }
-
-    public Milestone reopen() {
-        return new Milestone(milestoneId, type, title, offset, dueDate, MilestoneStatus.PENDING, null, notes);
+    public Milestone complete(String newNotes) {
+        requireNotCompleted();
+        return new Milestone(id, type, title, offsetDays, dueDate, MilestoneStatus.COMPLETED, Instant.now(), newNotes);
     }
 
     public Milestone skip(String reason) {
-        return new Milestone(milestoneId, type, title, offset, dueDate, MilestoneStatus.SKIPPED, completedAt, reason);
+        requireNotCompleted();
+        return new Milestone(id, type, title, offsetDays, dueDate, MilestoneStatus.SKIPPED, null, reason);
     }
 
-    /**
-     * Recalcula {@code dueDate} a partir de una nueva fecha de evento. Invariante clave:
-     * un hito ya {@code COMPLETED} queda congelado y no se recalcula.
-     */
-    public Milestone recalculate(Instant newEventDate) {
-        if (status == MilestoneStatus.COMPLETED) {
-            return this;
-        }
-        return new Milestone(milestoneId, type, title, offset, offset.applyTo(newEventDate), status, completedAt, notes);
+    /** Lo que ya está hecho no se mueve. */
+    public Milestone reschedule(Instant newEventDate) {
+        if (status == MilestoneStatus.COMPLETED) return this;
+        return new Milestone(id, type, title, offsetDays, newEventDate.plus(offsetDays, ChronoUnit.DAYS), status, null, notes);
+    }
+
+    private void requireNotCompleted() {
+        if (status == MilestoneStatus.COMPLETED) throw new MilestoneAlreadyCompletedException(id);
     }
 }

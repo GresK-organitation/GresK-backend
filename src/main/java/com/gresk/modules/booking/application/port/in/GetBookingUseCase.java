@@ -1,8 +1,10 @@
 package com.gresk.modules.booking.application.port.in;
 
-import com.gresk.modules.booking.application.query.GetBookingQuery;
-import com.gresk.modules.booking.domain.model.Booking;
+import com.gresk.modules.booking.application.dto.BookingDetails;
+
+import java.util.UUID;
 
 public interface GetBookingUseCase {
-    Booking execute(GetBookingQuery query);
+
+    BookingDetails execute(UUID bookingId, UUID promoterId);
 }

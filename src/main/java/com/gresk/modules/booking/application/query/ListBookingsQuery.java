@@ -1,6 +1,10 @@
 package com.gresk.modules.booking.application.query;
 
-import java.time.Instant;
+import com.gresk.modules.booking.domain.model.BookingStatus;
+import com.gresk.modules.booking.domain.model.valueobject.DateRange;
+import com.gresk.shared.domain.PageQuery;
 
-public record ListBookingsQuery(String promoterId, Instant from, Instant to, String status) {
-}
+import java.util.UUID;
+
+/** @param status {@code null} para todos */
+public record ListBookingsQuery(UUID promoterId, DateRange range, BookingStatus status, PageQuery page) {}

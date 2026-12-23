@@ -1,6 +1,8 @@
 package com.gresk.modules.booking.application.query;
 
-import java.time.Instant;
+import com.gresk.modules.booking.domain.model.valueobject.DateRange;
 
-public record VenueGanttQuery(String promoterId, Instant from, Instant to, String venueId) {
-}
+import java.util.UUID;
+
+/** @param venueId {@code null} para todas las salas */
+public record VenueGanttQuery(UUID promoterId, DateRange range, UUID venueId) {}

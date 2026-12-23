@@ -1,6 +1,7 @@
 package com.gresk.modules.booking.domain.model;
 
 import com.gresk.modules.booking.domain.exception.HoldExpirationRequiredException;
+import com.gresk.modules.booking.domain.exception.InvalidBookingDataException;
 import com.gresk.modules.booking.domain.exception.InvalidBookingException;
 import com.gresk.modules.booking.domain.exception.InvalidBookingStatusTransitionException;
 import com.gresk.modules.booking.domain.exception.MilestoneNotFoundException;
@@ -9,224 +10,169 @@ import com.gresk.modules.booking.domain.model.valueobject.Milestone;
 import com.gresk.modules.booking.domain.model.valueobject.MilestoneBlueprint;
 import com.gresk.modules.booking.domain.model.valueobject.TerritorialExclusivity;
 import com.gresk.modules.booking.domain.model.valueobject.VenueRef;
-import com.gresk.modules.booking.domain.service.MilestoneEngine;
 import com.gresk.shared.domain.id.PromoterId;
+import lombok.AccessLevel;
+import lombok.Builder;
+import lombok.Getter;
 
 import java.time.Instant;
-import java.util.ArrayList;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.UUID;
+import java.util.function.UnaryOperator;
 
 /**
- * Aggregate root de una reserva (hold) de un artista en un venue/fecha, con su
- * máquina de estados ({@link BookingStatus}), sus hitos automáticos ({@link Milestone})
- * y, opcionalmente, su day sheet y su cláusula de exclusividad territorial.
+ * Una fecha reservada para un artista en un recinto, con sus hitos y, si hace falta, su exclusividad territorial y la hoja de ruta
+ * del día. Empieza como opción y se confirma, se cancela o caduca.
  */
+@Getter
 public final class Booking {
+
+    /** Las fechas de la hoja de ruta son las del recinto. */
+    private static final ZoneId VENUE_ZONE = ZoneId.of("Europe/Madrid");
 
     private final BookingId id;
     private final PromoterId promoterId;
     private final UUID artistId;
+    private final VenueRef venue;
+    /** {@code null} si no la hay. */
+    private final TerritorialExclusivity exclusivity;
+    /** {@code null} si no está enlazada. */
+    private final UUID linkedEventId;
+    /** {@code null} si no está enlazada. */
+    private final UUID linkedContractId;
     private final Instant createdAt;
 
-    private VenueRef venue;
     private Instant eventDate;
     private BookingStatus status;
+    /** {@code null} una vez confirmada. */
     private Instant holdExpiresAt;
     private List<Milestone> milestones;
+    /** {@code null} si aún no la tiene. */
     private DaySheet daySheet;
-    private TerritorialExclusivity exclusivity;
-    private UUID linkedEventId;
-    private UUID linkedContractId;
     private String notes;
     private Instant updatedAt;
 
-    private Booking(BookingId id, PromoterId promoterId, UUID artistId, Instant createdAt,
-                     VenueRef venue, Instant eventDate, BookingStatus status, Instant holdExpiresAt,
-                     List<Milestone> milestones, DaySheet daySheet, TerritorialExclusivity exclusivity,
-                     UUID linkedEventId, UUID linkedContractId, String notes, Instant updatedAt) {
+    @Builder(builderMethodName = "reconstitute", access = AccessLevel.PUBLIC)
+    private Booking(BookingId id, PromoterId promoterId, UUID artistId, VenueRef venue, TerritorialExclusivity exclusivity,
+                    UUID linkedEventId, UUID linkedContractId, Instant createdAt, Instant eventDate, BookingStatus status,
+                    Instant holdExpiresAt, List<Milestone> milestones, DaySheet daySheet, String notes, Instant updatedAt) {
         this.id = id;
         this.promoterId = promoterId;
         this.artistId = artistId;
-        this.createdAt = createdAt;
         this.venue = venue;
-        this.eventDate = eventDate;
-        this.status = status;
-        this.holdExpiresAt = holdExpiresAt;
-        this.milestones = milestones != null ? new ArrayList<>(milestones) : new ArrayList<>();
-        this.daySheet = daySheet;
         this.exclusivity = exclusivity;
         this.linkedEventId = linkedEventId;
         this.linkedContractId = linkedContractId;
+        this.createdAt = createdAt;
+        this.eventDate = eventDate;
+        this.status = status;
+        this.holdExpiresAt = holdExpiresAt;
+        this.milestones = List.copyOf(milestones);
+        this.daySheet = daySheet;
         this.notes = notes;
         this.updatedAt = updatedAt;
     }
 
-    // ── Factories ────────────────────────────────────────────────────────────
-
-    public static Booking create(PromoterId promoterId, UUID artistId, VenueRef venue, Instant eventDate,
-                                  BookingStatus initialStatus, Instant holdExpiresAt,
-                                  List<MilestoneBlueprint> milestoneBlueprints,
-                                  TerritorialExclusivity exclusivity, String notes) {
-        validateCore(artistId, venue, eventDate);
-        if (initialStatus != BookingStatus.HOLD_1 && initialStatus != BookingStatus.HOLD_2) {
+    public static Booking create(PromoterId promoterId, UUID artistId, VenueRef venue, Instant eventDate, BookingStatus initialStatus,
+                                 Instant holdExpiresAt, List<MilestoneBlueprint> milestones, TerritorialExclusivity exclusivity,
+                                 String notes) {
+        if (artistId == null) throw new InvalidBookingDataException("Indica el artista");
+        if (venue == null) throw new InvalidBookingDataException("Indica el recinto");
+        if (eventDate == null) throw new InvalidBookingDataException("Indica la fecha");
+        if (initialStatus == null || !initialStatus.isHold()) {
             throw new InvalidBookingException("Una reserva empieza siempre como primera o segunda opción");
         }
-        validateHoldExpiration(initialStatus, holdExpiresAt);
-
+        requireFuture(holdExpiresAt);
         Instant now = Instant.now();
-        List<Milestone> milestones = MilestoneEngine.generate(eventDate, milestoneBlueprints);
-        return new Booking(BookingId.generate(), promoterId, artistId, now, venue, eventDate, initialStatus,
-                holdExpiresAt, milestones, null, exclusivity, null, null, notes, now);
+        return new Booking(BookingId.generate(), promoterId, artistId, venue, exclusivity, null, null, now, eventDate, initialStatus,
+                holdExpiresAt, milestones.stream().map(blueprint -> Milestone.schedule(blueprint, eventDate)).toList(), null, notes, now);
     }
 
-    public static Booking reconstitute(BookingId id, PromoterId promoterId, UUID artistId, Instant createdAt,
-                                        VenueRef venue, Instant eventDate, BookingStatus status, Instant holdExpiresAt,
-                                        List<Milestone> milestones, DaySheet daySheet, TerritorialExclusivity exclusivity,
-                                        UUID linkedEventId, UUID linkedContractId, String notes, Instant updatedAt) {
-        return new Booking(id, promoterId, artistId, createdAt, venue, eventDate, status, holdExpiresAt,
-                milestones, daySheet, exclusivity, linkedEventId, linkedContractId, notes, updatedAt);
-    }
-
-    // ── Behavior ─────────────────────────────────────────────────────────────
-
-    public void promoteToHold2(Instant newHoldExpiresAt) {
+    public void promoteToSecondHold(Instant newHoldExpiresAt) {
         requireTransition(BookingStatus.HOLD_2);
-        if (newHoldExpiresAt == null || !newHoldExpiresAt.isAfter(Instant.now())) {
-            throw new HoldExpirationRequiredException();
-        }
-        this.status = BookingStatus.HOLD_2;
-        this.holdExpiresAt = newHoldExpiresAt;
+        requireFuture(newHoldExpiresAt);
+        status = BookingStatus.HOLD_2;
+        holdExpiresAt = newHoldExpiresAt;
         touch();
     }
 
     public void confirm() {
         requireTransition(BookingStatus.CONFIRMED);
-        this.status = BookingStatus.CONFIRMED;
-        this.holdExpiresAt = null;
+        status = BookingStatus.CONFIRMED;
+        holdExpiresAt = null;
         touch();
     }
 
     public void cancel(String reason) {
         requireTransition(BookingStatus.CANCELLED);
-        this.status = BookingStatus.CANCELLED;
-        this.notes = appendNote(reason);
+        status = BookingStatus.CANCELLED;
+        addNote(reason);
         touch();
     }
 
     public void expire() {
         requireTransition(BookingStatus.EXPIRED);
-        this.status = BookingStatus.EXPIRED;
+        status = BookingStatus.EXPIRED;
         touch();
     }
 
-    public void reschedule(Instant newEventDate) {
-        if (status.isTerminal()) {
-            throw new InvalidBookingException("Esta reserva ya está cerrada y no se puede cambiar de fecha");
-        }
-        if (newEventDate == null) {
-            throw new InvalidBookingException("Indica la fecha nueva");
-        }
-        this.eventDate = newEventDate;
-        this.milestones = new ArrayList<>(MilestoneEngine.recalculateAll(newEventDate, milestones));
-        if (this.daySheet != null) {
-            this.daySheet = this.daySheet.retarget(newEventDate.atZone(java.time.ZoneOffset.UTC).toLocalDate());
-        }
+    public boolean hasExpiredHold(Instant now) {
+        return status.isHold() && holdExpiresAt != null && !holdExpiresAt.isAfter(now);
+    }
+
+    /** Mueve también los hitos que no estén hechos y la hoja de ruta. */
+    public void reschedule(Instant newEventDate, String reason) {
+        if (status.isTerminal()) throw new InvalidBookingException("Esta reserva ya está cerrada y no se puede cambiar de fecha");
+        if (newEventDate == null) throw new InvalidBookingDataException("Indica la fecha nueva");
+        eventDate = newEventDate;
+        milestones = milestones.stream().map(milestone -> milestone.reschedule(newEventDate)).toList();
+        if (daySheet != null) daySheet = new DaySheet(LocalDate.ofInstant(newEventDate, VENUE_ZONE), daySheet.entries());
+        addNote(reason);
         touch();
     }
 
     public void completeMilestone(UUID milestoneId, String notes) {
-        int idx = findMilestoneIndex(milestoneId);
-        milestones.set(idx, milestones.get(idx).complete(notes));
-        touch();
+        changeMilestone(milestoneId, milestone -> milestone.complete(notes));
     }
 
     public void skipMilestone(UUID milestoneId, String reason) {
-        int idx = findMilestoneIndex(milestoneId);
-        milestones.set(idx, milestones.get(idx).skip(reason));
+        changeMilestone(milestoneId, milestone -> milestone.skip(reason));
+    }
+
+    public void assignDaySheet(DaySheet newDaySheet) {
+        if (status.isTerminal()) throw new InvalidBookingException("Esta reserva ya está cerrada y no admite hoja de ruta");
+        daySheet = newDaySheet;
         touch();
     }
 
-    public void assignDaySheet(DaySheet daySheet) {
-        if (status.isTerminal()) {
-            throw new InvalidBookingException("Esta reserva ya está cerrada y no admite hoja de ruta");
-        }
-        this.daySheet = daySheet;
-        touch();
+    /** Si las dos fechas se estorban, por la exclusividad de esta reserva o por la que pide la otra ({@code null} si ninguna). */
+    public boolean conflictsWith(VenueRef otherVenue, Instant otherDate, TerritorialExclusivity otherExclusivity) {
+        return otherExclusivity != null && otherExclusivity.covers(otherDate, venue.territory(), eventDate)
+                || exclusivity != null && exclusivity.covers(eventDate, otherVenue.territory(), otherDate);
     }
 
-    public void applyExclusivity(TerritorialExclusivity exclusivity) {
-        this.exclusivity = exclusivity;
+    private void changeMilestone(UUID milestoneId, UnaryOperator<Milestone> change) {
+        if (milestones.stream().noneMatch(milestone -> milestone.id().equals(milestoneId))) throw new MilestoneNotFoundException(milestoneId);
+        milestones = milestones.stream().map(milestone -> milestone.id().equals(milestoneId) ? change.apply(milestone) : milestone).toList();
         touch();
     }
-
-    public void withLinkedEventId(UUID linkedEventId) {
-        this.linkedEventId = linkedEventId;
-        touch();
-    }
-
-    public void withLinkedContractId(UUID linkedContractId) {
-        this.linkedContractId = linkedContractId;
-        touch();
-    }
-
-    // ── Private helpers ──────────────────────────────────────────────────────
 
     private void requireTransition(BookingStatus target) {
-        if (!status.canTransitionTo(target)) {
-            throw new InvalidBookingStatusTransitionException(status, target);
-        }
+        if (!status.canTransitionTo(target)) throw new InvalidBookingStatusTransitionException(status, target);
     }
 
-    private int findMilestoneIndex(UUID milestoneId) {
-        for (int i = 0; i < milestones.size(); i++) {
-            if (milestones.get(i).milestoneId().equals(milestoneId)) return i;
-        }
-        throw new MilestoneNotFoundException(milestoneId.toString());
+    private static void requireFuture(Instant holdExpiresAt) {
+        if (holdExpiresAt == null || !holdExpiresAt.isAfter(Instant.now())) throw new HoldExpirationRequiredException();
     }
 
-    private String appendNote(String reason) {
-        if (reason == null || reason.isBlank()) return notes;
-        return notes == null || notes.isBlank() ? reason : notes + " | " + reason;
+    private void addNote(String text) {
+        if (text == null || text.isBlank()) return;
+        notes = notes == null || notes.isBlank() ? text : notes + " | " + text;
     }
 
     private void touch() {
-        this.updatedAt = Instant.now();
+        updatedAt = Instant.now();
     }
-
-    private static void validateCore(UUID artistId, VenueRef venue, Instant eventDate) {
-        if (artistId == null) {
-            throw new InvalidBookingException("Indica el artista");
-        }
-        if (venue == null) {
-            throw new InvalidBookingException("Indica el recinto");
-        }
-        if (eventDate == null) {
-            throw new InvalidBookingException("Indica la fecha");
-        }
-    }
-
-    private static void validateHoldExpiration(BookingStatus initialStatus, Instant holdExpiresAt) {
-        if (initialStatus.isHold() && (holdExpiresAt == null || !holdExpiresAt.isAfter(Instant.now()))) {
-            throw new HoldExpirationRequiredException();
-        }
-    }
-
-    // ── Getters ──────────────────────────────────────────────────────────────
-
-    public BookingId getId() { return id; }
-    public PromoterId getPromoterId() { return promoterId; }
-    public UUID getArtistId() { return artistId; }
-    public Instant getCreatedAt() { return createdAt; }
-    public VenueRef getVenue() { return venue; }
-    public Instant getEventDate() { return eventDate; }
-    public BookingStatus getStatus() { return status; }
-    public Instant getHoldExpiresAt() { return holdExpiresAt; }
-    public List<Milestone> getMilestones() { return List.copyOf(milestones); }
-    public DaySheet getDaySheet() { return daySheet; }
-    public TerritorialExclusivity getExclusivity() { return exclusivity; }
-    public UUID getLinkedEventId() { return linkedEventId; }
-    public UUID getLinkedContractId() { return linkedContractId; }
-    public String getNotes() { return notes; }
-    public Instant getUpdatedAt() { return updatedAt; }
 }
