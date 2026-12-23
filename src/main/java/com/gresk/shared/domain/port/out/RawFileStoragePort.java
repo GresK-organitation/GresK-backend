@@ -1,10 +1,10 @@
 package com.gresk.shared.domain.port.out;
 
 import com.gresk.shared.domain.valueobject.AssetId;
-import com.gresk.shared.domain.FileUpload;
 
-public interface RawFileStoragePort {
-    AssetId upload(FileUpload file, String folder);
-    void    delete(AssetId assetId);
-    String  resolveUrl(AssetId assetId);
+/** Almacén de documentos que se sirven tal cual (PDF, vectores…), a diferencia de las imágenes de {@link ImageStoragePort}. */
+public interface RawFileStoragePort extends UploadStoragePort {
+
+    /** {@code null} si no hay fichero. */
+    String resolveUrl(AssetId assetId);
 }
