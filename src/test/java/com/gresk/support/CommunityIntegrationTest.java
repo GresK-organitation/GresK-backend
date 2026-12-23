@@ -22,7 +22,7 @@ public abstract class CommunityIntegrationTest extends AbstractIntegrationTest {
     protected static final UUID PROMOTER = UUID.fromString("11111111-1111-1111-1111-111111111101");
 
     @Autowired protected JdbcTemplate jdbc;
-    @Autowired private MockMvc mvc;
+    @Autowired protected MockMvc mvc;
     @Autowired private ObjectMapper mapper;
 
     protected UUID artist(String name) {
