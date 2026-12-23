@@ -2,6 +2,7 @@ package com.gresk.modules.artist.integration;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.gresk.support.AbstractIntegrationTest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -132,12 +133,18 @@ class ArtistListIT extends AbstractIntegrationTest {
 
     // ── helpers ──────────────────────────────────────────────────────────────
 
-    private JsonNode list(UUID promoter) throws Exception {
-        MvcResult result = mvc.perform(get("/api/v1/artists/me").param("size", "100")
-                        .with(authentication(auth(promoter, "ROLE_PROMOTER"))))
-                .andExpect(status().isOk())
-                .andReturn();
-        return objectMapper.readTree(result.getResponse().getContentAsString()).get("content");
+    /** Todos los de la promotora, página a página: los demás tests también le crean artistas. */
+    private ArrayNode list(UUID promoter) throws Exception {
+        ArrayNode artists = objectMapper.createArrayNode();
+        for (int page = 0; ; page++) {
+            MvcResult result = mvc.perform(get("/api/v1/artists/me").param("page", String.valueOf(page)).param("size", "100")
+                            .with(authentication(auth(promoter, "ROLE_PROMOTER"))))
+                    .andExpect(status().isOk())
+                    .andReturn();
+            JsonNode body = objectMapper.readTree(result.getResponse().getContentAsString());
+            body.get("content").forEach(artists::add);
+            if (body.get("content").isEmpty() || artists.size() >= body.get("total").asInt()) return artists;
+        }
     }
 
     private static JsonNode byName(JsonNode artists, String name) {
