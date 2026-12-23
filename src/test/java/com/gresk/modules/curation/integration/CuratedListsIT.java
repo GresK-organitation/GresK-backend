@@ -44,13 +44,14 @@ class CuratedListsIT extends CommunityIntegrationTest {
         List<String> reversed = new ArrayList<>(items);
         Collections.reverse(reversed);
         String body = reversed.stream().map(id -> "\"" + id + "\"").collect(Collectors.joining(",", "{\"itemIds\": [", "]}"));
-        // Bug conocido: reordenar, y quitar uno que no sea el último, choca con el índice único de posiciones.
-        expect(put(LISTS + "/" + list + "/items/reorder").with(fan(ana)).contentType("application/json").content(body), 409);
+        assertThat(items(expect(put(LISTS + "/" + list + "/items/reorder").with(fan(ana)).contentType("application/json").content(body), 200)))
+                .isEqualTo(reversed);
 
-        expect(delete(LISTS + "/" + list + "/items/" + items.getFirst()).with(fan(ana)), 409);
-        expect(delete(LISTS + "/" + list + "/items/" + items.getLast()).with(fan(ana)), 200);
-        expect(delete(LISTS + "/" + list + "/items/" + items.getLast()).with(fan(ana)), 404);
-        assertThat(items(expect(get(LISTS + "/" + list).with(fan(ana)), 200))).isEqualTo(items.subList(0, 2));
+        expect(delete(LISTS + "/" + list + "/items/" + reversed.getFirst()).with(fan(ana)), 200);
+        expect(delete(LISTS + "/" + list + "/items/" + reversed.getFirst()).with(fan(ana)), 404);
+        JsonNode left = expect(get(LISTS + "/" + list).with(fan(ana)), 200);
+        assertThat(items(left)).isEqualTo(reversed.subList(1, 3));
+        assertThat(left.get("items").findValuesAsText("position")).containsExactly("0", "1");
     }
 
     @Test
