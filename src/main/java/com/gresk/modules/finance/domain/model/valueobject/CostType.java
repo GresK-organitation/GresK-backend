@@ -1,6 +1,6 @@
 package com.gresk.modules.finance.domain.model.valueobject;
 
-public enum CostCategory {
+public enum CostType {
     FIXED,
     VARIABLE
 }

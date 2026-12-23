@@ -11,7 +11,7 @@ import java.math.BigDecimal;
  */
 public record CostLine(
         CostLineId id,
-        CostCategory category,
+        CostType category,
         CostSubcategory subcategory,
         String description,
         Money budgetedAmount,
@@ -20,7 +20,7 @@ public record CostLine(
     public CostLine {
         if (category == null) throw new IllegalArgumentException("category is required");
         if (subcategory == null) throw new IllegalArgumentException("subcategory is required");
-        if (category == CostCategory.FIXED && variablePercentage != null) {
+        if (category == CostType.FIXED && variablePercentage != null) {
             throw new IllegalArgumentException("FIXED cost lines cannot use variablePercentage");
         }
         if (budgetedAmount == null && variablePercentage == null) {

@@ -2,7 +2,7 @@ package com.gresk.modules.finance.infrastructure.persistence.mapper;
 
 import com.gresk.modules.finance.domain.model.EventFinancialPlan;
 import com.gresk.modules.finance.domain.model.EventFinancialPlanId;
-import com.gresk.modules.finance.domain.model.valueobject.CostCategory;
+import com.gresk.modules.finance.domain.model.valueobject.CostType;
 import com.gresk.modules.finance.domain.model.valueobject.CostLine;
 import com.gresk.modules.finance.domain.model.valueobject.CostLineId;
 import com.gresk.modules.finance.domain.model.valueobject.CostSubcategory;
@@ -49,7 +49,7 @@ public class EventFinancialPlanMapper {
                 : null;
         return new CostLine(
                 CostLineId.of(e.getId()),
-                CostCategory.valueOf(e.getCategory()),
+                CostType.valueOf(e.getCategory()),
                 CostSubcategory.valueOf(e.getSubcategory()),
                 e.getDescription(),
                 budgetedAmount,

@@ -1,7 +1,7 @@
 package com.gresk.modules.finance.domain.service;
 
 import com.gresk.modules.finance.domain.model.EventFinancialPlan;
-import com.gresk.modules.finance.domain.model.valueobject.CostCategory;
+import com.gresk.modules.finance.domain.model.valueobject.CostType;
 import com.gresk.modules.finance.domain.model.valueobject.CostLine;
 import com.gresk.modules.finance.domain.model.valueobject.CostSubcategory;
 import com.gresk.modules.finance.domain.model.valueobject.EventPnLDashboard;
@@ -48,7 +48,7 @@ public final class ProfitAndLossCalculator {
 
         for (CostLine line : plan.getCostLines()) {
             Money amount = line.resolveAmount(revenue.grossBoxOffice());
-            if (line.category() == CostCategory.FIXED) {
+            if (line.category() == CostType.FIXED) {
                 fixedTotal = fixedTotal.add(amount);
             } else {
                 variableTotal = variableTotal.add(amount);
