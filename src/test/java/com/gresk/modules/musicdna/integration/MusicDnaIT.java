@@ -88,7 +88,7 @@ class MusicDnaIT extends CommunityIntegrationTest {
     }
 
     @Test
-    @DisplayName("La carta se reutiliza mientras el ADN no cambia, y se ve sin sesión y sin decir de quién es")
+    @DisplayName("La carta se reutiliza mientras el ADN no cambia, se ve sin sesión y compartirla muchas veces cuenta una")
     void carta() throws Exception {
         UUID fan = user("Girona");
         assertThat(expect(post("/api/v1/users/me/music-dna/card").with(fan(fan)), 409).get("code").asText()).isEqualTo("MUSIC_DNA_NOT_SHAREABLE");
@@ -102,7 +102,7 @@ class MusicDnaIT extends CommunityIntegrationTest {
 
         JsonNode shared = expect(get("/api/v1/music-dna/cards/" + token), 200);
         assertThat(shared.fieldNames()).toIterable().containsExactlyInAnyOrder("imageUrl", "summaryPhrase");
-        expect(share(token), 202);
+        assertThat(Concurrently.run(Collections.nCopies(5, statusOf(share(token))))).containsOnly(202);
         assertThat(jdbc.queryForObject("""
                 SELECT count(*) FROM music_dna_card_share_event e JOIN music_dna_card c ON c.id = e.card_id
                 WHERE c.share_token = ?""", Integer.class, token)).isEqualTo(1);

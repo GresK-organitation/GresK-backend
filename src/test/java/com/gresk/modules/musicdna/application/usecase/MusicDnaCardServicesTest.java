@@ -4,6 +4,7 @@ import com.gresk.modules.musicdna.domain.exception.MusicDnaCardNotFoundException
 import com.gresk.modules.musicdna.domain.exception.MusicDnaNotShareableException;
 import com.gresk.modules.musicdna.domain.model.MusicDnaCard;
 import com.gresk.modules.musicdna.domain.model.MusicDnaFixtures;
+import com.gresk.modules.musicdna.domain.model.ShareChannel;
 import com.gresk.modules.musicdna.domain.model.UserMusicDna;
 import com.gresk.shared.domain.id.UserId;
 import com.gresk.support.FakeImageStorage;
@@ -21,9 +22,9 @@ class MusicDnaCardServicesTest {
 
     private final InMemoryMusicDna db = new InMemoryMusicDna();
     private final FakeImageStorage images = new FakeImageStorage();
-    private final List<String> shares = new ArrayList<>();
+    private final List<ShareChannel> shares = new ArrayList<>();
     private final GenerateMusicDnaCardService generate = new GenerateMusicDnaCardService(db, db.cards, dna -> new byte[] {1}, images);
-    private final RecordMusicDnaCardShareService share = new RecordMusicDnaCardShareService(db.cards, (card, channel) -> shares.add(channel));
+    private final RecordMusicDnaCardShareService share = new RecordMusicDnaCardShareService(db.cards, (card, channel, day) -> shares.add(channel));
     private final UserId fan = UserId.of(UUID.randomUUID());
 
     @Test
@@ -58,9 +59,9 @@ class MusicDnaCardServicesTest {
     @Test
     void compartirUnaCarta() {
         db.save(MusicDnaFixtures.dna(fan, 4));
-        share.execute(generate.execute(fan).shareToken(), "generic");
-        assertThat(shares).hasSize(1);
-        assertThatThrownBy(() -> share.execute("no-existe", "generic")).isInstanceOf(MusicDnaCardNotFoundException.class);
+        share.execute(generate.execute(fan).shareToken(), ShareChannel.WHATSAPP);
+        assertThat(shares).containsExactly(ShareChannel.WHATSAPP);
+        assertThatThrownBy(() -> share.execute("no-existe", ShareChannel.GENERIC)).isInstanceOf(MusicDnaCardNotFoundException.class);
         assertThatThrownBy(() -> new GetSharedMusicDnaCardService(db.cards).execute("no-existe")).isInstanceOf(MusicDnaCardNotFoundException.class);
     }
 }

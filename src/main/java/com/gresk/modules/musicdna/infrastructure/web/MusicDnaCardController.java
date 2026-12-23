@@ -54,11 +54,11 @@ public class MusicDnaCardController {
     @PostMapping("/api/v1/music-dna/cards/{shareToken}/shares")
     @ResponseStatus(HttpStatus.ACCEPTED)
     @Operation(summary = "Apunta que se ha compartido una carta, sin iniciar sesión")
-    @ApiResponse(responseCode = "202", description = "Apuntado")
-    @ApiResponse(responseCode = "400", description = "Falta el canal")
+    @ApiResponse(responseCode = "202", description = "Apuntado; una vez por canal y día")
+    @ApiResponse(responseCode = "400", description = "El canal no es ninguno de los admitidos")
     @ApiResponse(responseCode = "404", description = "No hay ninguna carta con ese enlace")
     @ApiResponse(responseCode = "429", description = "Demasiadas peticiones desde la misma IP")
     public void recordShare(@PathVariable String shareToken, @Valid @RequestBody ShareMusicDnaCardRequest request) {
-        recordShare.execute(shareToken, request.channel());
+        recordShare.execute(shareToken, request.toChannel());
     }
 }

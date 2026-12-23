@@ -12,6 +12,7 @@ import com.gresk.modules.musicdna.domain.exception.MusicDnaNotShareableException
 import com.gresk.modules.musicdna.domain.model.AudienceDnaInsight;
 import com.gresk.modules.musicdna.domain.model.MusicDnaCard;
 import com.gresk.modules.musicdna.domain.model.MusicDnaFixtures;
+import com.gresk.modules.musicdna.domain.model.ShareChannel;
 import com.gresk.modules.musicdna.domain.model.UserMusicDna;
 import com.gresk.modules.musicdna.infrastructure.web.mapper.MusicDnaCardWebMapper;
 import com.gresk.modules.musicdna.infrastructure.web.mapper.MusicDnaWebMapper;
@@ -105,8 +106,11 @@ class MusicDnaControllersTest {
         mvc.perform(get(CARD_URL)).andExpect(status().isOk()).andExpect(jsonPath("$.summaryPhrase").value(DNA.summaryPhrase()))
                 .andExpect(jsonPath("$.length()").value(2));
         mvc.perform(post(CARD_URL + "/shares").contentType("application/json").content("{\"channel\": \"whatsapp\"}")).andExpect(status().isAccepted());
-        verify(recordShare).execute(CARD.shareToken(), "whatsapp");
-        mvc.perform(post(CARD_URL + "/shares").contentType("application/json").content("{}")).andExpect(status().isBadRequest());
+        verify(recordShare).execute(CARD.shareToken(), ShareChannel.WHATSAPP);
+        for (String body : List.of("{}", "{\"channel\": \"otro\"}")) {
+            mvc.perform(post(CARD_URL + "/shares").contentType("application/json").content(body)).andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.code").value("VALIDATION_FAILED")).andExpect(jsonPath("$.errors[0].field").value("channel"));
+        }
     }
 
     @Test

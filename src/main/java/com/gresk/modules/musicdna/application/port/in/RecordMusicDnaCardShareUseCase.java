@@ -1,7 +1,9 @@
 package com.gresk.modules.musicdna.application.port.in;
 
-/** Apunta que se ha compartido una carta. */
+import com.gresk.modules.musicdna.domain.model.ShareChannel;
+
+/** Apunta que se ha compartido una carta, una vez por canal y día. */
 public interface RecordMusicDnaCardShareUseCase {
 
-    void execute(String shareToken, String channel);
+    void execute(String shareToken, ShareChannel channel);
 }
