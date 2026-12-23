@@ -1,41 +1,46 @@
 package com.gresk.modules.social.application.usecase;
 
-import com.gresk.shared.domain.PageQuery;
-import com.gresk.modules.social.application.dto.UserSearchResultView;
-import com.gresk.modules.social.domain.model.UserSummary;
+import com.gresk.modules.social.application.dto.FoundUser;
+import com.gresk.modules.social.application.port.in.SearchUsersUseCase;
 import com.gresk.modules.social.domain.port.out.FollowRequestRepository;
-import com.gresk.modules.social.domain.port.out.UserDirectoryPort;
 import com.gresk.modules.social.domain.port.out.UserFollowRepository;
 import com.gresk.modules.social.domain.port.out.UserPrivacyRepository;
+import com.gresk.modules.user.api.UserApi;
+import com.gresk.modules.user.api.UserView;
+import com.gresk.shared.domain.PageQuery;
 import com.gresk.shared.domain.id.UserId;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Set;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
-public class SearchUsersService {
+public class SearchUsersService implements SearchUsersUseCase {
 
-    private final UserDirectoryPort userDirectoryPort;
-    private final UserFollowRepository userFollowRepository;
-    private final FollowRequestRepository followRequestRepository;
-    private final UserPrivacyRepository userPrivacyRepository;
+    private final UserApi users;
+    private final UserFollowRepository follows;
+    private final FollowRequestRepository requests;
+    private final UserPrivacyRepository privacy;
 
-    public List<UserSearchResultView> execute(UserId viewerId, String query, int page, int size) {
-        return userDirectoryPort.search(query, PageQuery.of(page, size)).stream()
-                .filter(u -> !u.id().equals(viewerId))
-                .map(u -> toView(viewerId, u))
-                .toList();
-    }
+    @Override
+    public List<FoundUser> execute(UUID viewerId, String text, PageQuery page) {
+        List<UserView> found = users.search(text, page).stream().filter(user -> !user.id().equals(viewerId)).toList();
+        if (found.isEmpty()) return List.of();
 
-    private UserSearchResultView toView(UserId viewerId, UserSummary summary) {
-        boolean isFollowing = userFollowRepository.isFollowing(viewerId, summary.id());
-        boolean hasPending = !isFollowing && followRequestRepository.find(viewerId, summary.id())
-                .map(r -> r.isPending())
-                .orElse(false);
-        return new UserSearchResultView(summary, userPrivacyRepository.isPrivate(summary.id()), isFollowing, hasPending);
+        UserId viewer = UserId.of(viewerId);
+        List<UserId> ids = found.stream().map(user -> UserId.of(user.id())).toList();
+        Set<UserId> followed = follows.findFollowedAmong(viewer, ids);
+        Set<UserId> requested = requests.findPendingTargets(viewer, ids);
+        Set<UserId> hidden = privacy.findPrivateAmong(ids);
+        return found.stream().map(user -> {
+            UserId id = UserId.of(user.id());
+            boolean following = followed.contains(id);
+            return new FoundUser(user, hidden.contains(id), following, !following && requested.contains(id));
+        }).toList();
     }
 }

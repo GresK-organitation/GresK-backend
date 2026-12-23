@@ -17,9 +17,15 @@ import java.util.UUID;
 public class SocialApiService implements SocialApi {
 
     private final UserFollowRepository follows;
+    private final AccountVisibility visibility;
 
     @Override
     public List<UUID> findFollowing(UUID userId, int limit) {
-        return follows.findFollowingIds(UserId.of(userId), PageQuery.first(limit)).stream().map(UserId::value).toList();
+        return follows.findFollowing(UserId.of(userId), PageQuery.first(limit)).map(UserId::value).content();
+    }
+
+    @Override
+    public boolean canSeeActivityOf(UUID viewerId, UUID ownerId) {
+        return visibility.canSee(UserId.of(viewerId), UserId.of(ownerId));
     }
 }

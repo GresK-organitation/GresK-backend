@@ -9,33 +9,30 @@ import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.util.Collection;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @Repository
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
-public class JpaUserPrivacyRepositoryAdapter implements UserPrivacyRepository {
+public class UserPrivacyPersistenceAdapter implements UserPrivacyRepository {
 
-    private final UserPrivacySettingJpaRepository repo;
+    private final UserPrivacySettingJpaRepository jpa;
 
     @Override
     public boolean isPrivate(UserId userId) {
-        return repo.findById(userId.value()).map(UserPrivacySettingEntity::isPrivate).orElse(false);
+        return jpa.findById(userId.value()).map(UserPrivacySettingEntity::isPrivate).orElse(false);
+    }
+
+    @Override
+    public Set<UserId> findPrivateAmong(Collection<UserId> userIds) {
+        return jpa.findPrivateIds(userIds.stream().map(UserId::value).toList()).stream().map(UserId::of).collect(Collectors.toSet());
     }
 
     @Override
     @Transactional
     public void setPrivate(UserId userId, boolean isPrivate) {
-        UserPrivacySettingEntity entity = repo.findById(userId.value())
-                .map(e -> {
-                    e.setPrivate(isPrivate);
-                    e.setUpdatedAt(Instant.now());
-                    return e;
-                })
-                .orElseGet(() -> UserPrivacySettingEntity.builder()
-                        .userId(userId.value())
-                        .isPrivate(isPrivate)
-                        .updatedAt(Instant.now())
-                        .build());
-        repo.save(entity);
+        jpa.upsert(userId.value(), isPrivate, Instant.now());
     }
 }

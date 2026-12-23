@@ -2,11 +2,12 @@ package com.gresk.modules.journal.application.usecase;
 
 import com.gresk.modules.journal.domain.exception.JournalEntryNotFoundException;
 import com.gresk.modules.journal.domain.model.JournalEntry;
-import com.gresk.shared.domain.id.JournalEntryId;
 import com.gresk.modules.journal.domain.model.JournalReportStatus;
 import com.gresk.modules.journal.domain.port.out.JournalEntryRepository;
 import com.gresk.modules.journal.domain.port.out.JournalReportRepository;
-import com.gresk.modules.social.domain.port.out.UserDirectoryPort;
+import com.gresk.modules.user.api.UserApi;
+import com.gresk.modules.user.api.UserView;
+import com.gresk.shared.domain.id.JournalEntryId;
 import com.gresk.shared.domain.id.UserId;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -22,7 +23,7 @@ public class ModerateJournalReportsUseCase {
 
     private final JournalReportRepository reportRepository;
     private final JournalEntryRepository  journalEntryRepository;
-    private final UserDirectoryPort       userDirectoryPort;
+    private final UserApi users;
 
     @Transactional(readOnly = true)
     public List<ReportedJournalEntry> pending() {
@@ -30,8 +31,7 @@ public class ModerateJournalReportsUseCase {
                 .map(report -> {
                     JournalEntry entry = journalEntryRepository.findById(report.entryId()).orElse(null);
                     if (entry == null) return null;
-                    String author = userDirectoryPort.findSummaries(List.of(entry.getUserId())).stream()
-                            .findFirst().map(u -> u.name()).orElse(null);
+                    String author = users.find(entry.getUserId().value()).map(UserView::name).orElse(null);
                     return new ReportedJournalEntry(report, entry, author);
                 })
                 .filter(Objects::nonNull)

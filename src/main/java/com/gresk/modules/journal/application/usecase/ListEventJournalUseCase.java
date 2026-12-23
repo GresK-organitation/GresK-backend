@@ -1,12 +1,10 @@
 package com.gresk.modules.journal.application.usecase;
 
-import com.gresk.shared.domain.PageQuery;
-import com.gresk.shared.domain.id.EventId;
 import com.gresk.modules.journal.domain.model.JournalEntry;
 import com.gresk.modules.journal.domain.port.out.JournalEntryRepository;
-import com.gresk.modules.social.domain.model.UserSummary;
-import com.gresk.modules.social.domain.port.out.UserDirectoryPort;
-import com.gresk.modules.social.domain.port.out.UserFollowRepository;
+import com.gresk.modules.social.api.SocialApi;
+import com.gresk.modules.user.api.UserApi;
+import com.gresk.shared.domain.id.EventId;
 import com.gresk.shared.domain.id.UserId;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -27,21 +25,21 @@ public class ListEventJournalUseCase {
     private static final int MAX_FOLLOWING = 500;
     private static final int MAX_ENTRIES = 50;
 
-    private final UserFollowRepository   userFollowRepository;
-    private final UserDirectoryPort      userDirectoryPort;
+    private final SocialApi social;
+    private final UserApi users;
     private final JournalEntryRepository journalEntryRepository;
 
     @Transactional(readOnly = true)
     public List<FollowingJournalEntry> execute(String eventId, String currentUserId) {
         UserId me = UserId.from(currentUserId);
-        List<UserId> following = userFollowRepository.findFollowingIds(me, PageQuery.first(MAX_FOLLOWING));
+        List<UserId> following = social.findFollowing(me.value(), MAX_FOLLOWING).stream().map(UserId::of).toList();
         List<JournalEntry> entries = journalEntryRepository.findEventMedia(
                 EventId.of(eventId), following.isEmpty() ? List.of(me) : following, me, MAX_ENTRIES);
         if (entries.isEmpty()) return List.of();
 
         Map<UserId, String> names = new HashMap<>();
-        userDirectoryPort.findSummaries(entries.stream().map(JournalEntry::getUserId).distinct().toList())
-                .forEach((UserSummary u) -> names.put(u.id(), u.name()));
+        users.findAll(entries.stream().map(e -> e.getUserId().value()).distinct().toList())
+                .forEach(u -> names.put(UserId.of(u.id()), u.name()));
 
         return entries.stream()
                 .map(e -> new FollowingJournalEntry(e, names.get(e.getUserId())))

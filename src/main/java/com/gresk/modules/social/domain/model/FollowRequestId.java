@@ -1,17 +1,15 @@
 package com.gresk.modules.social.domain.model;
 
+import java.util.Objects;
 import java.util.UUID;
 
 public record FollowRequestId(UUID value) {
 
     public FollowRequestId {
-        if (value == null) throw new IllegalArgumentException("FollowRequestId must not be null");
+        Objects.requireNonNull(value, "El id de la solicitud es obligatorio");
     }
 
-    public static FollowRequestId generate() { return new FollowRequestId(UUID.randomUUID()); }
-
-    public static FollowRequestId of(UUID value) { return new FollowRequestId(value); }
-
-    @Override
-    public String toString() { return value.toString(); }
+    public static FollowRequestId generate() {
+        return new FollowRequestId(UUID.randomUUID());
+    }
 }

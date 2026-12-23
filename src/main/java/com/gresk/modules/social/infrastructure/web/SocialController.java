@@ -1,160 +1,147 @@
 package com.gresk.modules.social.infrastructure.web;
 
-import com.gresk.modules.social.application.dto.FollowOutcome;
-import com.gresk.modules.social.application.usecase.AcceptFollowRequestService;
-import com.gresk.modules.social.application.usecase.GetFollowStatsService;
-import com.gresk.modules.social.application.usecase.ListFollowersService;
-import com.gresk.modules.social.application.usecase.ListFollowingService;
-import com.gresk.modules.social.application.usecase.ListIncomingFollowRequestsService;
-import com.gresk.modules.social.application.usecase.RejectFollowRequestService;
-import com.gresk.modules.social.application.usecase.RequestFollowService;
-import com.gresk.modules.social.application.usecase.SearchUsersService;
-import com.gresk.modules.social.application.usecase.SetAccountPrivacyService;
-import com.gresk.modules.social.application.usecase.UnfollowOrWithdrawService;
+import com.gresk.modules.social.application.port.in.AcceptFollowRequestUseCase;
+import com.gresk.modules.social.application.port.in.GetFollowStatsUseCase;
+import com.gresk.modules.social.application.port.in.ListFollowRequestsUseCase;
+import com.gresk.modules.social.application.port.in.ListFollowersUseCase;
+import com.gresk.modules.social.application.port.in.ListFollowingUseCase;
+import com.gresk.modules.social.application.port.in.RejectFollowRequestUseCase;
+import com.gresk.modules.social.application.port.in.RequestFollowUseCase;
+import com.gresk.modules.social.application.port.in.SearchUsersUseCase;
+import com.gresk.modules.social.application.port.in.SetAccountPrivacyUseCase;
+import com.gresk.modules.social.application.port.in.UnfollowUserUseCase;
 import com.gresk.modules.social.infrastructure.web.dto.FollowRequestResponse;
 import com.gresk.modules.social.infrastructure.web.dto.FollowResponse;
 import com.gresk.modules.social.infrastructure.web.dto.FollowStatsResponse;
 import com.gresk.modules.social.infrastructure.web.dto.SetPrivacyRequest;
 import com.gresk.modules.social.infrastructure.web.dto.UserSearchResultResponse;
 import com.gresk.modules.social.infrastructure.web.dto.UserSummaryResponse;
-import com.gresk.shared.domain.id.UserId;
+import com.gresk.modules.social.infrastructure.web.mapper.SocialWebMapper;
+import com.gresk.shared.domain.PageQuery;
+import com.gresk.shared.infrastructure.security.SecurityContextService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.ResponseEntity;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 import java.util.UUID;
 
 @RestController
+@RequestMapping("/api/v1/users")
+@Tag(name = "Social", description = "Seguir a otras personas, solicitudes y cuentas privadas")
+@PreAuthorize("isAuthenticated()")
 @RequiredArgsConstructor
-@Tag(name = "Social", description = "Grafo social: búsqueda de usuarios, follow/unfollow y cuentas privadas")
 public class SocialController {
 
-    private final SearchUsersService searchUsersService;
-    private final RequestFollowService requestFollowService;
-    private final UnfollowOrWithdrawService unfollowOrWithdrawService;
-    private final AcceptFollowRequestService acceptFollowRequestService;
-    private final RejectFollowRequestService rejectFollowRequestService;
-    private final ListIncomingFollowRequestsService listIncomingFollowRequestsService;
-    private final ListFollowersService listFollowersService;
-    private final ListFollowingService listFollowingService;
-    private final GetFollowStatsService getFollowStatsService;
-    private final SetAccountPrivacyService setAccountPrivacyService;
-    private final SocialResponseMapper mapper;
+    private final SearchUsersUseCase searchUsers;
+    private final RequestFollowUseCase requestFollow;
+    private final UnfollowUserUseCase unfollowUser;
+    private final AcceptFollowRequestUseCase acceptRequest;
+    private final RejectFollowRequestUseCase rejectRequest;
+    private final ListFollowRequestsUseCase listRequests;
+    private final ListFollowersUseCase listFollowers;
+    private final ListFollowingUseCase listFollowing;
+    private final GetFollowStatsUseCase getStats;
+    private final SetAccountPrivacyUseCase setPrivacy;
+    private final SocialWebMapper mapper;
+    private final SecurityContextService security;
 
-    @GetMapping("/api/v1/users/search")
-    @PreAuthorize("isAuthenticated()")
-    @Operation(summary = "Buscar usuarios por nombre o ciudad")
-    public ResponseEntity<List<UserSearchResultResponse>> search(
-            @RequestParam String q,
-            @AuthenticationPrincipal String viewerId,
-            @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int size) {
-        List<UserSearchResultResponse> results = searchUsersService.execute(UserId.from(viewerId), q, page, size)
-                .stream().map(mapper::toResponse).toList();
-        return ResponseEntity.ok(results);
+    @GetMapping("/search")
+    @Operation(summary = "Buscar personas por nombre o ciudad", description = "Por orden alfabético. No salgo yo.")
+    @ApiResponse(responseCode = "200", description = "Las personas y mi relación con cada una")
+    public List<UserSearchResultResponse> search(@Parameter(example = "laura") @RequestParam String q, @RequestParam(defaultValue = "0") int page,
+                                                 @RequestParam(defaultValue = "20") int size) {
+        return searchUsers.execute(security.currentUserId(), q, PageQuery.of(page, size)).stream().map(mapper::toResponse).toList();
     }
 
-    @PostMapping("/api/v1/users/{userId}/follow")
-    @PreAuthorize("isAuthenticated()")
-    @Operation(summary = "Seguir a un usuario (directo si es pública, solicitud pendiente si es privada)")
-    public ResponseEntity<FollowResponse> follow(@PathVariable UUID userId, @AuthenticationPrincipal String viewerId) {
-        FollowOutcome outcome = requestFollowService.execute(UserId.from(viewerId), UserId.of(userId));
-        return ResponseEntity.ok(new FollowResponse(outcome.name()));
+    @PostMapping("/{userId}/follow")
+    @Operation(summary = "Seguir a una persona", description = "Si su cuenta es privada se le manda una solicitud. Repetirlo no cambia nada.")
+    @ApiResponse(responseCode = "200", description = "Cómo ha quedado la relación")
+    @ApiResponse(responseCode = "400", description = "Soy yo")
+    @ApiResponse(responseCode = "404", description = "No existe")
+    public FollowResponse follow(@PathVariable UUID userId) {
+        return new FollowResponse(requestFollow.execute(security.currentUserId(), userId));
     }
 
-    @DeleteMapping("/api/v1/users/{userId}/follow")
-    @PreAuthorize("isAuthenticated()")
-    @Operation(summary = "Dejar de seguir a un usuario, o retirar una solicitud pendiente enviada")
-    public ResponseEntity<Void> unfollow(@PathVariable UUID userId, @AuthenticationPrincipal String viewerId) {
-        unfollowOrWithdrawService.execute(UserId.from(viewerId), UserId.of(userId));
-        return ResponseEntity.noContent().build();
+    @DeleteMapping("/{userId}/follow")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "Dejar de seguir o retirar la solicitud", description = "No falla si no había nada que quitar.")
+    @ApiResponse(responseCode = "204", description = "Ya no le sigo")
+    public void unfollow(@PathVariable UUID userId) {
+        unfollowUser.execute(security.currentUserId(), userId);
     }
 
-    @GetMapping("/api/v1/users/{userId}/followers")
-    @PreAuthorize("isAuthenticated()")
-    @Operation(summary = "Listar los seguidores de un usuario (403 si es privado y no eres su follower)")
-    public ResponseEntity<List<UserSummaryResponse>> followers(
-            @PathVariable UUID userId,
-            @AuthenticationPrincipal String viewerId,
-            @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int size) {
-        List<UserSummaryResponse> responses = listFollowersService
-                .execute(UserId.from(viewerId), UserId.of(userId), page, size)
-                .stream().map(mapper::toResponse).toList();
-        return ResponseEntity.ok(responses);
+    @GetMapping("/{userId}/followers")
+    @Operation(summary = "Quién sigue a una persona", description = "Los últimos primero.")
+    @ApiResponse(responseCode = "200", description = "Una página de personas")
+    @ApiResponse(responseCode = "403", description = "La cuenta es privada y no la sigo (`PRIVATE_ACCOUNT`)")
+    public List<UserSummaryResponse> followers(@PathVariable UUID userId, @RequestParam(defaultValue = "0") int page,
+                                                       @RequestParam(defaultValue = "20") int size) {
+        return listFollowers.followersOf(userId, security.currentUserId(), PageQuery.of(page, size)).map(mapper::toResponse).content();
     }
 
-    @GetMapping("/api/v1/users/{userId}/following")
-    @PreAuthorize("isAuthenticated()")
-    @Operation(summary = "Listar a quién sigue un usuario (403 si es privado y no eres su follower)")
-    public ResponseEntity<List<UserSummaryResponse>> following(
-            @PathVariable UUID userId,
-            @AuthenticationPrincipal String viewerId,
-            @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int size) {
-        List<UserSummaryResponse> responses = listFollowingService
-                .execute(UserId.from(viewerId), UserId.of(userId), page, size)
-                .stream().map(mapper::toResponse).toList();
-        return ResponseEntity.ok(responses);
+    @GetMapping("/{userId}/following")
+    @Operation(summary = "A quién sigue una persona", description = "Los últimos primero.")
+    @ApiResponse(responseCode = "200", description = "Una página de personas")
+    @ApiResponse(responseCode = "403", description = "La cuenta es privada y no la sigo (`PRIVATE_ACCOUNT`)")
+    public List<UserSummaryResponse> following(@PathVariable UUID userId, @RequestParam(defaultValue = "0") int page,
+                                                       @RequestParam(defaultValue = "20") int size) {
+        return listFollowing.followedBy(userId, security.currentUserId(), PageQuery.of(page, size)).map(mapper::toResponse).content();
     }
 
-    @GetMapping("/api/v1/users/{userId}/follow-stats")
-    @PreAuthorize("isAuthenticated()")
-    @Operation(summary = "Contadores de follow y relación del usuario autenticado con este perfil")
-    public ResponseEntity<FollowStatsResponse> followStats(
-            @PathVariable UUID userId, @AuthenticationPrincipal String viewerId) {
-        var view = getFollowStatsService.execute(UserId.from(viewerId), UserId.of(userId));
-        return ResponseEntity.ok(mapper.toResponse(view));
+    @GetMapping("/{userId}/follow-stats")
+    @Operation(summary = "Seguidores, seguidos y mi relación con una persona", description = "También en las cuentas privadas.")
+    @ApiResponse(responseCode = "200", description = "Los contadores")
+    public FollowStatsResponse stats(@PathVariable UUID userId) {
+        return mapper.toResponse(getStats.execute(security.currentUserId(), userId));
     }
 
-    @GetMapping("/api/v1/users/me/follow-requests")
-    @PreAuthorize("isAuthenticated()")
-    @Operation(summary = "Listar mis solicitudes de follow pendientes de aprobar")
-    public ResponseEntity<List<FollowRequestResponse>> incomingRequests(
-            @AuthenticationPrincipal String userId,
-            @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "20") int size) {
-        List<FollowRequestResponse> responses = listIncomingFollowRequestsService
-                .execute(UserId.from(userId), page, size)
-                .stream().map(mapper::toResponse).toList();
-        return ResponseEntity.ok(responses);
+    @GetMapping("/me/follow-requests")
+    @Operation(summary = "Solicitudes que esperan mi respuesta", description = "La más reciente primero.")
+    @ApiResponse(responseCode = "200", description = "Una página de solicitudes")
+    public List<FollowRequestResponse> requests(@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
+        return listRequests.execute(security.currentUserId(), PageQuery.of(page, size)).map(mapper::toResponse).content();
     }
 
-    @PostMapping("/api/v1/users/{requesterId}/follow-requests/accept")
-    @PreAuthorize("isAuthenticated()")
-    @Operation(summary = "Aceptar una solicitud de follow entrante")
-    public ResponseEntity<Void> acceptRequest(@PathVariable UUID requesterId, @AuthenticationPrincipal String userId) {
-        acceptFollowRequestService.execute(UserId.from(userId), UserId.of(requesterId));
-        return ResponseEntity.noContent().build();
+    @PostMapping("/{requesterId}/follow-requests/accept")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "Aceptar una solicitud")
+    @ApiResponse(responseCode = "204", description = "Ya me sigue")
+    @ApiResponse(responseCode = "404", description = "No hay ninguna pendiente de esa persona")
+    public void accept(@PathVariable UUID requesterId) {
+        acceptRequest.accept(security.currentUserId(), requesterId);
     }
 
-    @PostMapping("/api/v1/users/{requesterId}/follow-requests/reject")
-    @PreAuthorize("isAuthenticated()")
-    @Operation(summary = "Rechazar una solicitud de follow entrante")
-    public ResponseEntity<Void> rejectRequest(@PathVariable UUID requesterId, @AuthenticationPrincipal String userId) {
-        rejectFollowRequestService.execute(UserId.from(userId), UserId.of(requesterId));
-        return ResponseEntity.noContent().build();
+    @PostMapping("/{requesterId}/follow-requests/reject")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "Rechazar una solicitud")
+    @ApiResponse(responseCode = "204", description = "Rechazada")
+    @ApiResponse(responseCode = "404", description = "No hay ninguna pendiente de esa persona")
+    public void reject(@PathVariable UUID requesterId) {
+        rejectRequest.reject(security.currentUserId(), requesterId);
     }
 
-    @PutMapping("/api/v1/users/me/privacy")
-    @PreAuthorize("isAuthenticated()")
-    @Operation(summary = "Activar o desactivar la cuenta privada")
-    public ResponseEntity<Void> setPrivacy(
-            @Valid @RequestBody SetPrivacyRequest request, @AuthenticationPrincipal String userId) {
-        setAccountPrivacyService.execute(UserId.from(userId), request.isPrivate());
-        return ResponseEntity.noContent().build();
+    @PutMapping("/me/privacy")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "Hacer privada o pública mi cuenta")
+    @ApiResponse(responseCode = "204", description = "Guardado")
+    @ApiResponse(responseCode = "400", description = "Falta `isPrivate`")
+    public void privacy(@Valid @RequestBody SetPrivacyRequest request) {
+        setPrivacy.execute(security.currentUserId(), request.isPrivate());
     }
 }
