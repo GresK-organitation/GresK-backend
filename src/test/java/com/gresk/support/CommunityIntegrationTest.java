@@ -32,6 +32,15 @@ public abstract class CommunityIntegrationTest extends AbstractIntegrationTest {
         return id;
     }
 
+    /** Otra promotora, sin nada suyo todavía. */
+    protected UUID newPromoter() {
+        UUID id = UUID.randomUUID();
+        jdbc.update("INSERT INTO accounts (id, email, password_hash, status) VALUES (?, ?, 'x', 'ACTIVE')", id, id + "@example.com");
+        jdbc.update("INSERT INTO promoters (id, account_id, email, name, street, city, country) VALUES (?, ?, ?, 'Promotora', 'Calle 1', 'Girona', 'España')",
+                id, id, id + "@example.com");
+        return id;
+    }
+
     protected void profile(UUID artist, String sizeTier, double score) {
         jdbc.update("""
                 INSERT INTO artist_discovery_profile (id, artist_id, size_tier, gresk_score, first_discovered_at, calculated_at)

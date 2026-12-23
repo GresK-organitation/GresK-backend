@@ -13,19 +13,17 @@ import com.gresk.modules.quotation.domain.port.out.EventQuoteRepositoryPort;
 import com.gresk.modules.rider.api.RiderApi;
 import com.gresk.modules.rider.api.RiderItemCategory;
 import com.gresk.modules.rider.api.RiderView;
-import com.gresk.modules.supplier.domain.model.CatalogItem;
-import com.gresk.modules.supplier.domain.model.Supplier;
-import com.gresk.modules.supplier.domain.model.valueobject.SupplierCategory;
-import com.gresk.modules.supplier.domain.port.out.SupplierRepositoryPort;
+import com.gresk.modules.supplier.api.SupplierApi;
+import com.gresk.modules.supplier.api.SupplierCategory;
+import com.gresk.modules.supplier.api.SupplierOfferView;
 import com.gresk.shared.domain.id.EventId;
 import com.gresk.shared.domain.id.PromoterId;
-import com.gresk.shared.domain.valueobject.Money;
+import com.gresk.shared.domain.id.SupplierId;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.List;
-import java.util.Optional;
+import java.util.Map;
 import java.util.UUID;
 
 @Service
@@ -35,7 +33,7 @@ public class GenerateEventQuoteUseCase {
     private final EventQuoteRepositoryPort eventQuoteRepository;
     private final EventApi events;
     private final RiderApi riders;
-    private final SupplierRepositoryPort supplierRepository;
+    private final SupplierApi suppliers;
 
     @Transactional
     public EventQuote execute(GenerateEventQuoteCommand command) {
@@ -54,42 +52,21 @@ public class GenerateEventQuoteUseCase {
         // solo admitía un artista; desglosar cotización por artista queda fuera de este cambio.
         EventQuote quote = EventQuote.open(eventId.value(), promoterId, command.currency());
 
+        Map<SupplierCategory, SupplierOfferView> offers = suppliers.findCheapestOffers(promoterId.value(), command.currency());
         riders.findLatestPublished(event.artistIds().getFirst(), promoterId.value())
-                .ifPresent(rider -> rider.items().forEach(item -> quote.addLine(buildQuoteLine(rider.id(), item, promoterId))));
+                .ifPresent(rider -> rider.items().forEach(item -> quote.addLine(buildQuoteLine(rider.id(), item, offers))));
 
         return eventQuoteRepository.save(quote);
     }
 
-    private QuoteLine buildQuoteLine(UUID riderId, RiderView.Item item, PromoterId promoterId) {
+    private QuoteLine buildQuoteLine(UUID riderId, RiderView.Item item, Map<SupplierCategory, SupplierOfferView> offers) {
         RiderType type = item.category().isHospitality() ? RiderType.HOSPITALITY : RiderType.TECHNICAL;
         QuoteLine line = QuoteLine.fromRiderItem(new RiderItemReference(type, riderId, item.id()), item.category(), item.description(),
                 item.quantity(), item.fulfillmentSource());
 
-        findCheapestCatalogMatch(promoterId, item.category())
-                .ifPresent(match -> line.assignSupplier(match.supplier().getId(), match.catalogItem().getId(),
-                        match.catalogItem().getUnitPrice()));
-
+        SupplierOfferView offer = offers.get(toSupplierCategory(item.category()));
+        if (offer != null) line.assignSupplier(SupplierId.of(offer.supplierId()), offer.catalogItemId(), offer.unitPrice());
         return line;
-    }
-
-    private Optional<SupplierCatalogMatch> findCheapestCatalogMatch(PromoterId promoterId, RiderItemCategory category) {
-        SupplierCategory supplierCategory = toSupplierCategory(category);
-        List<Supplier> candidates = supplierRepository.findByPromoterAndCategory(promoterId, supplierCategory, null);
-
-        Optional<SupplierCatalogMatch> best = Optional.empty();
-        for (Supplier supplier : candidates) {
-            for (CatalogItem catalogItem : supplier.getCatalog()) {
-                if (catalogItem.getCategory() != supplierCategory || !catalogItem.isActive()) continue;
-                if (best.isEmpty() || isCheaper(catalogItem.getUnitPrice(), best.get().catalogItem().getUnitPrice())) {
-                    best = Optional.of(new SupplierCatalogMatch(supplier, catalogItem));
-                }
-            }
-        }
-        return best;
-    }
-
-    private boolean isCheaper(Money candidate, Money current) {
-        return candidate.currency().equals(current.currency()) && candidate.amount().compareTo(current.amount()) < 0;
     }
 
     private SupplierCategory toSupplierCategory(RiderItemCategory category) {
@@ -104,6 +81,4 @@ public class GenerateEventQuoteUseCase {
             case DRESSING_ROOM, OTHER -> SupplierCategory.OTHER;
         };
     }
-
-    private record SupplierCatalogMatch(Supplier supplier, CatalogItem catalogItem) {}
 }
