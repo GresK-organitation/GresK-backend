@@ -1,18 +1,27 @@
 package com.gresk.modules.passport.integration;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.gresk.modules.passport.application.command.RegisterCheckInCommand;
+import com.gresk.modules.passport.application.port.in.RegisterCheckInUseCase;
 import com.gresk.modules.ticket.api.event.TicketUsedEvent;
 import com.gresk.support.CommunityIntegrationTest;
+import com.gresk.support.Concurrently;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.test.web.servlet.RequestBuilder;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.Callable;
 
 import static com.gresk.support.Callers.admin;
 import static com.gresk.support.Callers.fan;
@@ -28,6 +37,7 @@ class PassportIT extends CommunityIntegrationTest {
 
     @Autowired private ApplicationEventPublisher events;
     @Autowired private TransactionTemplate transaction;
+    @Autowired private RegisterCheckInUseCase registerCheckIn;
 
     private UUID ana;
     private UUID event;
@@ -98,6 +108,73 @@ class PassportIT extends CommunityIntegrationTest {
         assertThat(expect(redeem(user("Madrid")), 422).get("code").asText()).isEqualTo("EARLY_ACCESS_QUOTA_EXCEEDED");
     }
 
+    @Test
+    @DisplayName("La misma entrada escaneada muchas veces a la vez da un solo sello, y varias distintas suman todas")
+    void sellosALaVez() throws Exception {
+        RegisterCheckInCommand repeated = new RegisterCheckInCommand(ana, UUID.randomUUID(), event);
+        List<Callable<Boolean>> checkIns = new ArrayList<>(Collections.nCopies(4, checkIn(repeated)));
+        for (int i = 0; i < 3; i++) checkIns.add(checkIn(new RegisterCheckInCommand(ana, UUID.randomUUID(), event)));
+
+        Concurrently.run(checkIns);
+
+        assertThat(stamps()).isEqualTo(4);
+        assertThat(passport().get("currentLevel").asText()).isEqualTo("SILVER");
+        assertThat(passport().get("badges").findValuesAsText("type")).containsExactlyInAnyOrder("FIRST_CONCERT", "LOCAL_GUARDIAN");
+    }
+
+    @Test
+    @DisplayName("Canjear el acceso anticipado varias veces a la vez cuenta una")
+    void unaPersonaCanjeaUnaVez() throws Exception {
+        configure("BRONZE", 10);
+        List<Callable<Integer>> attempts = new ArrayList<>();
+        for (int i = 0; i < 6; i++) attempts.add(statusOf(redeem(ana)));
+
+        assertThat(Concurrently.run(attempts)).containsOnlyOnce(204).containsOnly(204, 409);
+        assertThat(redemptions()).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Aunque lo canjee mucha gente a la vez, no se pasa del cupo")
+    void elCupoNoSePasa() throws Exception {
+        configure("BRONZE", 2);
+        List<Callable<Integer>> attempts = new ArrayList<>();
+        for (int i = 0; i < 6; i++) attempts.add(statusOf(redeem(user("Madrid"))));
+
+        assertThat(Concurrently.run(attempts)).filteredOn(status -> status == 204).hasSize(2);
+        assertThat(redemptions()).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("Ir a ver a un artista pequeño descubierto antes en Explora da su insignia")
+    void descubridora() throws Exception {
+        UUID artist = artist("Cala Vento");
+        UUID concert = event(artist, Instant.now().minusSeconds(3_600), 41.9, 2.8);
+        jdbc.update("""
+                INSERT INTO user_artist_discovery (id, user_id, artist_id, discovered_at, size_tier_at_discovery)
+                VALUES (gen_random_uuid(), ?, ?, now() - interval '3 days', 'MICRO')""", ana, artist);
+
+        registerCheckIn.execute(new RegisterCheckInCommand(ana, UUID.randomUUID(), concert));
+
+        assertThat(passport().get("badges").findValuesAsText("type")).contains("EARLY_DISCOVERER");
+    }
+
+    @Test
+    void soloLaPromotoraDelEventoConfiguraSuAccesoAnticipado() throws Exception {
+        expect(put("/api/v1/events/" + event + "/early-access").with(promoter(UUID.randomUUID())).contentType("application/json")
+                .content("{\"enabled\": true, \"minLevel\": \"GOLD\", \"quota\": 1}"), 404);
+    }
+
+    private Callable<Boolean> checkIn(RegisterCheckInCommand command) {
+        return () -> {
+            registerCheckIn.execute(command);
+            return true;
+        };
+    }
+
+    private int redemptions() {
+        return jdbc.queryForObject("SELECT count(*) FROM early_access_redemptions WHERE event_id = ?", Integer.class, event);
+    }
+
     private JsonNode passport() throws Exception {
         return expect(get("/api/v1/users/me/passport").with(fan(ana)), 200);
     }
@@ -114,7 +191,7 @@ class PassportIT extends CommunityIntegrationTest {
         await().atMost(Duration.ofSeconds(5)).until(() -> stamps() == count);
     }
 
-    private static org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder revoke(String stamp) {
+    private static MockHttpServletRequestBuilder revoke(String stamp) {
         return post("/api/v1/passport/stamps/" + stamp + "/revoke").contentType("application/json").content("{\"reasonCode\": \"FRAUD\"}");
     }
 
@@ -123,7 +200,7 @@ class PassportIT extends CommunityIntegrationTest {
                 .content("{\"enabled\": true, \"minLevel\": \"" + level + "\", \"quota\": " + quota + "}"), 204);
     }
 
-    private org.springframework.test.web.servlet.RequestBuilder redeem(UUID who) {
+    private RequestBuilder redeem(UUID who) {
         return post("/api/v1/events/" + event + "/early-access/redeem").with(fan(who));
     }
 }
