@@ -19,6 +19,7 @@ import com.gresk.modules.social.infrastructure.web.dto.UserSummaryResponse;
 import com.gresk.modules.social.infrastructure.web.mapper.SocialWebMapper;
 import com.gresk.shared.domain.PageQuery;
 import com.gresk.shared.infrastructure.security.SecurityContextService;
+import com.gresk.shared.infrastructure.web.PageResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -90,18 +91,18 @@ public class SocialController {
     @Operation(summary = "Quién sigue a una persona", description = "Los últimos primero.")
     @ApiResponse(responseCode = "200", description = "Una página de personas")
     @ApiResponse(responseCode = "403", description = "La cuenta es privada y no la sigo (`PRIVATE_ACCOUNT`)")
-    public List<UserSummaryResponse> followers(@PathVariable UUID userId, @RequestParam(defaultValue = "0") int page,
+    public PageResponse<UserSummaryResponse> followers(@PathVariable UUID userId, @RequestParam(defaultValue = "0") int page,
                                                        @RequestParam(defaultValue = "20") int size) {
-        return listFollowers.followersOf(userId, security.currentUserId(), PageQuery.of(page, size)).map(mapper::toResponse).content();
+        return PageResponse.of(listFollowers.followersOf(userId, security.currentUserId(), PageQuery.of(page, size)).map(mapper::toResponse));
     }
 
     @GetMapping("/{userId}/following")
     @Operation(summary = "A quién sigue una persona", description = "Los últimos primero.")
     @ApiResponse(responseCode = "200", description = "Una página de personas")
     @ApiResponse(responseCode = "403", description = "La cuenta es privada y no la sigo (`PRIVATE_ACCOUNT`)")
-    public List<UserSummaryResponse> following(@PathVariable UUID userId, @RequestParam(defaultValue = "0") int page,
+    public PageResponse<UserSummaryResponse> following(@PathVariable UUID userId, @RequestParam(defaultValue = "0") int page,
                                                        @RequestParam(defaultValue = "20") int size) {
-        return listFollowing.followedBy(userId, security.currentUserId(), PageQuery.of(page, size)).map(mapper::toResponse).content();
+        return PageResponse.of(listFollowing.followedBy(userId, security.currentUserId(), PageQuery.of(page, size)).map(mapper::toResponse));
     }
 
     @GetMapping("/{userId}/follow-stats")
@@ -114,8 +115,8 @@ public class SocialController {
     @GetMapping("/me/follow-requests")
     @Operation(summary = "Solicitudes que esperan mi respuesta", description = "La más reciente primero.")
     @ApiResponse(responseCode = "200", description = "Una página de solicitudes")
-    public List<FollowRequestResponse> requests(@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
-        return listRequests.execute(security.currentUserId(), PageQuery.of(page, size)).map(mapper::toResponse).content();
+    public PageResponse<FollowRequestResponse> requests(@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
+        return PageResponse.of(listRequests.execute(security.currentUserId(), PageQuery.of(page, size)).map(mapper::toResponse));
     }
 
     @PostMapping("/{requesterId}/follow-requests/accept")

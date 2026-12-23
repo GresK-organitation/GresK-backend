@@ -47,6 +47,8 @@ public class RequestFollowService implements RequestFollowUseCase {
     }
 
     private FollowOutcome follow(UserId requester, UserId target) {
+        // Si se lo había pedido cuando la cuenta era privada, ya no hace falta que conteste.
+        requests.deletePending(requester, target);
         follows.follow(requester, target);
         events.publishEvent(new UserFollowedEvent(requester.value(), target.value()));
         return FollowOutcome.FOLLOWING;
