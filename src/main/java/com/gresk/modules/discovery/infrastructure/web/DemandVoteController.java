@@ -23,6 +23,8 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -76,10 +78,11 @@ public class DemandVoteController {
     @GetMapping("/heatmap")
     @Operation(summary = "El mapa de demanda de un artista", description = "De la ciudad con más votos a la que menos.")
     @ApiResponse(responseCode = "200", description = "Una celda por ciudad; vacío si nadie lo pide")
+    @ApiResponse(responseCode = "400", description = "Algún parámetro no es válido")
     public DemandHeatmapResponse heatmap(
             @PathVariable UUID artistId,
-            @Parameter(description = "Días que cuentan como recientes; sin valor, 28") @RequestParam(required = false) Integer windowDays,
-            @Parameter(description = "Votos mínimos para que salga una ciudad") @RequestParam(defaultValue = "1") int minVotesPerCell,
+            @Parameter(description = "Días que cuentan como recientes; sin valor, 28") @RequestParam(required = false) @Min(1) @Max(365) Integer windowDays,
+            @Parameter(description = "Votos mínimos para que salga una ciudad") @RequestParam(defaultValue = "1") @Min(1) int minVotesPerCell,
             @RequestParam(defaultValue = "50") int limit) {
         return mapper.toResponse(getHeatmap.execute(
                 new GetArtistDemandHeatmapQuery(ArtistId.of(artistId), windowDays, minVotesPerCell, limit)));

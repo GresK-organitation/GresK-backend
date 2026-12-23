@@ -27,7 +27,6 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.Set;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api/v1/discovery/artists")
@@ -46,24 +45,24 @@ public class DiscoveryController {
     @ApiResponse(responseCode = "400", description = "Algún filtro no es válido")
     public PageResponse<DiscoveryArtistSummaryResponse> search(
             @Parameter(description = "Parte del nombre o de una etiqueta de estilo") @RequestParam(required = false) String name,
-            @RequestParam(required = false) Set<String> sizeTiers,
+            @RequestParam(required = false) Set<SizeTier> sizeTiers,
             @Parameter(description = "Ciudad del artista") @RequestParam(required = false) String city,
             @Parameter(description = "País del artista, según MusicBrainz") @RequestParam(required = false) String country,
-            @Parameter(example = "INDIE") @RequestParam(required = false) Set<String> genres,
-            @RequestParam(required = false) Set<String> excludeGenres,
-            @Parameter(description = "Según cuándo toca") @RequestParam(required = false) String liveFilter,
+            @Parameter(example = "INDIE") @RequestParam(required = false) Set<MusicGenre> genres,
+            @RequestParam(required = false) Set<MusicGenre> excludeGenres,
+            @Parameter(description = "Según cuándo toca") @RequestParam(required = false) LiveFilter liveFilter,
             @Parameter(description = "La ciudad del fan, para `IN_MY_CITY` y `onlyWithDemandInMyCity`")
             @RequestParam(required = false) String myCity,
             @RequestParam(defaultValue = "false") boolean onlyWithReviews,
             @RequestParam(defaultValue = "false") boolean onlyWithDemandInMyCity,
             @Parameter(description = "Dados de alta en los últimos 30 días") @RequestParam(defaultValue = "false") boolean onlyNewOnPlatform,
             @RequestParam(defaultValue = "false") boolean onlyWithMusicBrainz,
-            @RequestParam(defaultValue = "GRESK_SCORE") String sort,
+            @RequestParam(defaultValue = "GRESK_SCORE") DiscoverySortOption sort,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
-        DiscoveryFilters filters = new DiscoveryFilters(name, sizeTiers(sizeTiers), city, country, genres(genres), genres(excludeGenres),
-                liveFilter == null ? null : LiveFilter.valueOf(liveFilter), myCity, onlyWithReviews, onlyWithDemandInMyCity,
-                onlyNewOnPlatform, onlyWithMusicBrainz, DiscoverySortOption.valueOf(sort), PageQuery.of(page, size));
+        DiscoveryFilters filters = new DiscoveryFilters(name, orEmpty(sizeTiers), city, country, orEmpty(genres), orEmpty(excludeGenres),
+                liveFilter, myCity, onlyWithReviews, onlyWithDemandInMyCity,
+                onlyNewOnPlatform, onlyWithMusicBrainz, sort, PageQuery.of(page, size));
         return PageResponse.of(searchArtists.execute(filters).map(mapper::toResponse));
     }
 
@@ -75,11 +74,7 @@ public class DiscoveryController {
         return mapper.toResponse(getArtistDetail.execute(ArtistId.of(artistId)));
     }
 
-    private static Set<SizeTier> sizeTiers(Set<String> names) {
-        return names == null ? Set.of() : names.stream().map(SizeTier::valueOf).collect(Collectors.toSet());
-    }
-
-    private static Set<MusicGenre> genres(Set<String> names) {
-        return names == null ? Set.of() : names.stream().map(MusicGenre::valueOf).collect(Collectors.toSet());
+    private static <T> Set<T> orEmpty(Set<T> values) {
+        return values == null ? Set.of() : values;
     }
 }
