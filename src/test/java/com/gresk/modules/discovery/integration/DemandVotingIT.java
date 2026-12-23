@@ -9,10 +9,10 @@ import org.junit.jupiter.api.Test;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.Callable;
+import java.util.stream.Stream;
 
 import static com.gresk.support.Callers.fan;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -115,7 +115,7 @@ class DemandVotingIT extends CommunityIntegrationTest {
     @DisplayName("Varios toques a la vez de la misma persona son un solo voto y ninguno falla")
     void votosSimultaneosDeUnaPersona() throws Exception {
         UUID fan = user("Madrid");
-        assertThat(Concurrently.run(Collections.nCopies(5, statusOf(vote(fan))))).containsOnly(200);
+        assertThat(Concurrently.run(Stream.generate(() -> statusOf(vote(fan))).limit(5).toList())).containsOnly(200);
         assertThat(expect(get(url("summary")).with(fan(fan)), 200).get("totalActive").asInt()).isEqualTo(1);
     }
 

@@ -7,9 +7,9 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
-import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 import static com.gresk.support.Callers.fan;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -71,7 +71,7 @@ class UserDiscoveriesIT extends CommunityIntegrationTest {
     @Test
     void variosToquesALaVez_apuntanUnSoloDescubrimiento() throws Exception {
         UUID artist = artist("Mourn");
-        assertThat(Concurrently.run(Collections.nCopies(5, statusOf(register(artist, "SAVE"))))).containsOnlyOnce(201).containsOnly(200, 201);
+        assertThat(Concurrently.run(Stream.generate(() -> statusOf(register(artist, "SAVE"))).limit(5).toList())).containsOnlyOnce(201).containsOnly(200, 201);
         assertThat(sourcesOf(artist)).isEqualTo(1);
     }
 

@@ -17,6 +17,7 @@ import java.time.Instant;
 import java.util.Collections;
 import java.util.UUID;
 import java.util.concurrent.Callable;
+import java.util.stream.Stream;
 
 import static com.gresk.support.Callers.fan;
 import static com.gresk.support.Callers.promoter;
@@ -102,7 +103,7 @@ class MusicDnaIT extends CommunityIntegrationTest {
 
         JsonNode shared = expect(get("/api/v1/music-dna/cards/" + token), 200);
         assertThat(shared.fieldNames()).toIterable().containsExactlyInAnyOrder("imageUrl", "summaryPhrase");
-        assertThat(Concurrently.run(Collections.nCopies(5, statusOf(share(token))))).containsOnly(202);
+        assertThat(Concurrently.run(Stream.generate(() -> statusOf(share(token))).limit(5).toList())).containsOnly(202);
         assertThat(jdbc.queryForObject("""
                 SELECT count(*) FROM music_dna_card_share_event e JOIN music_dna_card c ON c.id = e.card_id
                 WHERE c.share_token = ?""", Integer.class, token)).isEqualTo(1);
