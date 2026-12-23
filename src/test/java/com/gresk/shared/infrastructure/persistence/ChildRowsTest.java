@@ -1,0 +1,32 @@
+package com.gresk.shared.infrastructure.persistence;
+
+import org.junit.jupiter.api.Test;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+class ChildRowsTest {
+
+    private record Row(int id, StringBuilder text) {}
+
+    @Test
+    void actualizaEnSuSitio_anade_quitaYOrdena() {
+        Row one = new Row(1, new StringBuilder("a"));
+        Row two = new Row(2, new StringBuilder("b"));
+        List<Row> current = new ArrayList<>(List.of(one, two));
+        List<Row> adopted = new ArrayList<>();
+        Row three = new Row(3, new StringBuilder("c"));
+
+        ChildRows.replace(current, List.of(three, new Row(1, new StringBuilder("z"))), Row::id,
+                (row, changed) -> row.text().replace(0, row.text().length(), changed.text().toString()), row -> {
+                    adopted.add(row);
+                    return row;
+                });
+
+        assertThat(current).containsExactly(three, one);
+        assertThat(one.text()).hasToString("z");
+        assertThat(adopted).containsExactly(three);
+    }
+}
