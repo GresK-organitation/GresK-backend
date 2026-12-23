@@ -100,7 +100,7 @@ CREATE TABLE invoice_counters (
 );
 -- Antes se podían emitir facturas con fecha futura: esas no impiden seguir facturando hoy.
 INSERT INTO invoice_counters (promoter_id, series, year, last_number, last_issue_date)
-SELECT promoter_id, 'SALES', n.year, max(n.number), LEAST(max(issue_date) FILTER (WHERE extract(YEAR FROM issue_date) = n.year), CURRENT_DATE)
+SELECT promoter_id, 'SALES', n.year, max(n.number), max(LEAST(issue_date, CURRENT_DATE)) FILTER (WHERE extract(YEAR FROM issue_date) = n.year)
 FROM invoices, LATERAL (SELECT substring(invoice_number FROM '^INV-(\d{4})-\d{1,9}$')::int AS year, substring(invoice_number FROM '^INV-\d{4}-(\d{1,9})$')::int AS number) n
 WHERE n.number IS NOT NULL
 GROUP BY promoter_id, n.year;
