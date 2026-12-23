@@ -10,11 +10,8 @@ import java.util.Objects;
 import java.util.UUID;
 
 /**
- * Enlace temporal de descarga pública para una versión concreta de un EpkAsset.
- * Entidad independiente (con repositorio propio) porque su cardinalidad no está
- * acotada (un dossier puede generar varios links a distintos medios) y su ciclo
- * de vida —expirar, revocar, contar descargas— es independiente del histórico
- * de versiones del documento.
+ * Enlace público y temporal para descargar una versión concreta de un material del EPK. Caduca siempre, se puede retirar antes y
+ * puede tener un máximo de descargas.
  */
 public final class EpkShareLink {
 
@@ -24,90 +21,66 @@ public final class EpkShareLink {
     private final PromoterId     promoterId;
     private final String         token;
     private final Instant        expiresAt;
-    private final Integer        maxDownloads;
-    private int                  downloadCount;
-    private boolean              revoked;
-    private final String         createdByUserId;
+    private final Integer        maxDownloads;    // null si no tiene límite
+    private final String         createdBy;
     private final Instant        createdAt;
 
-    private EpkShareLink(EpkShareLinkId id, EpkAssetId epkAssetId, int versionNumber,
-                          PromoterId promoterId, String token, Instant expiresAt,
-                          Integer maxDownloads, int downloadCount, boolean revoked,
-                          String createdByUserId, Instant createdAt) {
-        this.id              = Objects.requireNonNull(id, "EpkShareLinkId is required");
-        this.epkAssetId      = Objects.requireNonNull(epkAssetId, "EpkAssetId is required");
-        this.versionNumber   = versionNumber;
-        this.promoterId      = Objects.requireNonNull(promoterId, "PromoterId is required");
-        this.token           = Objects.requireNonNull(token, "token is required");
-        this.expiresAt       = Objects.requireNonNull(expiresAt,
-                "expiresAt is required: un EpkShareLink siempre debe caducar");
-        this.maxDownloads    = maxDownloads;
-        this.downloadCount   = downloadCount;
-        this.revoked         = revoked;
-        this.createdByUserId = createdByUserId;
-        this.createdAt       = Objects.requireNonNull(createdAt, "CreatedAt is required");
+    private int                  downloadCount;
+    private boolean              revoked;
+
+    private EpkShareLink(EpkShareLinkId id, EpkAssetId epkAssetId, int versionNumber, PromoterId promoterId, String token,
+                         Instant expiresAt, Integer maxDownloads, int downloadCount, boolean revoked, String createdBy,
+                         Instant createdAt) {
+        this.id            = Objects.requireNonNull(id);
+        this.epkAssetId    = Objects.requireNonNull(epkAssetId);
+        this.versionNumber = versionNumber;
+        this.promoterId    = Objects.requireNonNull(promoterId);
+        this.token         = Objects.requireNonNull(token);
+        this.expiresAt     = Objects.requireNonNull(expiresAt);
+        this.maxDownloads  = maxDownloads;
+        this.downloadCount = downloadCount;
+        this.revoked       = revoked;
+        this.createdBy     = createdBy;
+        this.createdAt     = Objects.requireNonNull(createdAt);
     }
 
-    // ── Factoría: emisión de un nuevo enlace ──────────────────────────────────
-
-    public static EpkShareLink issue(EpkAssetId epkAssetId, int versionNumber, PromoterId promoterId,
-                                      Duration validFor, Integer maxDownloads, String createdByUserId) {
-        if (validFor == null || validFor.isNegative() || validFor.isZero()) {
-            throw new IllegalArgumentException("validFor must be a positive duration");
-        }
+    /** @param maxDownloads {@code null} para no poner límite */
+    public static EpkShareLink issue(EpkAssetId epkAssetId, int versionNumber, PromoterId promoterId, Duration validFor,
+                                     Integer maxDownloads, String createdBy) {
         Instant now = Instant.now();
-        return new EpkShareLink(EpkShareLinkId.generate(), epkAssetId, versionNumber, promoterId,
-                UUID.randomUUID().toString().replace("-", ""), now.plus(validFor),
-                maxDownloads, 0, false, createdByUserId, now);
+        String token = UUID.randomUUID().toString().replace("-", "");
+        return new EpkShareLink(EpkShareLinkId.generate(), epkAssetId, versionNumber, promoterId, token, now.plus(validFor),
+                maxDownloads, 0, false, createdBy, now);
     }
 
-    // ── Factoría: reconstitución desde persistencia ───────────────────────────
-
-    public static EpkShareLink reconstitute(EpkShareLinkId id, EpkAssetId epkAssetId, int versionNumber,
-                                             PromoterId promoterId, String token, Instant expiresAt,
-                                             Integer maxDownloads, int downloadCount, boolean revoked,
-                                             String createdByUserId, Instant createdAt) {
-        return new EpkShareLink(id, epkAssetId, versionNumber, promoterId, token, expiresAt,
-                maxDownloads, downloadCount, revoked, createdByUserId, createdAt);
+    public static EpkShareLink reconstitute(EpkShareLinkId id, EpkAssetId epkAssetId, int versionNumber, PromoterId promoterId,
+                                            String token, Instant expiresAt, Integer maxDownloads, int downloadCount,
+                                            boolean revoked, String createdBy, Instant createdAt) {
+        return new EpkShareLink(id, epkAssetId, versionNumber, promoterId, token, expiresAt, maxDownloads, downloadCount, revoked,
+                createdBy, createdAt);
     }
 
-    // ── Comportamiento ─────────────────────────────────────────────────────────
-
-    /** Valida el enlace y registra una descarga. Lanza excepción de dominio si no es utilizable. */
-    public void registerDownload() {
-        if (revoked) {
-            throw new EpkShareLinkRevokedException(id.toString());
-        }
-        if (Instant.now().isAfter(expiresAt)) {
-            throw new EpkShareLinkExpiredException(id.toString());
-        }
-        if (maxDownloads != null && downloadCount >= maxDownloads) {
-            throw new EpkShareLinkExpiredException(id.toString());
-        }
+    /** Cuenta una descarga. Falla con 410 si el enlace se ha retirado, ha caducado o ya no le quedan descargas. */
+    public void registerDownload(Instant now) {
+        if (revoked) throw new EpkShareLinkRevokedException(id);
+        boolean usedUp = maxDownloads != null && downloadCount >= maxDownloads;
+        if (now.isAfter(expiresAt) || usedUp) throw new EpkShareLinkExpiredException(id);
         downloadCount++;
     }
 
     public void revoke() {
-        this.revoked = true;
+        revoked = true;
     }
 
-    public boolean isUsable() {
-        return !revoked
-                && Instant.now().isBefore(expiresAt)
-                && (maxDownloads == null || downloadCount < maxDownloads);
-    }
-
-    // ── Getters ────────────────────────────────────────────────────────────────
-
-    public EpkShareLinkId getId()              { return id; }
-    public EpkAssetId     getEpkAssetId()      { return epkAssetId; }
-    public int            getVersionNumber()   { return versionNumber; }
-    public PromoterId     getPromoterId()      { return promoterId; }
-    public String         getToken()           { return token; }
-    public Instant        getExpiresAt()       { return expiresAt; }
-    public Integer        getMaxDownloads()    { return maxDownloads; }
-    public int            getDownloadCount()   { return downloadCount; }
-    public boolean        isRevoked()          { return revoked; }
-    public String         getCreatedByUserId() { return createdByUserId; }
-    public Instant        getCreatedAt()       { return createdAt; }
+    public EpkShareLinkId getId()            { return id; }
+    public EpkAssetId     getEpkAssetId()    { return epkAssetId; }
+    public int            getVersionNumber() { return versionNumber; }
+    public PromoterId     getPromoterId()    { return promoterId; }
+    public String         getToken()         { return token; }
+    public Instant        getExpiresAt()     { return expiresAt; }
+    public Integer        getMaxDownloads()  { return maxDownloads; }
+    public int            getDownloadCount() { return downloadCount; }
+    public boolean        isRevoked()        { return revoked; }
+    public String         getCreatedBy()     { return createdBy; }
+    public Instant        getCreatedAt()     { return createdAt; }
 }

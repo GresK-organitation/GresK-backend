@@ -1,8 +1,7 @@
 package com.gresk.modules.artist.application.port.in.epk;
 
-import com.gresk.modules.artist.application.dto.epk.ResolvedEpkDownload;
-
-/** Endpoint público (sin autenticación de promotora): el token ES la autorización. */
+/** Cuenta una descarga y devuelve la dirección del fichero. No pide cuenta: tener el token es el permiso. */
 public interface ResolvePublicEpkDownloadUseCase {
-    ResolvedEpkDownload execute(String token);
+
+    String execute(String token);
 }

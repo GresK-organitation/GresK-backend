@@ -3,9 +3,11 @@ package com.gresk.modules.artist.integration;
 import com.gresk.modules.artist.application.port.in.documents.CheckDocumentExpiryUseCase;
 import com.gresk.modules.artist.application.port.in.metrics.CollectArtistMetricsUseCase;
 import com.gresk.modules.artist.application.port.in.metrics.CollectArtistTractionUseCase;
+import com.gresk.modules.artist.application.port.in.metrics.PurgeArtistSnapshotsUseCase;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.gresk.support.AbstractIntegrationTest;
+import com.gresk.support.Concurrently;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -19,7 +21,10 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
+import java.util.Collections;
+import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.Callable;
 
 import static com.github.tomakehurst.wiremock.client.WireMock.okJson;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo;
@@ -27,6 +32,7 @@ import static com.gresk.support.Callers.image;
 import static com.gresk.support.Callers.json;
 import static com.gresk.support.Callers.promoter;
 import static com.gresk.support.ExternalServices.HTTP;
+import static com.gresk.support.ExternalServices.SMTP;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -50,6 +56,7 @@ class ArtistWorkflowIT extends AbstractIntegrationTest {
     @Autowired private CheckDocumentExpiryUseCase checkDocuments;
     @Autowired private CollectArtistMetricsUseCase collectMetrics;
     @Autowired private CollectArtistTractionUseCase collectTraction;
+    @Autowired private PurgeArtistSnapshotsUseCase purgeSnapshots;
 
     private String name;
     private String artist;
@@ -92,13 +99,69 @@ class ArtistWorkflowIT extends AbstractIntegrationTest {
     }
 
     @Test
-    @DisplayName("La ficha de un artista de otra promotora responde 404")
+    @DisplayName("Nada de un artista de otra promotora se puede ver ni cambiar: siempre 404")
     void artistaAjeno() throws Exception {
+        String member = artist + "/band-members/" + expect(sending(post(artist + "/band-members"), "{\"name\": \"Nora\"}"), 201).get("id").asText();
+        String contact = "{\"name\": \"Marta\", \"role\": \"MANAGEMENT\", \"phone\": \"600\"}";
+        String manager = artist + "/roster/" + expect(sending(post(artist + "/roster"), contact), 201).get("id").asText();
+        String asset = artist + "/epk/" + upload().get("id").asText();
         for (MockHttpServletRequestBuilder request : new MockHttpServletRequestBuilder[]{
                 get(artist), delete(artist), sending(patch(artist + "/status"), "{\"status\": \"CONFIRMED\"}"),
-                get(artist + "/explore-profile"), get(artist + "/spotify-metrics"), get(artist + "/riders")}) {
+                get(artist + "/explore-profile"), get(artist + "/spotify-metrics"), get(artist + "/riders"),
+                sending(put(artist + "/explore-profile"), "{}"), get(artist + "/traction"), get(artist + "/tour-history"),
+                get(artist + "/band-members"), sending(post(artist + "/band-members"), "{\"name\": \"Intruso\"}"),
+                sending(put(member + "/documents"), document("PASSPORT", LocalDate.now())),
+                get(artist + "/roster"), sending(post(artist + "/roster"), contact), sending(put(manager), contact), post(manager + "/deactivate"),
+                get(artist + "/epk"), post(asset + "/archive"), multipart(asset + "/versions").file(pdf()),
+                sending(post(asset + "/share-link"), "{\"expiresInHours\": 1}"),
+                multipart(artist + "/epk").file(pdf()).file(json("data", "{\"type\": \"DOSSIER\", \"label\": \"Dosier\"}"))}) {
             expectAs(OTHER, request, 404);
         }
+    }
+
+    @Test
+    @DisplayName("Lo de un artista no se puede tocar desde la dirección de otro, aunque los dos sean míos")
+    void artistaEquivocado() throws Exception {
+        String asset = upload().get("id").asText();
+        String link = expect(sending(post(artist + "/epk/" + asset + "/share-link"), "{\"expiresInHours\": 1}"), 201).get("id").asText();
+        String second = ARTISTS + "/" + create("Segunda " + UUID.randomUUID(), "").get("id").asText();
+
+        assertThat(expect(post(second + "/epk/" + asset + "/archive"), 404).get("code").asText()).isEqualTo("EPK_ASSET_NOT_FOUND");
+        expect(post(second + "/epk/share-link/" + link + "/revoke"), 404);
+        expect(post(artist + "/epk/share-link/" + link + "/revoke"), 204);
+    }
+
+    @Test
+    @DisplayName("Descargar a la vez no se salta el máximo de descargas del enlace")
+    void descargasSimultaneas() throws Exception {
+        String url = artist + "/epk/" + upload().get("id").asText() + "/share-link";
+        String download = expect(sending(post(url), "{\"expiresInHours\": 1, \"maxDownloads\": 2}"), 201).get("publicUrl").asText();
+
+        Callable<Integer> open = () -> mvc.perform(get(download)).andReturn().getResponse().getStatus();
+        assertThat(Concurrently.run(Collections.nCopies(6, open))).containsOnly(302, 410).filteredOn(status -> status == 302).hasSize(2);
+    }
+
+    @Test
+    @DisplayName("Un perfil de Spotify solo se puede vincular a un artista")
+    void spotifyYaVinculado() throws Exception {
+        String spotify = ", \"spotifyArtistId\": \"" + UUID.randomUUID().toString().substring(0, 22) + "\"";
+        create("Primera " + UUID.randomUUID(), spotify);
+        assertThat(expect(artistForm(sheet("Copia " + UUID.randomUUID(), spotify)), 409).get("code").asText())
+                .isEqualTo("SPOTIFY_PROFILE_ALREADY_LINKED");
+    }
+
+    @Test
+    @DisplayName("Se borran las mediciones de hace más de un año")
+    void purgaDeMediciones() throws Exception {
+        for (String table : List.of("artist_metrics_snapshot", "artist_traction_snapshot")) {
+            for (int days : new int[]{400, 10}) {
+                jdbc.update("INSERT INTO " + table + " (id, artist_id, snapshot_date, created_at) VALUES (?, ?::uuid, ?, now())",
+                        UUID.randomUUID(), id(artist), LocalDate.now().minusDays(days));
+            }
+        }
+        purgeSnapshots.execute();
+        assertThat(snapshots("artist_metrics_snapshot", id(artist))).isEqualTo(1);
+        assertThat(snapshots("artist_traction_snapshot", id(artist))).isEqualTo(1);
     }
 
     @Test
@@ -109,19 +172,19 @@ class ArtistWorkflowIT extends AbstractIntegrationTest {
         String url = artist + "/epk/" + asset.get("id").asText();
         assertThat(asset.at("/versions/0/downloadUrl").asText()).contains("test/asset");
 
-        expect(multipart(url + "/versions").file(pdf()), null);
+        expect(multipart(url + "/versions").file(pdf()), 201);
         JsonNode listed = expect(get(artist + "/epk"), 200);
         assertThat(listed).hasSize(1);
         assertThat(listed.at("/0/versions").findValuesAsText("versionNumber")).containsExactly("1", "2");
 
-        JsonNode once = expect(sending(post(url + "/share-link"), "{\"expiresInHours\": 24, \"maxDownloads\": 1}"), null);
+        JsonNode once = expect(sending(post(url + "/share-link"), "{\"expiresInHours\": 24, \"maxDownloads\": 1}"), 201);
         assertThat(once.get("versionNumber").asInt()).isEqualTo(2);
         MockHttpServletResponse download = mvc.perform(get(once.get("publicUrl").asText())).andReturn().getResponse();
         assertThat(download.getStatus()).isEqualTo(302);
         assertThat(download.getHeader("Location")).contains("test/asset");
         assertThat(publicCode(once)).isEqualTo("EPK_SHARE_LINK_EXPIRED");
 
-        JsonNode revoked = expect(sending(post(url + "/share-link"), "{\"expiresInHours\": 24, \"versionNumber\": 1}"), null);
+        JsonNode revoked = expect(sending(post(url + "/share-link"), "{\"expiresInHours\": 24, \"versionNumber\": 1}"), 201);
         expect(post(artist + "/epk/share-link/" + revoked.get("id").asText() + "/revoke"), 204);
         assertThat(publicCode(revoked)).isEqualTo("EPK_SHARE_LINK_REVOKED");
 
@@ -166,7 +229,15 @@ class ArtistWorkflowIT extends AbstractIntegrationTest {
         }
         assertThat(alert).isNotNull();
         assertThat(alert.get("documentType").asText()).isEqualTo("PASSPORT");
+        assertThat(alert.get("bandMemberName").asText()).isEqualTo("Nora");
+        assertThat(alert.get("artistName").asText()).isEqualTo(name);
+        assertThat(alert.get("message").asText()).isEqualTo("El pasaporte de Nora caduca en 30 días.");
+        String email = jdbc.queryForObject("SELECT email FROM promoters WHERE id = ?", String.class, PROMOTER);
+        assertThat(SMTP.getReceivedMessages()).as("el aviso va a su promotora")
+                .anySatisfy(message -> assertThat(message.getAllRecipients()[0]).hasToString(email));
         assertThat(expect(patch(ALERTS + "/" + alert.get("id").asText() + "/read"), 200).get("read").asBoolean()).isTrue();
+        checkDocuments.execute();
+        assertThat(alertsOf(member)).as("leerlo no hace que se vuelva a avisar").isEqualTo(1);
     }
 
     @Test
@@ -183,8 +254,12 @@ class ArtistWorkflowIT extends AbstractIntegrationTest {
                 "{\"total\": 7, \"items\": [{\"id\": \"a\", \"name\": \"LP\", \"release_date\": \"2026-05\", \"release_date_precision\": \"month\"}]}");
         stubGet("/bandsintown/artists/" + name.replace(" ", "%20"), "{\"tracker_count\": \"1500\", \"upcoming_event_count\": \"4\"}");
 
-        collectMetrics.collectMetrics();
+        collectMetrics.execute();
         collectTraction.execute();
+        collectMetrics.execute();   // el mismo día no se mide dos veces
+        collectTraction.execute();
+        assertThat(snapshots("artist_metrics_snapshot", id(linked))).isEqualTo(1);
+        assertThat(snapshots("artist_traction_snapshot", id(artist))).isEqualTo(1);
 
         JsonNode metrics = expect(get(linked + "/spotify-metrics"), 200);
         assertThat(metrics.get("spotifyPopularity").asInt()).isEqualTo(41);
@@ -211,10 +286,17 @@ class ArtistWorkflowIT extends AbstractIntegrationTest {
         UUID ticket = UUID.randomUUID();
         jdbc.update("INSERT INTO tickets (id, user_id, event_id, qr_code, status, purchased_at, price_paid) VALUES (?, ?, ?, ?, 'USED', now(), 18)",
                 ticket, fan, event, ticket.toString());
+        UUID foreign = UUID.randomUUID();
+        jdbc.update("""
+                INSERT INTO events (id, title, promoter_id, status, event_date, amount, currency, total_capacity, available_capacity)
+                VALUES (?, 'De otra promotora', ?, 'FINISHED', '2026-04-10T20:00:00Z', 20, 'EUR', 100, 100)""", foreign, OTHER);
+        jdbc.update("INSERT INTO event_artists (event_id, position, artist_id) VALUES (?, 0, ?::uuid)", foreign, id(artist));
         contract(event, "DRAFT", "99");
         contract(event, "SIGNED", "10");
 
-        JsonNode entry = expect(get(artist + "/tour-history"), 200).get(0);
+        JsonNode history = expect(get(artist + "/tour-history"), 200);
+        assertThat(history).hasSize(1);
+        JsonNode entry = history.get(0);
 
         assertThat(entry.get("eventTitle").asText()).isEqualTo("Fin de gira");
         assertThat(entry.get("eventDate").asText()).isEqualTo("2026-03-10");
@@ -264,7 +346,15 @@ class ArtistWorkflowIT extends AbstractIntegrationTest {
     }
 
     private JsonNode alerts() throws Exception {
-        return expect(get(ALERTS), 200);
+        return expect(get(ALERTS).param("size", "100"), 200).get("content");
+    }
+
+    private JsonNode upload() throws Exception {
+        return expect(multipart(artist + "/epk").file(pdf()).file(json("data", "{\"type\": \"DOSSIER\", \"label\": \"Dosier\"}")), 201);
+    }
+
+    private int snapshots(String table, String artistId) {
+        return jdbc.queryForObject("SELECT COUNT(*) FROM " + table + " WHERE artist_id = ?::uuid", Integer.class, artistId);
     }
 
     private int alertsOf(JsonNode member) {

@@ -1,27 +1,21 @@
 package com.gresk.modules.artist.application.command.profile;
 
+import com.gresk.modules.artist.domain.model.profile.ArtistStatus;
 import com.gresk.shared.domain.FileUpload;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 
-public record CreateArtistCommand(
-        String        promoterId,
-        String        name,
-        String        origin,
-        Set<String>   genres,
-        FileUpload imageAssetId,
-        String        bio,
-        String        status,
-        String        fee,
-        String        followers,
-        Set<String>   tags,
-        String        contact,
-        String        instagramUrl,
-        String        spotifyUrl,
-        // Vinculación opcional con Spotify (rellenados desde la búsqueda previa)
-        String        spotifyArtistId,
-        String        spotifyName,
-        String        spotifyImageUrl,
-        List<String>  spotifyGenres
-) {}
+/**
+ * Datos de un artista nuevo, tal como llegan del formulario. Son opcionales la foto, el caché, los seguidores, las etiquetas,
+ * los enlaces y todo lo de Spotify.
+ */
+public record CreateArtistCommand(UUID promoterId, String name, String origin, Collection<String> genres, FileUpload photo,
+                                  String bio, ArtistStatus status, String fee, String followers, Set<String> tags, String contact,
+                                  String instagramUrl, String spotifyUrl, SpotifyLink spotify) {
+
+    /** El perfil elegido en la búsqueda de Spotify; con {@code artistId} vacío si no se ha vinculado ninguno. */
+    public record SpotifyLink(String artistId, String name, String imageUrl, List<String> genres) {}
+}

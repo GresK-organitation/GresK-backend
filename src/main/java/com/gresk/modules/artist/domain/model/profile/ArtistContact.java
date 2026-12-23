@@ -21,10 +21,6 @@ public record ArtistContact(String value) {
         return new ArtistContact(value);
     }
 
-    public static ArtistContact reconstitute(String value) {
-        return new ArtistContact(value);
-    }
-
     @Override
     public String toString() {
         return value;

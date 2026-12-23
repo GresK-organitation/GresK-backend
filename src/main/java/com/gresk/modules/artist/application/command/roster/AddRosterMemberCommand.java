@@ -1,15 +1,5 @@
 package com.gresk.modules.artist.application.command.roster;
 
-public record AddRosterMemberCommand(
-        String artistId,
-        String promoterId,
-        String name,
-        String role,
-        String phone,
-        String email,
-        String billingLegalName,
-        String billingTaxId,
-        String billingAddress,
-        String billingIban,
-        boolean primary
-) {}
+import java.util.UUID;
+
+public record AddRosterMemberCommand(UUID artistId, UUID promoterId, RosterContactData contact, boolean primary) {}

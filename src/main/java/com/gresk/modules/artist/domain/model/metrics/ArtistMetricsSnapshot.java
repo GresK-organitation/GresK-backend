@@ -6,35 +6,12 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.UUID;
 
-/**
- * Registro histórico de métricas de Spotify para un artista en una fecha concreta.
- * No tiene lógica de negocio: es un artefacto de lectura/analítica.
- */
-public record ArtistMetricsSnapshot(
-        UUID      id,
-        ArtistId  artistId,
-        LocalDate snapshotDate,
-        Integer   spotifyPopularity,
-        Integer   spotifyFollowers,
-        LocalDate lastReleaseDate,
-        Integer   totalReleases,
-        Instant   createdAt
-) {
-    public static ArtistMetricsSnapshot create(
-            ArtistId  artistId,
-            Integer   popularity,
-            Integer   followers,
-            LocalDate lastReleaseDate,
-            Integer   totalReleases) {
-        return new ArtistMetricsSnapshot(
-                UUID.randomUUID(),
-                artistId,
-                LocalDate.now(),
-                popularity,
-                followers,
-                lastReleaseDate,
-                totalReleases,
-                Instant.now()
-        );
+/** Las métricas de Spotify de un artista en una fecha. Hay una medición por día como mucho y no cambia. */
+public record ArtistMetricsSnapshot(UUID id, ArtistId artistId, LocalDate snapshotDate, Integer spotifyPopularity,
+                                    Integer spotifyFollowers, LocalDate lastReleaseDate, Integer totalReleases, Instant createdAt) {
+
+    public static ArtistMetricsSnapshot of(ArtistId artistId, LocalDate date, ArtistMetricsReading reading) {
+        return new ArtistMetricsSnapshot(UUID.randomUUID(), artistId, date, reading.popularity(), reading.followers(),
+                reading.lastReleaseDate(), reading.totalReleases(), Instant.now());
     }
 }

@@ -11,31 +11,23 @@ import org.springframework.stereotype.Component;
 @Component
 public class DocumentExpiryAlertEntityMapper {
 
-    public DocumentExpiryAlert toDomain(DocumentExpiryAlertEntity e) {
-        return DocumentExpiryAlert.reconstitute(
-                DocumentExpiryAlertId.of(e.getId()),
-                PromoterId.of(e.getPromoterId()),
-                ArtistId.of(e.getArtistId()),
-                BandMemberId.of(e.getBandMemberId()),
-                e.getDocumentType(),
-                e.getExpiryDate(),
-                e.getMessage(),
-                e.isRead(),
-                e.getCreatedAt()
-        );
+    public DocumentExpiryAlert toDomain(DocumentExpiryAlertEntity entity) {
+        return DocumentExpiryAlert.reconstitute(DocumentExpiryAlertId.of(entity.getId()), PromoterId.of(entity.getPromoterId()),
+                ArtistId.of(entity.getArtistId()), BandMemberId.of(entity.getBandMemberId()), entity.getDocumentType(),
+                entity.getExpiryDate(), entity.getMessage(), entity.isRead(), entity.getCreatedAt());
     }
 
-    public DocumentExpiryAlertEntity toEntity(DocumentExpiryAlert a) {
+    public DocumentExpiryAlertEntity toEntity(DocumentExpiryAlert alert) {
         return DocumentExpiryAlertEntity.builder()
-                .id(a.getId().value())
-                .promoterId(a.getPromoterId().value())
-                .artistId(a.getArtistId().value())
-                .bandMemberId(a.getBandMemberId().value())
-                .documentType(a.getDocumentType())
-                .expiryDate(a.getExpiryDate())
-                .message(a.getMessage())
-                .read(a.isRead())
-                .createdAt(a.getCreatedAt())
+                .id(alert.getId().value())
+                .promoterId(alert.getPromoterId().value())
+                .artistId(alert.getArtistId().value())
+                .bandMemberId(alert.getBandMemberId().value())
+                .documentType(alert.getDocumentType())
+                .expiryDate(alert.getExpiryDate())
+                .message(alert.getMessage())
+                .read(alert.isRead())
+                .createdAt(alert.getCreatedAt())
                 .build();
     }
 }

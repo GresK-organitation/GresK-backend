@@ -1,7 +1,7 @@
 package com.gresk.modules.artist.application.port.in.documents;
 
-/** Invocado por el scheduler diario; genera DocumentExpiryAlert para documentos
- *  próximos a caducar y notifica por email. */
+/** Avisa a cada promotora, en el panel y por email, de los documentos que caducan en los próximos 90 días. */
 public interface CheckDocumentExpiryUseCase {
+
     void execute();
 }

@@ -1,8 +1,23 @@
 package com.gresk.modules.artist.infrastructure.persistence.entity.epk;
 
 import com.gresk.modules.artist.domain.model.epk.EpkAssetType;
-import jakarta.persistence.*;
-import lombok.*;
+import jakarta.persistence.CollectionTable;
+import jakarta.persistence.Column;
+import jakarta.persistence.ElementCollection;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.OrderBy;
+import jakarta.persistence.Table;
+import jakarta.persistence.Version;
+import lombok.AccessLevel;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import org.hibernate.annotations.BatchSize;
 
 import java.time.Instant;
 import java.util.ArrayList;
@@ -18,13 +33,12 @@ import java.util.UUID;
 public class EpkAssetEntity {
 
     @Id
-    @Column(columnDefinition = "UUID", updatable = false, nullable = false)
     private UUID id;
 
-    @Column(name = "artist_id", nullable = false)
+    @Column(name = "artist_id", nullable = false, updatable = false)
     private UUID artistId;
 
-    @Column(name = "promoter_id", nullable = false)
+    @Column(name = "promoter_id", nullable = false, updatable = false)
     private UUID promoterId;
 
     @Enumerated(EnumType.STRING)
@@ -37,9 +51,10 @@ public class EpkAssetEntity {
     @Column(nullable = false)
     private boolean archived;
 
-    @ElementCollection(fetch = FetchType.EAGER)
+    @ElementCollection
+    @BatchSize(size = 100)
     @CollectionTable(name = "epk_asset_version", joinColumns = @JoinColumn(name = "epk_asset_id"))
-    @OrderBy("versionNumber ASC")
+    @OrderBy("versionNumber")
     @Builder.Default
     private List<EpkAssetVersionEmbeddable> versions = new ArrayList<>();
 
@@ -50,29 +65,13 @@ public class EpkAssetEntity {
     private Instant updatedAt;
 
     @Version
+    @Column(nullable = false)
     private Long version;
 
-    @PrePersist
-    protected void onCreate() {
-        Instant now = Instant.now();
-        this.createdAt = now;
-        this.updatedAt = now;
-    }
-
-    @PreUpdate
-    protected void onUpdate() {
-        this.updatedAt = Instant.now();
-    }
-
-    public void updateLabel(String label) {
-        this.label = label;
-    }
-
-    public void updateArchived(boolean archived) {
-        this.archived = archived;
-    }
-
-    public void replaceVersions(List<EpkAssetVersionEmbeddable> versions) {
-        this.versions = new ArrayList<>(versions);
+    public void update(EpkAssetEntity changed) {
+        archived = changed.archived;
+        updatedAt = changed.updatedAt;
+        // Las versiones no se modifican ni se borran: solo se añaden al final.
+        versions.addAll(changed.versions.subList(versions.size(), changed.versions.size()));
     }
 }

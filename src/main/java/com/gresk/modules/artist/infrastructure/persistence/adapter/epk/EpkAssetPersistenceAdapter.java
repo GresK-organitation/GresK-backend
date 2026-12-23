@@ -2,12 +2,11 @@ package com.gresk.modules.artist.infrastructure.persistence.adapter.epk;
 
 import com.gresk.modules.artist.domain.model.epk.EpkAsset;
 import com.gresk.modules.artist.domain.model.epk.EpkAssetId;
-import com.gresk.modules.artist.domain.model.epk.EpkAssetType;
 import com.gresk.modules.artist.domain.port.out.epk.EpkAssetRepository;
+import com.gresk.modules.artist.infrastructure.persistence.entity.epk.EpkAssetEntity;
 import com.gresk.modules.artist.infrastructure.persistence.mapper.epk.EpkAssetEntityMapper;
 import com.gresk.modules.artist.infrastructure.persistence.repository.epk.EpkAssetJpaRepository;
 import com.gresk.shared.domain.id.ArtistId;
-import com.gresk.shared.domain.id.PromoterId;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,48 +19,25 @@ import java.util.Optional;
 @Transactional(readOnly = true)
 public class EpkAssetPersistenceAdapter implements EpkAssetRepository {
 
-    private final EpkAssetJpaRepository jpaRepository;
-    private final EpkAssetEntityMapper        mapper;
+    private final EpkAssetJpaRepository jpa;
+    private final EpkAssetEntityMapper mapper;
 
     @Override
     @Transactional
     public EpkAsset save(EpkAsset asset) {
-        // Igual que ArtistPersistenceAdapter: en updates hay que cargar la entidad
-        // gestionada y mutarla in-place — mapper.toEntity() resetea version=null y
-        // fuerza un persist() en vez de merge(), lanzando EntityExistsException.
-        return jpaRepository.findById(asset.getId().value())
-                .map(entity -> {
-                    entity.updateLabel(asset.getLabel());
-                    entity.updateArchived(asset.isArchived());
-                    entity.replaceVersions(mapper.toEmbeddableVersions(asset.getVersions()));
-                    return mapper.toDomain(jpaRepository.save(entity));
-                })
-                .orElseGet(() -> mapper.toDomain(jpaRepository.save(mapper.toEntity(asset))));
+        EpkAssetEntity changed = mapper.toEntity(asset);
+        EpkAssetEntity saved = jpa.findById(changed.getId()).orElseGet(() -> jpa.save(changed));
+        if (saved != changed) saved.update(changed);
+        return mapper.toDomain(saved);
     }
 
     @Override
     public Optional<EpkAsset> findById(EpkAssetId id) {
-        return jpaRepository.findById(id.value()).map(mapper::toDomain);
+        return jpa.findById(id.value()).map(mapper::toDomain);
     }
 
     @Override
-    public Optional<EpkAsset> findByIdAndPromoterId(EpkAssetId id, PromoterId promoterId) {
-        return jpaRepository.findByIdAndPromoterId(id.value(), promoterId.value()).map(mapper::toDomain);
-    }
-
-    @Override
-    public List<EpkAsset> findAllByArtistId(ArtistId artistId) {
-        return jpaRepository.findByArtistId(artistId.value()).stream().map(mapper::toDomain).toList();
-    }
-
-    @Override
-    public List<EpkAsset> findAllByArtistIdAndType(ArtistId artistId, EpkAssetType type) {
-        return jpaRepository.findByArtistIdAndType(artistId.value(), type).stream().map(mapper::toDomain).toList();
-    }
-
-    @Override
-    @Transactional
-    public void deleteById(EpkAssetId id) {
-        jpaRepository.deleteById(id.value());
+    public List<EpkAsset> findByArtistId(ArtistId artistId) {
+        return jpa.findByArtistIdOrderByCreatedAt(artistId.value()).stream().map(mapper::toDomain).toList();
     }
 }

@@ -7,10 +7,8 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * Puerto anti-corrupción que desacopla logistics del módulo artist. Su implementación
- * en infraestructura consulta el repositorio JPA de artist directamente (infra-a-infra),
- * nunca el aggregate BandMember desde el dominio. Usado para denormalizar nombre y
- * documentación de identidad de los músicos en el travel party y el Tour Book.
+ * Puerto anti-corrupción que desacopla logistics del módulo artist; su implementación usa {@code ArtistTeamApi}.
+ * Da el nombre y la documentación de identidad de los músicos para el travel party y el Tour Book.
  */
 public interface BandMemberLogisticsQueryPort {
 

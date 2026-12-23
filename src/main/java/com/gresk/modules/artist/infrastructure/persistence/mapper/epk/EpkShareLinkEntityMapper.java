@@ -10,20 +10,11 @@ import org.springframework.stereotype.Component;
 @Component
 public class EpkShareLinkEntityMapper {
 
-    public EpkShareLink toDomain(EpkShareLinkEntity e) {
-        return EpkShareLink.reconstitute(
-                EpkShareLinkId.of(e.getId()),
-                EpkAssetId.of(e.getEpkAssetId()),
-                e.getVersionNumber(),
-                PromoterId.of(e.getPromoterId()),
-                e.getToken(),
-                e.getExpiresAt(),
-                e.getMaxDownloads(),
-                e.getDownloadCount(),
-                e.isRevoked(),
-                e.getCreatedByUserId(),
-                e.getCreatedAt()
-        );
+    public EpkShareLink toDomain(EpkShareLinkEntity entity) {
+        return EpkShareLink.reconstitute(EpkShareLinkId.of(entity.getId()), EpkAssetId.of(entity.getEpkAssetId()),
+                entity.getVersionNumber(), PromoterId.of(entity.getPromoterId()), entity.getToken(), entity.getExpiresAt(),
+                entity.getMaxDownloads(), entity.getDownloadCount(), entity.isRevoked(), entity.getCreatedBy(),
+                entity.getCreatedAt());
     }
 
     public EpkShareLinkEntity toEntity(EpkShareLink link) {
@@ -37,7 +28,7 @@ public class EpkShareLinkEntityMapper {
                 .maxDownloads(link.getMaxDownloads())
                 .downloadCount(link.getDownloadCount())
                 .revoked(link.isRevoked())
-                .createdByUserId(link.getCreatedByUserId())
+                .createdBy(link.getCreatedBy())
                 .createdAt(link.getCreatedAt())
                 .build();
     }

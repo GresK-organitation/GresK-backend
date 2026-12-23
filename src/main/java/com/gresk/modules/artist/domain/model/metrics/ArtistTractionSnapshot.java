@@ -4,34 +4,23 @@ import com.gresk.shared.domain.id.ArtistId;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.UUID;
 
 /**
- * Snapshot histórico de tracción no-Spotify (Bandsintown + geografía agregada).
- * Registro plano, sin lógica de negocio, análogo a ArtistMetricsSnapshot pero
- * separado de él para no acoplar el mapper JPA ya existente de métricas Spotify
- * a una estructura anidada (GeographicTraction).
+ * Seguidores y conciertos anunciados de un artista en Bandsintown en una fecha. Hay una medición por día como mucho y no cambia.
+ *
+ * @param cityAudience dónde tiene público; vacía mientras ninguna fuente lo dé, porque ni Spotify ni Bandsintown lo publican
  */
-public record ArtistTractionSnapshot(
-        UUID id,
-        ArtistId artistId,
-        LocalDate snapshotDate,
-        Integer bandsintownFollowers,
-        Integer bandsintownUpcomingShows,
-        GeographicTraction geographicTraction,
-        Instant createdAt
-) {
-    public static ArtistTractionSnapshot create(ArtistId artistId, Integer bandsintownFollowers,
-                                                 Integer bandsintownUpcomingShows,
-                                                 GeographicTraction geographicTraction) {
-        return new ArtistTractionSnapshot(
-                UUID.randomUUID(),
-                artistId,
-                LocalDate.now(),
-                bandsintownFollowers,
-                bandsintownUpcomingShows,
-                geographicTraction != null ? geographicTraction : GeographicTraction.empty(),
-                Instant.now()
-        );
+public record ArtistTractionSnapshot(UUID id, ArtistId artistId, LocalDate snapshotDate, Integer bandsintownFollowers,
+                                     Integer bandsintownUpcomingShows, List<CityAudience> cityAudience, Instant createdAt) {
+
+    public ArtistTractionSnapshot {
+        cityAudience = List.copyOf(cityAudience);
+    }
+
+    public static ArtistTractionSnapshot of(ArtistId artistId, LocalDate date, ArtistTractionReading reading) {
+        return new ArtistTractionSnapshot(UUID.randomUUID(), artistId, date, reading.followers(), reading.upcomingShows(), List.of(),
+                Instant.now());
     }
 }

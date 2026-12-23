@@ -4,11 +4,11 @@ import com.gresk.modules.artist.infrastructure.persistence.entity.roster.RosterM
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
 
 public interface RosterMemberJpaRepository extends JpaRepository<RosterMemberEntity, UUID> {
-    Optional<RosterMemberEntity> findByIdAndPromoterId(UUID id, UUID promoterId);
-    List<RosterMemberEntity> findByArtistId(UUID artistId);
+
+    List<RosterMemberEntity> findByArtistIdOrderByCreatedAt(UUID artistId);
+
     boolean existsByArtistIdAndPromoterId(UUID artistId, UUID promoterId);
 }

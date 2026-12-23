@@ -6,8 +6,7 @@ import java.util.UUID;
 
 /**
  * Puerto anti-corrupción que desacopla {@code booking} del módulo {@code artist}.
- * Su implementación en infraestructura consulta el repositorio JPA del módulo artist
- * directamente (infra-a-infra), nunca el aggregate {@code Artist} desde el dominio.
+ * Su implementación usa {@code ArtistApi}.
  */
 public interface BookingArtistQueryPort {
 

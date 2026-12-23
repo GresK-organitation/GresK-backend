@@ -2,7 +2,6 @@ package com.gresk.modules.artist.application.usecase.epk;
 
 import com.gresk.modules.artist.application.port.in.epk.RevokeEpkShareLinkUseCase;
 import com.gresk.modules.artist.domain.exception.epk.EpkShareLinkNotFoundException;
-import com.gresk.modules.artist.domain.exception.epk.EpkShareLinkNotOwnedException;
 import com.gresk.modules.artist.domain.model.epk.EpkShareLink;
 import com.gresk.modules.artist.domain.model.epk.EpkShareLinkId;
 import com.gresk.modules.artist.domain.port.out.epk.EpkShareLinkRepository;
@@ -11,21 +10,23 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.UUID;
+
 @Service
 @RequiredArgsConstructor
 @Transactional
 public class RevokeEpkShareLinkService implements RevokeEpkShareLinkUseCase {
 
-    private final EpkShareLinkRepository shareLinkRepository;
+    private final OwnedEpkAssets ownedAssets;
+    private final EpkShareLinkRepository links;
 
     @Override
-    public void execute(String shareLinkId, String promoterId) {
-        EpkShareLink link = shareLinkRepository.findById(EpkShareLinkId.of(shareLinkId))
-                .orElseThrow(() -> new EpkShareLinkNotFoundException(shareLinkId));
-        if (!link.getPromoterId().equals(PromoterId.of(promoterId))) {
-            throw new EpkShareLinkNotOwnedException();
-        }
+    public void execute(UUID artistId, UUID shareLinkId, UUID promoterId) {
+        EpkShareLink link = links.findById(EpkShareLinkId.of(shareLinkId))
+                .filter(found -> found.getPromoterId().equals(PromoterId.of(promoterId)))
+                .orElseThrow(EpkShareLinkNotFoundException::new);
+        ownedAssets.find(artistId, link.getEpkAssetId().value(), promoterId);
         link.revoke();
-        shareLinkRepository.save(link);
+        links.save(link);
     }
 }

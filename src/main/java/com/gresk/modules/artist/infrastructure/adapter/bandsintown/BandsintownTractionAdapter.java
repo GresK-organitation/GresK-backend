@@ -2,7 +2,6 @@ package com.gresk.modules.artist.infrastructure.adapter.bandsintown;
 
 import com.gresk.modules.artist.domain.model.metrics.ArtistTractionReading;
 import com.gresk.modules.artist.domain.port.out.metrics.ArtistTractionPort;
-import com.gresk.modules.artist.infrastructure.web.dto.profile.ArtistResponse;
 import com.gresk.shared.infrastructure.bandsintown.BandsintownClient;
 import com.gresk.shared.infrastructure.bandsintown.BandsintownDto;
 import lombok.RequiredArgsConstructor;
@@ -11,9 +10,9 @@ import org.springframework.stereotype.Component;
 
 import java.util.Optional;
 
+@Slf4j
 @Component
 @RequiredArgsConstructor
-@Slf4j
 public class BandsintownTractionAdapter implements ArtistTractionPort {
 
     private final BandsintownClient bandsintown;
@@ -21,22 +20,15 @@ public class BandsintownTractionAdapter implements ArtistTractionPort {
     @Override
     public Optional<ArtistTractionReading> fetchTraction(String artistName) {
         try {
-            BandsintownDto.ArtistResponse response = bandsintown.getArtist(artistName);
-            return Optional.of(new ArtistTractionReading(
-                    parseIntOrNull(response.tracker_count()),
-                    parseIntOrNull(response.upcoming_event_count())
-            ));
-        } catch (Exception e) {
-            log.warn("Bandsintown lookup failed for artist '{}': {}", artistName, e.getMessage());
+            BandsintownDto.ArtistResponse artist = bandsintown.getArtist(artistName);
+            return Optional.of(new ArtistTractionReading(number(artist.tracker_count()), number(artist.upcoming_event_count())));
+        } catch (RuntimeException e) {   // no lo conoce, la red falla o el circuito está abierto: hoy no se mide
+            log.warn("Bandsintown lookup failed: {}", e.toString());
             return Optional.empty();
         }
     }
 
-    private Integer parseIntOrNull(String value) {
-        try {
-            return value != null ? Integer.parseInt(value) : null;
-        } catch (NumberFormatException e) {
-            return null;
-        }
+    private static Integer number(String value) {
+        return value == null || !value.matches("\\d{1,9}") ? null : Integer.valueOf(value);
     }
 }

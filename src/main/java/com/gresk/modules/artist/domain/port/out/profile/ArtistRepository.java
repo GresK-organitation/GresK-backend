@@ -1,6 +1,9 @@
 package com.gresk.modules.artist.domain.port.out.profile;
 
 import com.gresk.modules.artist.domain.model.profile.Artist;
+import com.gresk.modules.artist.domain.model.profile.ArtistContact;
+import com.gresk.shared.domain.PageQuery;
+import com.gresk.shared.domain.PageResult;
 import com.gresk.shared.domain.id.ArtistId;
 import com.gresk.shared.domain.id.PromoterId;
 
@@ -23,21 +26,24 @@ public interface ArtistRepository {
     /** Los que existan de esos, sin un orden concreto. */
     List<Artist> findAllById(Collection<ArtistId> ids);
 
+    /** Por orden alfabético. */
+    PageResult<Artist> findByPromoterId(PromoterId promoterId, PageQuery page);
+
     boolean existsByIdAndPromoterId(ArtistId id, PromoterId promoterId);
 
-    List<Artist> findAllByPromoterId(PromoterId promoterId);
+    boolean existsByContactAndPromoterId(ArtistContact contact, PromoterId promoterId);
 
-    boolean existsByContactAndPromoterId(String contact, PromoterId promoterId);
+    /** Si ese perfil de Spotify ya es de algún artista, sea de la promotora que sea. */
+    boolean existsOnSpotify(String spotifyArtistId);
 
     /** Artistas cuyo nombre contiene el texto, sin distinguir mayúsculas. */
     List<ArtistId> findIdsByName(String text, int limit);
 
+    /** Todo el catálogo. Solo los ids, para recorrerlo de uno en uno sin cargarlo entero. */
     List<ArtistId> findAllIds();
 
-    List<Artist> findAllWithSpotifyId();
-
-    /** Todos los artistas del catálogo, sin acotar por promotora. */
-    List<Artist> findAll();
+    /** Los vinculados a un perfil de Spotify. Solo los ids, como {@link #findAllIds()}. */
+    List<ArtistId> findIdsOnSpotify();
 
     void deleteById(ArtistId id);
 }

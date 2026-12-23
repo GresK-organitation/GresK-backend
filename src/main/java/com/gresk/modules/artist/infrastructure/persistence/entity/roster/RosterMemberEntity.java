@@ -1,8 +1,18 @@
 package com.gresk.modules.artist.infrastructure.persistence.entity.roster;
 
 import com.gresk.modules.artist.domain.model.roster.ContactRole;
-import jakarta.persistence.*;
-import lombok.*;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import jakarta.persistence.Version;
+import lombok.AccessLevel;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
 
 import java.time.Instant;
 import java.util.UUID;
@@ -16,13 +26,12 @@ import java.util.UUID;
 public class RosterMemberEntity {
 
     @Id
-    @Column(columnDefinition = "UUID", updatable = false, nullable = false)
     private UUID id;
 
-    @Column(name = "artist_id", nullable = false)
+    @Column(name = "artist_id", nullable = false, updatable = false)
     private UUID artistId;
 
-    @Column(name = "promoter_id", nullable = false)
+    @Column(name = "promoter_id", nullable = false, updatable = false)
     private UUID promoterId;
 
     @Column(nullable = false, length = 100)
@@ -35,19 +44,18 @@ public class RosterMemberEntity {
     @Column(nullable = false, length = 30)
     private String phone;
 
-    @Column(length = 255)
     private String email;
 
-    @Column(name = "billing_legal_name", length = 255)
+    @Column(name = "billing_legal_name")
     private String billingLegalName;
 
-    @Column(name = "billing_tax_id", length = 255)
+    @Column(name = "billing_tax_id")
     private String billingTaxId;
 
-    @Column(name = "billing_address", length = 255)
+    @Column(name = "billing_address")
     private String billingAddress;
 
-    @Column(name = "billing_iban", length = 255)
+    @Column(name = "billing_iban")
     private String billingIban;
 
     @Column(name = "is_primary", nullable = false)
@@ -63,36 +71,20 @@ public class RosterMemberEntity {
     private Instant updatedAt;
 
     @Version
+    @Column(nullable = false)
     private Long version;
 
-    @PrePersist
-    protected void onCreate() {
-        Instant now = Instant.now();
-        this.createdAt = now;
-        this.updatedAt = now;
-    }
-
-    @PreUpdate
-    protected void onUpdate() {
-        this.updatedAt = Instant.now();
-    }
-
-    public void updateContactInfo(String name, ContactRole role, String phone, String email) {
-        this.name  = name;
-        this.role  = role;
-        this.phone = phone;
-        this.email = email;
-    }
-
-    public void updateBilling(String legalName, String taxId, String address, String iban) {
-        this.billingLegalName = legalName;
-        this.billingTaxId     = taxId;
-        this.billingAddress   = address;
-        this.billingIban      = iban;
-    }
-
-    public void updateFlags(boolean primaryContact, boolean active) {
-        this.primaryContact = primaryContact;
-        this.active         = active;
+    public void update(RosterMemberEntity changed) {
+        name = changed.name;
+        role = changed.role;
+        phone = changed.phone;
+        email = changed.email;
+        billingLegalName = changed.billingLegalName;
+        billingTaxId = changed.billingTaxId;
+        billingAddress = changed.billingAddress;
+        billingIban = changed.billingIban;
+        primaryContact = changed.primaryContact;
+        active = changed.active;
+        updatedAt = changed.updatedAt;
     }
 }

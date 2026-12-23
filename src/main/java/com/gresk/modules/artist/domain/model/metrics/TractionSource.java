@@ -1,7 +1,6 @@
 package com.gresk.modules.artist.domain.model.metrics;
 
-/** Fuente de un dato de tracción geográfica/audiencia. Permite mezclar fuentes
- *  de fiabilidad y cadencia distinta sin perder trazabilidad de origen. */
+/** De dónde sale un dato de público por ciudad. */
 public enum TractionSource {
     SPOTIFY_FOR_ARTISTS,
     BANDSINTOWN,

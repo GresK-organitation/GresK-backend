@@ -14,26 +14,22 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class EpkWebMapper {
 
-    private final RawFileStoragePort rawFileStorage;
+    private final RawFileStoragePort storage;
 
     public EpkAssetResponse toResponse(EpkAsset asset) {
-        return new EpkAssetResponse(
-                asset.getId().value().toString(), asset.getArtistId().value().toString(),
-                asset.getPromoterId().value().toString(), asset.getType().name(), asset.getLabel(),
-                asset.isArchived(), asset.getVersions().stream().map(this::toVersionResponse).toList(),
+        return new EpkAssetResponse(asset.getId().value(), asset.getArtistId().value(), asset.getPromoterId().value(),
+                asset.getType(), asset.getLabel(), asset.isArchived(), asset.getVersions().stream().map(this::toResponse).toList(),
                 asset.getCreatedAt(), asset.getUpdatedAt());
     }
 
-    private EpkAssetVersionResponse toVersionResponse(EpkAssetVersion v) {
-        return new EpkAssetVersionResponse(v.versionNumber(), rawFileStorage.resolveUrl(v.storedFile()),
-                v.fileName(), v.mimeType(), v.fileSizeBytes(), v.uploadedByUserId(), v.uploadedAt());
+    public EpkShareLinkResponse toResponse(EpkShareLink link) {
+        return new EpkShareLinkResponse(link.getId().value(), link.getEpkAssetId().value(), link.getVersionNumber(), link.getToken(),
+                "/api/v1/public/epk/" + link.getToken(), link.getExpiresAt(), link.getMaxDownloads(), link.getDownloadCount(),
+                link.isRevoked(), link.getCreatedAt());
     }
 
-    public EpkShareLinkResponse toShareLinkResponse(EpkShareLink link) {
-        return new EpkShareLinkResponse(
-                link.getId().value().toString(), link.getEpkAssetId().value().toString(),
-                link.getVersionNumber(), link.getToken(), "/api/v1/public/epk/" + link.getToken(),
-                link.getExpiresAt(), link.getMaxDownloads(), link.getDownloadCount(),
-                link.isRevoked(), link.getCreatedAt());
+    private EpkAssetVersionResponse toResponse(EpkAssetVersion version) {
+        return new EpkAssetVersionResponse(version.versionNumber(), storage.resolveUrl(version.storedFile()), version.fileName(),
+                version.mimeType(), version.fileSizeBytes(), version.uploadedBy(), version.uploadedAt());
     }
 }

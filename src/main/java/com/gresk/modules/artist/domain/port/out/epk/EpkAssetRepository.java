@@ -2,18 +2,18 @@ package com.gresk.modules.artist.domain.port.out.epk;
 
 import com.gresk.modules.artist.domain.model.epk.EpkAsset;
 import com.gresk.modules.artist.domain.model.epk.EpkAssetId;
-import com.gresk.modules.artist.domain.model.epk.EpkAssetType;
 import com.gresk.shared.domain.id.ArtistId;
-import com.gresk.shared.domain.id.PromoterId;
 
 import java.util.List;
 import java.util.Optional;
 
+/** Los materiales del EPK de cada artista, con todas sus versiones. */
 public interface EpkAssetRepository {
+
     EpkAsset save(EpkAsset asset);
+
     Optional<EpkAsset> findById(EpkAssetId id);
-    Optional<EpkAsset> findByIdAndPromoterId(EpkAssetId id, PromoterId promoterId);
-    List<EpkAsset> findAllByArtistId(ArtistId artistId);
-    List<EpkAsset> findAllByArtistIdAndType(ArtistId artistId, EpkAssetType type);
-    void deleteById(EpkAssetId id);
+
+    /** Los del artista, archivados incluidos, del más antiguo al más reciente. */
+    List<EpkAsset> findByArtistId(ArtistId artistId);
 }

@@ -26,14 +26,6 @@ public record FollowerCount(String value) {
         return new FollowerCount(value);
     }
 
-    public static FollowerCount empty() {
-        return new FollowerCount("");
-    }
-
-    public static FollowerCount reconstitute(String value) {
-        return new FollowerCount(value != null ? value : "");
-    }
-
     @Override
     public String toString() {
         return value;

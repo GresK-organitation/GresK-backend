@@ -2,7 +2,7 @@ package com.gresk.modules.artist.infrastructure.persistence.adapter.metrics;
 
 import com.gresk.modules.artist.domain.model.metrics.ArtistTractionSnapshot;
 import com.gresk.modules.artist.domain.port.out.metrics.ArtistTractionSnapshotRepository;
-import com.gresk.modules.artist.infrastructure.persistence.mapper.metrics.ArtistTractionSnapshotEntityMapper;
+import com.gresk.modules.artist.infrastructure.persistence.mapper.metrics.ArtistSnapshotEntityMapper;
 import com.gresk.modules.artist.infrastructure.persistence.repository.metrics.ArtistTractionSnapshotJpaRepository;
 import com.gresk.shared.domain.id.ArtistId;
 import lombok.RequiredArgsConstructor;
@@ -17,23 +17,28 @@ import java.util.Optional;
 @Transactional(readOnly = true)
 public class ArtistTractionSnapshotPersistenceAdapter implements ArtistTractionSnapshotRepository {
 
-    private final ArtistTractionSnapshotJpaRepository jpaRepository;
-    private final ArtistTractionSnapshotEntityMapper        mapper;
+    private final ArtistTractionSnapshotJpaRepository jpa;
+    private final ArtistSnapshotEntityMapper mapper;
 
     @Override
     @Transactional
     public void save(ArtistTractionSnapshot snapshot) {
-        jpaRepository.save(mapper.toEntity(snapshot));
+        jpa.save(mapper.toEntity(snapshot));
     }
 
     @Override
-    @Transactional
-    public void deleteOlderThan(LocalDate cutoff) {
-        jpaRepository.deleteBySnapshotDateBefore(cutoff);
+    public boolean existsFor(ArtistId artistId, LocalDate date) {
+        return jpa.existsByArtistIdAndSnapshotDate(artistId.value(), date);
     }
 
     @Override
     public Optional<ArtistTractionSnapshot> findLatestByArtistId(ArtistId artistId) {
-        return jpaRepository.findTopByArtistIdOrderBySnapshotDateDesc(artistId.value()).map(mapper::toDomain);
+        return jpa.findFirstByArtistIdOrderBySnapshotDateDesc(artistId.value()).map(mapper::toDomain);
+    }
+
+    @Override
+    @Transactional
+    public int deleteOlderThan(LocalDate cutoff) {
+        return jpa.deleteOlderThan(cutoff);
     }
 }

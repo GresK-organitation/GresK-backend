@@ -1,12 +1,8 @@
 package com.gresk.modules.artist.application.command.epk;
 
+import com.gresk.modules.artist.domain.model.epk.EpkAssetType;
 import com.gresk.shared.domain.FileUpload;
 
-public record UploadEpkAssetCommand(
-        String artistId,
-        String promoterId,
-        String type,
-        String label,
-        FileUpload file,
-        String uploadedByUserId
-) {}
+import java.util.UUID;
+
+public record UploadEpkAssetCommand(UUID artistId, UUID promoterId, EpkAssetType type, String label, FileUpload file) {}

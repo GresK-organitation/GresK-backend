@@ -1,28 +1,23 @@
 package com.gresk.modules.artist.application.usecase.profile;
 
 import com.gresk.modules.artist.application.port.in.profile.DeleteArtistUseCase;
-import com.gresk.modules.artist.domain.exception.profile.ArtistNotFoundException;
-import com.gresk.modules.artist.domain.model.profile.Artist;
 import com.gresk.modules.artist.domain.port.out.profile.ArtistRepository;
-import com.gresk.shared.domain.id.ArtistId;
-import com.gresk.shared.domain.id.PromoterId;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
 @Transactional
 public class DeleteArtistService implements DeleteArtistUseCase {
 
-    private final ArtistRepository artistRepository;
+    private final OwnedArtists ownedArtists;
+    private final ArtistRepository artists;
 
     @Override
-    public void execute(String artistId, String promoterId) {
-        Artist artist = artistRepository
-                .findByIdAndPromoterId(ArtistId.of(artistId), PromoterId.of(promoterId))
-                .orElseThrow(() -> new ArtistNotFoundException(ArtistId.of(artistId)));
-
-        artistRepository.deleteById(artist.getId());
+    public void execute(UUID artistId, UUID promoterId) {
+        artists.deleteById(ownedArtists.require(artistId, promoterId));
     }
 }

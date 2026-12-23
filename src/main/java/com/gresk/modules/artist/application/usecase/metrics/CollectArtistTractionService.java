@@ -3,49 +3,46 @@ package com.gresk.modules.artist.application.usecase.metrics;
 import com.gresk.modules.artist.application.port.in.metrics.CollectArtistTractionUseCase;
 import com.gresk.modules.artist.domain.model.metrics.ArtistTractionReading;
 import com.gresk.modules.artist.domain.model.metrics.ArtistTractionSnapshot;
-import com.gresk.modules.artist.domain.model.profile.Artist;
 import com.gresk.modules.artist.domain.port.out.metrics.ArtistTractionPort;
 import com.gresk.modules.artist.domain.port.out.metrics.ArtistTractionSnapshotRepository;
 import com.gresk.modules.artist.domain.port.out.profile.ArtistRepository;
+import com.gresk.shared.domain.id.ArtistId;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
-import java.util.List;
 import java.util.Optional;
 
+/** Llama a Bandsintown fuera de cualquier transacción y guarda cada artista por separado: si uno falla, los demás siguen. */
+@Slf4j
 @Service
 @RequiredArgsConstructor
-@Slf4j
 public class CollectArtistTractionService implements CollectArtistTractionUseCase {
 
-    private final ArtistRepository                 artistRepository;
-    private final ArtistTractionPort         bandsintownPort;
-    private final ArtistTractionSnapshotRepository  snapshotRepository;
+    private final ArtistRepository artists;
+    private final ArtistTractionPort bandsintown;
+    private final ArtistTractionSnapshotRepository snapshots;
 
     @Override
-    @Transactional
     public void execute() {
-        List<Artist> artists = artistRepository.findAll();
-        log.info("Bandsintown traction collection: {} artist(s)", artists.size());
-
-        for (Artist artist : artists) {
+        LocalDate today = SnapshotDates.today();
+        int saved = 0;
+        for (ArtistId id : artists.findAllIds()) {
             try {
-                Optional<ArtistTractionReading> traction = bandsintownPort.fetchTraction(artist.getName().value());
-                traction.ifPresent(dto -> snapshotRepository.save(
-                        ArtistTractionSnapshot.create(artist.getId(), dto.followers(), dto.upcomingShows(), null)));
-            } catch (Exception e) {
-                log.error("Failed to collect Bandsintown traction for artist {}: {}",
-                        artist.getId().value(), e.getMessage());
+                if (collect(id, today)) saved++;
+            } catch (RuntimeException e) {   // un artista con problemas no para el resto
+                log.warn("Could not collect Bandsintown traction for artist {}", id.value(), e);
             }
         }
+        log.info("Bandsintown traction collected for {} artist(s)", saved);
     }
 
-    @Override
-    @Transactional
-    public void purgeOlderThan(int retentionDays) {
-        snapshotRepository.deleteOlderThan(LocalDate.now().minusDays(retentionDays));
+    private boolean collect(ArtistId id, LocalDate today) {
+        if (snapshots.existsFor(id, today)) return false;
+        Optional<ArtistTractionReading> reading = artists.findById(id)
+                .flatMap(artist -> bandsintown.fetchTraction(artist.getName().value()));
+        reading.ifPresent(traction -> snapshots.save(ArtistTractionSnapshot.of(id, today, traction)));
+        return reading.isPresent();
     }
 }

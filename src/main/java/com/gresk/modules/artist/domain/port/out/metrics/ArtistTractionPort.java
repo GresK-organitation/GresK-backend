@@ -4,10 +4,9 @@ import com.gresk.modules.artist.domain.model.metrics.ArtistTractionReading;
 
 import java.util.Optional;
 
-/**
- * Puerto de dominio hacia la integración Bandsintown, análogo a
- * ArtistMetricsPort.
- */
+/** Tracción de un artista en Bandsintown, que solo se puede buscar por nombre. */
 public interface ArtistTractionPort {
+
+    /** Vacío si Bandsintown no lo conoce o no responde. */
     Optional<ArtistTractionReading> fetchTraction(String artistName);
 }

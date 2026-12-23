@@ -55,14 +55,6 @@ public record ArtistFee(String value) {
         return new ArtistFee(value);
     }
 
-    public static ArtistFee empty() {
-        return new ArtistFee("");
-    }
-
-    public static ArtistFee reconstitute(String value) {
-        return new ArtistFee(value != null ? value : "");
-    }
-
     @Override
     public String toString() {
         return value;

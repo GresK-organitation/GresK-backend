@@ -1,8 +1,6 @@
 package com.gresk.modules.artist.infrastructure.persistence.entity.profile;
 
-import com.gresk.modules.artist.domain.model.profile.ArtistFee;
 import com.gresk.modules.artist.domain.model.profile.ArtistStatus;
-import com.gresk.modules.artist.domain.model.profile.FeeRange;
 import com.gresk.shared.domain.MusicGenre;
 import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
@@ -12,8 +10,6 @@ import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
-import jakarta.persistence.PrePersist;
-import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 import lombok.AccessLevel;
@@ -25,9 +21,7 @@ import org.hibernate.annotations.BatchSize;
 
 import java.math.BigDecimal;
 import java.time.Instant;
-import java.util.ArrayList;
 import java.util.HashSet;
-import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
@@ -40,10 +34,9 @@ import java.util.UUID;
 public class ArtistEntity {
 
     @Id
-    @Column(columnDefinition = "UUID", updatable = false, nullable = false)
     private UUID id;
 
-    @Column(name = "promoter_id", nullable = false)
+    @Column(name = "promoter_id", nullable = false, updatable = false)
     private UUID promoterId;
 
     @Column(nullable = false, length = 100)
@@ -73,7 +66,7 @@ public class ArtistEntity {
     @Column(length = 100)
     private String fee;
 
-    /** Lectura numérica de `fee` en euros; se recalcula siempre que cambia el texto. */
+    /** Lectura numérica de {@code fee} en euros; se recalcula siempre que cambia el texto. */
     @Column(name = "fee_min", precision = 12, scale = 2)
     private BigDecimal feeMin;
 
@@ -90,7 +83,7 @@ public class ArtistEntity {
     @Builder.Default
     private Set<String> tags = new HashSet<>();
 
-    @Column(nullable = false, length = 255)
+    @Column(nullable = false)
     private String contact;
 
     @Column(name = "instagram_url", length = 500)
@@ -98,8 +91,6 @@ public class ArtistEntity {
 
     @Column(name = "spotify_url", length = 500)
     private String spotifyUrl;
-
-    // ── Vinculación con Spotify ───────────────────────────────────────────────
 
     @Column(name = "spotify_artist_id", length = 50, unique = true)
     private String spotifyArtistId;
@@ -115,7 +106,7 @@ public class ArtistEntity {
     @CollectionTable(name = "artist_spotify_genres", joinColumns = @JoinColumn(name = "artist_id"))
     @Column(name = "genre", length = 100)
     @Builder.Default
-    private List<String> spotifyGenres = new ArrayList<>();
+    private Set<String> spotifyGenres = new HashSet<>();
 
     @Column(name = "events_played", nullable = false)
     private int eventsPlayed;
@@ -130,56 +121,15 @@ public class ArtistEntity {
     private Instant updatedAt;
 
     @Version
+    @Column(nullable = false)
     private Long version;
 
-    @PrePersist
-    protected void onCreate() {
-        Instant now = Instant.now();
-        this.createdAt = now;
-        this.updatedAt = now;
-    }
-
-    @PreUpdate
-    protected void onUpdate() {
-        this.updatedAt = Instant.now();
-    }
-
-    public void updateProfile(String name, String origin, Set<MusicGenre> genres,
-                               String imageAssetId, String bio) {
-        this.name         = name;
-        this.origin       = origin;
-        this.genres       = new HashSet<>(genres);
-        this.imageAssetId = imageAssetId;
-        this.bio          = bio;
-    }
-
-    public void updateProfessionalInfo(ArtistStatus status, String fee,
-                                       String followers, Set<String> tags) {
-        this.status    = status;
-        this.fee       = fee;
-        FeeRange range = ArtistFee.of(fee).range().orElse(null);
-        this.feeMin    = range != null ? range.min() : null;
-        this.feeMax    = range != null ? range.max() : null;
-        this.followers = followers;
-        this.tags      = new HashSet<>(tags);
-    }
-
-    public void updateContact(String contact, String instagramUrl, String spotifyUrl) {
-        this.contact      = contact;
-        this.instagramUrl = instagramUrl;
-        this.spotifyUrl   = spotifyUrl;
-    }
-
-    public void updateSpotifyLink(String spotifyArtistId, String spotifyName,
-                                  String spotifyImageUrl, List<String> spotifyGenres) {
-        this.spotifyArtistId  = spotifyArtistId;
-        this.spotifyName      = spotifyName;
-        this.spotifyImageUrl  = spotifyImageUrl;
-        this.spotifyGenres    = spotifyGenres != null ? new ArrayList<>(spotifyGenres) : new ArrayList<>();
-    }
-
-    public void updateStats(int eventsPlayed, double avgRating) {
-        this.eventsPlayed = eventsPlayed;
-        this.avgRating    = avgRating;
+    /** Copia lo que cambia después del alta. Los datos de la ficha todavía no se pueden editar. */
+    public void update(ArtistEntity changed) {
+        imageAssetId = changed.imageAssetId;
+        status = changed.status;
+        eventsPlayed = changed.eventsPlayed;
+        avgRating = changed.avgRating;
+        updatedAt = Instant.now();
     }
 }

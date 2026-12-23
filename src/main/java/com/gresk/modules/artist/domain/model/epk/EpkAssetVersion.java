@@ -6,42 +6,18 @@ import java.time.Instant;
 import java.util.Objects;
 
 /**
- * Una versión inmutable de un documento del EPK. Vive embebida dentro del
- * aggregate EpkAsset — no tiene repositorio propio porque su invariante
- * (numeración monótona, pertenencia a un único EpkAsset) debe protegerse
- * de forma atómica junto al resto de versiones del mismo documento.
+ * Una versión de un material del EPK. No cambia nunca: para corregirla se sube otra. Las versiones se guardan con su
+ * {@link EpkAsset}, que es quien las numera.
+ *
+ * @param uploadedBy id de la cuenta que la subió
  */
-public record EpkAssetVersion(
-        int versionNumber,
-        AssetId storedFile,
-        String fileName,
-        String mimeType,
-        long fileSizeBytes,
-        String uploadedByUserId,
-        Instant uploadedAt
-) {
+public record EpkAssetVersion(int versionNumber, AssetId storedFile, String fileName, String mimeType, long fileSizeBytes,
+                              String uploadedBy, Instant uploadedAt) {
+
     public EpkAssetVersion {
-        if (versionNumber < 1) {
-            throw new IllegalArgumentException("versionNumber must be >= 1");
-        }
-        Objects.requireNonNull(storedFile, "storedFile is required");
-        if (fileName == null || fileName.isBlank()) {
-            throw new IllegalArgumentException("fileName is required");
-        }
-        fileName = fileName.trim();
-        if (fileSizeBytes < 0) {
-            throw new IllegalArgumentException("fileSizeBytes cannot be negative");
-        }
-        Objects.requireNonNull(uploadedAt, "uploadedAt is required");
-    }
-
-    public static EpkAssetVersion first(AssetId storedFile, String fileName, String mimeType,
-                                         long fileSizeBytes, String uploadedByUserId, Instant uploadedAt) {
-        return new EpkAssetVersion(1, storedFile, fileName, mimeType, fileSizeBytes, uploadedByUserId, uploadedAt);
-    }
-
-    public static EpkAssetVersion of(int versionNumber, AssetId storedFile, String fileName, String mimeType,
-                                      long fileSizeBytes, String uploadedByUserId, Instant uploadedAt) {
-        return new EpkAssetVersion(versionNumber, storedFile, fileName, mimeType, fileSizeBytes, uploadedByUserId, uploadedAt);
+        Objects.requireNonNull(storedFile);
+        Objects.requireNonNull(uploadedAt);
+        fileName = fileName == null || fileName.isBlank() ? "archivo" : fileName.trim();
+        mimeType = mimeType == null || mimeType.isBlank() ? "application/octet-stream" : mimeType;
     }
 }

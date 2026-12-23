@@ -3,30 +3,26 @@ package com.gresk.modules.artist.infrastructure.persistence.entity.metrics;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
-import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
-import jakarta.persistence.UniqueConstraint;
+import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.hibernate.annotations.Immutable;
 
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.UUID;
 
+/** Sin {@code @Version}: una medición se inserta y no se modifica nunca. */
 @Entity
-@Table(
-        name = "artist_metrics_snapshot",
-        uniqueConstraints = @UniqueConstraint(
-                name = "uq_metrics_artist_date",
-                columnNames = {"artist_id", "snapshot_date"}
-        )
-)
-@Builder
+@Immutable
+@Table(name = "artist_metrics_snapshot")
 @Getter
-@NoArgsConstructor
-@AllArgsConstructor
+@Builder
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
+@AllArgsConstructor(access = AccessLevel.PRIVATE)
 public class ArtistMetricsSnapshotEntity {
 
     @Id
@@ -50,11 +46,6 @@ public class ArtistMetricsSnapshotEntity {
     @Column(name = "total_releases")
     private Integer totalReleases;
 
-    @Column(name = "created_at", nullable = false, updatable = false)
+    @Column(name = "created_at", nullable = false)
     private Instant createdAt;
-
-    @PrePersist
-    void onCreate() {
-        if (createdAt == null) createdAt = Instant.now();
-    }
 }

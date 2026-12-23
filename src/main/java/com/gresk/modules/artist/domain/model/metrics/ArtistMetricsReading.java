@@ -3,11 +3,9 @@ package com.gresk.modules.artist.domain.model.metrics;
 import java.time.LocalDate;
 
 /**
- * Datos de métricas obtenidos de la Spotify Web API para un artista vinculado.
+ * Lo que dice Spotify de un artista ahora mismo.
+ *
+ * @param popularity      de 0 a 100
+ * @param lastReleaseDate {@code null} si no ha publicado nada o Spotify no da la fecha
  */
-public record ArtistMetricsReading(
-        int       popularity,
-        int       followers,
-        LocalDate lastReleaseDate,
-        int       totalReleases
-) {}
+public record ArtistMetricsReading(int popularity, int followers, LocalDate lastReleaseDate, int totalReleases) {}

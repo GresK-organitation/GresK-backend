@@ -4,61 +4,51 @@ import com.gresk.modules.artist.domain.model.roster.BandMember;
 import com.gresk.modules.artist.domain.model.roster.BandMemberId;
 import com.gresk.modules.artist.infrastructure.persistence.entity.roster.BandMemberEntity;
 import com.gresk.modules.artist.infrastructure.persistence.entity.roster.IdentityDocumentEmbeddable;
-import com.gresk.shared.domain.valueobject.IdentityDocument;
 import com.gresk.shared.domain.id.ArtistId;
 import com.gresk.shared.domain.id.PromoterId;
+import com.gresk.shared.domain.valueobject.IdentityDocument;
 import com.gresk.shared.domain.valueobject.Name;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
-import java.util.List;
+import java.util.stream.Collectors;
 
 @Component
 public class BandMemberEntityMapper {
 
-    public BandMember toDomain(BandMemberEntity e) {
-        List<IdentityDocument> docs = e.getDocuments().stream()
-                .map(d -> new IdentityDocument(d.getType(), d.getDocumentNumber(),
-                        d.getIssuingCountry(), d.getExpiryDate()))
-                .toList();
-
-        return BandMember.reconstitute(
-                BandMemberId.of(e.getId()),
-                ArtistId.of(e.getArtistId()),
-                PromoterId.of(e.getPromoterId()),
-                Name.reconstitute(e.getName()),
-                e.getRoleInBand(),
-                docs,
-                e.isActive(),
-                e.getCreatedAt(),
-                e.getUpdatedAt()
-        );
+    public BandMember toDomain(BandMemberEntity entity) {
+        return BandMember.reconstitute(BandMemberId.of(entity.getId()), ArtistId.of(entity.getArtistId()),
+                PromoterId.of(entity.getPromoterId()), Name.reconstitute(entity.getName()), entity.getRoleInBand(),
+                entity.getDocuments().stream().map(BandMemberEntityMapper::toDomain).toList(), entity.isActive(),
+                entity.getCreatedAt(), entity.getUpdatedAt());
     }
 
-    public BandMemberEntity toEntity(BandMember m) {
+    public BandMemberEntity toEntity(BandMember member) {
         return BandMemberEntity.builder()
-                .id(m.getId().value())
-                .artistId(m.getArtistId().value())
-                .promoterId(m.getPromoterId().value())
-                .name(m.getName().value())
-                .roleInBand(m.getRoleInBand())
-                .documents(toEmbeddableDocuments(m.getDocuments()))
-                .active(m.isActive())
-                .createdAt(m.getCreatedAt())
-                .updatedAt(m.getUpdatedAt())
+                .id(member.getId().value())
+                .artistId(member.getArtistId().value())
+                .promoterId(member.getPromoterId().value())
+                .name(member.getName().value())
+                .roleInBand(member.getRoleInBand())
+                .documents(member.getDocuments().stream().map(BandMemberEntityMapper::toEmbeddable)
+                        .collect(Collectors.toCollection(ArrayList::new)))
+                .active(member.isActive())
+                .createdAt(member.getCreatedAt())
+                .updatedAt(member.getUpdatedAt())
                 .build();
     }
 
-    public List<IdentityDocumentEmbeddable> toEmbeddableDocuments(List<IdentityDocument> docs) {
-        List<IdentityDocumentEmbeddable> result = new ArrayList<>();
-        for (IdentityDocument d : docs) {
-            result.add(IdentityDocumentEmbeddable.builder()
-                    .type(d.type())
-                    .documentNumber(d.documentNumber())
-                    .issuingCountry(d.issuingCountry())
-                    .expiryDate(d.expiryDate())
-                    .build());
-        }
-        return result;
+    private static IdentityDocument toDomain(IdentityDocumentEmbeddable document) {
+        return new IdentityDocument(document.getType(), document.getDocumentNumber(), document.getIssuingCountry(),
+                document.getExpiryDate());
+    }
+
+    private static IdentityDocumentEmbeddable toEmbeddable(IdentityDocument document) {
+        return IdentityDocumentEmbeddable.builder()
+                .type(document.type())
+                .documentNumber(document.documentNumber())
+                .issuingCountry(document.issuingCountry())
+                .expiryDate(document.expiryDate())
+                .build();
     }
 }

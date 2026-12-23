@@ -11,27 +11,16 @@ import com.gresk.shared.domain.valueobject.AssetId;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
-import java.util.List;
+import java.util.stream.Collectors;
 
 @Component
 public class EpkAssetEntityMapper {
 
     public EpkAsset toDomain(EpkAssetEntity entity) {
-        List<EpkAssetVersion> versions = entity.getVersions().stream()
-                .map(this::toDomainVersion)
-                .toList();
-
-        return EpkAsset.reconstitute(
-                EpkAssetId.of(entity.getId()),
-                ArtistId.of(entity.getArtistId()),
-                PromoterId.of(entity.getPromoterId()),
-                entity.getType(),
-                entity.getLabel(),
-                versions,
-                entity.isArchived(),
-                entity.getCreatedAt(),
-                entity.getUpdatedAt()
-        );
+        return EpkAsset.reconstitute(EpkAssetId.of(entity.getId()), ArtistId.of(entity.getArtistId()),
+                PromoterId.of(entity.getPromoterId()), entity.getType(), entity.getLabel(),
+                entity.getVersions().stream().map(EpkAssetEntityMapper::toDomain).toList(), entity.isArchived(),
+                entity.getCreatedAt(), entity.getUpdatedAt());
     }
 
     public EpkAssetEntity toEntity(EpkAsset asset) {
@@ -42,37 +31,27 @@ public class EpkAssetEntityMapper {
                 .type(asset.getType())
                 .label(asset.getLabel())
                 .archived(asset.isArchived())
-                .versions(toEmbeddableVersions(asset.getVersions()))
+                .versions(asset.getVersions().stream().map(EpkAssetEntityMapper::toEmbeddable)
+                        .collect(Collectors.toCollection(ArrayList::new)))
                 .createdAt(asset.getCreatedAt())
                 .updatedAt(asset.getUpdatedAt())
                 .build();
     }
 
-    public List<EpkAssetVersionEmbeddable> toEmbeddableVersions(List<EpkAssetVersion> versions) {
-        List<EpkAssetVersionEmbeddable> result = new ArrayList<>();
-        for (EpkAssetVersion v : versions) {
-            result.add(EpkAssetVersionEmbeddable.builder()
-                    .versionNumber(v.versionNumber())
-                    .storedFile(v.storedFile().value())
-                    .fileName(v.fileName())
-                    .mimeType(v.mimeType())
-                    .fileSizeBytes(v.fileSizeBytes())
-                    .uploadedByUserId(v.uploadedByUserId())
-                    .uploadedAt(v.uploadedAt())
-                    .build());
-        }
-        return result;
+    private static EpkAssetVersion toDomain(EpkAssetVersionEmbeddable version) {
+        return new EpkAssetVersion(version.getVersionNumber(), AssetId.reconstitute(version.getStoredFile()), version.getFileName(),
+                version.getMimeType(), version.getFileSizeBytes(), version.getUploadedBy(), version.getUploadedAt());
     }
 
-    private EpkAssetVersion toDomainVersion(EpkAssetVersionEmbeddable e) {
-        return new EpkAssetVersion(
-                e.getVersionNumber(),
-                AssetId.reconstitute(e.getStoredFile()),
-                e.getFileName(),
-                e.getMimeType(),
-                e.getFileSizeBytes(),
-                e.getUploadedByUserId(),
-                e.getUploadedAt()
-        );
+    private static EpkAssetVersionEmbeddable toEmbeddable(EpkAssetVersion version) {
+        return EpkAssetVersionEmbeddable.builder()
+                .versionNumber(version.versionNumber())
+                .storedFile(version.storedFile().value())
+                .fileName(version.fileName())
+                .mimeType(version.mimeType())
+                .fileSizeBytes(version.fileSizeBytes())
+                .uploadedBy(version.uploadedBy())
+                .uploadedAt(version.uploadedAt())
+                .build();
     }
 }

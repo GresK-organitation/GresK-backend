@@ -1,112 +1,73 @@
 package com.gresk.modules.artist.domain.model.roster;
 
-import com.gresk.shared.domain.valueobject.IdentityDocument;
-import com.gresk.shared.domain.valueobject.IdentityDocumentType;
 import com.gresk.shared.domain.id.ArtistId;
 import com.gresk.shared.domain.id.PromoterId;
+import com.gresk.shared.domain.valueobject.IdentityDocument;
 import com.gresk.shared.domain.valueobject.Name;
 
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 
-/**
- * Miembro individual de una banda/artista (persona física). Concepto nuevo:
- * Artist modelaba hasta ahora el artista/banda como unidad, sin miembros
- * individuales. Entidad propia con repositorio propio y aislada del
- * aggregate Artist porque contiene datos personales sensibles (documentos
- * de identidad) con necesidades de retención/consentimiento distintas del
- * resto del perfil del artista.
- */
+/** Un músico de un artista, con su documentación para viajar: un documento de cada tipo como mucho. */
 public final class BandMember {
 
-    private final BandMemberId id;
-    private final ArtistId     artistId;
-    private final PromoterId   promoterId;
-    private Name                name;
-    private String              roleInBand;
+    private final BandMemberId           id;
+    private final ArtistId               artistId;
+    private final PromoterId             promoterId;
+    private final Name                   name;
+    private final String                 roleInBand;    // null si no se ha indicado
     private final List<IdentityDocument> documents;
-    private boolean             active;
-    private final Instant       createdAt;
-    private Instant             updatedAt;
+    private final boolean                active;
+    private final Instant                createdAt;
 
-    private BandMember(BandMemberId id, ArtistId artistId, PromoterId promoterId, Name name,
-                        String roleInBand, List<IdentityDocument> documents, boolean active,
-                        Instant createdAt, Instant updatedAt) {
-        this.id         = Objects.requireNonNull(id, "BandMemberId is required");
-        this.artistId   = Objects.requireNonNull(artistId, "ArtistId is required");
-        this.promoterId = Objects.requireNonNull(promoterId, "PromoterId is required");
-        this.name       = Objects.requireNonNull(name, "Name is required");
-        this.roleInBand = roleInBand;
-        this.documents  = documents != null ? new ArrayList<>(documents) : new ArrayList<>();
+    private Instant                      updatedAt;
+
+    private BandMember(BandMemberId id, ArtistId artistId, PromoterId promoterId, Name name, String roleInBand,
+                       List<IdentityDocument> documents, boolean active, Instant createdAt, Instant updatedAt) {
+        this.id         = Objects.requireNonNull(id);
+        this.artistId   = Objects.requireNonNull(artistId);
+        this.promoterId = Objects.requireNonNull(promoterId);
+        this.name       = Objects.requireNonNull(name);
+        this.roleInBand = roleInBand == null || roleInBand.isBlank() ? null : roleInBand.trim();
+        this.documents  = new ArrayList<>(documents);
         this.active     = active;
-        this.createdAt  = Objects.requireNonNull(createdAt, "CreatedAt is required");
-        this.updatedAt  = updatedAt != null ? updatedAt : createdAt;
+        this.createdAt  = Objects.requireNonNull(createdAt);
+        this.updatedAt  = Objects.requireNonNull(updatedAt);
     }
 
-    // ── Factories ──────────────────────────────────────────────────────────────
-
+    /** @param roleInBand qué toca o qué hace; {@code null} si no se sabe todavía */
     public static BandMember create(ArtistId artistId, PromoterId promoterId, Name name, String roleInBand) {
         Instant now = Instant.now();
-        return new BandMember(BandMemberId.generate(), artistId, promoterId, name, roleInBand,
-                new ArrayList<>(), true, now, now);
+        return new BandMember(BandMemberId.generate(), artistId, promoterId, name, roleInBand, List.of(), true, now, now);
     }
 
-    public static BandMember reconstitute(BandMemberId id, ArtistId artistId, PromoterId promoterId,
-                                           Name name, String roleInBand, List<IdentityDocument> documents,
-                                           boolean active, Instant createdAt, Instant updatedAt) {
+    public static BandMember reconstitute(BandMemberId id, ArtistId artistId, PromoterId promoterId, Name name, String roleInBand,
+                                          List<IdentityDocument> documents, boolean active, Instant createdAt, Instant updatedAt) {
         return new BandMember(id, artistId, promoterId, name, roleInBand, documents, active, createdAt, updatedAt);
     }
 
-    // ── Comportamiento ─────────────────────────────────────────────────────────
-
-    /** Añade el documento o, si ya existe uno del mismo tipo, lo reemplaza (renovación). */
+    /** Añade el documento; si ya tenía uno de ese tipo, lo sustituye. */
     public void addOrRenewDocument(IdentityDocument document) {
-        Objects.requireNonNull(document, "document is required");
-        documents.removeIf(d -> d.type() == document.type());
+        documents.removeIf(current -> current.type() == document.type());
         documents.add(document);
         updatedAt = Instant.now();
     }
 
-    public void removeDocument(IdentityDocumentType type) {
-        documents.removeIf(d -> d.type() == type);
-        updatedAt = Instant.now();
+    /** Los que caducan como tarde ese día, incluidos los ya caducados. Los que no caducan no salen. */
+    public List<IdentityDocument> documentsExpiringBy(LocalDate day) {
+        return documents.stream().filter(document -> document.expiryDate() != null && !document.expiryDate().isAfter(day)).toList();
     }
 
-    public List<IdentityDocument> documentsExpiringBefore(LocalDate cutoff) {
-        return documents.stream()
-                .filter(d -> d.isExpiringBefore(cutoff))
-                .toList();
-    }
-
-    public void updateRoleInBand(String roleInBand) {
-        this.roleInBand = roleInBand;
-        this.updatedAt = Instant.now();
-    }
-
-    public void updateProfile(Name name, String roleInBand) {
-        this.name = Objects.requireNonNull(name, "Name is required");
-        this.roleInBand = roleInBand;
-        this.updatedAt = Instant.now();
-    }
-
-    public void deactivate() {
-        this.active = false;
-        this.updatedAt = Instant.now();
-    }
-
-    // ── Getters ────────────────────────────────────────────────────────────────
-
-    public BandMemberId           getId()          { return id; }
-    public ArtistId               getArtistId()    { return artistId; }
-    public PromoterId             getPromoterId()  { return promoterId; }
-    public Name                   getName()        { return name; }
-    public String                 getRoleInBand()  { return roleInBand; }
-    public List<IdentityDocument> getDocuments()   { return Collections.unmodifiableList(documents); }
-    public boolean                isActive()       { return active; }
-    public Instant                getCreatedAt()   { return createdAt; }
-    public Instant                getUpdatedAt()   { return updatedAt; }
+    public BandMemberId           getId()         { return id; }
+    public ArtistId               getArtistId()   { return artistId; }
+    public PromoterId             getPromoterId() { return promoterId; }
+    public Name                   getName()       { return name; }
+    public String                 getRoleInBand() { return roleInBand; }
+    public List<IdentityDocument> getDocuments()  { return List.copyOf(documents); }
+    public boolean                isActive()      { return active; }
+    public Instant                getCreatedAt()  { return createdAt; }
+    public Instant                getUpdatedAt()  { return updatedAt; }
 }

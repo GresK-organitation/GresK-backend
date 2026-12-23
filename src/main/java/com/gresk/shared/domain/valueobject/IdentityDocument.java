@@ -30,10 +30,6 @@ public record IdentityDocument(
         issuingCountry = issuingCountry.trim();
     }
 
-    public boolean isExpiringBefore(LocalDate cutoff) {
-        return expiryDate != null && !expiryDate.isAfter(cutoff);
-    }
-
     public static IdentityDocument of(IdentityDocumentType type, String documentNumber,
                                        String issuingCountry, LocalDate expiryDate) {
         return new IdentityDocument(type, documentNumber, issuingCountry, expiryDate);

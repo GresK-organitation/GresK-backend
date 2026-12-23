@@ -8,6 +8,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDate;
+import java.time.Year;
 import java.time.YearMonth;
 
 @Component
@@ -19,25 +20,20 @@ public class SpotifyArtistMetricsAdapter implements ArtistMetricsPort {
     @Override
     public ArtistMetricsReading fetchMetrics(String spotifyArtistId) {
         SpotifyDto.ArtistDetailResponse detail = spotify.artistDetail(spotifyArtistId);
-        SpotifyDto.AlbumSearchResponse  albums = spotify.latestAlbums(spotifyArtistId, 1);
-
-        return new ArtistMetricsReading(
-                detail.popularity(),
-                detail.followers().total(),
-                parseReleaseDate(albums),
-                albums.total()
-        );
+        SpotifyDto.AlbumSearchResponse albums = spotify.latestAlbums(spotifyArtistId, 1);
+        return new ArtistMetricsReading(detail.popularity(), detail.followers().total(),
+                albums.items().isEmpty() ? null : releaseDate(albums.items().getFirst()), albums.total());
     }
 
-    private LocalDate parseReleaseDate(SpotifyDto.AlbumSearchResponse albums) {
-        if (albums.items().isEmpty()) return null;
-        SpotifyDto.AlbumItemDTO item = albums.items().get(0);
-        if (item.releaseDate() == null || item.releaseDate().isBlank()) return null;
-        return switch (item.releaseDatePrecision()) {
-            case "day"   -> LocalDate.parse(item.releaseDate());
-            case "month" -> YearMonth.parse(item.releaseDate()).atDay(1);
-            case "year"  -> LocalDate.of(Integer.parseInt(item.releaseDate()), 1, 1);
-            default      -> null;
+    /** Spotify da a veces solo el año o el mes: cuenta como su primer día. */
+    private static LocalDate releaseDate(SpotifyDto.AlbumItemDTO album) {
+        String date = album.releaseDate();
+        if (date == null || date.isBlank()) return null;
+        return switch (album.releaseDatePrecision()) {
+            case "day" -> LocalDate.parse(date);
+            case "month" -> YearMonth.parse(date).atDay(1);
+            case "year" -> Year.parse(date).atDay(1);
+            default -> null;
         };
     }
 }

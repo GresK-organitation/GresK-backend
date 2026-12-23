@@ -10,11 +10,6 @@ import org.springframework.stereotype.Component;
 
 import java.util.List;
 
-/**
- * Adaptador de infraestructura que implementa SpotifyArtistSearchPort.
- * Llama a la Spotify Web API para buscar artistas por nombre y mapea
- * la respuesta al DTO de aplicación.
- */
 @Slf4j
 @Component
 @RequiredArgsConstructor
@@ -25,38 +20,19 @@ public class SpotifyArtistSearchAdapter implements SpotifyArtistSearchPort {
     @Override
     public List<SpotifyArtistSuggestion> searchByName(String name, int limit) {
         try {
-            SpotifyDto.SpotifyArtistSearchResponse response =
-                    spotify.searchArtists(name, limit);
-
-            if (response == null || response.artists() == null
-                    || response.artists().items() == null) {
-                return List.of();
-            }
-
-            return response.artists().items().stream()
-                    .map(this::toDTO)
-                    .toList();
-
-        } catch (Exception e) {
-            log.error("Spotify artist search failed for name '{}': {}", name, e.getMessage());
+            SpotifyDto.SpotifyArtistSearchResponse response = spotify.searchArtists(name, limit);
+            if (response == null || response.artists() == null || response.artists().items() == null) return List.of();
+            return response.artists().items().stream().map(SpotifyArtistSearchAdapter::toSuggestion).toList();
+        } catch (RuntimeException e) {   // red, límite de peticiones o circuito abierto: se da de alta sin vincular
+            log.warn("Spotify artist search failed", e);
             return List.of();
         }
     }
 
-    private SpotifyArtistSuggestion toDTO(SpotifyDto.SpotifyArtistResultDTO artist) {
-        String imageUrl = (artist.images() != null && !artist.images().isEmpty())
-                ? artist.images().get(0).url()
-                : null;
-
-        int followers = (artist.followers() != null) ? artist.followers().total() : 0;
-
-        return new SpotifyArtistSuggestion(
-                artist.id(),
-                artist.name(),
-                imageUrl,
-                artist.genres() != null ? artist.genres() : List.of(),
-                artist.popularity(),
-                followers
-        );
+    private static SpotifyArtistSuggestion toSuggestion(SpotifyDto.SpotifyArtistResultDTO artist) {
+        boolean hasImage = artist.images() != null && !artist.images().isEmpty();
+        return new SpotifyArtistSuggestion(artist.id(), artist.name(), hasImage ? artist.images().getFirst().url() : null,
+                artist.genres() == null ? List.of() : artist.genres(), artist.popularity(),
+                artist.followers() == null ? 0 : artist.followers().total());
     }
 }

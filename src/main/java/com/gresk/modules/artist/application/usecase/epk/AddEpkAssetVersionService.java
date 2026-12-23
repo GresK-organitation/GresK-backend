@@ -2,37 +2,37 @@ package com.gresk.modules.artist.application.usecase.epk;
 
 import com.gresk.modules.artist.application.command.epk.AddEpkAssetVersionCommand;
 import com.gresk.modules.artist.application.port.in.epk.AddEpkAssetVersionUseCase;
-import com.gresk.modules.artist.domain.exception.epk.EpkAssetNotFoundException;
 import com.gresk.modules.artist.domain.model.epk.EpkAsset;
-import com.gresk.modules.artist.domain.model.epk.EpkAssetId;
 import com.gresk.modules.artist.domain.port.out.epk.EpkAssetRepository;
-import com.gresk.shared.domain.id.PromoterId;
+import com.gresk.shared.domain.FileUpload;
 import com.gresk.shared.domain.port.out.RawFileStoragePort;
-import com.gresk.shared.domain.valueobject.AssetId;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionOperations;
 
+/** Comprueba antes de subir que el material admite versiones, y vuelve a comprobarlo al guardar. */
 @Service
 @RequiredArgsConstructor
-@Transactional
 public class AddEpkAssetVersionService implements AddEpkAssetVersionUseCase {
 
-    private final EpkAssetRepository epkAssetRepository;
-    private final RawFileStoragePort     rawFileStorage;
+    private final OwnedEpkAssets ownedAssets;
+    private final EpkAssetRepository assets;
+    private final RawFileStoragePort storage;
+    private final TransactionOperations transaction;
 
     @Override
     public EpkAsset execute(AddEpkAssetVersionCommand command) {
-        PromoterId promoterId = PromoterId.of(command.promoterId());
-        EpkAssetId epkAssetId = EpkAssetId.of(command.epkAssetId());
+        EpkAsset current = find(command);
+        current.requireNotArchived();
+        FileUpload file = command.file();
+        return storage.uploadThen(file, EpkFolders.of(current.getArtistId()), stored -> transaction.execute(status -> {
+            EpkAsset asset = find(command);
+            asset.addVersion(stored, file.filename(), file.contentType(), file.size(), command.promoterId().toString());
+            return assets.save(asset);
+        }));
+    }
 
-        EpkAsset asset = epkAssetRepository.findByIdAndPromoterId(epkAssetId, promoterId)
-                .orElseThrow(() -> new EpkAssetNotFoundException(command.epkAssetId()));
-
-        AssetId storedFile = rawFileStorage.upload(command.file(), "artists/epk/" + asset.getArtistId().value());
-        asset.addVersion(storedFile, command.file().filename(),
-                command.file().contentType(), command.file().size(), command.uploadedByUserId());
-
-        return epkAssetRepository.save(asset);
+    private EpkAsset find(AddEpkAssetVersionCommand command) {
+        return ownedAssets.find(command.artistId(), command.epkAssetId(), command.promoterId());
     }
 }

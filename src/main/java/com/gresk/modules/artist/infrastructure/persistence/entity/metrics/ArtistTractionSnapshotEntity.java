@@ -1,7 +1,18 @@
 package com.gresk.modules.artist.infrastructure.persistence.entity.metrics;
 
-import jakarta.persistence.*;
-import lombok.*;
+import jakarta.persistence.CollectionTable;
+import jakarta.persistence.Column;
+import jakarta.persistence.ElementCollection;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.Table;
+import lombok.AccessLevel;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import org.hibernate.annotations.Immutable;
 
 import java.time.Instant;
 import java.time.LocalDate;
@@ -9,15 +20,14 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
+/** Sin {@code @Version}: una medición se inserta y no se modifica nunca. */
 @Entity
-@Table(
-        name = "artist_traction_snapshot",
-        uniqueConstraints = @UniqueConstraint(name = "uq_traction_artist_date", columnNames = {"artist_id", "snapshot_date"})
-)
+@Immutable
+@Table(name = "artist_traction_snapshot")
 @Getter
 @Builder
-@NoArgsConstructor
-@AllArgsConstructor
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
+@AllArgsConstructor(access = AccessLevel.PRIVATE)
 public class ArtistTractionSnapshotEntity {
 
     @Id
@@ -35,16 +45,11 @@ public class ArtistTractionSnapshotEntity {
     @Column(name = "bandsintown_upcoming_shows")
     private Integer bandsintownUpcomingShows;
 
-    @ElementCollection(fetch = FetchType.EAGER)
+    @ElementCollection
     @CollectionTable(name = "artist_traction_city_audience", joinColumns = @JoinColumn(name = "snapshot_id"))
     @Builder.Default
     private List<CityAudienceEmbeddable> cityAudience = new ArrayList<>();
 
-    @Column(name = "created_at", nullable = false, updatable = false)
+    @Column(name = "created_at", nullable = false)
     private Instant createdAt;
-
-    @PrePersist
-    void onCreate() {
-        if (createdAt == null) createdAt = Instant.now();
-    }
 }

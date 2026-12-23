@@ -1,54 +1,47 @@
 package com.gresk.modules.artist.infrastructure.persistence.mapper.roster;
 
 import com.gresk.modules.artist.domain.model.roster.BillingDetails;
+import com.gresk.modules.artist.domain.model.roster.RosterContact;
 import com.gresk.modules.artist.domain.model.roster.RosterMember;
 import com.gresk.modules.artist.domain.model.roster.RosterMemberId;
 import com.gresk.modules.artist.infrastructure.persistence.entity.roster.RosterMemberEntity;
 import com.gresk.shared.domain.id.ArtistId;
 import com.gresk.shared.domain.id.PromoterId;
-import com.gresk.shared.domain.valueobject.Email;
 import com.gresk.shared.domain.valueobject.Name;
+import com.gresk.shared.domain.valueobject.Email;
 import org.springframework.stereotype.Component;
 
 @Component
 public class RosterMemberEntityMapper {
 
-    public RosterMember toDomain(RosterMemberEntity e) {
-        return RosterMember.reconstitute(
-                RosterMemberId.of(e.getId()),
-                ArtistId.of(e.getArtistId()),
-                PromoterId.of(e.getPromoterId()),
-                Name.reconstitute(e.getName()),
-                e.getRole(),
-                e.getPhone(),
-                e.getEmail() != null ? Email.reconstitute(e.getEmail()) : null,
-                BillingDetails.reconstitute(e.getBillingLegalName(), e.getBillingTaxId(),
-                        e.getBillingAddress(), e.getBillingIban()),
-                e.isPrimaryContact(),
-                e.isActive(),
-                e.getCreatedAt(),
-                e.getUpdatedAt()
-        );
+    public RosterMember toDomain(RosterMemberEntity entity) {
+        RosterContact contact = new RosterContact(Name.reconstitute(entity.getName()), entity.getRole(), entity.getPhone(),
+                entity.getEmail() == null ? null : Email.reconstitute(entity.getEmail()),
+                new BillingDetails(entity.getBillingLegalName(), entity.getBillingTaxId(), entity.getBillingAddress(),
+                        entity.getBillingIban()));
+        return RosterMember.reconstitute(RosterMemberId.of(entity.getId()), ArtistId.of(entity.getArtistId()),
+                PromoterId.of(entity.getPromoterId()), contact, entity.isPrimaryContact(), entity.isActive(), entity.getCreatedAt(),
+                entity.getUpdatedAt());
     }
 
-    public RosterMemberEntity toEntity(RosterMember m) {
-        BillingDetails billing = m.getBillingDetails();
+    public RosterMemberEntity toEntity(RosterMember member) {
+        RosterContact contact = member.getContact();
         return RosterMemberEntity.builder()
-                .id(m.getId().value())
-                .artistId(m.getArtistId().value())
-                .promoterId(m.getPromoterId().value())
-                .name(m.getName().value())
-                .role(m.getRole())
-                .phone(m.getPhone())
-                .email(m.getEmail() != null ? m.getEmail().value() : null)
-                .billingLegalName(billing != null ? billing.legalName() : null)
-                .billingTaxId(billing != null ? billing.taxId() : null)
-                .billingAddress(billing != null ? billing.billingAddress() : null)
-                .billingIban(billing != null ? billing.iban() : null)
-                .primaryContact(m.isPrimary())
-                .active(m.isActive())
-                .createdAt(m.getCreatedAt())
-                .updatedAt(m.getUpdatedAt())
+                .id(member.getId().value())
+                .artistId(member.getArtistId().value())
+                .promoterId(member.getPromoterId().value())
+                .name(contact.name().value())
+                .role(contact.role())
+                .phone(contact.phone())
+                .email(contact.email() == null ? null : contact.email().value())
+                .billingLegalName(contact.billing().legalName())
+                .billingTaxId(contact.billing().taxId())
+                .billingAddress(contact.billing().address())
+                .billingIban(contact.billing().iban())
+                .primaryContact(member.isPrimary())
+                .active(member.isActive())
+                .createdAt(member.getCreatedAt())
+                .updatedAt(member.getUpdatedAt())
                 .build();
     }
 }

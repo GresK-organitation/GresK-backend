@@ -5,8 +5,10 @@ import com.gresk.shared.domain.id.ArtistId;
 
 import java.util.Optional;
 
+/** Cómo se presenta cada artista en Explora. */
 public interface ArtistExploreProfileRepository {
 
+    /** Vacío si la promotora nunca lo ha editado. */
     Optional<ArtistExploreProfile> findByArtistId(ArtistId artistId);
 
     void save(ArtistId artistId, ArtistExploreProfile profile);

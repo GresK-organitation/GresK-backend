@@ -1,12 +1,10 @@
 package com.gresk.modules.artist.application.command.roster;
 
-import java.time.LocalDate;
+import com.gresk.shared.domain.valueobject.IdentityDocumentType;
 
-public record UpdateBandMemberDocumentCommand(
-        String bandMemberId,
-        String promoterId,
-        String documentType,
-        String documentNumber,
-        String issuingCountry,
-        LocalDate expiryDate
-) {}
+import java.time.LocalDate;
+import java.util.UUID;
+
+/** @param expiryDate {@code null} si el documento no caduca */
+public record UpdateBandMemberDocumentCommand(UUID artistId, UUID bandMemberId, UUID promoterId, IdentityDocumentType documentType,
+                                              String documentNumber, String issuingCountry, LocalDate expiryDate) {}

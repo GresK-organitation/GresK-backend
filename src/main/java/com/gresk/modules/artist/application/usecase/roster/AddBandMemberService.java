@@ -2,6 +2,7 @@ package com.gresk.modules.artist.application.usecase.roster;
 
 import com.gresk.modules.artist.application.command.roster.AddBandMemberCommand;
 import com.gresk.modules.artist.application.port.in.roster.AddBandMemberUseCase;
+import com.gresk.modules.artist.application.usecase.profile.OwnedArtists;
 import com.gresk.modules.artist.domain.model.roster.BandMember;
 import com.gresk.modules.artist.domain.port.out.roster.BandMemberRepository;
 import com.gresk.shared.domain.id.ArtistId;
@@ -16,16 +17,13 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional
 public class AddBandMemberService implements AddBandMemberUseCase {
 
-    private final BandMemberRepository bandMemberRepository;
+    private final OwnedArtists artists;
+    private final BandMemberRepository members;
 
     @Override
     public BandMember execute(AddBandMemberCommand command) {
-        BandMember member = BandMember.create(
-                ArtistId.of(command.artistId()),
-                PromoterId.of(command.promoterId()),
-                Name.of(command.name()),
-                command.roleInBand()
-        );
-        return bandMemberRepository.save(member);
+        ArtistId artistId = artists.require(command.artistId(), command.promoterId());
+        return members.save(BandMember.create(artistId, PromoterId.of(command.promoterId()), Name.of(command.name()),
+                command.roleInBand()));
     }
 }

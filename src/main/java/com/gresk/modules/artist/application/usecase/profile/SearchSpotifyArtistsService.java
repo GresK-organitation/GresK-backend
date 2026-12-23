@@ -14,10 +14,10 @@ public class SearchSpotifyArtistsService implements SearchSpotifyArtistsUseCase 
 
     private static final int MAX_RESULTS = 5;
 
-    private final SpotifyArtistSearchPort spotifyArtistSearchPort;
+    private final SpotifyArtistSearchPort spotify;
 
     @Override
     public List<SpotifyArtistSuggestion> execute(String name) {
-        return spotifyArtistSearchPort.searchByName(name, MAX_RESULTS);
+        return spotify.searchByName(name.trim(), MAX_RESULTS);
     }
 }

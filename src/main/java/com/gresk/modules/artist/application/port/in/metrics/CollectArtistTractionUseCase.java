@@ -1,7 +1,7 @@
 package com.gresk.modules.artist.application.port.in.metrics;
 
-/** Invocado por el scheduler; itera todos los artistas con nombre vinculable a Bandsintown. */
+/** Guarda la tracción de hoy en Bandsintown de todos los artistas. Se puede repetir: no mide dos veces el mismo día. */
 public interface CollectArtistTractionUseCase {
+
     void execute();
-    void purgeOlderThan(int retentionDays);
 }

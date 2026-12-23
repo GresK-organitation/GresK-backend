@@ -133,11 +133,11 @@ class ArtistListIT extends AbstractIntegrationTest {
     // ── helpers ──────────────────────────────────────────────────────────────
 
     private JsonNode list(UUID promoter) throws Exception {
-        MvcResult result = mvc.perform(get("/api/v1/artists/me")
+        MvcResult result = mvc.perform(get("/api/v1/artists/me").param("size", "100")
                         .with(authentication(auth(promoter, "ROLE_PROMOTER"))))
                 .andExpect(status().isOk())
                 .andReturn();
-        return objectMapper.readTree(result.getResponse().getContentAsString());
+        return objectMapper.readTree(result.getResponse().getContentAsString()).get("content");
     }
 
     private static JsonNode byName(JsonNode artists, String name) {

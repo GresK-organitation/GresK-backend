@@ -10,15 +10,13 @@ import java.time.LocalDate;
 import java.util.Optional;
 import java.util.UUID;
 
-public interface ArtistMetricsSnapshotJpaRepository
-        extends JpaRepository<ArtistMetricsSnapshotEntity, UUID> {
+public interface ArtistMetricsSnapshotJpaRepository extends JpaRepository<ArtistMetricsSnapshotEntity, UUID> {
 
-    @Modifying
-    @Query("DELETE FROM ArtistMetricsSnapshotEntity s WHERE s.snapshotDate < :cutoff")
-    void deleteBySnapshotDateBefore(@Param("cutoff") LocalDate cutoff);
+    boolean existsByArtistIdAndSnapshotDate(UUID artistId, LocalDate snapshotDate);
 
     Optional<ArtistMetricsSnapshotEntity> findFirstByArtistIdOrderBySnapshotDateDesc(UUID artistId);
 
-    Optional<ArtistMetricsSnapshotEntity> findFirstByArtistIdAndSnapshotDateBeforeOrderBySnapshotDateDesc(
-            UUID artistId, LocalDate before);
+    @Modifying
+    @Query("DELETE FROM ArtistMetricsSnapshotEntity s WHERE s.snapshotDate < :cutoff")
+    int deleteOlderThan(@Param("cutoff") LocalDate cutoff);
 }

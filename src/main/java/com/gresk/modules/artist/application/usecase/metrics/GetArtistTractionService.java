@@ -1,6 +1,7 @@
 package com.gresk.modules.artist.application.usecase.metrics;
 
 import com.gresk.modules.artist.application.port.in.metrics.GetArtistTractionUseCase;
+import com.gresk.modules.artist.application.usecase.profile.OwnedArtists;
 import com.gresk.modules.artist.domain.exception.metrics.ArtistTractionNotFoundException;
 import com.gresk.modules.artist.domain.model.metrics.ArtistTractionSnapshot;
 import com.gresk.modules.artist.domain.port.out.metrics.ArtistTractionSnapshotRepository;
@@ -9,16 +10,19 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.UUID;
+
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
 public class GetArtistTractionService implements GetArtistTractionUseCase {
 
-    private final ArtistTractionSnapshotRepository snapshotRepository;
+    private final OwnedArtists artists;
+    private final ArtistTractionSnapshotRepository snapshots;
 
     @Override
-    public ArtistTractionSnapshot execute(String artistId) {
-        return snapshotRepository.findLatestByArtistId(ArtistId.of(artistId))
-                .orElseThrow(() -> new ArtistTractionNotFoundException(artistId));
+    public ArtistTractionSnapshot execute(UUID artistId, UUID promoterId) {
+        ArtistId id = artists.require(artistId, promoterId);
+        return snapshots.findLatestByArtistId(id).orElseThrow(() -> new ArtistTractionNotFoundException(id));
     }
 }
