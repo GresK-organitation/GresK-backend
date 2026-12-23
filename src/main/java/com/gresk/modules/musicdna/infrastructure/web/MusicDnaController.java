@@ -1,13 +1,15 @@
 package com.gresk.modules.musicdna.infrastructure.web;
 
-import com.gresk.shared.infrastructure.security.SecurityContextService;
-import com.gresk.modules.musicdna.application.usecase.GetMyMusicDnaHistoryUseCase;
-import com.gresk.modules.musicdna.application.usecase.GetMyMusicDnaUseCase;
-import com.gresk.modules.musicdna.application.usecase.GetUserMusicDnaUseCase;
-import com.gresk.modules.musicdna.domain.exception.MusicDnaNotFoundException;
-import com.gresk.modules.musicdna.domain.model.UserMusicDna;
+import com.gresk.modules.musicdna.application.port.in.GetMyMusicDnaHistoryUseCase;
+import com.gresk.modules.musicdna.application.port.in.GetMyMusicDnaUseCase;
+import com.gresk.modules.musicdna.application.port.in.GetUserMusicDnaUseCase;
+import com.gresk.modules.musicdna.infrastructure.web.dto.UserMusicDnaResponse;
+import com.gresk.modules.musicdna.infrastructure.web.mapper.MusicDnaWebMapper;
 import com.gresk.shared.domain.id.UserId;
+import com.gresk.shared.infrastructure.security.SecurityContextService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -19,47 +21,46 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/v1/users")
 @RequiredArgsConstructor
-@Tag(name = "Music DNA", description = "Perfil de 6 dimensiones de cómo el usuario vive la música en directo")
+@PreAuthorize("isAuthenticated()")
+@Tag(name = "ADN musical", description = "Cómo vive cada persona la música en directo, en seis dimensiones")
 public class MusicDnaController {
 
-    private final GetMyMusicDnaUseCase        getMyMusicDnaUseCase;
-    private final GetUserMusicDnaUseCase      getUserMusicDnaUseCase;
-    private final GetMyMusicDnaHistoryUseCase getMyMusicDnaHistoryUseCase;
-    private final SecurityContextService      securityContextService;
-    private final UserMusicDnaResponseMapper  mapper;
+    private final GetMyMusicDnaUseCase getMine;
+    private final GetUserMusicDnaUseCase getOther;
+    private final GetMyMusicDnaHistoryUseCase getHistory;
+    private final SecurityContextService security;
+    private final MusicDnaWebMapper mapper;
 
     @GetMapping("/me/music-dna")
-    @PreAuthorize("isAuthenticated()")
-    @Operation(summary = "ADN Musical del usuario autenticado")
+    @Operation(summary = "Mi ADN musical")
+    @ApiResponse(responseCode = "200", description = "El último calculado; si tiene más de 30 días se recalcula en segundo plano")
+    @ApiResponse(responseCode = "204", description = "Todavía no está calculado")
     public ResponseEntity<UserMusicDnaResponse> getMine() {
-        UserId userId = UserId.of(securityContextService.currentUserId());
-
-        return getMyMusicDnaUseCase.execute(userId)
-                .map(dna -> ResponseEntity.ok(mapper.toResponse(dna)))
-                .orElse(ResponseEntity.noContent().build());
+        return getMine.execute(currentUser()).map(mapper::toResponse).map(ResponseEntity::ok).orElse(ResponseEntity.noContent().build());
     }
 
     @GetMapping("/{userId}/music-dna")
-    @PreAuthorize("isAuthenticated()")
-    @Operation(summary = "ADN Musical de otro usuario (visible a cualquier usuario autenticado)")
-    public ResponseEntity<UserMusicDnaResponse> getOther(@PathVariable String userId) {
-        return getUserMusicDnaUseCase.execute(UserId.from(userId))
-                .map(dna -> ResponseEntity.ok(mapper.toResponse(dna)))
-                .orElseThrow(() -> new MusicDnaNotFoundException("Music DNA not found for user: " + userId));
+    @Operation(summary = "El ADN musical de otra persona")
+    @ApiResponse(responseCode = "200", description = "Su último ADN calculado")
+    @ApiResponse(responseCode = "404", description = "Esa persona no existe o no lo tiene calculado")
+    public UserMusicDnaResponse getOther(@PathVariable UUID userId) {
+        return mapper.toResponse(getOther.execute(UserId.of(userId)));
     }
 
     @GetMapping("/me/music-dna/history")
-    @PreAuthorize("isAuthenticated()")
-    @Operation(summary = "Histórico de snapshots del ADN Musical del usuario autenticado")
-    public ResponseEntity<List<UserMusicDnaResponse>> getMyHistory(
-            @RequestParam(defaultValue = "12") int limit) {
-        UserId userId = UserId.of(securityContextService.currentUserId());
+    @Operation(summary = "Cómo ha ido cambiando mi ADN musical")
+    @ApiResponse(responseCode = "200", description = "Los últimos cálculos, el más reciente primero")
+    public List<UserMusicDnaResponse> getHistory(
+            @Parameter(description = "De 1 a 52; fuera de ahí se usa el extremo más cercano") @RequestParam(defaultValue = "12") int limit) {
+        return getHistory.execute(currentUser(), limit).stream().map(mapper::toResponse).toList();
+    }
 
-        List<UserMusicDna> history = getMyMusicDnaHistoryUseCase.execute(userId, limit);
-        return ResponseEntity.ok(history.stream().map(mapper::toResponse).toList());
+    private UserId currentUser() {
+        return UserId.of(security.currentUserId());
     }
 }

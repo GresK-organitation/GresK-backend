@@ -1,10 +1,10 @@
 package com.gresk.modules.musicdna.integration;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.gresk.modules.musicdna.application.usecase.CalculateUserMusicDnaUseCase;
-import com.gresk.modules.musicdna.application.usecase.RecalculateStaleMusicDnaUseCase;
+import com.gresk.modules.musicdna.application.port.in.CalculateUserMusicDnaUseCase;
+import com.gresk.modules.musicdna.application.port.in.RecalculateActiveUsersMusicDnaUseCase;
 import com.gresk.shared.domain.id.UserId;
 import com.gresk.support.CommunityIntegrationTest;
+import com.fasterxml.jackson.databind.JsonNode;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -26,7 +26,7 @@ class MusicDnaIT extends CommunityIntegrationTest {
     private static final UUID OTHER_PROMOTER = UUID.fromString("11111111-1111-1111-1111-111111111102");
 
     @Autowired private CalculateUserMusicDnaUseCase calculate;
-    @Autowired private RecalculateStaleMusicDnaUseCase recalculateAll;
+    @Autowired private RecalculateActiveUsersMusicDnaUseCase recalculateAll;
 
     @Test
     @DisplayName("Sin calcular, el propio es 204 y el de otra persona 404; calculado, lo ven los dos")

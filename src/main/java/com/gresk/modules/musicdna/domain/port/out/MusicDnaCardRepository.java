@@ -6,7 +6,8 @@ import com.gresk.shared.domain.id.UserId;
 import java.util.Optional;
 
 public interface MusicDnaCardRepository {
-    MusicDnaCard save(MusicDnaCard card);
+
+    void save(MusicDnaCard card);
 
     Optional<MusicDnaCard> findByShareToken(String shareToken);
 

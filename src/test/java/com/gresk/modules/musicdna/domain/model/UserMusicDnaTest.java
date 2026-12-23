@@ -1,16 +1,19 @@
 package com.gresk.modules.musicdna.domain.model;
 
-import com.gresk.modules.musicdna.domain.port.out.MusicDnaSignals;
 import com.gresk.shared.domain.id.UserId;
 import org.junit.jupiter.api.Test;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class UserMusicDnaTest {
@@ -32,12 +35,12 @@ class UserMusicDnaTest {
 
         UserMusicDna dna = UserMusicDna.calculate(userId, signals);
 
-        assertEquals(userId, dna.getUserId());
-        assertEquals("Obsesivo", dna.getIntensidad().label());     // 4 docs / 1 mes = 4.0 -> satura en Obsesivo
-        assertEquals("Omnívoro", dna.getDiversidad().label());     // 2 géneros / sqrt(4) = 1.0 -> por encima de 0.8
-        assertEquals(DnaDataSufficiency.EMERGING, dna.getDataSufficiency()); // 4 docs -> [3,9]
+        assertEquals(userId, dna.userId());
+        assertEquals("Obsesivo", dna.score(MusicDnaDimension.INTENSIDAD).label());     // 4 docs / 1 mes = 4.0 -> satura en Obsesivo
+        assertEquals("Omnívoro", dna.score(MusicDnaDimension.DIVERSIDAD).label());     // 2 géneros / sqrt(4) = 1.0 -> por encima de 0.8
+        assertEquals(DnaDataSufficiency.EMERGING, dna.dataSufficiency()); // 4 docs -> [3,9]
         // La frase resumen contiene exactamente 3 adjetivos separados por " · "
-        List<String> phraseParts = List.of(dna.getSummaryPhrase().split(" · "));
+        List<String> phraseParts = List.of(dna.summaryPhrase().split(" · "));
         assertEquals(3, phraseParts.size());
     }
 
@@ -48,9 +51,9 @@ class UserMusicDnaTest {
 
         UserMusicDna dna = UserMusicDna.calculate(userId, signals);
 
-        assertEquals("Sin datos suficientes", dna.getSummaryPhrase());
-        assertEquals(0, dna.getIntensidad().score().compareTo(java.math.BigDecimal.ZERO));
-        assertEquals(DnaDataSufficiency.INSUFFICIENT, dna.getDataSufficiency());
+        assertEquals("Sin datos suficientes", dna.summaryPhrase());
+        assertEquals(0, dna.score(MusicDnaDimension.INTENSIDAD).score().compareTo(java.math.BigDecimal.ZERO));
+        assertEquals(DnaDataSufficiency.INSUFFICIENT, dna.dataSufficiency());
     }
 
     @Test
@@ -69,7 +72,27 @@ class UserMusicDnaTest {
 
         UserMusicDna dna = UserMusicDna.calculate(userId, signals);
 
-        assertEquals("Irrefutable", dna.getAutenticidad().label());
-        assertTrue(dna.getSummaryPhrase().contains("Irrefutable"));
+        assertEquals("Irrefutable", dna.score(MusicDnaDimension.AUTENTICIDAD).label());
+        assertTrue(dna.summaryPhrase().contains("Irrefutable"));
+    }
+
+    @Test
+    void seQuedaAnticuadoALos30Dias() {
+        UserMusicDna dna = MusicDnaFixtures.dna(userId, 4);
+        assertFalse(dna.isStale(dna.calculatedAt().plus(Duration.ofDays(30))));
+        assertTrue(dna.isStale(dna.calculatedAt().plus(Duration.ofDays(31))));
+    }
+
+    @Test
+    void soloSeComparteAPartirDeTresConciertos() {
+        assertFalse(MusicDnaFixtures.dna(userId, 2).isShareable());
+        assertTrue(MusicDnaFixtures.dna(userId, 3).isShareable());
+    }
+
+    @Test
+    void necesitaLasSeisNotas() {
+        Map<MusicDnaDimension, DimensionScore> oneScore = Map.of(MusicDnaDimension.LOCALISMO, DimensionScore.none());
+        assertThrows(IllegalArgumentException.class,
+                () -> new UserMusicDna(userId, oneScore, "", Instant.now(), DnaDataSufficiency.EMERGING));
     }
 }

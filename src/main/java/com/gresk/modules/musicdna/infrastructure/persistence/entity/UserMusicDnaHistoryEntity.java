@@ -1,19 +1,23 @@
 package com.gresk.modules.musicdna.infrastructure.persistence.entity;
 
-import jakarta.persistence.*;
-import lombok.*;
+import jakarta.persistence.Column;
+import jakarta.persistence.Embedded;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import org.hibernate.annotations.Immutable;
 
-import java.math.BigDecimal;
-import java.time.Instant;
 import java.util.UUID;
 
+/** Un cálculo pasado. Solo se añaden, así que no lleva versión. */
 @Entity
+@Immutable
 @Table(name = "user_music_dna_history")
 @Getter
-@Setter
-@Builder
-@NoArgsConstructor
-@AllArgsConstructor
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class UserMusicDnaHistoryEntity {
 
     @Id
@@ -22,48 +26,12 @@ public class UserMusicDnaHistoryEntity {
     @Column(name = "user_id", nullable = false)
     private UUID userId;
 
-    @Column(name = "intensidad_score", nullable = false)
-    private BigDecimal intensidadScore;
+    @Embedded
+    private MusicDnaSnapshot snapshot;
 
-    @Column(name = "intensidad_label", nullable = false, length = 30)
-    private String intensidadLabel;
-
-    @Column(name = "diversidad_score", nullable = false)
-    private BigDecimal diversidadScore;
-
-    @Column(name = "diversidad_label", nullable = false, length = 30)
-    private String diversidadLabel;
-
-    @Column(name = "criticidad_score", nullable = false)
-    private BigDecimal criticidadScore;
-
-    @Column(name = "criticidad_label", nullable = false, length = 30)
-    private String criticidadLabel;
-
-    @Column(name = "localismo_score", nullable = false)
-    private BigDecimal localismoScore;
-
-    @Column(name = "localismo_label", nullable = false, length = 30)
-    private String localismoLabel;
-
-    @Column(name = "antiguedad_score", nullable = false)
-    private BigDecimal antiguedadScore;
-
-    @Column(name = "antiguedad_label", nullable = false, length = 30)
-    private String antiguedadLabel;
-
-    @Column(name = "autenticidad_score", nullable = false)
-    private BigDecimal autenticidadScore;
-
-    @Column(name = "autenticidad_label", nullable = false, length = 30)
-    private String autenticidadLabel;
-
-    @Column(name = "data_sufficiency", nullable = false, length = 20)
-    private String dataSufficiency;
-
-    @Column(name = "summary_phrase", nullable = false, length = 200)
-    private String summaryPhrase;
-
-    @Column(name = "calculated_at", nullable = false)
-    private Instant calculatedAt;
+    public UserMusicDnaHistoryEntity(UUID userId, MusicDnaSnapshot snapshot) {
+        this.id = UUID.randomUUID();
+        this.userId = userId;
+        this.snapshot = snapshot;
+    }
 }

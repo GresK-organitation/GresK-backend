@@ -1,107 +1,71 @@
 package com.gresk.modules.musicdna.domain.model;
 
-import com.gresk.modules.musicdna.domain.port.out.MusicDnaSignals;
 import com.gresk.shared.domain.id.UserId;
 
+import java.time.Duration;
 import java.time.Instant;
+import java.util.Collections;
 import java.util.Comparator;
+import java.util.EnumMap;
+import java.util.EnumSet;
+import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 /**
- * Perfil de 6 dimensiones de cómo un usuario vive la música en directo.
- * Agregado materializado: se recalcula por completo cada vez (nunca se
- * muta una dimensión aislada), ver {@link #calculate(UserId, MusicDnaSignals)}.
+ * Cómo vive una persona la música en directo, en seis dimensiones. Es una foto: cada cálculo sustituye a la anterior entera.
+ *
+ * @param scores        una nota por dimensión
+ * @param summaryPhrase las etiquetas de las tres dimensiones con más nota
  */
-public final class UserMusicDna {
+public record UserMusicDna(UserId userId, Map<MusicDnaDimension, DimensionScore> scores, String summaryPhrase, Instant calculatedAt,
+                           DnaDataSufficiency dataSufficiency) {
 
     private static final String NO_DATA_SUMMARY = "Sin datos suficientes";
+    private static final int LABELS_IN_SUMMARY = 3;
+    private static final Duration FRESH_FOR = Duration.ofDays(30);
 
-    private final UserMusicDnaId id;
-    private final UserId         userId;
-    private final DimensionScore intensidad;
-    private final DimensionScore diversidad;
-    private final DimensionScore criticidad;
-    private final DimensionScore localismo;
-    private final DimensionScore antiguedad;
-    private final DimensionScore autenticidad;
-    private final String         summaryPhrase;
-    private final Instant        calculatedAt;
-    private final DnaDataSufficiency dataSufficiency;
-
-    private UserMusicDna(UserMusicDnaId id, UserId userId,
-                          DimensionScore intensidad, DimensionScore diversidad, DimensionScore criticidad,
-                          DimensionScore localismo, DimensionScore antiguedad, DimensionScore autenticidad,
-                          String summaryPhrase, Instant calculatedAt, DnaDataSufficiency dataSufficiency) {
-        this.id            = Objects.requireNonNull(id, "UserMusicDnaId is required");
-        this.userId        = Objects.requireNonNull(userId, "UserId is required");
-        this.intensidad    = Objects.requireNonNull(intensidad, "intensidad is required");
-        this.diversidad    = Objects.requireNonNull(diversidad, "diversidad is required");
-        this.criticidad    = Objects.requireNonNull(criticidad, "criticidad is required");
-        this.localismo     = Objects.requireNonNull(localismo, "localismo is required");
-        this.antiguedad    = Objects.requireNonNull(antiguedad, "antiguedad is required");
-        this.autenticidad  = Objects.requireNonNull(autenticidad, "autenticidad is required");
-        this.summaryPhrase = Objects.requireNonNull(summaryPhrase, "summaryPhrase is required");
-        this.calculatedAt  = Objects.requireNonNull(calculatedAt, "calculatedAt is required");
-        this.dataSufficiency = Objects.requireNonNull(dataSufficiency, "dataSufficiency is required");
-    }
-
-    /**
-     * Calcula el ADN completo a partir de las señales agregadas del usuario.
-     * Si el usuario no tiene ningún concierto documentado (review o journal
-     * entry), devuelve un ADN "vacío" en vez de dividir por cero.
-     */
-    public static UserMusicDna calculate(UserId userId, MusicDnaSignals signals) {
-        Objects.requireNonNull(signals, "MusicDnaSignals is required");
-
-        DnaDataSufficiency dataSufficiency = DnaDataSufficiency.fromTotalDocumented(signals.totalDocumented());
-
-        if (signals.totalDocumented() == 0) {
-            DimensionScore zero = DimensionScore.zero();
-            return new UserMusicDna(UserMusicDnaId.generate(), userId,
-                    zero, zero, zero, zero, zero, zero, NO_DATA_SUMMARY, Instant.now(), dataSufficiency);
+    public UserMusicDna {
+        Objects.requireNonNull(userId, "El usuario es obligatorio");
+        Objects.requireNonNull(summaryPhrase, "La frase resumen es obligatoria");
+        Objects.requireNonNull(calculatedAt, "La fecha de cálculo es obligatoria");
+        Objects.requireNonNull(dataSufficiency, "La suficiencia de datos es obligatoria");
+        if (!scores.keySet().containsAll(EnumSet.allOf(MusicDnaDimension.class))) {
+            throw new IllegalArgumentException("Falta la nota de alguna dimensión del ADN musical");
         }
-
-        DimensionScore intensidad   = DimensionScore.fromRatio(MusicDnaDimension.INTENSIDAD,   MusicDnaFormulas.intensidad(signals));
-        DimensionScore diversidad   = DimensionScore.fromRatio(MusicDnaDimension.DIVERSIDAD,   MusicDnaFormulas.diversidad(signals));
-        DimensionScore criticidad   = DimensionScore.fromRatio(MusicDnaDimension.CRITICIDAD,   MusicDnaFormulas.criticidad(signals));
-        DimensionScore localismo    = DimensionScore.fromRatio(MusicDnaDimension.LOCALISMO,    MusicDnaFormulas.localismo(signals));
-        DimensionScore antiguedad   = DimensionScore.fromRatio(MusicDnaDimension.ANTIGUEDAD,   MusicDnaFormulas.antiguedadYears(signals));
-        DimensionScore autenticidad = DimensionScore.fromRatio(MusicDnaDimension.AUTENTICIDAD, MusicDnaFormulas.autenticidad(signals));
-
-        String summaryPhrase = buildSummaryPhrase(intensidad, diversidad, criticidad, localismo, antiguedad, autenticidad);
-
-        return new UserMusicDna(UserMusicDnaId.generate(), userId,
-                intensidad, diversidad, criticidad, localismo, antiguedad, autenticidad,
-                summaryPhrase, Instant.now(), dataSufficiency);
+        scores = Collections.unmodifiableMap(new EnumMap<>(scores));
     }
 
-    public static UserMusicDna reconstitute(UserMusicDnaId id, UserId userId,
-                                             DimensionScore intensidad, DimensionScore diversidad, DimensionScore criticidad,
-                                             DimensionScore localismo, DimensionScore antiguedad, DimensionScore autenticidad,
-                                             String summaryPhrase, Instant calculatedAt, DnaDataSufficiency dataSufficiency) {
-        return new UserMusicDna(id, userId, intensidad, diversidad, criticidad,
-                localismo, antiguedad, autenticidad, summaryPhrase, calculatedAt, dataSufficiency);
+    /** Sin ningún concierto documentado, todas las notas son cero. */
+    public static UserMusicDna calculate(UserId userId, MusicDnaSignals signals) {
+        boolean empty = signals.totalDocumented() == 0;
+        Map<MusicDnaDimension, DimensionScore> scores = new EnumMap<>(MusicDnaDimension.class);
+        for (MusicDnaDimension dimension : MusicDnaDimension.values()) {
+            scores.put(dimension, empty ? DimensionScore.none() : DimensionScore.of(dimension, MusicDnaFormulas.ratio(dimension, signals)));
+        }
+        return new UserMusicDna(userId, scores, empty ? NO_DATA_SUMMARY : summaryOf(scores), Instant.now(),
+                DnaDataSufficiency.fromTotalDocumented(signals.totalDocumented()));
     }
 
-    private static String buildSummaryPhrase(DimensionScore... scores) {
-        return Stream.of(scores)
+    private static String summaryOf(Map<MusicDnaDimension, DimensionScore> scores) {
+        return scores.values().stream()
                 .sorted(Comparator.comparing(DimensionScore::score).reversed())
-                .limit(3)
+                .limit(LABELS_IN_SUMMARY)
                 .map(DimensionScore::label)
                 .collect(Collectors.joining(" · "));
     }
 
-    public UserMusicDnaId getId()            { return id; }
-    public UserId         getUserId()        { return userId; }
-    public DimensionScore getIntensidad()    { return intensidad; }
-    public DimensionScore getDiversidad()    { return diversidad; }
-    public DimensionScore getCriticidad()    { return criticidad; }
-    public DimensionScore getLocalismo()     { return localismo; }
-    public DimensionScore getAntiguedad()    { return antiguedad; }
-    public DimensionScore getAutenticidad()  { return autenticidad; }
-    public String         getSummaryPhrase() { return summaryPhrase; }
-    public Instant         getCalculatedAt() { return calculatedAt; }
-    public DnaDataSufficiency getDataSufficiency() { return dataSufficiency; }
+    public DimensionScore score(MusicDnaDimension dimension) {
+        return scores.get(dimension);
+    }
+
+    /** Si ya toca volver a calcularlo. */
+    public boolean isStale(Instant now) {
+        return calculatedAt.isBefore(now.minus(FRESH_FOR));
+    }
+
+    /** Con menos de tres conciertos las notas no representan a la persona, así que no se comparten. */
+    public boolean isShareable() {
+        return dataSufficiency != DnaDataSufficiency.INSUFFICIENT;
+    }
 }

@@ -1,6 +1,6 @@
 package com.gresk.modules.musicdna.integration;
 
-import com.gresk.modules.musicdna.domain.port.out.MusicDnaSignals;
+import com.gresk.modules.musicdna.domain.model.MusicDnaSignals;
 import com.gresk.modules.musicdna.domain.port.out.MusicDnaSignalsPort;
 import com.gresk.shared.domain.id.UserId;
 import com.gresk.support.AbstractIntegrationTest;

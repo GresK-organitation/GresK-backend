@@ -1,69 +1,42 @@
 package com.gresk.modules.musicdna.infrastructure.persistence.entity;
 
-import jakarta.persistence.*;
-import lombok.*;
+import jakarta.persistence.Column;
+import jakarta.persistence.Embedded;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import jakarta.persistence.Version;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
 
-import java.math.BigDecimal;
-import java.time.Instant;
 import java.util.UUID;
 
+/** El ADN musical actual de una persona: una fila que se sustituye en cada cálculo. */
 @Entity
 @Table(name = "user_music_dna")
 @Getter
-@Setter
-@Builder
-@NoArgsConstructor
-@AllArgsConstructor
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class UserMusicDnaEntity {
 
     @Id
     private UUID id;
 
-    @Column(name = "user_id", nullable = false, unique = true)
+    @Column(name = "user_id", nullable = false, unique = true, updatable = false)
     private UUID userId;
 
-    @Column(name = "intensidad_score", nullable = false)
-    private BigDecimal intensidadScore;
+    @Embedded
+    private MusicDnaSnapshot snapshot;
 
-    @Column(name = "intensidad_label", nullable = false, length = 30)
-    private String intensidadLabel;
+    @Version
+    private Long version;
 
-    @Column(name = "diversidad_score", nullable = false)
-    private BigDecimal diversidadScore;
+    public UserMusicDnaEntity(UUID userId) {
+        this.id = UUID.randomUUID();
+        this.userId = userId;
+    }
 
-    @Column(name = "diversidad_label", nullable = false, length = 30)
-    private String diversidadLabel;
-
-    @Column(name = "criticidad_score", nullable = false)
-    private BigDecimal criticidadScore;
-
-    @Column(name = "criticidad_label", nullable = false, length = 30)
-    private String criticidadLabel;
-
-    @Column(name = "localismo_score", nullable = false)
-    private BigDecimal localismoScore;
-
-    @Column(name = "localismo_label", nullable = false, length = 30)
-    private String localismoLabel;
-
-    @Column(name = "antiguedad_score", nullable = false)
-    private BigDecimal antiguedadScore;
-
-    @Column(name = "antiguedad_label", nullable = false, length = 30)
-    private String antiguedadLabel;
-
-    @Column(name = "autenticidad_score", nullable = false)
-    private BigDecimal autenticidadScore;
-
-    @Column(name = "autenticidad_label", nullable = false, length = 30)
-    private String autenticidadLabel;
-
-    @Column(name = "summary_phrase", nullable = false, length = 200)
-    private String summaryPhrase;
-
-    @Column(name = "calculated_at", nullable = false)
-    private Instant calculatedAt;
-
-    @Column(name = "data_sufficiency", nullable = false, length = 20)
-    private String dataSufficiency;
+    public void replaceWith(MusicDnaSnapshot snapshot) {
+        this.snapshot = snapshot;
+    }
 }

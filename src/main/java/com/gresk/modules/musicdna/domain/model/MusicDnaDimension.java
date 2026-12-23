@@ -2,11 +2,7 @@ package com.gresk.modules.musicdna.domain.model;
 
 import java.math.BigDecimal;
 
-/**
- * Las 6 dimensiones del ADN Musical, cada una con su tabla de umbrales
- * (ratio bruto → etiqueta) y su {@code scoreCap}: el valor de ratio a
- * partir del cual el score normalizado satura en 10.
- */
+/** Las seis dimensiones del ADN musical, con sus etiquetas y el ratio a partir del cual la nota es un 10. */
 public enum MusicDnaDimension {
 
     INTENSIDAD(
@@ -73,6 +69,10 @@ public enum MusicDnaDimension {
         this.scoreCap = scoreCap;
     }
 
-    public DimensionThresholds thresholds() { return thresholds; }
-    public BigDecimal scoreCap() { return scoreCap; }
+    public DimensionThresholds thresholds() {
+        return thresholds;
+    }
+    public BigDecimal scoreCap() {
+        return scoreCap;
+    }
 }
