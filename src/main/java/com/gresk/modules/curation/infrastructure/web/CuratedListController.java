@@ -2,215 +2,147 @@ package com.gresk.modules.curation.infrastructure.web;
 
 import com.gresk.modules.curation.application.command.AddListItemCommand;
 import com.gresk.modules.curation.application.command.CreateCuratedListCommand;
+import com.gresk.modules.curation.application.command.ReorderListItemsCommand;
 import com.gresk.modules.curation.application.command.UpdateCuratedListCommand;
-import com.gresk.modules.curation.application.port.in.AddListItemPort;
-import com.gresk.modules.curation.application.port.in.CreateCuratedListPort;
-import com.gresk.modules.curation.application.port.in.DeleteCuratedListPort;
-import com.gresk.modules.curation.application.port.in.UpdateCuratedListPort;
-import com.gresk.modules.curation.application.query.DiscoverCuratedListsQuery;
-import com.gresk.modules.curation.application.query.ListMyCuratedListsQuery;
-import com.gresk.modules.curation.application.usecase.*;
+import com.gresk.modules.curation.application.port.in.AddListItemUseCase;
+import com.gresk.modules.curation.application.port.in.CreateCuratedListUseCase;
+import com.gresk.modules.curation.application.port.in.DeleteCuratedListUseCase;
+import com.gresk.modules.curation.application.port.in.DiscoverCuratedListsUseCase;
+import com.gresk.modules.curation.application.port.in.GetCuratedListUseCase;
+import com.gresk.modules.curation.application.port.in.ListMyCuratedListsUseCase;
+import com.gresk.modules.curation.application.port.in.RemoveListItemUseCase;
+import com.gresk.modules.curation.application.port.in.ReorderListItemsUseCase;
+import com.gresk.modules.curation.application.port.in.UpdateCuratedListUseCase;
 import com.gresk.modules.curation.domain.model.CuratedList;
-import com.gresk.modules.curation.infrastructure.web.request.AddListItemRequest;
-import com.gresk.modules.curation.infrastructure.web.request.CreateCuratedListRequest;
-import com.gresk.modules.curation.infrastructure.web.request.ReorderListItemsRequest;
-import com.gresk.modules.curation.infrastructure.web.request.UpdateCuratedListRequest;
-import com.gresk.shared.domain.id.UserId;
+import com.gresk.modules.curation.infrastructure.web.dto.AddListItemRequest;
+import com.gresk.modules.curation.infrastructure.web.dto.CreateCuratedListRequest;
+import com.gresk.modules.curation.infrastructure.web.dto.CuratedListResponse;
+import com.gresk.modules.curation.infrastructure.web.dto.ReorderListItemsRequest;
+import com.gresk.modules.curation.infrastructure.web.dto.UpdateCuratedListRequest;
+import com.gresk.modules.curation.infrastructure.web.mapper.CuratedListWebMapper;
+import com.gresk.shared.domain.PageQuery;
+import com.gresk.shared.infrastructure.security.SecurityContextService;
 import com.gresk.shared.infrastructure.web.PageResponse;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
 
-import java.util.List;
+import java.net.URI;
+import java.util.UUID;
 
 @RestController
+@RequestMapping("/api/v1/lists")
+@Tag(name = "Listas", description = "Listas de reseñas y entradas de diario, para compartir y seguir")
+@PreAuthorize("isAuthenticated()")
 @RequiredArgsConstructor
-@Tag(name = "Curated lists", description = "Themed, shareable and followable collections of reviews and journal entries")
 public class CuratedListController {
 
-    private final CreateCuratedListPort         createCuratedListPort;
-    private final UpdateCuratedListPort         updateCuratedListPort;
-    private final DeleteCuratedListPort         deleteCuratedListPort;
-    private final GetCuratedListUseCase         getCuratedListUseCase;
-    private final ListMyCuratedListsUseCase     listMyCuratedListsUseCase;
-    private final DiscoverPublicCuratedListsUseCase discoverPublicCuratedListsUseCase;
-    private final AddListItemPort               addListItemPort;
-    private final RemoveListItemUseCase         removeListItemUseCase;
-    private final ReorderListItemsUseCase       reorderListItemsUseCase;
-    private final FollowListUseCase             followListUseCase;
-    private final UnfollowListUseCase           unfollowListUseCase;
-    private final ListFollowersUseCase          listFollowersUseCase;
-    private final ListFollowedListsUseCase      listFollowedListsUseCase;
-    private final CuratedListResponseMapper     mapper;
+    private final CreateCuratedListUseCase createList;
+    private final UpdateCuratedListUseCase updateList;
+    private final DeleteCuratedListUseCase deleteList;
+    private final GetCuratedListUseCase getList;
+    private final ListMyCuratedListsUseCase listMine;
+    private final DiscoverCuratedListsUseCase discoverLists;
+    private final AddListItemUseCase addItem;
+    private final RemoveListItemUseCase removeItem;
+    private final ReorderListItemsUseCase reorderItems;
+    private final CuratedListWebMapper mapper;
+    private final SecurityContextService security;
 
-    // ── POST /api/v1/lists ────────────────────────────────────────────────────
-
-    @PostMapping("/api/v1/lists")
-    @PreAuthorize("isAuthenticated()")
-    @Operation(summary = "Create a curated list")
-    public ResponseEntity<CuratedListResponse> create(
-            @Valid @RequestBody CreateCuratedListRequest request,
-            @AuthenticationPrincipal String userId) {
-
-        CuratedList list = createCuratedListPort.execute(new CreateCuratedListCommand(
-                userId, request.title(), request.description(), request.visibility()));
-        return ResponseEntity.status(201).body(mapper.toResponse(list));
+    @PostMapping
+    @Operation(summary = "Crear una lista", description = "Nace vacía y, si no se dice otra cosa, privada.")
+    @ApiResponse(responseCode = "201", description = "Creada; `Location` apunta a ella")
+    @ApiResponse(responseCode = "400", description = "Datos no válidos")
+    public ResponseEntity<CuratedListResponse> create(@Valid @RequestBody CreateCuratedListRequest request) {
+        return created(createList.execute(new CreateCuratedListCommand(security.currentUserId(), request.title(), request.description(),
+                request.visibility())));
     }
 
-    // ── PUT /api/v1/lists/{id} ────────────────────────────────────────────────
-
-    @PutMapping("/api/v1/lists/{id}")
-    @PreAuthorize("isAuthenticated()")
-    @Operation(summary = "Edit a curated list's title, description or visibility")
-    public ResponseEntity<CuratedListResponse> update(
-            @PathVariable String id,
-            @Valid @RequestBody UpdateCuratedListRequest request,
-            @AuthenticationPrincipal String userId) {
-
-        CuratedList list = updateCuratedListPort.execute(new UpdateCuratedListCommand(
-                id, userId, request.title(), request.description(), request.visibility()));
-        return ResponseEntity.ok(mapper.toResponse(list));
+    @PutMapping("/{id}")
+    @Operation(summary = "Cambiar el título, la descripción o quién ve una lista mía")
+    @ApiResponse(responseCode = "200", description = "La lista cambiada")
+    @ApiResponse(responseCode = "400", description = "Datos no válidos")
+    @ApiResponse(responseCode = "404", description = "No existe o no es mía")
+    @ApiResponse(responseCode = "409", description = "Se ha cambiado a la vez desde otro sitio")
+    public CuratedListResponse update(@PathVariable UUID id, @Valid @RequestBody UpdateCuratedListRequest request) {
+        return mapper.toResponse(updateList.execute(new UpdateCuratedListCommand(id, security.currentUserId(), request.title(),
+                request.description(), request.visibility())));
     }
 
-    // ── DELETE /api/v1/lists/{id} ─────────────────────────────────────────────
-
-    @DeleteMapping("/api/v1/lists/{id}")
-    @PreAuthorize("isAuthenticated()")
-    @Operation(summary = "Delete a curated list")
-    public ResponseEntity<Void> delete(@PathVariable String id, @AuthenticationPrincipal String userId) {
-        deleteCuratedListPort.execute(id, userId);
-        return ResponseEntity.noContent().build();
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "Borrar una lista mía", description = "Las reseñas y las entradas que contenía no se borran.")
+    @ApiResponse(responseCode = "204", description = "Borrada")
+    @ApiResponse(responseCode = "404", description = "No existe o no es mía")
+    public void delete(@PathVariable UUID id) {
+        deleteList.execute(id, security.currentUserId());
     }
 
-    // ── GET /api/v1/lists/{id} ────────────────────────────────────────────────
-
-    @GetMapping("/api/v1/lists/{id}")
-    @PreAuthorize("isAuthenticated()")
-    @Operation(summary = "Get a curated list (owner, or public lists)")
-    public ResponseEntity<CuratedListResponse> getById(
-            @PathVariable String id, @AuthenticationPrincipal String userId) {
-
-        return ResponseEntity.ok(mapper.toResponse(getCuratedListUseCase.execute(id, userId)));
+    @GetMapping("/{id}")
+    @Operation(summary = "Leer una lista", description = "Mía, o pública de otra persona.")
+    @ApiResponse(responseCode = "200", description = "La lista con sus elementos en orden")
+    @ApiResponse(responseCode = "404", description = "No existe o no la puedo ver")
+    public CuratedListResponse get(@PathVariable UUID id) {
+        return mapper.toResponse(getList.execute(id, security.currentUserId()));
     }
 
-    // ── GET /api/v1/lists/mine ────────────────────────────────────────────────
-
-    @GetMapping("/api/v1/lists/mine")
-    @PreAuthorize("isAuthenticated()")
-    @Operation(summary = "List the authenticated user's curated lists")
-    public ResponseEntity<PageResponse<CuratedListResponse>> listMine(
-            @RequestParam(defaultValue = "0")  int page,
-            @RequestParam(defaultValue = "20") int size,
-            @AuthenticationPrincipal String userId) {
-
-        ListMyCuratedListsQuery query = new ListMyCuratedListsQuery(userId, page, size);
-        return ResponseEntity.ok(PageResponse.of(listMyCuratedListsUseCase.execute(query).map(mapper::toResponse)));
+    @GetMapping("/mine")
+    @Operation(summary = "Mis listas", description = "La más nueva primero.")
+    @ApiResponse(responseCode = "200", description = "Una página de listas")
+    public PageResponse<CuratedListResponse> mine(@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
+        return PageResponse.of(listMine.execute(security.currentUserId(), PageQuery.of(page, size)).map(mapper::toResponse));
     }
 
-    // ── GET /api/v1/lists/discover ────────────────────────────────────────────
-
-    @GetMapping("/api/v1/lists/discover")
-    @PreAuthorize("isAuthenticated()")
-    @Operation(summary = "Discover public curated lists")
-    public ResponseEntity<PageResponse<CuratedListResponse>> discover(
-            @RequestParam(defaultValue = "0")  int page,
-            @RequestParam(defaultValue = "20") int size) {
-
-        DiscoverCuratedListsQuery query = new DiscoverCuratedListsQuery(page, size);
-        return ResponseEntity.ok(PageResponse.of(discoverPublicCuratedListsUseCase.execute(query).map(mapper::toResponse)));
+    @GetMapping("/discover")
+    @Operation(summary = "Descubrir listas públicas", description = "La más nueva primero.")
+    @ApiResponse(responseCode = "200", description = "Una página de listas")
+    public PageResponse<CuratedListResponse> discover(@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
+        return PageResponse.of(discoverLists.execute(security.currentUserId(), PageQuery.of(page, size)).map(mapper::toResponse));
     }
 
-    // ── POST /api/v1/lists/{id}/items ─────────────────────────────────────────
-
-    @PostMapping("/api/v1/lists/{id}/items")
-    @PreAuthorize("isAuthenticated()")
-    @Operation(summary = "Add a review or journal entry to a list")
-    public ResponseEntity<CuratedListResponse> addItem(
-            @PathVariable String id,
-            @Valid @RequestBody AddListItemRequest request,
-            @AuthenticationPrincipal String userId) {
-
-        CuratedList list = addListItemPort.execute(new AddListItemCommand(
-                id, userId, request.entryType(), request.entryId()));
-        return ResponseEntity.status(201).body(mapper.toResponse(list));
+    @PostMapping("/{id}/items")
+    @Operation(summary = "Añadir una reseña o una entrada del diario", description = "Va al final. Hasta 200 por lista.")
+    @ApiResponse(responseCode = "201", description = "La lista entera, con el elemento nuevo; `Location` apunta a la lista")
+    @ApiResponse(responseCode = "404", description = "La lista no existe o no es mía, o lo que se añade no existe o no lo puedo ver")
+    @ApiResponse(responseCode = "409", description = "Ya estaba en la lista")
+    @ApiResponse(responseCode = "422", description = "La lista está llena")
+    public ResponseEntity<CuratedListResponse> addItem(@PathVariable UUID id, @Valid @RequestBody AddListItemRequest request) {
+        return created(addItem.execute(new AddListItemCommand(id, security.currentUserId(), request.entryType(), request.entryId())));
     }
 
-    // ── DELETE /api/v1/lists/{id}/items/{itemId} ──────────────────────────────
-
-    @DeleteMapping("/api/v1/lists/{id}/items/{itemId}")
-    @PreAuthorize("isAuthenticated()")
-    @Operation(summary = "Remove an item from a list")
-    public ResponseEntity<CuratedListResponse> removeItem(
-            @PathVariable String id,
-            @PathVariable String itemId,
-            @AuthenticationPrincipal String userId) {
-
-        return ResponseEntity.ok(mapper.toResponse(removeListItemUseCase.execute(id, userId, itemId)));
+    @DeleteMapping("/{id}/items/{itemId}")
+    @Operation(summary = "Quitar un elemento", description = "Los siguientes suben una posición.")
+    @ApiResponse(responseCode = "200", description = "La lista sin el elemento")
+    @ApiResponse(responseCode = "404", description = "La lista no existe o no es mía, o el elemento no está en ella")
+    public CuratedListResponse removeItem(@PathVariable UUID id, @PathVariable UUID itemId) {
+        return mapper.toResponse(removeItem.execute(id, security.currentUserId(), itemId));
     }
 
-    // ── PUT /api/v1/lists/{id}/items/reorder ──────────────────────────────────
-
-    @PutMapping("/api/v1/lists/{id}/items/reorder")
-    @PreAuthorize("isAuthenticated()")
-    @Operation(summary = "Reorder the items of a list")
-    public ResponseEntity<CuratedListResponse> reorder(
-            @PathVariable String id,
-            @Valid @RequestBody ReorderListItemsRequest request,
-            @AuthenticationPrincipal String userId) {
-
-        CuratedList list = reorderListItemsUseCase.execute(id, userId, request.itemIds());
-        return ResponseEntity.ok(mapper.toResponse(list));
+    @PutMapping("/{id}/items/reorder")
+    @Operation(summary = "Ordenar los elementos")
+    @ApiResponse(responseCode = "200", description = "La lista en el orden nuevo")
+    @ApiResponse(responseCode = "404", description = "No existe o no es mía")
+    @ApiResponse(responseCode = "422", description = "No están todos los elementos de la lista, o sobra alguno")
+    public CuratedListResponse reorder(@PathVariable UUID id, @Valid @RequestBody ReorderListItemsRequest request) {
+        return mapper.toResponse(reorderItems.execute(new ReorderListItemsCommand(id, security.currentUserId(), request.itemIds())));
     }
 
-    // ── POST /api/v1/lists/{id}/follow ────────────────────────────────────────
-
-    @PostMapping("/api/v1/lists/{id}/follow")
-    @PreAuthorize("isAuthenticated()")
-    @Operation(summary = "Follow a public curated list")
-    public ResponseEntity<Void> follow(@PathVariable String id, @AuthenticationPrincipal String userId) {
-        followListUseCase.execute(id, userId);
-        return ResponseEntity.ok().build();
-    }
-
-    // ── DELETE /api/v1/lists/{id}/follow ──────────────────────────────────────
-
-    @DeleteMapping("/api/v1/lists/{id}/follow")
-    @PreAuthorize("isAuthenticated()")
-    @Operation(summary = "Unfollow a curated list")
-    public ResponseEntity<Void> unfollow(@PathVariable String id, @AuthenticationPrincipal String userId) {
-        unfollowListUseCase.execute(id, userId);
-        return ResponseEntity.ok().build();
-    }
-
-    // ── GET /api/v1/lists/{id}/followers ──────────────────────────────────────
-
-    @GetMapping("/api/v1/lists/{id}/followers")
-    @PreAuthorize("isAuthenticated()")
-    @Operation(summary = "List the followers of a curated list")
-    public ResponseEntity<PageResponse<String>> followers(
-            @PathVariable String id,
-            @RequestParam(defaultValue = "0")  int page,
-            @RequestParam(defaultValue = "20") int size,
-            @AuthenticationPrincipal String userId) {
-
-        return ResponseEntity.ok(PageResponse.of(listFollowersUseCase.execute(id, userId, page, size).map(UserId::toString)));
-    }
-
-    // ── GET /api/v1/users/me/following-lists ──────────────────────────────────
-
-    @GetMapping("/api/v1/users/me/following-lists")
-    @PreAuthorize("isAuthenticated()")
-    @Operation(summary = "List the curated lists the authenticated user follows")
-    public ResponseEntity<PageResponse<CuratedListResponse>> followingLists(
-            @RequestParam(defaultValue = "0")  int page,
-            @RequestParam(defaultValue = "20") int size,
-            @AuthenticationPrincipal String userId) {
-
-        return ResponseEntity.ok(PageResponse.of(listFollowedListsUseCase.execute(userId, page, size).map(mapper::toResponse)));
+    private ResponseEntity<CuratedListResponse> created(CuratedList list) {
+        return ResponseEntity.created(URI.create("/api/v1/lists/" + list.getId().value())).body(mapper.toResponse(list));
     }
 }

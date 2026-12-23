@@ -1,9 +1,7 @@
 package com.gresk.modules.curation.application.command;
 
-public record UpdateCuratedListCommand(
-        String listId,
-        String userId,        // requester, for ownership check
-        String title,
-        String description,   // nullable
-        String visibility     // PRIVATE | PUBLIC
-) {}
+import com.gresk.modules.curation.domain.model.ListVisibility;
+
+import java.util.UUID;
+
+public record UpdateCuratedListCommand(UUID listId, UUID userId, String title, String description, ListVisibility visibility) {}

@@ -1,8 +1,7 @@
 package com.gresk.modules.curation.application.command;
 
-public record AddListItemCommand(
-        String listId,
-        String userId,     // requester, for ownership check
-        String entryType,  // VERIFIED_REVIEW | JOURNAL_ENTRY
-        String entryId
-) {}
+import com.gresk.modules.curation.domain.model.ListedEntryType;
+
+import java.util.UUID;
+
+public record AddListItemCommand(UUID listId, UUID userId, ListedEntryType entryType, UUID entryId) {}

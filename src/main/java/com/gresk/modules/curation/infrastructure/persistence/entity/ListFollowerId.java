@@ -11,6 +11,7 @@ import java.util.UUID;
 @NoArgsConstructor
 @AllArgsConstructor
 public class ListFollowerId implements Serializable {
-    private UUID list;
+
+    private UUID listId;
     private UUID userId;
 }
