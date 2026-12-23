@@ -1,8 +1,8 @@
 # Eventos de dominio
 
 Qué eventos publica cada módulo, quién los escucha y qué pasa si el que escucha falla. Las normas están en
-[`engineering/conventions.md`](engineering/conventions.md). Por ahora recoge los de `account`, `ticket`, `review` y
-`setlist`; los demás se añaden al refactorizar cada módulo.
+[`engineering/conventions.md`](engineering/conventions.md). Por ahora recoge los de `account`, `ticket`, `review`, `setlist`,
+`discovery` y el de `journal` que escucha `musicdna`; los demás se añaden al refactorizar cada módulo.
 
 | Evento | Lo publica | Cuándo | Lo escucha | Cómo |
 |---|---|---|---|---|
@@ -10,8 +10,12 @@ Qué eventos publica cada módulo, quién los escucha y qué pasa si el que escu
 | `account.api.event.PromoterRegisteredEvent` | `account`, `RegisterPromoterAccountService` | Se crea la cuenta de una promotora | `promoter`, `PromoterModuleEventListener`: crea su perfil | **Síncrono, en la misma transacción** |
 | `ticket.api.event.TicketPurchasedEvent` | `ticket`, `TicketReservationService.confirm` | El pago ha ido bien y la entrada pasa a `PURCHASED` | `tastemaker`, `TastemakerModuleEventListener`: atribuye la venta a la recomendación que la trajo | Asíncrono, después del commit |
 | `ticket.api.event.TicketUsedEvent` | `ticket`, `ScanTicketService` | La entrada se escanea en la puerta y pasa a `USED` | `passport`, `PassportModuleEventListener`: emite el sello, recalcula el nivel y concede insignias | Asíncrono, después del commit |
-| `review.api.event.ReviewSubmittedEvent` | `review`, `SubmitReviewService` | Alguien publica una reseña, verificada o no | `musicdna`, `MusicDnaContentCreatedListener`: calcula su ADN musical si no lo tiene o si tiene más de 30 días | Asíncrono, después del commit |
+| `review.api.event.ReviewSubmittedEvent` | `review`, `SubmitReviewService` | Alguien publica una reseña, verificada o no | `musicdna`, `MusicDnaEventListener`: calcula su ADN musical si no lo tiene o si tiene más de 30 días | Asíncrono, después del commit |
+| `journal.api.event.JournalEntryCreatedEvent` | `journal`, `CreateJournalEntryUseCase` | Alguien añade una entrada a su diario | `musicdna`, `MusicDnaEventListener`: igual que con una reseña | Asíncrono, después del commit |
 | `setlist.api.event.SetlistConfirmedEvent` | `setlist`, `ConfirmSetlistService` | La promotora cierra el setlist de su concierto | Nadie todavía | — |
+| `discovery.api.event.DemandSignalRaisedEvent` | `discovery`, `RaiseDemandSignalService` | Alguien pide que un artista venga a su ciudad | Nadie todavía | — |
+| `discovery.api.event.DemandSignalWithdrawnEvent` | `discovery`, `WithdrawDemandSignalService` | Alguien retira ese voto | Nadie todavía | — |
+| `discovery.api.event.CityDemandThresholdReachedEvent` | `discovery`, `RaiseDemandSignalService` | Una ciudad llega a 25, 50, 100 o 250 votos por un artista; una vez por umbral | Nadie todavía | — |
 
 ## `UserRegisteredEvent` y `PromoterRegisteredEvent`
 
@@ -37,11 +41,11 @@ El id de la cuenta, su email, los datos del perfil y el id de la imagen, ya subi
 
 - **Idempotencia:** si la entrada ya tiene sello no se hace nada, y `passport_stamps.ticket_id` es único.
 
-## `ReviewSubmittedEvent`
+## `ReviewSubmittedEvent` y `JournalEntryCreatedEvent`
 
 `userId`.
 
-- **Idempotencia:** el cálculo parte siempre de todos los datos de la persona, así que repetirlo no cambia el resultado.
+- **Idempotencia:** los avisos de una misma persona van en fila y el segundo ve que el ADN ya está al día.
 
 ## `SetlistConfirmedEvent`
 
@@ -49,7 +53,7 @@ El id de la cuenta, su email, los datos del perfil y el id de la imagen, ya subi
 
 ## Si falla quien escucha
 
-Los de `ticket` y `review` usan `@TransactionalEventListener(phase = AFTER_COMMIT)` y `@Async`: la compra, el escaneo o la
+Los de `ticket`, `review` y `journal` usan `@TransactionalEventListener(phase = AFTER_COMMIT)` y `@Async`: la compra, el escaneo o la
 reseña ya están guardados, así que un fallo en quien escucha no los deshace. El error queda en el log.
 
 **No hay reintentos.** Si el proceso se cae entre el commit y el listener, o el listener falla, ese sello o esa atribución
