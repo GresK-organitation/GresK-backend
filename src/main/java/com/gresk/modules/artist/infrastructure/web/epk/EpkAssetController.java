@@ -59,8 +59,9 @@ public class EpkAssetController {
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @Operation(summary = "Subir un material", description = "El contenido del fichero tiene que corresponder a su extensión.")
     @ApiResponse(responseCode = "201", description = "Subido, con su primera versión")
-    @ApiResponse(responseCode = "400", description = "Falta algún dato o el fichero no se admite")
+    @ApiResponse(responseCode = "400", description = "Falta algún dato o no es válido")
     @ApiResponse(responseCode = "404", description = NOT_MINE)
+    @ApiResponse(responseCode = "422", description = "Ese tipo de fichero no se admite")
     public ResponseEntity<EpkAssetResponse> upload(@PathVariable UUID artistId, @RequestPart("data") @Valid UploadEpkAssetRequest request,
                                                    @RequestPart("file") MultipartFile file) {
         EpkAsset asset = uploadAsset.execute(request.toCommand(artistId, security.currentUserId(), FileUploads.document(file)));
@@ -70,9 +71,9 @@ public class EpkAssetController {
     @PostMapping(value = "/{epkAssetId}/versions", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @Operation(summary = "Subir otra versión de un material", description = "Las versiones anteriores se conservan.")
     @ApiResponse(responseCode = "201", description = "El material con la versión nueva")
-    @ApiResponse(responseCode = "400", description = "El fichero no se admite")
     @ApiResponse(responseCode = "404", description = NOT_MINE)
     @ApiResponse(responseCode = "409", description = "El material está archivado")
+    @ApiResponse(responseCode = "422", description = "Ese tipo de fichero no se admite")
     public ResponseEntity<EpkAssetResponse> addVersion(@PathVariable UUID artistId, @PathVariable UUID epkAssetId,
                                                        @RequestPart("file") MultipartFile file) {
         return created(artistId, addVersion.execute(

@@ -66,8 +66,9 @@ public class ArtistController {
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @Operation(summary = "Dar de alta un artista", description = "La foto es opcional, de 10 MB como mucho.")
     @ApiResponse(responseCode = "201", description = "Creado")
-    @ApiResponse(responseCode = "400", description = "Falta algún dato, no es válido o la foto no es una imagen")
+    @ApiResponse(responseCode = "400", description = "Falta algún dato o no es válido")
     @ApiResponse(responseCode = "409", description = "Ya tengo un artista con ese contacto o ese perfil de Spotify ya está vinculado")
+    @ApiResponse(responseCode = "422", description = "La foto no es una imagen")
     public ResponseEntity<ArtistResponse> create(@RequestPart("data") @Valid CreateArtistRequest request,
                                                  @RequestPart(value = "image", required = false) MultipartFile image) {
         Artist artist = createArtist.execute(request.toCommand(security.currentUserId(), FileUploads.coverImage(image)));

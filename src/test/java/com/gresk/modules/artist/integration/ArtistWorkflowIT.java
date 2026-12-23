@@ -1,11 +1,11 @@
 package com.gresk.modules.artist.integration;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.gresk.modules.artist.application.port.in.documents.CheckDocumentExpiryUseCase;
 import com.gresk.modules.artist.application.port.in.metrics.CollectArtistMetricsUseCase;
 import com.gresk.modules.artist.application.port.in.metrics.CollectArtistTractionUseCase;
 import com.gresk.modules.artist.application.port.in.metrics.PurgeArtistSnapshotsUseCase;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.gresk.support.AbstractIntegrationTest;
 import com.gresk.support.Concurrently;
 import org.junit.jupiter.api.BeforeEach;
