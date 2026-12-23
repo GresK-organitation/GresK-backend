@@ -6,13 +6,7 @@ import java.time.Instant;
 import java.util.Objects;
 import java.util.UUID;
 
-/**
- * La recomendación de un tastemaker sobre un evento, artista, venue o
- * lista curada. El conflicto de interés es un snapshot calculado por el
- * servidor en el momento de publicar (nunca autodeclarado) — ver
- * {@link #publish(boolean)} y PublishRecommendationUseCase, que es quien
- * decide ese booleano combinando los puertos cross-módulo disponibles.
- */
+/** Lo que un creador recomienda: un concierto, un artista, un recinto o una lista. Nace en borrador, se publica y se puede retirar. */
 public final class Recommendation {
 
     private static final int MAX_NOTE_LENGTH = 1000;
@@ -21,88 +15,80 @@ public final class Recommendation {
     private final TastemakerId tastemakerId;
     private final RecommendationTargetType targetType;
     private final UUID targetId;
-    private String note;
+    private final String note;
     private final SponsorshipInfo sponsorship;
+    private final Instant createdAt;
     private RecommendationStatus status;
     private boolean conflictOfInterest;
-    private final Instant createdAt;
     private Instant publishedAt;
     private Instant retractedAt;
     private Instant updatedAt;
 
-    private Recommendation(RecommendationId id, TastemakerId tastemakerId, RecommendationTargetType targetType,
-                            UUID targetId, String note, SponsorshipInfo sponsorship, RecommendationStatus status,
-                            boolean conflictOfInterest, Instant createdAt, Instant publishedAt,
-                            Instant retractedAt, Instant updatedAt) {
-        this.id = Objects.requireNonNull(id, "RecommendationId is required");
-        this.tastemakerId = Objects.requireNonNull(tastemakerId, "TastemakerId is required");
-        this.targetType = Objects.requireNonNull(targetType, "RecommendationTargetType is required");
-        this.targetId = Objects.requireNonNull(targetId, "targetId is required");
-        this.sponsorship = Objects.requireNonNull(sponsorship, "SponsorshipInfo is required");
-        this.status = Objects.requireNonNull(status, "RecommendationStatus is required");
+    private Recommendation(RecommendationId id, TastemakerId tastemakerId, RecommendationTargetType targetType, UUID targetId, String note,
+                           SponsorshipInfo sponsorship, RecommendationStatus status, boolean conflictOfInterest, Instant createdAt,
+                           Instant publishedAt, Instant retractedAt, Instant updatedAt) {
+        this.id = Objects.requireNonNull(id);
+        this.tastemakerId = Objects.requireNonNull(tastemakerId);
+        this.targetType = Objects.requireNonNull(targetType);
+        this.targetId = Objects.requireNonNull(targetId);
+        this.note = validNote(note);
+        this.sponsorship = Objects.requireNonNull(sponsorship);
+        this.status = Objects.requireNonNull(status);
         this.conflictOfInterest = conflictOfInterest;
-        this.createdAt = Objects.requireNonNull(createdAt, "CreatedAt is required");
+        this.createdAt = Objects.requireNonNull(createdAt);
         this.publishedAt = publishedAt;
         this.retractedAt = retractedAt;
-        this.updatedAt = Objects.requireNonNull(updatedAt, "UpdatedAt is required");
-        this.note = validateNote(note);
+        this.updatedAt = Objects.requireNonNull(updatedAt);
     }
 
-    public static Recommendation draft(TastemakerId tastemakerId, RecommendationTargetType targetType,
-                                        UUID targetId, String note, SponsorshipInfo sponsorship) {
+    public static Recommendation draft(TastemakerId tastemakerId, RecommendationTargetType targetType, UUID targetId, String note,
+                                       SponsorshipInfo sponsorship) {
         Instant now = Instant.now();
-        return new Recommendation(RecommendationId.generate(), tastemakerId, targetType, targetId,
-                note, sponsorship, RecommendationStatus.DRAFT, false, now, null, null, now);
+        return new Recommendation(RecommendationId.generate(), tastemakerId, targetType, targetId, note, sponsorship,
+                RecommendationStatus.DRAFT, false, now, null, null, now);
     }
 
-    public static Recommendation reconstitute(RecommendationId id, TastemakerId tastemakerId,
-                                               RecommendationTargetType targetType, UUID targetId, String note,
-                                               SponsorshipInfo sponsorship, RecommendationStatus status,
-                                               boolean conflictOfInterest, Instant createdAt, Instant publishedAt,
-                                               Instant retractedAt, Instant updatedAt) {
-        return new Recommendation(id, tastemakerId, targetType, targetId, note, sponsorship,
-                status, conflictOfInterest, createdAt, publishedAt, retractedAt, updatedAt);
+    public static Recommendation reconstitute(RecommendationId id, TastemakerId tastemakerId, RecommendationTargetType targetType, UUID targetId,
+                                              String note, SponsorshipInfo sponsorship, RecommendationStatus status, boolean conflictOfInterest,
+                                              Instant createdAt, Instant publishedAt, Instant retractedAt, Instant updatedAt) {
+        return new Recommendation(id, tastemakerId, targetType, targetId, note, sponsorship, status, conflictOfInterest, createdAt,
+                publishedAt, retractedAt, updatedAt);
     }
 
-    // ── Behaviours ────────────────────────────────────────────────────────────
-
-    /**
-     * @param conflictOfInterest snapshot ya calculado por el caller (el
-     *                           agregado no conoce otros módulos, solo
-     *                           registra el resultado del cálculo).
-     */
+    /** @param conflictOfInterest lo calcula el servidor en este momento y ya no cambia; nunca lo declara el creador */
     public void publish(boolean conflictOfInterest) {
-        if (status == RecommendationStatus.PUBLISHED) {
-            throw new InvalidRecommendationException("La recomendación ya está publicada");
-        }
+        if (status == RecommendationStatus.PUBLISHED) throw new InvalidRecommendationException("La recomendación ya está publicada");
         if (status == RecommendationStatus.RETRACTED) {
             throw new InvalidRecommendationException("No se puede publicar una recomendación retirada");
         }
-        this.status = RecommendationStatus.PUBLISHED;
+        status = RecommendationStatus.PUBLISHED;
         this.conflictOfInterest = conflictOfInterest;
-        this.publishedAt = Instant.now();
-        this.updatedAt = publishedAt;
+        publishedAt = Instant.now();
+        updatedAt = publishedAt;
     }
 
     public void retract() {
-        if (status != RecommendationStatus.PUBLISHED) {
-            throw new InvalidRecommendationException("Solo se puede retirar una recomendación publicada");
-        }
-        this.status = RecommendationStatus.RETRACTED;
-        this.retractedAt = Instant.now();
-        this.updatedAt = retractedAt;
+        if (!isPublished()) throw new InvalidRecommendationException("Solo se puede retirar una recomendación publicada");
+        status = RecommendationStatus.RETRACTED;
+        retractedAt = Instant.now();
+        updatedAt = retractedAt;
     }
 
-    // ── Validation ────────────────────────────────────────────────────────────
+    public boolean isPublished() {
+        return status == RecommendationStatus.PUBLISHED;
+    }
 
-    private static String validateNote(String note) {
-        if (note != null && note.length() > MAX_NOTE_LENGTH) {
+    public boolean isPublishedFor(RecommendationTargetType type, UUID target) {
+        return isPublished() && targetType == type && targetId.equals(target);
+    }
+
+    private static String validNote(String note) {
+        if (note == null || note.isBlank()) return null;
+        if (note.length() > MAX_NOTE_LENGTH) {
             throw new InvalidRecommendationException("La nota no puede superar " + MAX_NOTE_LENGTH + " caracteres");
         }
-        return (note == null || note.isBlank()) ? null : note.strip();
+        return note.strip();
     }
-
-    // ── Getters ───────────────────────────────────────────────────────────────
 
     public RecommendationId getId() { return id; }
     public TastemakerId getTastemakerId() { return tastemakerId; }

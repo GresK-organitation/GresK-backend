@@ -11,6 +11,7 @@ import java.util.UUID;
 @NoArgsConstructor
 @AllArgsConstructor
 public class TastemakerFollowerId implements Serializable {
-    private UUID tastemaker;
+
+    private UUID tastemakerId;
     private UUID userId;
 }

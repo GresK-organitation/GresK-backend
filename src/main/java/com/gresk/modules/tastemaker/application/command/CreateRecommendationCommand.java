@@ -1,10 +1,9 @@
 package com.gresk.modules.tastemaker.application.command;
 
-public record CreateRecommendationCommand(
-        String requesterAccountId,
-        String targetType,
-        String targetId,
-        String note,
-        boolean sponsored,
-        String sponsorName) {
-}
+import com.gresk.modules.tastemaker.domain.model.RecommendationTargetType;
+
+import java.util.UUID;
+
+/** @param sponsorName quién la patrocina; solo si está patrocinada */
+public record CreateRecommendationCommand(UUID accountId, RecommendationTargetType targetType, UUID targetId, String note, boolean sponsored,
+                                          String sponsorName) {}

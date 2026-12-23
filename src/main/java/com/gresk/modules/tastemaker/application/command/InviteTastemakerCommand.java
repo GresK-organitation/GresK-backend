@@ -1,4 +1,7 @@
 package com.gresk.modules.tastemaker.application.command;
 
-public record InviteTastemakerCommand(String accountId, String type, String displayName, String bio) {
-}
+import com.gresk.modules.tastemaker.domain.model.TastemakerType;
+
+import java.util.UUID;
+
+public record InviteTastemakerCommand(UUID accountId, TastemakerType type, String displayName, String bio) {}

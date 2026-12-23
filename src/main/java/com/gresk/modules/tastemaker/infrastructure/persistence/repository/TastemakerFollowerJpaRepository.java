@@ -2,25 +2,29 @@ package com.gresk.modules.tastemaker.infrastructure.persistence.repository;
 
 import com.gresk.modules.tastemaker.infrastructure.persistence.entity.TastemakerFollowerEntity;
 import com.gresk.modules.tastemaker.infrastructure.persistence.entity.TastemakerFollowerId;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
-import java.util.List;
+import java.time.Instant;
 import java.util.UUID;
 
 public interface TastemakerFollowerJpaRepository extends JpaRepository<TastemakerFollowerEntity, TastemakerFollowerId> {
 
-    boolean existsByTastemaker_IdAndUserId(UUID tastemakerId, UUID userId);
+    @Modifying
+    @Query(value = """
+            INSERT INTO tastemaker_followers (tastemaker_id, user_id, followed_at) VALUES (:tastemaker, :user, :now)
+            ON CONFLICT DO NOTHING""", nativeQuery = true)
+    void insertIfMissing(@Param("tastemaker") UUID tastemakerId, @Param("user") UUID userId, @Param("now") Instant now);
 
-    @Transactional
-    void deleteByTastemaker_IdAndUserId(UUID tastemakerId, UUID userId);
+    @Modifying
+    @Query("DELETE FROM TastemakerFollowerEntity f WHERE f.tastemakerId = :tastemaker AND f.userId = :user")
+    void deleteFollow(@Param("tastemaker") UUID tastemakerId, @Param("user") UUID userId);
 
-    long countByTastemaker_Id(UUID tastemakerId);
+    Page<TastemakerFollowerEntity> findByTastemakerId(UUID tastemakerId, Pageable page);
 
-    List<TastemakerFollowerEntity> findByTastemaker_Id(UUID tastemakerId, Pageable pageable);
-
-    long countByUserId(UUID userId);
-
-    List<TastemakerFollowerEntity> findByUserId(UUID userId, Pageable pageable);
+    Page<TastemakerFollowerEntity> findByUserId(UUID userId, Pageable page);
 }

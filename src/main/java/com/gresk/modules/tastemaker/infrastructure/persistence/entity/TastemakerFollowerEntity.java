@@ -1,27 +1,31 @@
 package com.gresk.modules.tastemaker.infrastructure.persistence.entity;
 
-import jakarta.persistence.*;
-import lombok.*;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Id;
+import jakarta.persistence.IdClass;
+import jakarta.persistence.Table;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
 
 import java.time.Instant;
 import java.util.UUID;
 
+/** Se crea y se borra, pero no cambia: por eso no lleva versión. */
 @Entity
 @Table(name = "tastemaker_followers")
 @IdClass(TastemakerFollowerId.class)
 @Getter
-@Builder
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-@AllArgsConstructor(access = AccessLevel.PRIVATE)
 public class TastemakerFollowerEntity {
 
     @Id
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "tastemaker_id", nullable = false)
-    private TastemakerProfileEntity tastemaker;
+    @Column(name = "tastemaker_id")
+    private UUID tastemakerId;
 
     @Id
-    @Column(name = "user_id", nullable = false)
+    @Column(name = "user_id")
     private UUID userId;
 
     @Column(name = "followed_at", nullable = false, updatable = false)
