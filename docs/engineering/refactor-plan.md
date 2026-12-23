@@ -15,7 +15,7 @@ Las normas están en [`conventions.md`](conventions.md). Se actualiza al cerrar 
 | 6 | Módulos de identidad y perfiles: `account`, `user` y `promoter` | Hecha | 2026-12-22 | Ver «Fase 6» |
 | 7 | Catálogo y asistencia: `venue`, `event`, `ticket`, `review` y `setlist` | Hecha | 2026-12-22 | Ver «Fase 7» |
 | 8 | Artistas: `artist` | Hecha | 2026-12-23 | Ver «Fase 8» |
-| 9 | Fase 9 (por definir) | Pendiente | — | — |
+| 9 | Descubrimiento y ADN musical: `discovery` y `musicdna` | Hecha | 2026-12-23 | Ver «Fase 9» |
 | 10 | Fase 10 (por definir) | Pendiente | — | — |
 | 11 | Fase 11 (por definir) | Pendiente | — | — |
 | 12 | Fase 12 (por definir) | Pendiente | — | — |
@@ -558,6 +558,91 @@ Técnicos:
 - **Contacto repetido:** se comprueba en el código, sin índice único en la base de datos.
 - **Audiencia por ciudad:** siempre vacía; Bandsintown no la da.
 
+## Fase 9
+
+Commits principales:
+
+| Repositorio | Commit | Qué hace |
+|---|---|---|
+| backend | `2bdf2ef`, `d9fddf2` | Recorrido por HTTP del comportamiento que había, antes de tocar nada |
+| backend | `c2d49c1`, `3f134d1` | `discovery`: estructura, puertos, `api` de los demás módulos y persistencia; V101 |
+| backend | `38b705d` | Votos de Bring Them: tope diario, votos simultáneos y umbrales |
+| backend | `9d33147`, `740114b`, `415df46`, `e204340`, `3c44132` | Descubrimientos, radar, errores, GresK Score y mapa de demanda |
+| backend | `5848397` | Tests de `discovery` |
+| backend | `c0028cd`, `bf381c5` | Turno por persona en `shared` y evento de `journal` en su `api` |
+| backend | `9e59f15` | `musicdna`: estructura, puertos, persistencia, web y tests; V102 |
+| backend | `a9f4d62`, `65c8c32`, `20ed789` | Cálculos simultáneos, imagen de la carta y contador de compartidos; V103 |
+| backend | `4e88e85` | README de los dos módulos |
+| frontend | `c5fa5aa` | La app, adaptada a la API nueva |
+
+Bugs corregidos y cambios que se notan desde fuera:
+
+| Caso | Antes | Ahora |
+|---|---|---|
+| Dirección de la imagen de una carta compartida | Llevaba el id de la persona, y la carta nueva pisaba la imagen de las anteriores | Nombre al azar y una imagen por carta |
+| Apuntar que se comparte una carta | Texto libre y sin tope por carta | Cuatro canales, y cuenta una vez por carta, canal y día |
+| Dos reseñas seguidas de alguien sin ADN | Podía fallar o duplicar el histórico | Se calcula una vez |
+| Retirar un voto de Bring Them | Dejaba votar a otro, sin límite real al día | El tope cuenta los votos dados |
+| Repetir un voto activo con el tope agotado | 429 | 200, sin cambios |
+| Varias personas llegan a la vez al umbral de una ciudad | El aviso se perdía o el voto fallaba | Un aviso y ningún fallo |
+| Votar a un artista que no existe | Error de datos | 404 `ARTIST_NOT_FOUND` |
+| Votar sin ciudad en el perfil | Error genérico | 422 `CITY_REQUIRED_TO_VOTE` |
+| Radar | Perdía conciertos al este y al oeste, dentro del radio | Salen todos, hasta 100 |
+| GresK Score | Contaba como verificado a quien no lo estaba, y las reseñas ocultas | Solo entradas validadas y reseñas publicadas |
+| Total del mapa de demanda | Solo las ciudades devueltas | Todas |
+| Filtro que no existe o fuera de rango | `INVALID_ARGUMENT`, o se ignoraba | `INVALID_PARAMETER` o `VALIDATION_FAILED`, con el nombre |
+| `GET /users/me/discoveries` | Lista completa | Página, 20 por defecto y 100 como máximo |
+| `bandcampUrl` en la ficha de Explora | Siempre `null` | Eliminado |
+
+El límite por IP de `POST /music-dna/cards/*/shares` ya estaba (30 por minuto) y lo prueba `HttpHardeningIT`.
+
+**Almacén de ArchUnit:** ninguna violación de `discovery` ni de `musicdna`. «Un módulo solo usa la `api` de otro» baja de 254 a 252.
+
+**Cobertura de `domain` + `application`** (líneas): `discovery` 98,0 % (partía del 39,2 %) y `musicdna` 100,0 % (del 91,9 %). El total
+del backend queda en el 61,1 %.
+
+### Checklist
+
+| Punto | `discovery` | `musicdna` |
+|---|:-:|:-:|
+| **A** Paquetes estándar y ruta igual a `package` | ☑ | ☑ |
+| **A** Eventos publicados en `api/event` | ☑ | No publica |
+| **A** `*UseCase` + `*Service` | ☑ | ☑ |
+| **A** Sin código muerto ni clases duplicadas con otros módulos | ☑ | ☑ |
+| **B** `domain` y `application` sin infraestructura; controllers solo con puertos de entrada | ☑ | ☑ |
+| **B** Sin violaciones en `archunit_store` | ☑ | ☑ |
+| **C** Paquete `api`, y los demás módulos solo usan eso | ☑ (1) | No la necesita nadie |
+| **C** Solo usa la `api` de otros módulos | ☑ (2) | ☑ (2) |
+| **D** `@Version`, sin `@Data`, `@Setter` ni `EAGER`, `Instant` | ☑ (3) | ☑ (3) |
+| **D** Sin N+1, con índices y sin listas sin límite | ☑ | ☑ |
+| **E** Validación, códigos HTTP y Swagger con ejemplos | ☑ | ☑ |
+| **E** Listados paginados | ☑ (4) | ☑ (4) |
+| **F** Errores con código estable; sin `@ControllerAdvice` ni `catch` injustificados | ☑ (5) | ☑ (5) |
+| **G** Rol en cada endpoint, recursos ajenos 404 y públicos en `security.md` | ☑ | ☑ |
+| **H** Jobs con zona, ShedLock e idempotentes | ☑ | ☑ |
+| **I** Dominio, casos de uso, controllers e `*IT`; cobertura ≥ 80 % | ☑ | ☑ |
+| **J** README y Javadoc | ☑ | ☑ |
+
+1. Solo eventos: ningún módulo consulta nada de `discovery` en código. `passport` y `promoter` leen sus tablas por SQL.
+2. En código. Las búsquedas y los recuentos leen por SQL tablas de otros módulos, solo lectura: por `api` serían miles de consultas.
+3. Lo que no se modifica nunca no lleva `@Version`: ciudades y umbrales en `discovery`; histórico, cartas y compartidos en `musicdna`.
+4. El radar y el mapa de demanda devuelven 100 resultados como mucho, y el histórico del ADN, 52.
+5. Quedan `catch (RuntimeException)` en los jobs, para que un fallo no pare a los demás, y en Spotify y MusicBrainz, que son opcionales.
+
+### Pendientes que deja la fase
+
+Decisiones de producto:
+
+- **ADN de una cuenta privada:** hoy lo ve cualquiera con sesión. Falta decidir si debe ocultarse.
+- **Avisar a las promotoras** cuando una ciudad llega a un umbral: el evento se publica, pero no lo escucha nadie.
+- **Filtro «Oyentes» del radar:** la app lo enseña y el backend no lo aplica.
+
+Técnicos:
+
+- **Cartas antiguas:** su imagen conserva el id de la persona en la dirección hasta que genere otra.
+- **`user_artist_discovery` sin claves foráneas:** al borrar un artista o una cuenta quedan filas sin dueño.
+- **`top_demand_city` y `top_demand_city_votes`** no se usan; se pueden borrar en la Fase 18.
+
 ## Módulos
 
 Bloques de la checklist: **A** estructura · **B** arquitectura hexagonal · **C** fronteras · **D** persistencia · **E** API REST ·
@@ -573,14 +658,14 @@ Bloques de la checklist: **A** estructura · **B** arquitectura hexagonal · **C
 | `booking` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ |
 | `contract` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ |
 | `curation` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ |
-| `discovery` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ |
+| `discovery` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 | `email` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ |
 | `event` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 | `expense` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ |
 | `finance` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ |
 | `journal` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ |
 | `logistics` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ |
-| `musicdna` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ |
+| `musicdna` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 | `overview` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ |
 | `passport` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ |
 | `promoter` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
