@@ -1,51 +1,38 @@
 package com.gresk.modules.discovery.infrastructure.adapter;
 
-import com.gresk.modules.artist.domain.model.profile.Artist;
-import com.gresk.modules.artist.domain.port.out.profile.ArtistRepository;
-import com.gresk.shared.domain.id.ArtistId;
+import com.gresk.modules.artist.api.ArtistCatalogApi;
+import com.gresk.modules.artist.api.ArtistProfileView;
 import com.gresk.modules.discovery.domain.port.out.ArtistCatalogInfo;
 import com.gresk.modules.discovery.domain.port.out.ArtistCatalogPort;
 import com.gresk.shared.domain.MusicGenre;
+import com.gresk.shared.domain.id.ArtistId;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
 import java.util.Optional;
 
-/**
- * Lookup de solo lectura al catálogo de artistas del módulo `artist`. Nunca
- * escribe, nunca toca métricas oficiales — mismo criterio que
- * {@code journal.infrastructure.adapter.ArtistLookupAdapter}.
- */
+/** El catálogo de artistas, leído del módulo {@code artist}. Solo consulta. */
 @Component
 @RequiredArgsConstructor
 public class ArtistCatalogAdapter implements ArtistCatalogPort {
 
-    private final ArtistRepository artistRepositoryPort;
+    private final ArtistCatalogApi artists;
 
     @Override
     public Optional<ArtistCatalogInfo> findById(ArtistId artistId) {
-        return artistRepositoryPort.findById(artistId).map(this::toInfo);
+        return artists.find(artistId.value()).map(ArtistCatalogAdapter::toInfo);
     }
 
     @Override
     public List<ArtistId> findAllArtistIds() {
-        return artistRepositoryPort.findAll().stream().map(Artist::getId).toList();
+        return artists.findAllIds().stream().map(ArtistId::of).toList();
     }
 
-    private ArtistCatalogInfo toInfo(Artist artist) {
-        return new ArtistCatalogInfo(
-                artist.getId().toString(),
-                artist.getName().value(),
-                artist.getOrigin().value(),
-                artist.getGenres().stream().map(MusicGenre::name).toList(),
-                artist.getImageAssetId().value(),
-                artist.getBio().value(),
-                artist.getAvgRating(),
-                artist.getSpotifyProfile().artistId(),
-                artist.getSocialLinks().spotifyUrl(),
-                null,
-                artist.getCreatedAt()
-        );
+    private static ArtistCatalogInfo toInfo(ArtistProfileView artist) {
+        return new ArtistCatalogInfo(artist.id().toString(), artist.name(), artist.origin(),
+                artist.genres().stream().map(MusicGenre::name).toList(),
+                artist.imageAssetId() == null ? "" : artist.imageAssetId(), artist.bio(), artist.avgRating(),
+                artist.spotifyArtistId(), artist.spotifyUrl(), null, artist.createdAt());
     }
 }

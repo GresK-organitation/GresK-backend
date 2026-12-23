@@ -1,11 +1,11 @@
 package com.gresk.modules.artist.domain.model.profile;
 
+import com.gresk.shared.domain.MusicGenre;
 import com.gresk.shared.domain.id.ArtistId;
 import com.gresk.shared.domain.id.PromoterId;
-import com.gresk.shared.domain.MusicGenre;
+import com.gresk.shared.domain.valueobject.AssetId;
 import com.gresk.shared.domain.valueobject.City;
 import com.gresk.shared.domain.valueobject.Description;
-import com.gresk.shared.domain.valueobject.AssetId;
 import com.gresk.shared.domain.valueobject.Name;
 
 import java.time.Instant;
@@ -30,8 +30,8 @@ public final class Artist {
     private ArtistContact        contact;
     private SocialLinks          socialLinks;
     private SpotifyProfile       spotifyProfile;
-    private final int            eventsPlayed;
-    private final double         avgRating;
+    private int                  eventsPlayed;
+    private double               avgRating;
     private final Instant        createdAt;
 
     private Artist(ArtistId id, PromoterId promoterId, Name name, City origin,
@@ -107,6 +107,16 @@ public final class Artist {
 
     public void changeStatus(ArtistStatus status) {
         this.status = Objects.requireNonNull(status, "Status is required");
+    }
+
+    /** Un concierto más en su historial. */
+    public void countEvent() {
+        eventsPlayed++;
+    }
+
+    /** @param average media de todas las valoraciones de sus conciertos */
+    public void changeRating(double average) {
+        avgRating = average;
     }
 
     public void updateContact(ArtistContact contact, SocialLinks socialLinks) {

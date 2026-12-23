@@ -1,24 +1,25 @@
 package com.gresk.modules.contract.infrastructure.persistence.adapter;
 
 import com.gresk.modules.contract.domain.model.Contract;
-import com.gresk.shared.domain.id.ContractId;
 import com.gresk.modules.contract.domain.model.ContractStatus;
 import com.gresk.modules.contract.domain.model.ContractType;
 import com.gresk.modules.contract.domain.port.out.ContractRepositoryPort;
 import com.gresk.modules.contract.domain.port.out.ContractStats;
 import com.gresk.modules.contract.infrastructure.persistence.mapper.ContractMapper;
 import com.gresk.modules.contract.infrastructure.persistence.repository.ContractJpaRepository;
+import com.gresk.shared.domain.id.ContractId;
 import com.gresk.shared.domain.id.PromoterId;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
-import java.time.Year;
+import java.util.Collection;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 
 @Repository
 @RequiredArgsConstructor
@@ -63,8 +64,8 @@ public class JpaContractRepositoryAdapter implements ContractRepositoryPort {
     }
 
     @Override
-    public List<Contract> findByLinkedEventId(java.util.UUID eventId) {
-        return repo.findByLinkedEventId(eventId).stream()
+    public List<Contract> findByLinkedEventIds(Collection<UUID> eventIds) {
+        return repo.findByLinkedEventIdIn(eventIds).stream()
                 .map(mapper::toDomain).toList();
     }
 

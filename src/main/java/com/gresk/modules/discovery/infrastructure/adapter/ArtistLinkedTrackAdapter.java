@@ -1,11 +1,10 @@
 package com.gresk.modules.discovery.infrastructure.adapter;
 
-import com.gresk.modules.artist.domain.model.profile.Artist;
-import com.gresk.modules.artist.domain.model.profile.SpotifyProfile;
-import com.gresk.modules.artist.domain.port.out.profile.ArtistRepository;
-import com.gresk.shared.domain.id.ArtistId;
+import com.gresk.modules.artist.api.ArtistCatalogApi;
+import com.gresk.modules.artist.api.ArtistProfileView;
 import com.gresk.modules.discovery.domain.model.proximity.LinkedTrack;
 import com.gresk.modules.discovery.domain.port.out.ArtistLinkedTrackPort;
+import com.gresk.shared.domain.id.ArtistId;
 import com.gresk.shared.infrastructure.spotify.SpotifyClient;
 import com.gresk.shared.infrastructure.spotify.SpotifyDto;
 import lombok.RequiredArgsConstructor;
@@ -14,7 +13,6 @@ import org.springframework.stereotype.Component;
 
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.stream.Collectors;
@@ -34,7 +32,7 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class ArtistLinkedTrackAdapter implements ArtistLinkedTrackPort {
 
-    private final ArtistRepository artistRepositoryPort;
+    private final ArtistCatalogApi artists;
     private final SpotifyClient spotify;
 
     @Override
@@ -49,14 +47,11 @@ public class ArtistLinkedTrackAdapter implements ArtistLinkedTrackPort {
     }
 
     private LinkedTrack resolveOne(ArtistId artistId) {
-        Optional<Artist> artist = artistRepositoryPort.findById(artistId);
-        if (artist.isEmpty()) return LinkedTrack.none();
-
-        SpotifyProfile spotifyProfile = artist.get().getSpotifyProfile();
-        if (spotifyProfile == null || !spotifyProfile.isLinked()) return LinkedTrack.none();
+        String spotifyArtistId = artists.find(artistId.value()).map(ArtistProfileView::spotifyArtistId).orElse(null);
+        if (spotifyArtistId == null || spotifyArtistId.isBlank()) return LinkedTrack.none();
 
         try {
-            return firstPlayableTrack(spotify.topTracks(spotifyProfile.artistId()).tracks());
+            return firstPlayableTrack(spotify.topTracks(spotifyArtistId).tracks());
         } catch (Exception ex) {
             log.warn("No se pudo resolver el top-track de Spotify para el artista {}: {}", artistId, ex.getMessage());
             return LinkedTrack.none();

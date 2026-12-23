@@ -21,7 +21,7 @@ public class DeleteArtistService implements DeleteArtistUseCase {
     public void execute(String artistId, String promoterId) {
         Artist artist = artistRepository
                 .findByIdAndPromoterId(ArtistId.of(artistId), PromoterId.of(promoterId))
-                .orElseThrow(() -> new ArtistNotFoundException(artistId));
+                .orElseThrow(() -> new ArtistNotFoundException(ArtistId.of(artistId)));
 
         artistRepository.deleteById(artist.getId());
     }

@@ -10,4 +10,5 @@ import java.util.UUID;
 public interface RosterMemberJpaRepository extends JpaRepository<RosterMemberEntity, UUID> {
     Optional<RosterMemberEntity> findByIdAndPromoterId(UUID id, UUID promoterId);
     List<RosterMemberEntity> findByArtistId(UUID artistId);
+    boolean existsByArtistIdAndPromoterId(UUID artistId, UUID promoterId);
 }

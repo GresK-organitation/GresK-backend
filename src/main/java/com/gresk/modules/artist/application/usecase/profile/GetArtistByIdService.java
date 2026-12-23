@@ -21,6 +21,6 @@ public class GetArtistByIdService implements GetArtistByIdUseCase {
     public Artist execute(String artistId, String promoterId) {
         return artistRepository
                 .findByIdAndPromoterId(ArtistId.of(artistId), PromoterId.of(promoterId))
-                .orElseThrow(() -> new ArtistNotFoundException(artistId));
+                .orElseThrow(() -> new ArtistNotFoundException(ArtistId.of(artistId)));
     }
 }

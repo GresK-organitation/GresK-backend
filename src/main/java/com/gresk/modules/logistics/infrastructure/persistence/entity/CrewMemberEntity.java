@@ -1,6 +1,5 @@
 package com.gresk.modules.logistics.infrastructure.persistence.entity;
 
-import com.gresk.modules.artist.infrastructure.persistence.entity.roster.IdentityDocumentEmbeddable;
 import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
 import jakarta.persistence.ElementCollection;
@@ -20,7 +19,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
-/** Reutiliza artist.IdentityDocumentEmbeddable: mismo shape que artist.BandMember, sin duplicarlo. */
+/** Una persona del equipo técnico de la promotora, con su documentación para viajar. */
 @Entity
 @Table(name = "crew_members")
 @Getter
@@ -60,5 +59,5 @@ public class CrewMemberEntity {
     @Builder.Default
     @ElementCollection(fetch = FetchType.EAGER)
     @CollectionTable(name = "crew_member_document", joinColumns = @JoinColumn(name = "crew_member_id"))
-    private List<IdentityDocumentEmbeddable> documents = new ArrayList<>();
+    private List<CrewMemberDocumentEmbeddable> documents = new ArrayList<>();
 }

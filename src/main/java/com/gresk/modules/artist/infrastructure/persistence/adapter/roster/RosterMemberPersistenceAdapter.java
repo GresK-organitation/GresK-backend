@@ -60,4 +60,9 @@ public class RosterMemberPersistenceAdapter implements RosterMemberRepository {
     public void deleteById(RosterMemberId id) {
         jpaRepository.deleteById(id.value());
     }
+
+    @Override
+    public boolean existsByArtistIdAndPromoterId(ArtistId artistId, PromoterId promoterId) {
+        return jpaRepository.existsByArtistIdAndPromoterId(artistId.value(), promoterId.value());
+    }
 }

@@ -4,14 +4,30 @@ import com.gresk.modules.artist.domain.model.profile.ArtistFee;
 import com.gresk.modules.artist.domain.model.profile.ArtistStatus;
 import com.gresk.modules.artist.domain.model.profile.FeeRange;
 import com.gresk.shared.domain.MusicGenre;
-import jakarta.persistence.*;
-import lombok.*;
+import jakarta.persistence.CollectionTable;
+import jakarta.persistence.Column;
+import jakarta.persistence.ElementCollection;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.PreUpdate;
+import jakarta.persistence.Table;
+import jakarta.persistence.Version;
+import lombok.AccessLevel;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import org.hibernate.annotations.BatchSize;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
-import java.util.ArrayList;
 import java.util.Set;
 import java.util.UUID;
 
@@ -36,7 +52,8 @@ public class ArtistEntity {
     @Column(nullable = false, length = 150)
     private String origin;
 
-    @ElementCollection(fetch = FetchType.LAZY)
+    @ElementCollection
+    @BatchSize(size = 100)
     @CollectionTable(name = "artist_genres", joinColumns = @JoinColumn(name = "artist_id"))
     @Enumerated(EnumType.STRING)
     @Column(name = "genre", length = 50)
@@ -66,7 +83,8 @@ public class ArtistEntity {
     @Column(length = 50)
     private String followers;
 
-    @ElementCollection(fetch = FetchType.LAZY)
+    @ElementCollection
+    @BatchSize(size = 100)
     @CollectionTable(name = "artist_tags", joinColumns = @JoinColumn(name = "artist_id"))
     @Column(name = "tag", length = 100)
     @Builder.Default
@@ -92,7 +110,8 @@ public class ArtistEntity {
     @Column(name = "spotify_image_url", length = 500)
     private String spotifyImageUrl;
 
-    @ElementCollection(fetch = FetchType.LAZY)
+    @ElementCollection
+    @BatchSize(size = 100)
     @CollectionTable(name = "artist_spotify_genres", joinColumns = @JoinColumn(name = "artist_id"))
     @Column(name = "genre", length = 100)
     @Builder.Default

@@ -1,13 +1,14 @@
 package com.gresk.modules.contract.infrastructure.persistence.repository;
 
-import com.gresk.modules.contract.infrastructure.persistence.entity.ContractEntity;
 import com.gresk.modules.contract.domain.model.ContractStatus;
 import com.gresk.modules.contract.domain.model.ContractType;
+import com.gresk.modules.contract.infrastructure.persistence.entity.ContractEntity;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.math.BigDecimal;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -22,7 +23,7 @@ public interface ContractJpaRepository extends JpaRepository<ContractEntity, UUI
 
     Optional<ContractEntity> findByShareToken(String shareToken);
 
-    List<ContractEntity> findByLinkedEventId(UUID linkedEventId);
+    List<ContractEntity> findByLinkedEventIdIn(Collection<UUID> linkedEventIds);
 
     @Query("SELECT COUNT(c) FROM ContractEntity c WHERE c.promoterId = :promoterId AND c.referenceNumber LIKE :prefix%")
     int countByPromoterIdAndYearPrefix(@Param("promoterId") UUID promoterId, @Param("prefix") String prefix);

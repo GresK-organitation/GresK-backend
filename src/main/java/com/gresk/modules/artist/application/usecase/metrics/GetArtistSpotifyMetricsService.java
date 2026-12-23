@@ -26,7 +26,7 @@ public class GetArtistSpotifyMetricsService implements GetArtistSpotifyMetricsUs
 
         // Verifica pertenencia al promotor autenticado, mismo criterio que GetArtistByIdService.
         artistRepository.findByIdAndPromoterId(id, PromoterId.of(promoterId))
-                .orElseThrow(() -> new ArtistNotFoundException(artistId));
+                .orElseThrow(() -> new ArtistNotFoundException(ArtistId.of(artistId)));
 
         return snapshotRepository.findLatestByArtistId(id)
                 .orElseThrow(() -> new ArtistMetricsNotFoundException(artistId));

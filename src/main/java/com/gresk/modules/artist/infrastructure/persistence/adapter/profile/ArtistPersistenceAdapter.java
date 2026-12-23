@@ -7,9 +7,11 @@ import com.gresk.modules.artist.infrastructure.persistence.repository.profile.Ar
 import com.gresk.shared.domain.id.ArtistId;
 import com.gresk.shared.domain.id.PromoterId;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
@@ -77,6 +79,31 @@ public class ArtistPersistenceAdapter implements ArtistRepository {
     @Override
     public boolean existsByContactAndPromoterId(String contact, PromoterId promoterId) {
         return jpaRepository.existsByContactAndPromoterId(contact, promoterId.value());
+    }
+
+    @Override
+    public Optional<Artist> findByIdForUpdate(ArtistId id) {
+        return jpaRepository.findByIdForUpdate(id.value()).map(mapper::toDomain);
+    }
+
+    @Override
+    public List<Artist> findAllById(Collection<ArtistId> ids) {
+        return jpaRepository.findAllById(ids.stream().map(ArtistId::value).toList()).stream().map(mapper::toDomain).toList();
+    }
+
+    @Override
+    public boolean existsByIdAndPromoterId(ArtistId id, PromoterId promoterId) {
+        return jpaRepository.existsByIdAndPromoterId(id.value(), promoterId.value());
+    }
+
+    @Override
+    public List<ArtistId> findIdsByName(String text, int limit) {
+        return jpaRepository.findIdsByName(text, Limit.of(limit)).stream().map(ArtistId::of).toList();
+    }
+
+    @Override
+    public List<ArtistId> findAllIds() {
+        return jpaRepository.findAllIds().stream().map(ArtistId::of).toList();
     }
 
     @Override

@@ -1,11 +1,10 @@
 package com.gresk.modules.rider.application.usecase;
 
-import com.gresk.modules.artist.domain.exception.profile.ArtistNotFoundException;
-import com.gresk.modules.artist.domain.port.out.profile.ArtistRepository;
-import com.gresk.shared.domain.id.PromoterId;
-import com.gresk.shared.domain.id.ArtistId;
+import com.gresk.modules.artist.api.ArtistApi;
 import com.gresk.modules.rider.domain.model.TechnicalRider;
 import com.gresk.modules.rider.domain.port.out.RiderRepositoryPort;
+import com.gresk.shared.domain.id.ArtistId;
+import com.gresk.shared.domain.id.PromoterId;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -17,12 +16,12 @@ import java.util.List;
 public class GetArtistRidersUseCase {
 
     private final RiderRepositoryPort riderRepository;
-    private final ArtistRepository artistRepository;
+    private final ArtistApi artists;
 
     @Transactional(readOnly = true)
     public List<TechnicalRider> execute(String artistId, String promoterId) {
-        artistRepository.findByIdAndPromoterId(ArtistId.of(artistId), PromoterId.of(promoterId))
-                .orElseThrow(() -> new ArtistNotFoundException(artistId));
-        return riderRepository.findByArtistId(ArtistId.of(artistId));
+        ArtistId id = ArtistId.of(artistId);
+        artists.requireOwned(id.value(), PromoterId.of(promoterId).value());
+        return riderRepository.findByArtistId(id);
     }
 }

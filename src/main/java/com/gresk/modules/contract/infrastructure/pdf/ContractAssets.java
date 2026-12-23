@@ -1,7 +1,7 @@
 package com.gresk.modules.contract.infrastructure.pdf;
 
-import com.gresk.modules.artist.domain.port.out.profile.ArtistRepository;
-import com.gresk.shared.domain.id.ArtistId;
+import com.gresk.modules.artist.api.ArtistApi;
+import com.gresk.modules.artist.api.ArtistView;
 import com.gresk.modules.contract.domain.model.Contract;
 import com.gresk.modules.contract.domain.model.valueobject.Logo;
 import com.gresk.modules.contract.domain.port.out.BrandingRepositoryPort;
@@ -14,14 +14,13 @@ import org.springframework.stereotype.Component;
 public class ContractAssets {
 
     private final BrandingRepositoryPort brandings;
-    private final ArtistRepository   artists;
+    private final ArtistApi artists;
 
     public record Assets(String artistName, Logo logo) {}
 
     public Assets forContract(Contract contract) {
         String artist = contract.getLinkedArtistId() == null ? null
-                : artists.findById(ArtistId.of(contract.getLinkedArtistId()))
-                        .map(a -> a.getName() == null ? null : a.getName().value()).orElse(null);
+                : artists.find(contract.getLinkedArtistId()).map(ArtistView::name).orElse(null);
         var layout = contract.getLayout();
         Logo logo = layout == null || layout.logoId() == null || "NONE".equals(layout.logoPosition()) ? null
                 : brandings.logo(layout.logoId()).orElse(null);

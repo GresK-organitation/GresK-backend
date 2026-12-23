@@ -1,11 +1,11 @@
 package com.gresk.modules.logistics.infrastructure.persistence.mapper;
 
-import com.gresk.modules.artist.infrastructure.persistence.entity.roster.IdentityDocumentEmbeddable;
-import com.gresk.shared.domain.valueobject.IdentityDocument;
 import com.gresk.modules.logistics.domain.model.CrewMember;
 import com.gresk.modules.logistics.domain.model.CrewMemberId;
+import com.gresk.modules.logistics.infrastructure.persistence.entity.CrewMemberDocumentEmbeddable;
 import com.gresk.modules.logistics.infrastructure.persistence.entity.CrewMemberEntity;
 import com.gresk.shared.domain.id.PromoterId;
+import com.gresk.shared.domain.valueobject.IdentityDocument;
 import com.gresk.shared.domain.valueobject.Name;
 import org.springframework.stereotype.Component;
 
@@ -22,14 +22,14 @@ public class CrewMemberMapper {
                 entity.getContactPhone(), entity.getContactEmail(), documents, entity.isActive(), entity.getUpdatedAt());
     }
 
-    private IdentityDocument toDomain(IdentityDocumentEmbeddable e) {
+    private IdentityDocument toDomain(CrewMemberDocumentEmbeddable e) {
         return IdentityDocument.of(e.getType(), e.getDocumentNumber(), e.getIssuingCountry(), e.getExpiryDate());
     }
 
     public CrewMemberEntity toEntity(CrewMember crewMember) {
-        List<IdentityDocumentEmbeddable> documents = new ArrayList<>();
+        List<CrewMemberDocumentEmbeddable> documents = new ArrayList<>();
         for (IdentityDocument d : crewMember.getDocuments()) {
-            documents.add(IdentityDocumentEmbeddable.builder().type(d.type()).documentNumber(d.documentNumber())
+            documents.add(CrewMemberDocumentEmbeddable.builder().type(d.type()).documentNumber(d.documentNumber())
                     .issuingCountry(d.issuingCountry()).expiryDate(d.expiryDate()).build());
         }
         return CrewMemberEntity.builder()

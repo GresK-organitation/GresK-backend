@@ -1,14 +1,13 @@
 package com.gresk.modules.rider.application.usecase;
 
-import com.gresk.modules.artist.domain.exception.profile.ArtistNotFoundException;
-import com.gresk.modules.artist.domain.port.out.profile.ArtistRepository;
-import com.gresk.shared.domain.id.ArtistId;
-import com.gresk.shared.domain.id.PromoterId;
+import com.gresk.modules.artist.api.ArtistApi;
 import com.gresk.modules.rider.domain.model.RiderItemCategory;
 import com.gresk.modules.rider.domain.model.TechnicalRider;
-import com.gresk.modules.rider.domain.model.valueobject.StageDimensions;
 import com.gresk.modules.rider.domain.model.valueobject.StaffMember;
+import com.gresk.modules.rider.domain.model.valueobject.StageDimensions;
 import com.gresk.modules.rider.domain.port.out.RiderRepositoryPort;
+import com.gresk.shared.domain.id.ArtistId;
+import com.gresk.shared.domain.id.PromoterId;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -22,15 +21,14 @@ import java.util.Map;
 public class CreateRiderFromTemplateUseCase {
 
     private final RiderRepositoryPort  riderRepository;
-    private final ArtistRepository artistRepository;
+    private final ArtistApi artists;
 
     @Transactional
     public TechnicalRider execute(String template, String artistId, String name, String promoterId) {
         ArtistId aid    = ArtistId.of(artistId);
         PromoterId pid  = PromoterId.of(promoterId);
 
-        artistRepository.findByIdAndPromoterId(aid, pid)
-                .orElseThrow(() -> new ArtistNotFoundException(artistId));
+        artists.requireOwned(aid.value(), pid.value());
 
         TechnicalRider rider = TechnicalRider.create(aid, pid, name);
         applyTemplate(rider, template);

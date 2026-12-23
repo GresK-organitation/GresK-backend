@@ -14,4 +14,5 @@ public interface RosterMemberRepository {
     Optional<RosterMember> findByIdAndPromoterId(RosterMemberId id, PromoterId promoterId);
     List<RosterMember> findAllByArtistId(ArtistId artistId);
     void deleteById(RosterMemberId id);
+    boolean existsByArtistIdAndPromoterId(ArtistId artistId, PromoterId promoterId);
 }

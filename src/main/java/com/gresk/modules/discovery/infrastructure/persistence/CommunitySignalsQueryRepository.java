@@ -1,6 +1,6 @@
 package com.gresk.modules.discovery.infrastructure.persistence;
 
-import com.gresk.modules.artist.infrastructure.persistence.entity.profile.ArtistEntity;
+import com.gresk.modules.discovery.infrastructure.persistence.entity.ArtistDiscoveryProfileEntity;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.Repository;
 import org.springframework.data.repository.query.Param;
@@ -13,7 +13,7 @@ import java.util.UUID;
  * `artist_demand_signals`. Vive en `discovery` para evitar dependencias
  * inversas — mismo criterio que MusicDnaSignalsQueryRepository.
  */
-public interface CommunitySignalsQueryRepository extends Repository<ArtistEntity, UUID> {
+public interface CommunitySignalsQueryRepository extends Repository<ArtistDiscoveryProfileEntity, UUID> {
 
     @Query(value = """
         SELECT

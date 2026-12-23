@@ -1,6 +1,6 @@
 package com.gresk.modules.discovery.infrastructure.persistence;
 
-import com.gresk.modules.artist.infrastructure.persistence.entity.profile.ArtistEntity;
+import com.gresk.modules.discovery.infrastructure.persistence.entity.ArtistDiscoveryProfileEntity;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.Repository;
 import org.springframework.data.repository.query.Param;
@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.UUID;
 
 /** Lee los sellos de pasaporte activos cruzados con el cartel — vive en `discovery` para no invertir dependencias. */
-public interface DiscoveryAttendanceQueryRepository extends Repository<ArtistEntity, UUID> {
+public interface DiscoveryAttendanceQueryRepository extends Repository<ArtistDiscoveryProfileEntity, UUID> {
 
     @Query(value = """
         SELECT CAST(ea.artist_id AS varchar) AS artistId, ps.event_date AS eventDate

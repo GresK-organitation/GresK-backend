@@ -16,9 +16,6 @@ import com.gresk.modules.artist.infrastructure.web.dto.profile.CreateArtistReque
 import com.gresk.modules.artist.infrastructure.web.dto.profile.UpdateArtistStatusRequest;
 import com.gresk.modules.artist.infrastructure.web.mapper.profile.ArtistWebMapper;
 import com.gresk.shared.infrastructure.web.FileUploads;
-import com.gresk.modules.rider.application.usecase.GetArtistRidersUseCase;
-import com.gresk.modules.rider.infrastructure.web.RiderResponse;
-import com.gresk.modules.rider.infrastructure.web.RiderResponseMapper;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -26,7 +23,16 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RequestPart;
+import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.net.URI;
@@ -45,9 +51,7 @@ public class ArtistController {
     private final GetArtistSummariesUseCase    getArtistSummariesUseCase;
     private final UpdateArtistStatusUseCase    updateArtistStatusUseCase;
     private final SearchSpotifyArtistsUseCase  searchSpotifyArtistsUseCase;
-    private final GetArtistRidersUseCase    getArtistRidersUseCase;
     private final ArtistWebMapper      mapper;
-    private final RiderResponseMapper       riderMapper;
 
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @PreAuthorize("hasRole('PROMOTER')")
@@ -147,15 +151,4 @@ public class ArtistController {
         return ResponseEntity.ok(searchSpotifyArtistsUseCase.execute(name));
     }
 
-    @GetMapping("/{artistId}/riders")
-    @PreAuthorize("hasRole('PROMOTER')")
-    public ResponseEntity<List<RiderResponse>> getArtistRiders(
-            @PathVariable String artistId,
-            @AuthenticationPrincipal String promoterId) {
-
-        List<RiderResponse> riders = getArtistRidersUseCase.execute(artistId, promoterId).stream()
-                .map(riderMapper::toResponse)
-                .toList();
-        return ResponseEntity.ok(riders);
-    }
 }

@@ -11,6 +11,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -42,6 +43,11 @@ public class BandMemberPersistenceAdapter implements BandMemberRepository {
     @Override
     public Optional<BandMember> findByIdAndPromoterId(BandMemberId id, PromoterId promoterId) {
         return jpaRepository.findByIdAndPromoterId(id.value(), promoterId.value()).map(mapper::toDomain);
+    }
+
+    @Override
+    public List<BandMember> findAllById(Collection<BandMemberId> ids) {
+        return jpaRepository.findAllById(ids.stream().map(BandMemberId::value).toList()).stream().map(mapper::toDomain).toList();
     }
 
     @Override

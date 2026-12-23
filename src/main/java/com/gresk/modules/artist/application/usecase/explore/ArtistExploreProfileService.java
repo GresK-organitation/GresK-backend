@@ -33,7 +33,7 @@ public class ArtistExploreProfileService {
     private ArtistId owned(String artistId, String promoterId) {
         ArtistId id = ArtistId.of(artistId);
         artistRepository.findByIdAndPromoterId(id, PromoterId.of(promoterId))
-                .orElseThrow(() -> new ArtistNotFoundException(artistId));
+                .orElseThrow(() -> new ArtistNotFoundException(ArtistId.of(artistId)));
         return id;
     }
 }

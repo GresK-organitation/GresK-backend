@@ -22,7 +22,7 @@ public class UpdateArtistStatusService implements UpdateArtistStatusUseCase {
     public Artist execute(String artistId, String promoterId, ArtistStatus status) {
         Artist artist = artistRepository
                 .findByIdAndPromoterId(ArtistId.of(artistId), PromoterId.of(promoterId))
-                .orElseThrow(() -> new ArtistNotFoundException(artistId));
+                .orElseThrow(() -> new ArtistNotFoundException(ArtistId.of(artistId)));
 
         artist.changeStatus(status);
         return artistRepository.save(artist);

@@ -1,12 +1,11 @@
 package com.gresk.modules.contract.domain.service;
 
-import com.gresk.modules.artist.domain.port.out.profile.ArtistRepository;
-import com.gresk.modules.contract.domain.port.out.BrandingRepositoryPort;
-import com.gresk.shared.domain.id.ArtistId;
+import com.gresk.modules.artist.api.ArtistApi;
 import com.gresk.modules.contract.domain.exception.ContractLinkNotOwnedException;
+import com.gresk.modules.contract.domain.port.out.BrandingRepositoryPort;
+import com.gresk.modules.rider.domain.port.out.RiderRepositoryPort;
 import com.gresk.shared.domain.id.PromoterId;
 import com.gresk.shared.domain.id.RiderId;
-import com.gresk.modules.rider.domain.port.out.RiderRepositoryPort;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -17,13 +16,12 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class ContractLinkGuard {
 
-    private final ArtistRepository artistRepository;
+    private final ArtistApi artists;
     private final RiderRepositoryPort  riderRepository;
     private final BrandingRepositoryPort brandingRepository;
 
     public void requireOwnArtist(UUID artistId, UUID promoterId) {
-        if (artistId != null
-                && artistRepository.findByIdAndPromoterId(ArtistId.of(artistId), PromoterId.of(promoterId)).isEmpty()) {
+        if (artistId != null && !artists.isOwnedBy(artistId, promoterId)) {
             throw new ContractLinkNotOwnedException("artista");
         }
     }

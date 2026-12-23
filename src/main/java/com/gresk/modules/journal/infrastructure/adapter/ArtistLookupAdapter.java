@@ -1,8 +1,9 @@
 package com.gresk.modules.journal.infrastructure.adapter;
 
-import com.gresk.modules.artist.domain.port.out.profile.ArtistRepository;
-import com.gresk.shared.domain.id.ArtistId;
+import com.gresk.modules.artist.api.ArtistApi;
+import com.gresk.modules.artist.api.ArtistView;
 import com.gresk.modules.journal.domain.port.out.ArtistLookupPort;
+import com.gresk.shared.domain.id.ArtistId;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -12,15 +13,15 @@ import java.util.Optional;
 @RequiredArgsConstructor
 public class ArtistLookupAdapter implements ArtistLookupPort {
 
-    private final ArtistRepository artistRepositoryPort;
+    private final ArtistApi artists;
 
     @Override
     public boolean existsById(ArtistId id) {
-        return artistRepositoryPort.findById(id).isPresent();
+        return artists.find(id.value()).isPresent();
     }
 
     @Override
     public Optional<String> findNameById(ArtistId id) {
-        return artistRepositoryPort.findById(id).map(artist -> artist.getName().value());
+        return artists.find(id.value()).map(ArtistView::name);
     }
 }

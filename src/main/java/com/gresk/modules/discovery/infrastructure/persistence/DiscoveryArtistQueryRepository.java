@@ -1,6 +1,6 @@
 package com.gresk.modules.discovery.infrastructure.persistence;
 
-import com.gresk.modules.artist.infrastructure.persistence.entity.profile.ArtistEntity;
+import com.gresk.modules.discovery.infrastructure.persistence.entity.ArtistDiscoveryProfileEntity;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.Repository;
 import org.springframework.data.repository.query.Param;
@@ -16,7 +16,7 @@ import java.util.UUID;
  * porque un artista puede no tener perfil calculado todavía (job semanal
  * no ha corrido aún): en ese caso se trata como NO_SPOTIFY / score 0.
  */
-public interface DiscoveryArtistQueryRepository extends Repository<ArtistEntity, UUID> {
+public interface DiscoveryArtistQueryRepository extends Repository<ArtistDiscoveryProfileEntity, UUID> {
 
     String SELECT_CLAUSE = """
         SELECT

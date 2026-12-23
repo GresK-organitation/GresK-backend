@@ -1,7 +1,6 @@
 package com.gresk.modules.tastemaker.infrastructure.adapter;
 
-import com.gresk.modules.artist.domain.port.out.roster.RosterMemberRepository;
-import com.gresk.shared.domain.id.ArtistId;
+import com.gresk.modules.artist.api.ArtistTeamApi;
 import com.gresk.modules.tastemaker.domain.port.out.RosterAffiliationPort;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -9,21 +8,17 @@ import org.springframework.stereotype.Component;
 import java.util.UUID;
 
 /**
- * Consulta el módulo artist para aproximar un vínculo de representación
- * entre un promotor y un artista, vía RosterMember. Vive en tastemaker (el
- * consumidor), no en artist, para evitar dependencias inversas.
- * <p>
- * Heurística DÉBIL — ver el javadoc de {@link RosterAffiliationPort}.
+ * Aproxima un vínculo de representación entre una promotora y un artista a partir del equipo que la promotora ha dado de alta.
+ * Es una heurística débil: ver {@link RosterAffiliationPort}.
  */
 @Component
 @RequiredArgsConstructor
 public class RosterAffiliationAdapter implements RosterAffiliationPort {
 
-    private final RosterMemberRepository rosterMemberRepositoryPort;
+    private final ArtistTeamApi teams;
 
     @Override
     public boolean isArtistRosteredToPromoter(UUID artistId, UUID promoterId) {
-        return rosterMemberRepositoryPort.findAllByArtistId(ArtistId.of(artistId)).stream()
-                .anyMatch(member -> member.getPromoterId().value().equals(promoterId));
+        return teams.isRepresentedBy(artistId, promoterId);
     }
 }
