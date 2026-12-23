@@ -1,7 +1,19 @@
 package com.gresk.modules.discovery.infrastructure.persistence.entity;
 
-import jakarta.persistence.*;
-import lombok.*;
+import jakarta.persistence.CollectionTable;
+import jakarta.persistence.Column;
+import jakarta.persistence.ElementCollection;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.Table;
+import jakarta.persistence.Version;
+import lombok.AccessLevel;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import org.hibernate.annotations.BatchSize;
 
 import java.time.Instant;
 import java.util.HashSet;
@@ -11,10 +23,9 @@ import java.util.UUID;
 @Entity
 @Table(name = "user_artist_discovery")
 @Getter
-@Setter
 @Builder
-@NoArgsConstructor
-@AllArgsConstructor
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
+@AllArgsConstructor(access = AccessLevel.PRIVATE)
 public class UserArtistDiscoveryEntity {
 
     @Id
@@ -32,9 +43,19 @@ public class UserArtistDiscoveryEntity {
     @Column(name = "discovered_at", nullable = false)
     private Instant discoveredAt;
 
-    @ElementCollection(fetch = FetchType.EAGER)
+    @ElementCollection
+    @BatchSize(size = 100)
     @CollectionTable(name = "user_artist_discovery_sources", joinColumns = @JoinColumn(name = "discovery_id"))
     @Column(name = "source", nullable = false, length = 20)
     @Builder.Default
     private Set<String> sources = new HashSet<>();
+
+    @Version
+    private Long version;
+
+    /** Copia lo que puede cambiar. */
+    public void update(UserArtistDiscoveryEntity changed) {
+        sources.retainAll(changed.sources);
+        sources.addAll(changed.sources);
+    }
 }

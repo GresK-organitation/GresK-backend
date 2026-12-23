@@ -1,5 +1,5 @@
 package com.gresk.modules.discovery.application.dto;
 
-public record ArtistDemandSummary(String artistId, long totalActive, String myCitySlug, Long myCityActiveCount,
-                                   Integer myCityRank, boolean demandedByMe) {
-}
+import com.gresk.shared.domain.id.ArtistId;
+
+public record ArtistDemandSummary(ArtistId artistId, long totalActive) {}

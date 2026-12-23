@@ -10,8 +10,7 @@ import org.springframework.context.annotation.Configuration;
 public class DemandVoteConfig {
 
     @Bean
-    public DemandVotePolicy demandVotePolicy(DemandVoteProperties props) {
-        return new DemandVotePolicy(props.cityThresholds(), props.dailyVoteCapPerUser(), props.heatmapWindowDays(),
-                props.defaultCountryCode());
+    public DemandVotePolicy demandVotePolicy(DemandVoteProperties properties) {
+        return new DemandVotePolicy(properties.cityThresholds(), properties.dailyVoteCapPerUser(), properties.heatmapWindowDays());
     }
 }

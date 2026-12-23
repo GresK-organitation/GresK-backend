@@ -1,5 +1,4 @@
 package com.gresk.modules.discovery.application.dto;
 
-public record RaiseDemandSignalResult(boolean active, long totalActiveCount, long myCityActiveCount,
-                                       String cityDisplayName) {
-}
+/** Cómo queda la demanda del artista después de votar. */
+public record RaiseDemandSignalResult(long totalActive, long activeInCity, String cityName) {}

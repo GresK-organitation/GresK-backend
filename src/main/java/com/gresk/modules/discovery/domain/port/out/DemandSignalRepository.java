@@ -8,28 +8,22 @@ import com.gresk.shared.domain.valueobject.CitySlug;
 import java.time.Instant;
 import java.util.Optional;
 
+/** Los votos de «Bring Them». Retirar un voto no lo borra. */
 public interface DemandSignalRepository {
-    DemandSignal save(DemandSignal signal);
 
-    /** Devuelve la señal del (artista, usuario) sea cual sea su estado — activa o retirada; nunca se borra en un toggle. */
-    Optional<DemandSignal> findByArtistAndUser(ArtistId artistId, UserId userId);
+    void save(DemandSignal signal);
 
-    /** Solo para borrado real/GDPR — el toggle normal usa {@link DemandSignal#withdraw()} + {@link #save}. */
-    void delete(DemandSignal signal);
+    /** El voto de esa persona, activo o retirado. */
+    Optional<DemandSignal> find(ArtistId artistId, UserId userId);
 
-    /** Cuenta solo señales ACTIVAS — para no inflar community/momentum score con votos retirados. */
-    long countByArtist(ArtistId artistId);
+    long countActive(ArtistId artistId);
 
-    /** Cuenta solo señales ACTIVAS levantadas por primera vez en el periodo — ver {@link #countByArtist}. */
-    long countByArtistAndPeriod(ArtistId artistId, Instant from, Instant to);
+    long countActiveInCity(ArtistId artistId, CitySlug city);
 
-    long countActiveByArtist(ArtistId artistId);
-
-    long countActiveByArtistAndCity(ArtistId artistId, CitySlug citySlug);
+    /** Votos que siguen activos y se dieron por primera vez en ese periodo. */
+    long countActiveFirstRaisedBetween(ArtistId artistId, Instant from, Instant to);
 
     long countRaisedByUserSince(UserId userId, Instant since);
 
-    boolean existsActiveByArtistAndUser(ArtistId artistId, UserId userId);
-
-    Optional<CitySlug> topCityByArtist(ArtistId artistId);
+    boolean existsActive(ArtistId artistId, UserId userId);
 }

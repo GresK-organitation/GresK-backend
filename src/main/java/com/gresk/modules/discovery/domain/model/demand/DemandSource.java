@@ -1,6 +1,6 @@
 package com.gresk.modules.discovery.domain.model.demand;
 
-/** Origen desde el que se levantó una señal de demanda ("Bring Them"). */
+/** Desde qué pantalla se dio el voto. */
 public enum DemandSource {
     ARTIST_PROFILE,
     DISCOVERY_LIST,

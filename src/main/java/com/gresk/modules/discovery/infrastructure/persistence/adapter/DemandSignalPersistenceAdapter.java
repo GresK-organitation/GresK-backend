@@ -6,7 +6,6 @@ import com.gresk.modules.discovery.domain.port.out.DemandSignalRepository;
 import com.gresk.modules.discovery.infrastructure.persistence.entity.DemandSignalEntity;
 import com.gresk.modules.discovery.infrastructure.persistence.mapper.DemandSignalEntityMapper;
 import com.gresk.modules.discovery.infrastructure.persistence.repository.DemandSignalJpaRepository;
-import com.gresk.modules.discovery.infrastructure.persistence.repository.GeoCityJpaRepository;
 import com.gresk.shared.domain.id.ArtistId;
 import com.gresk.shared.domain.id.UserId;
 import com.gresk.shared.domain.valueobject.CitySlug;
@@ -24,62 +23,43 @@ public class DemandSignalPersistenceAdapter implements DemandSignalRepository {
 
     private static final String ACTIVE = DemandSignalStatus.ACTIVE.name();
 
-    private final DemandSignalJpaRepository repo;
+    private final DemandSignalJpaRepository jpa;
     private final DemandSignalEntityMapper mapper;
-    private final GeoCityJpaRepository geoCityJpaRepository;
 
     @Override
     @Transactional
-    public DemandSignal save(DemandSignal signal) {
-        DemandSignalEntity entity = mapper.toEntity(signal);
-        geoCityJpaRepository.findBySlug(signal.getCity().slug().value())
-                .ifPresent(geoCity -> entity.setGeoCityId(geoCity.getId()));
-        return mapper.toDomain(repo.save(entity));
+    public void save(DemandSignal signal) {
+        DemandSignalEntity changed = mapper.toEntity(signal);
+        jpa.findById(changed.getId()).ifPresentOrElse(saved -> saved.update(changed), () -> jpa.save(changed));
     }
 
     @Override
-    public Optional<DemandSignal> findByArtistAndUser(ArtistId artistId, UserId userId) {
-        return repo.findByArtistIdAndUserId(artistId.value(), userId.value()).map(mapper::toDomain);
+    public Optional<DemandSignal> find(ArtistId artistId, UserId userId) {
+        return jpa.findByArtistIdAndUserId(artistId.value(), userId.value()).map(mapper::toDomain);
     }
 
     @Override
-    @Transactional
-    public void delete(DemandSignal signal) {
-        repo.deleteById(signal.getId().value());
+    public long countActive(ArtistId artistId) {
+        return jpa.countByArtistIdAndStatus(artistId.value(), ACTIVE);
     }
 
     @Override
-    public long countByArtist(ArtistId artistId) {
-        return repo.countByArtistIdAndStatus(artistId.value(), ACTIVE);
+    public long countActiveInCity(ArtistId artistId, CitySlug city) {
+        return jpa.countByArtistIdAndCitySlugAndStatus(artistId.value(), city.value(), ACTIVE);
     }
 
     @Override
-    public long countByArtistAndPeriod(ArtistId artistId, Instant from, Instant to) {
-        return repo.countByArtistIdAndStatusAndCreatedAtBetween(artistId.value(), ACTIVE, from, to);
-    }
-
-    @Override
-    public long countActiveByArtist(ArtistId artistId) {
-        return repo.countByArtistIdAndStatus(artistId.value(), ACTIVE);
-    }
-
-    @Override
-    public long countActiveByArtistAndCity(ArtistId artistId, CitySlug citySlug) {
-        return repo.countByArtistIdAndCitySlugAndStatus(artistId.value(), citySlug.value(), ACTIVE);
+    public long countActiveFirstRaisedBetween(ArtistId artistId, Instant from, Instant to) {
+        return jpa.countByArtistIdAndStatusAndCreatedAtBetween(artistId.value(), ACTIVE, from, to);
     }
 
     @Override
     public long countRaisedByUserSince(UserId userId, Instant since) {
-        return repo.countByUserIdAndStatusAndUpdatedAtAfter(userId.value(), ACTIVE, since);
+        return jpa.countByUserIdAndStatusAndUpdatedAtAfter(userId.value(), ACTIVE, since);
     }
 
     @Override
-    public boolean existsActiveByArtistAndUser(ArtistId artistId, UserId userId) {
-        return repo.existsByArtistIdAndUserIdAndStatus(artistId.value(), userId.value(), ACTIVE);
-    }
-
-    @Override
-    public Optional<CitySlug> topCityByArtist(ArtistId artistId) {
-        return repo.topCitySlugByArtist(artistId.value()).map(CitySlug::new);
+    public boolean existsActive(ArtistId artistId, UserId userId) {
+        return jpa.existsByArtistIdAndUserIdAndStatus(artistId.value(), userId.value(), ACTIVE);
     }
 }

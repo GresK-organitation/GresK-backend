@@ -1,10 +1,9 @@
 package com.gresk.modules.discovery.infrastructure.persistence.adapter;
 
-import com.gresk.modules.discovery.domain.model.collection.DiscoverySource;
 import com.gresk.modules.discovery.domain.model.collection.UserArtistDiscovery;
-import com.gresk.modules.discovery.domain.model.profile.SizeTier;
 import com.gresk.modules.discovery.domain.port.out.UserArtistDiscoveryRepository;
 import com.gresk.modules.discovery.infrastructure.persistence.entity.UserArtistDiscoveryEntity;
+import com.gresk.modules.discovery.infrastructure.persistence.mapper.UserArtistDiscoveryEntityMapper;
 import com.gresk.modules.discovery.infrastructure.persistence.repository.UserArtistDiscoveryJpaRepository;
 import com.gresk.shared.domain.id.ArtistId;
 import com.gresk.shared.domain.id.UserId;
@@ -13,53 +12,36 @@ import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
-import java.util.stream.Collectors;
 
 @Repository
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
 public class UserArtistDiscoveryPersistenceAdapter implements UserArtistDiscoveryRepository {
 
-    private final UserArtistDiscoveryJpaRepository repo;
+    private final UserArtistDiscoveryJpaRepository jpa;
+    private final UserArtistDiscoveryEntityMapper mapper;
 
     @Override
     @Transactional
-    public UserArtistDiscovery save(UserArtistDiscovery discovery) {
-        return toDomain(repo.save(toEntity(discovery)));
+    public void save(UserArtistDiscovery discovery) {
+        UserArtistDiscoveryEntity changed = mapper.toEntity(discovery);
+        jpa.findById(changed.getId()).ifPresentOrElse(saved -> saved.update(changed), () -> jpa.save(changed));
     }
 
     @Override
-    public Optional<UserArtistDiscovery> findByUserAndArtist(UserId userId, ArtistId artistId) {
-        return repo.findByUserIdAndArtistId(userId.value(), artistId.value()).map(this::toDomain);
+    public Optional<UserArtistDiscovery> find(UserId userId, ArtistId artistId) {
+        return jpa.findByUserIdAndArtistId(userId.value(), artistId.value()).map(mapper::toDomain);
     }
 
     @Override
     public List<UserArtistDiscovery> findAllByUser(UserId userId) {
-        return repo.findByUserIdOrderByDiscoveredAtDesc(userId.value()).stream().map(this::toDomain).toList();
+        return jpa.findByUserIdOrderByDiscoveredAtDesc(userId.value()).stream().map(mapper::toDomain).toList();
     }
 
     @Override
-    public long countCreatedByUserSince(UserId userId, Instant since) {
-        return repo.countByUserIdAndDiscoveredAtAfter(userId.value(), since);
-    }
-
-    private UserArtistDiscoveryEntity toEntity(UserArtistDiscovery d) {
-        return UserArtistDiscoveryEntity.builder()
-                .id(d.getId())
-                .userId(d.getUserId().value())
-                .artistId(d.getArtistId().value())
-                .sizeTierAtDiscovery(d.getSizeTierAtDiscovery().name())
-                .discoveredAt(d.getDiscoveredAt())
-                .sources(d.getSources().stream().map(Enum::name).collect(Collectors.toCollection(HashSet::new)))
-                .build();
-    }
-
-    private UserArtistDiscovery toDomain(UserArtistDiscoveryEntity e) {
-        return UserArtistDiscovery.reconstitute(e.getId(), UserId.of(e.getUserId()), ArtistId.of(e.getArtistId()),
-                SizeTier.valueOf(e.getSizeTierAtDiscovery()), e.getDiscoveredAt(),
-                e.getSources().stream().map(DiscoverySource::valueOf).collect(Collectors.toSet()));
+    public long countDiscoveredSince(UserId userId, Instant since) {
+        return jpa.countByUserIdAndDiscoveredAtAfter(userId.value(), since);
     }
 }

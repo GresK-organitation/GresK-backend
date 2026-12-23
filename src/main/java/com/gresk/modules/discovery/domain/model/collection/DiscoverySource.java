@@ -1,6 +1,6 @@
 package com.gresk.modules.discovery.domain.model.collection;
 
-/** Acción del usuario que registró el descubrimiento de un artista en "El Descenso". */
+/** Lo que hizo una persona en Explora con un artista: guardarlo, pedir que venga, escucharlo o abrir su ficha. */
 public enum DiscoverySource {
     SAVE,
     WANT,

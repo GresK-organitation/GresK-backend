@@ -2,12 +2,11 @@ package com.gresk.modules.discovery.domain.exception;
 
 import com.gresk.shared.domain.exception.DomainException;
 import com.gresk.shared.domain.exception.ErrorCategory;
-import com.gresk.shared.domain.id.UserId;
 
-/** Se ha superado el máximo de descubrimientos nuevos que un usuario puede registrar por día. */
+/** Esa persona ya ha apuntado hoy todos los artistas nuevos que se permiten. */
 public class DailyDiscoveryCapExceededException extends DomainException {
 
-    public DailyDiscoveryCapExceededException(UserId userId, int cap) {
-        super(ErrorCategory.RATE_LIMITED, "DAILY_DISCOVERY_CAP_EXCEEDED", "User " + userId.value() + " has exceeded the daily discovery cap of " + cap);
+    public DailyDiscoveryCapExceededException(int cap) {
+        super(ErrorCategory.RATE_LIMITED, "DAILY_DISCOVERY_CAP_EXCEEDED", "Se ha llegado al máximo de " + cap + " descubrimientos al día");
     }
 }

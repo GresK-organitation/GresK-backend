@@ -18,44 +18,31 @@ import java.time.Instant;
 public class DemandSignalEntityMapper {
 
     public DemandSignal toDomain(DemandSignalEntity e) {
-        Coordinates coordinates = e.getLatitude() != null && e.getLongitude() != null
-                ? Coordinates.of(e.getLatitude(), e.getLongitude())
-                : null;
-        DemandCity city = new DemandCity(e.getCity(), new CitySlug(e.getCitySlug()), e.getCountryCode(), coordinates);
-
-        return DemandSignal.reconstitute(
-                DemandSignalId.of(e.getId()),
-                ArtistId.of(e.getArtistId()),
-                UserId.of(e.getUserId()),
-                city,
-                DemandSource.valueOf(e.getSource()),
-                DemandSignalStatus.valueOf(e.getStatus()),
-                e.getCreatedAt(),
-                e.getFirstRaisedAt(),
-                e.getWithdrawnAt(),
-                e.getReactivationCount()
-        );
+        Coordinates coordinates = e.getLatitude() == null || e.getLongitude() == null ? null : Coordinates.of(e.getLatitude(), e.getLongitude());
+        DemandCity city = new DemandCity(e.getCity(), new CitySlug(e.getCitySlug()), e.getGeoCityId(), e.getCountryCode(), coordinates);
+        return DemandSignal.reconstitute(new DemandSignalId(e.getId()), ArtistId.of(e.getArtistId()), UserId.of(e.getUserId()), city,
+                DemandSource.valueOf(e.getSource()), DemandSignalStatus.valueOf(e.getStatus()), e.getCreatedAt(), e.getFirstRaisedAt(),
+                e.getWithdrawnAt(), e.getReactivationCount());
     }
 
-    public DemandSignalEntity toEntity(DemandSignal s) {
-        DemandCity city = s.getCity();
-        Coordinates coordinates = city.approxCoordinates();
-
+    public DemandSignalEntity toEntity(DemandSignal signal) {
+        DemandCity city = signal.getCity();
         return DemandSignalEntity.builder()
-                .id(s.getId().value())
-                .artistId(s.getArtistId().value())
-                .userId(s.getUserId().value())
-                .city(city.rawValue())
+                .id(signal.getId().value())
+                .artistId(signal.getArtistId().value())
+                .userId(signal.getUserId().value())
+                .city(city.name())
                 .citySlug(city.slug().value())
+                .geoCityId(city.geoCityId())
                 .countryCode(city.countryCode())
-                .latitude(coordinates != null ? coordinates.latitude() : null)
-                .longitude(coordinates != null ? coordinates.longitude() : null)
-                .source(s.getSource().name())
-                .status(s.getStatus().name())
-                .withdrawnAt(s.getWithdrawnAt())
-                .reactivationCount(s.getReactivationCount())
-                .firstRaisedAt(s.getFirstRaisedAt())
-                .createdAt(s.getCreatedAt())
+                .latitude(city.coordinates() == null ? null : city.coordinates().latitude())
+                .longitude(city.coordinates() == null ? null : city.coordinates().longitude())
+                .source(signal.getSource().name())
+                .status(signal.getStatus().name())
+                .withdrawnAt(signal.getWithdrawnAt())
+                .reactivationCount(signal.getReactivationCount())
+                .firstRaisedAt(signal.getFirstRaisedAt())
+                .createdAt(signal.getCreatedAt())
                 .updatedAt(Instant.now())
                 .build();
     }

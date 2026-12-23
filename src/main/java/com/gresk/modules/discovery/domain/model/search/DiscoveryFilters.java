@@ -4,36 +4,32 @@ import com.gresk.modules.discovery.domain.model.profile.SizeTier;
 import com.gresk.shared.domain.MusicGenre;
 import com.gresk.shared.domain.PageQuery;
 
-import java.util.Optional;
 import java.util.Set;
 
 /**
- * Filtros de búsqueda de Discovery. Los filtros geográficos ("mi ciudad",
- * "mi país") son de coincidencia de texto — no hay lat/long ni distancia
- * real, consistente con {@code users.city} (texto libre).
+ * Qué artistas se buscan. Un texto {@code null} o un conjunto vacío no filtran.
+ *
+ * @param name    parte del nombre o de una etiqueta de estilo
+ * @param city    parte de la ciudad del artista
+ * @param country país según MusicBrainz
+ * @param myCity  la ciudad que usan {@link LiveFilter#IN_MY_CITY} y {@code onlyWithDemandInMyCity}
  */
-public record DiscoveryFilters(
-        Optional<String> name,
-        Set<SizeTier> sizeTiers,
-        Optional<String> city,
-        Optional<String> country,
-        Set<MusicGenre> genres,
-        Set<MusicGenre> excludeGenres,
-        Optional<LiveFilter> liveFilter,
-        Optional<String> userCityForLiveFilter,
-        boolean onlyWithReviews,
-        boolean onlyWithDemandInMyCity,
-        Optional<String> userCityForDemandFilter,
-        boolean onlyNewOnPlatform,
-        boolean onlyWithMusicBrainz,
-        DiscoverySortOption sort,
-        PageQuery page
-) {
-    public static DiscoveryFilters defaults() {
-        return new DiscoveryFilters(
-                Optional.empty(), Set.of(), Optional.empty(), Optional.empty(), Set.of(), Set.of(),
-                Optional.empty(), Optional.empty(), false, false, Optional.empty(),
-                false, false, DiscoverySortOption.GRESK_SCORE, PageQuery.of(0, 20)
-        );
+public record DiscoveryFilters(String name, Set<SizeTier> sizeTiers, String city, String country, Set<MusicGenre> genres,
+                               Set<MusicGenre> excludeGenres, LiveFilter liveFilter, String myCity, boolean onlyWithReviews,
+                               boolean onlyWithDemandInMyCity, boolean onlyNewOnPlatform, boolean onlyWithMusicBrainz,
+                               DiscoverySortOption sort, PageQuery page) {
+
+    public DiscoveryFilters {
+        name = trimToNull(name);
+        city = trimToNull(city);
+        country = trimToNull(country);
+        myCity = trimToNull(myCity);
+        sizeTiers = Set.copyOf(sizeTiers);
+        genres = Set.copyOf(genres);
+        excludeGenres = Set.copyOf(excludeGenres);
+    }
+
+    private static String trimToNull(String text) {
+        return text == null || text.isBlank() ? null : text.trim();
     }
 }

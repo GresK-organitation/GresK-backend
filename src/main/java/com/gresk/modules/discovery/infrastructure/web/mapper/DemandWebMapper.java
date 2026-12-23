@@ -2,8 +2,9 @@ package com.gresk.modules.discovery.infrastructure.web.mapper;
 
 import com.gresk.modules.discovery.application.dto.ArtistDemandHeatmap;
 import com.gresk.modules.discovery.application.dto.ArtistDemandSummary;
-import com.gresk.modules.discovery.application.dto.DemandHeatCell;
+import com.gresk.modules.discovery.application.dto.MyDemand;
 import com.gresk.modules.discovery.application.dto.RaiseDemandSignalResult;
+import com.gresk.modules.discovery.domain.model.demand.CityDemandTally;
 import com.gresk.modules.discovery.infrastructure.web.dto.DemandHeatmapResponse;
 import com.gresk.modules.discovery.infrastructure.web.dto.DemandSummaryResponse;
 import com.gresk.modules.discovery.infrastructure.web.dto.MyDemandResponse;
@@ -14,30 +15,26 @@ import org.springframework.stereotype.Component;
 public class DemandWebMapper {
 
     public RaiseDemandResponse toResponse(RaiseDemandSignalResult result) {
-        return new RaiseDemandResponse(result.active(), result.totalActiveCount(), result.myCityActiveCount(),
-                result.cityDisplayName());
+        return new RaiseDemandResponse(true, result.totalActive(), result.activeInCity(), result.cityName());
     }
 
     public DemandHeatmapResponse toResponse(ArtistDemandHeatmap heatmap) {
-        return new DemandHeatmapResponse(
-                heatmap.artistId(), heatmap.totalActive(), heatmap.windowDays(),
-                heatmap.cells().stream().map(this::toCellResponse).toList(),
-                heatmap.unresolvedCityCount(), heatmap.topUnresolvedSlugs());
+        return new DemandHeatmapResponse(heatmap.artistId().value(), heatmap.totalActive(), heatmap.windowDays(),
+                heatmap.cells().stream().map(DemandWebMapper::toResponse).toList(), heatmap.uncataloguedVotes(), heatmap.topUncatalogued());
     }
 
     public DemandSummaryResponse toResponse(ArtistDemandSummary summary) {
-        return new DemandSummaryResponse(summary.artistId(), summary.totalActive());
+        return new DemandSummaryResponse(summary.artistId().value(), summary.totalActive());
     }
 
-    public MyDemandResponse toMyDemandResponse(ArtistDemandSummary summary) {
-        return new MyDemandResponse(summary.demandedByMe(), summary.myCitySlug(), summary.myCityActiveCount(),
-                summary.myCityRank());
+    public MyDemandResponse toResponse(MyDemand demand) {
+        return new MyDemandResponse(demand.demandedByMe(), demand.citySlug(), demand.cityVotes(), demand.cityRank());
     }
 
-    private DemandHeatmapResponse.CellResponse toCellResponse(DemandHeatCell cell) {
-        return new DemandHeatmapResponse.CellResponse(
-                cell.citySlug(), cell.displayName(), cell.countryCode(), cell.latitude(), cell.longitude(),
-                cell.activeCount(), cell.recentCount(), cell.intensity(), cell.nextThreshold(),
-                cell.votesToNextThreshold());
+    private static DemandHeatmapResponse.CellResponse toResponse(ArtistDemandHeatmap.Cell cell) {
+        CityDemandTally city = cell.city();
+        Integer missing = cell.nextThreshold() == null ? null : (int) (cell.nextThreshold() - city.activeCount());
+        return new DemandHeatmapResponse.CellResponse(city.citySlug(), city.displayName(), city.countryCode(), city.latitude(),
+                city.longitude(), city.activeCount(), city.recentCount(), cell.intensity(), cell.nextThreshold(), missing);
     }
 }

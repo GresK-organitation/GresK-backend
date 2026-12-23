@@ -144,7 +144,6 @@ gresk:
     city-thresholds: [25, 50, 100, 250]
     daily-vote-cap-per-user: 10
     heatmap-window-days: 28
-    default-country-code: ES
   email:
     ai:
       confidence-threshold: 0.85

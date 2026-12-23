@@ -7,13 +7,8 @@ import java.time.Instant;
 import java.util.Objects;
 
 /**
- * Señal de demanda ("Bring Them"): "quiero que vengan a mi ciudad". Un
- * usuario solo puede tener una señal por artista, pero a diferencia de un
- * simple toggle crear/borrar, la fila nunca se elimina — se retira
- * ({@link #withdraw()}) y puede reactivarse ({@link #reactivate}) más
- * adelante. Esto conserva el historial necesario para el heatmap geográfico
- * y el pipeline B2B de leads para promotores, y evita que alternar el voto
- * infle artificialmente el "momentum" de un artista.
+ * El voto «quiero que vengan a mi ciudad» de una persona a un artista. Hay uno por persona y artista, y nunca se borra: se retira y se
+ * puede volver a dar. Así se conserva cuándo se dio por primera vez y alternar el voto no infla la demanda.
  */
 public final class DemandSignal {
 
@@ -32,20 +27,19 @@ public final class DemandSignal {
     private DemandSignal(DemandSignalId id, ArtistId artistId, UserId userId, DemandCity city, DemandSource source,
                           DemandSignalStatus status, Instant createdAt, Instant firstRaisedAt, Instant withdrawnAt,
                           int reactivationCount) {
-        this.id = Objects.requireNonNull(id, "DemandSignalId is required");
-        this.artistId = Objects.requireNonNull(artistId, "ArtistId is required");
-        this.userId = Objects.requireNonNull(userId, "UserId is required");
-        this.city = Objects.requireNonNull(city, "city is required");
-        this.source = Objects.requireNonNull(source, "source is required");
-        this.status = Objects.requireNonNull(status, "status is required");
-        this.createdAt = Objects.requireNonNull(createdAt, "createdAt is required");
-        this.firstRaisedAt = Objects.requireNonNull(firstRaisedAt, "firstRaisedAt is required");
+        this.id = Objects.requireNonNull(id);
+        this.artistId = Objects.requireNonNull(artistId);
+        this.userId = Objects.requireNonNull(userId);
+        this.city = Objects.requireNonNull(city);
+        this.source = Objects.requireNonNull(source);
+        this.status = Objects.requireNonNull(status);
+        this.createdAt = Objects.requireNonNull(createdAt);
+        this.firstRaisedAt = Objects.requireNonNull(firstRaisedAt);
         this.withdrawnAt = withdrawnAt;
         this.reactivationCount = reactivationCount;
     }
 
-    public static DemandSignal create(ArtistId artistId, UserId userId, DemandCity city, DemandSource source) {
-        Objects.requireNonNull(city, "city is required to raise a demand signal");
+    public static DemandSignal raise(ArtistId artistId, UserId userId, DemandCity city, DemandSource source) {
         Instant now = Instant.now();
         return new DemandSignal(DemandSignalId.generate(), artistId, userId, city, source,
                 DemandSignalStatus.ACTIVE, now, now, null, 0);
@@ -58,24 +52,27 @@ public final class DemandSignal {
                 reactivationCount);
     }
 
-    public void withdraw() {
-        if (status == DemandSignalStatus.WITHDRAWN) {
-            throw new IllegalStateException("DemandSignal is already withdrawn: " + id);
-        }
-        this.status = DemandSignalStatus.WITHDRAWN;
-        this.withdrawnAt = Instant.now();
+    /** @return {@code false} si ya estaba retirado */
+    public boolean withdraw() {
+        if (!isActive()) return false;
+        status = DemandSignalStatus.WITHDRAWN;
+        withdrawnAt = Instant.now();
+        return true;
     }
 
-    public void reactivate(DemandCity city, DemandSource source) {
-        if (status == DemandSignalStatus.ACTIVE) {
-            throw new IllegalStateException("DemandSignal is already active: " + id);
-        }
-        Objects.requireNonNull(city, "city is required to reactivate a demand signal");
+    /**
+     * Vuelve a dar un voto retirado, ahora para la ciudad actual.
+     *
+     * @return {@code false} si seguía activo, y entonces no cambia nada
+     */
+    public boolean raiseAgain(DemandCity city, DemandSource source) {
+        if (isActive()) return false;
         this.status = DemandSignalStatus.ACTIVE;
-        this.city = city;
-        this.source = source;
+        this.city = Objects.requireNonNull(city);
+        this.source = Objects.requireNonNull(source);
         this.reactivationCount++;
         this.withdrawnAt = null;
+        return true;
     }
 
     public boolean isActive() {

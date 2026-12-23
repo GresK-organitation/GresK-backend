@@ -1,14 +1,17 @@
 package com.gresk.modules.discovery.application.dto;
 
-import com.gresk.modules.discovery.domain.model.nearby.NearbyArtistResult;
+import com.gresk.modules.discovery.domain.model.nearby.LinkedTrack;
+import com.gresk.modules.discovery.domain.model.nearby.NearbyEvent;
 
 import java.util.List;
 
 /**
- * Resultado del radar de proximidad. {@code filtersWereWidened} indica que la búsqueda
- * original no tuvo resultados y se amplió el radio automáticamente (edge case: filtros
- * combinados demasiado estrictos en ciudades de baja densidad) — la UI debe comunicarlo
- * ("ampliamos a 5km porque no había nada a 1km") en vez de mostrar resultados sin explicación.
+ * Lo que hay cerca.
+ *
+ * @param filtersWereWidened no había nada en el radio pedido y se ha ampliado: la pantalla tiene que decirlo
  */
-public record NearbyArtistsResult(List<NearbyArtistResult> results, boolean filtersWereWidened) {
+public record NearbyArtistsResult(List<NearbyArtist> results, boolean filtersWereWidened) {
+
+    /** @param track {@code null} si no hay ninguna canción que se pueda escuchar */
+    public record NearbyArtist(NearbyEvent event, LinkedTrack track) {}
 }

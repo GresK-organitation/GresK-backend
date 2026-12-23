@@ -3,19 +3,19 @@ package com.gresk.modules.discovery.domain.model.collection;
 import com.gresk.modules.discovery.domain.model.profile.SizeTier;
 import com.gresk.shared.domain.id.ArtistId;
 import com.gresk.shared.domain.id.UserId;
+import lombok.Getter;
 
 import java.time.Instant;
-import java.util.Collections;
-import java.util.LinkedHashSet;
+import java.util.HashSet;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 
 /**
- * Artista descubierto por un usuario en "El Descenso". Único por (usuario, artista):
- * las acciones posteriores solo añaden fuentes. El tier se congela en el momento del
- * primer descubrimiento para poder comprobar después si el artista ha crecido.
+ * Un artista que ha descubierto una persona en Explora. Hay uno por persona y artista: lo que haga después solo suma acciones. Guarda el
+ * tamaño que tenía el artista ese día, para poder decirle más adelante que lo vio antes.
  */
+@Getter
 public final class UserArtistDiscovery {
 
     private final UUID id;
@@ -25,25 +25,23 @@ public final class UserArtistDiscovery {
     private final Instant discoveredAt;
     private final Set<DiscoverySource> sources;
 
-    private UserArtistDiscovery(UUID id, UserId userId, ArtistId artistId, SizeTier sizeTierAtDiscovery,
-                                Instant discoveredAt, Set<DiscoverySource> sources) {
+    private UserArtistDiscovery(UUID id, UserId userId, ArtistId artistId, SizeTier sizeTierAtDiscovery, Instant discoveredAt,
+                                Set<DiscoverySource> sources) {
         this.id = Objects.requireNonNull(id);
         this.userId = Objects.requireNonNull(userId);
         this.artistId = Objects.requireNonNull(artistId);
         this.sizeTierAtDiscovery = Objects.requireNonNull(sizeTierAtDiscovery);
         this.discoveredAt = Objects.requireNonNull(discoveredAt);
-        this.sources = new LinkedHashSet<>(sources);
+        this.sources = new HashSet<>(sources);
     }
 
-    public static UserArtistDiscovery create(UserId userId, ArtistId artistId, SizeTier currentTier,
-                                             DiscoverySource source) {
-        return new UserArtistDiscovery(UUID.randomUUID(), userId, artistId, currentTier, Instant.now(),
-                Set.of(source));
+    public static UserArtistDiscovery discover(UserId userId, ArtistId artistId, SizeTier currentTier, DiscoverySource source) {
+        return new UserArtistDiscovery(UUID.randomUUID(), userId, artistId, currentTier, Instant.now(), Set.of(source));
     }
 
-    public static UserArtistDiscovery reconstitute(UUID id, UserId userId, ArtistId artistId,
-                                                   SizeTier sizeTierAtDiscovery, Instant discoveredAt,
-                                                   Set<DiscoverySource> sources) {
+    /** Un descubrimiento ya guardado. */
+    public static UserArtistDiscovery reconstitute(UUID id, UserId userId, ArtistId artistId, SizeTier sizeTierAtDiscovery,
+                                                   Instant discoveredAt, Set<DiscoverySource> sources) {
         return new UserArtistDiscovery(id, userId, artistId, sizeTierAtDiscovery, discoveredAt, sources);
     }
 
@@ -55,14 +53,17 @@ public final class UserArtistDiscovery {
         sources.remove(source);
     }
 
-    public boolean hasGrown(SizeTier currentTier) {
-        return currentTier.compareTo(sizeTierAtDiscovery) > 0;
+    /**
+     * El sello «Lo viste antes». Haberlo visto en directo después de descubrirlo pesa más que el que haya crecido.
+     *
+     * @param lastAttendance último concierto suyo al que fue esa persona; {@code null} si no ha ido a ninguno
+     */
+    public EarlyStamp stamp(SizeTier currentTier, Instant lastAttendance) {
+        if (lastAttendance != null && lastAttendance.isAfter(discoveredAt)) return EarlyStamp.ATTENDED;
+        return currentTier.compareTo(sizeTierAtDiscovery) > 0 ? EarlyStamp.GREW : EarlyStamp.NONE;
     }
 
-    public UUID getId() { return id; }
-    public UserId getUserId() { return userId; }
-    public ArtistId getArtistId() { return artistId; }
-    public SizeTier getSizeTierAtDiscovery() { return sizeTierAtDiscovery; }
-    public Instant getDiscoveredAt() { return discoveredAt; }
-    public Set<DiscoverySource> getSources() { return Collections.unmodifiableSet(sources); }
+    public Set<DiscoverySource> getSources() {
+        return Set.copyOf(sources);
+    }
 }

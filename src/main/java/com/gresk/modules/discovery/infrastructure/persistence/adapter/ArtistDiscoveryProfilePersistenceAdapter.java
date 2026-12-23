@@ -10,6 +10,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 
 @Repository
@@ -17,23 +19,23 @@ import java.util.Optional;
 @Transactional(readOnly = true)
 public class ArtistDiscoveryProfilePersistenceAdapter implements ArtistDiscoveryProfileRepository {
 
-    private final ArtistDiscoveryProfileJpaRepository repo;
+    private final ArtistDiscoveryProfileJpaRepository jpa;
     private final ArtistDiscoveryProfileEntityMapper mapper;
 
     @Override
     @Transactional
-    public ArtistDiscoveryProfile save(ArtistDiscoveryProfile profile) {
-        ArtistDiscoveryProfileEntity entity = mapper.toEntity(profile);
-        // Upsert por artist_id: el agregado siempre genera un id nuevo al
-        // recalcularse — reusamos el id de la fila existente (si la hay)
-        // para que Hibernate haga UPDATE en vez de violar el UNIQUE.
-        repo.findByArtistId(profile.getArtistId().value())
-                .ifPresent(existing -> entity.setId(existing.getId()));
-        return mapper.toDomain(repo.save(entity));
+    public void save(ArtistDiscoveryProfile profile) {
+        ArtistDiscoveryProfileEntity changed = mapper.toEntity(profile);
+        jpa.findByArtistId(profile.artistId().value()).ifPresentOrElse(saved -> saved.update(changed), () -> jpa.save(changed));
     }
 
     @Override
     public Optional<ArtistDiscoveryProfile> findByArtistId(ArtistId artistId) {
-        return repo.findByArtistId(artistId.value()).map(mapper::toDomain);
+        return jpa.findByArtistId(artistId.value()).map(mapper::toDomain);
+    }
+
+    @Override
+    public List<ArtistDiscoveryProfile> findAllByArtistIds(Collection<ArtistId> artistIds) {
+        return jpa.findByArtistIdIn(artistIds.stream().map(ArtistId::value).toList()).stream().map(mapper::toDomain).toList();
     }
 }

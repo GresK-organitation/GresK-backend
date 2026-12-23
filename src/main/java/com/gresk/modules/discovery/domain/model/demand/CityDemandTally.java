@@ -1,12 +1,10 @@
 package com.gresk.modules.discovery.domain.model.demand;
 
-import com.gresk.shared.domain.valueobject.CitySlug;
-
 /**
- * Resultado crudo de agregar señales de demanda activas por ciudad para un
- * artista, antes de que la capa de aplicación calcule la intensidad y los
- * próximos umbrales de una celda del heatmap.
+ * Los votos activos de un artista en una ciudad.
+ *
+ * @param countryCode {@code null}, igual que las coordenadas, si la ciudad no está en el catálogo
+ * @param recentCount los que se dieron dentro de la ventana del mapa
  */
-public record CityDemandTally(CitySlug citySlug, String displayName, String countryCode, Double latitude,
-                               Double longitude, long activeCount, long recentCount) {
-}
+public record CityDemandTally(String citySlug, String displayName, String countryCode, Double latitude, Double longitude,
+                              long activeCount, long recentCount) {}

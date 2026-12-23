@@ -1,14 +1,12 @@
 package com.gresk.modules.discovery.domain.model.nearby;
 
-/** Radio de búsqueda del radar de proximidad, en metros. Acotado para evitar radios absurdos (todo el país). */
+/** Radio del radar, en metros: de 200 m a 10 km a petición de la persona, y hasta 15 km si se amplía. */
 public record SearchRadius(int meters) {
 
     private static final int MIN_METERS = 200;
     private static final int MAX_METERS = 10_000;
     private static final int MAX_WIDEN_METERS = 15_000;
 
-    /** Grados de margen del bounding box por metro de radio, sobrestimado para no descartar resultados válidos. */
-    private static final double DEGREES_PER_METER = 1.0 / 100_000;
 
     public SearchRadius {
         if (meters < MIN_METERS || meters > MAX_WIDEN_METERS) {
@@ -23,13 +21,8 @@ public record SearchRadius(int meters) {
         return new SearchRadius(meters);
     }
 
-    /** Ampliación en cascada cuando la búsqueda no devuelve resultados (edge case de filtros combinados). */
+    /** El triple, sin pasar de 15 km. */
     public SearchRadius widened() {
         return new SearchRadius(Math.min(meters * 3, MAX_WIDEN_METERS));
-    }
-
-    /** Margen en grados del pre-filtro de bounding box usado antes del cálculo exacto de distancia. */
-    public static double boundingBoxDegrees(SearchRadius radius) {
-        return radius.meters() * DEGREES_PER_METER;
     }
 }

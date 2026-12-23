@@ -1,45 +1,13 @@
 package com.gresk.modules.discovery.api.event;
 
-import org.springframework.context.ApplicationEvent;
-
 import java.time.Instant;
 import java.util.UUID;
 
-/** Un artista ha cruzado un umbral de votos "Bring Them" en una ciudad — lead para el pipeline B2B de promotores. */
-public class CityDemandThresholdReachedEvent extends ApplicationEvent {
-
-    private final UUID artistId;
-    private final String citySlug;
-    private final String cityDisplayName;
-    private final String countryCode;
-    private final Double latitude;
-    private final Double longitude;
-    private final int threshold;
-    private final long activeCount;
-    private final Instant reachedAt;
-
-    public CityDemandThresholdReachedEvent(Object source, UUID artistId, String citySlug, String cityDisplayName,
-                                            String countryCode, Double latitude, Double longitude, int threshold,
-                                            long activeCount, Instant reachedAt) {
-        super(source);
-        this.artistId = artistId;
-        this.citySlug = citySlug;
-        this.cityDisplayName = cityDisplayName;
-        this.countryCode = countryCode;
-        this.latitude = latitude;
-        this.longitude = longitude;
-        this.threshold = threshold;
-        this.activeCount = activeCount;
-        this.reachedAt = reachedAt;
-    }
-
-    public UUID getArtistId() { return artistId; }
-    public String getCitySlug() { return citySlug; }
-    public String getCityDisplayName() { return cityDisplayName; }
-    public String getCountryCode() { return countryCode; }
-    public Double getLatitude() { return latitude; }
-    public Double getLongitude() { return longitude; }
-    public int getThreshold() { return threshold; }
-    public long getActiveCount() { return activeCount; }
-    public Instant getReachedAt() { return reachedAt; }
-}
+/**
+ * Un artista ha llegado a cierto número de votos en una ciudad. Se publica una sola vez por artista, ciudad y umbral.
+ *
+ * @param countryCode {@code null}, igual que las coordenadas, si la ciudad no está en el catálogo
+ */
+public record CityDemandThresholdReachedEvent(UUID artistId, String citySlug, String cityName, String countryCode,
+                                              Double latitude, Double longitude, int threshold, long activeVotes,
+                                              Instant occurredAt) {}

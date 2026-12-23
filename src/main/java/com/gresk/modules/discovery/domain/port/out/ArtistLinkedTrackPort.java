@@ -1,19 +1,13 @@
 package com.gresk.modules.discovery.domain.port.out;
 
 import com.gresk.modules.discovery.domain.model.nearby.LinkedTrack;
-import com.gresk.shared.domain.id.ArtistId;
 
+import java.util.Collection;
 import java.util.Map;
-import java.util.Set;
 
-/**
- * Resuelve la canción a mostrar para cada artista de una tanda de resultados del radar.
- * La implementación delega en Spotify (top-tracks) cuando el artista está vinculado; si no
- * ({@code SizeTier.NO_SPOTIFY}), devuelve {@link LinkedTrack#none()} — el MVP no incluye
- * subida de audio propio (ver análisis). Spotify no ofrece un endpoint de top-tracks para
- * varios artistas a la vez, así que la resolución por lote es responsabilidad de la
- * implementación (p. ej. lanzando las llamadas en paralelo en vez de secuencialmente).
- */
+/** La canción con la que se presenta a cada artista del radar. */
 public interface ArtistLinkedTrackPort {
-    Map<ArtistId, LinkedTrack> resolveTopTracks(Set<ArtistId> artistIds);
+
+    /** Por id de Spotify. No están los artistas sin ninguna canción que se pueda escuchar ni aquellos que no se han podido consultar. */
+    Map<String, LinkedTrack> findTopTracks(Collection<String> spotifyArtistIds);
 }

@@ -8,10 +8,15 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
+/** Los artistas que ha descubierto cada persona. */
 public interface UserArtistDiscoveryRepository {
-    UserArtistDiscovery save(UserArtistDiscovery discovery);
-    Optional<UserArtistDiscovery> findByUserAndArtist(UserId userId, ArtistId artistId);
-    /** Más recientes primero. */
+
+    void save(UserArtistDiscovery discovery);
+
+    Optional<UserArtistDiscovery> find(UserId userId, ArtistId artistId);
+
+    /** Los últimos primero. */
     List<UserArtistDiscovery> findAllByUser(UserId userId);
-    long countCreatedByUserSince(UserId userId, Instant since);
+
+    long countDiscoveredSince(UserId userId, Instant since);
 }

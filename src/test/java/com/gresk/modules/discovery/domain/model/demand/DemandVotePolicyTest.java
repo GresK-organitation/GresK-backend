@@ -14,7 +14,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class DemandVotePolicyTest {
 
-    private final DemandVotePolicy policy = new DemandVotePolicy(List.of(25, 50, 100, 250), 10, 28, "ES");
+    private final DemandVotePolicy policy = new DemandVotePolicy(List.of(25, 50, 100, 250), 10, 28);
 
     @Test
     void crossedThreshold_exactamenteEnElUmbral() {

@@ -10,29 +10,22 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.List;
-
 @Repository
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
 public class CityDemandThresholdPersistenceAdapter implements CityDemandThresholdRepository {
 
-    private final CityDemandThresholdJpaRepository repo;
+    private final CityDemandThresholdJpaRepository jpa;
     private final CityDemandThresholdEntityMapper mapper;
 
     @Override
     public boolean exists(ArtistId artistId, CitySlug citySlug, int threshold) {
-        return repo.existsByArtistIdAndCitySlugAndThreshold(artistId.value(), citySlug.value(), threshold);
+        return jpa.existsByArtistIdAndCitySlugAndThreshold(artistId.value(), citySlug.value(), threshold);
     }
 
     @Override
     @Transactional
-    public CityDemandThreshold save(CityDemandThreshold threshold) {
-        return mapper.toDomain(repo.save(mapper.toEntity(threshold)));
-    }
-
-    @Override
-    public List<CityDemandThreshold> findByArtist(ArtistId artistId) {
-        return repo.findByArtistId(artistId.value()).stream().map(mapper::toDomain).toList();
+    public void save(CityDemandThreshold threshold) {
+        jpa.save(mapper.toEntity(threshold));
     }
 }

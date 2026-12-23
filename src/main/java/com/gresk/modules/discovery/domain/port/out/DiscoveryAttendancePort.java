@@ -4,12 +4,12 @@ import com.gresk.shared.domain.id.ArtistId;
 import com.gresk.shared.domain.id.UserId;
 
 import java.time.Instant;
-import java.util.List;
+import java.util.Collection;
+import java.util.Map;
 
-/** Asistencia verificada (sellos de pasaporte activos) de un usuario, por artista del cartel. */
+/** A qué artistas ha visto en directo una persona, según los sellos de su pasaporte. */
 public interface DiscoveryAttendancePort {
 
-    List<Attendance> findVerifiedAttendances(UserId userId);
-
-    record Attendance(ArtistId artistId, Instant eventDate) {}
+    /** De esos artistas, los que ha visto y la fecha del último concierto. */
+    Map<ArtistId, Instant> findLastAttendance(UserId userId, Collection<ArtistId> artistIds);
 }

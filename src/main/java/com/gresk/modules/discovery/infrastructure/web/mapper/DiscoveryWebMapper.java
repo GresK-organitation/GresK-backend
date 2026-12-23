@@ -1,59 +1,65 @@
 package com.gresk.modules.discovery.infrastructure.web.mapper;
 
+import com.gresk.modules.artist.api.ArtistProfileView;
 import com.gresk.modules.discovery.application.dto.ArtistDiscoveryDetail;
+import com.gresk.modules.discovery.application.dto.UserDiscoveryView;
+import com.gresk.modules.discovery.domain.model.collection.UserArtistDiscovery;
+import com.gresk.modules.discovery.domain.model.profile.ArtistDiscoveryProfile;
+import com.gresk.modules.discovery.domain.model.profile.NextConcert;
 import com.gresk.modules.discovery.domain.model.search.DiscoveryArtistSummary;
-import com.gresk.modules.discovery.domain.port.out.UpcomingEventInfo;
 import com.gresk.modules.discovery.infrastructure.web.dto.ArtistDiscoveryDetailResponse;
 import com.gresk.modules.discovery.infrastructure.web.dto.DiscoveryArtistSummaryResponse;
+import com.gresk.modules.discovery.infrastructure.web.dto.UserDiscoveryResponse;
+import com.gresk.modules.event.api.EventView;
+import com.gresk.modules.review.api.ArtistRatingsView;
+import com.gresk.modules.review.api.EventRatingView;
 import org.springframework.stereotype.Component;
+
+import java.util.Comparator;
+import java.util.List;
 
 @Component
 public class DiscoveryWebMapper {
 
-    public DiscoveryArtistSummaryResponse toResponse(DiscoveryArtistSummary summary) {
-        return new DiscoveryArtistSummaryResponse(
-                summary.artistId(), summary.name(), summary.origin(), summary.genres(), summary.imageAssetId(),
-                summary.sizeTier().name(), summary.spotifyPopularity(), summary.greskScore(), summary.avgRating(),
-                summary.greskReviewCount(), summary.greskDemandCount(), summary.hasUpcomingEvents(),
-                summary.nextEventDate(), summary.nextEventCity(),
-                summary.city(), summary.styleTags(), summary.soundsLike(),
-                summary.spotifyUrl(), summary.spotifyImageUrl()
-        );
+    public DiscoveryArtistSummaryResponse toResponse(DiscoveryArtistSummary artist) {
+        NextConcert next = artist.nextConcert();
+        return new DiscoveryArtistSummaryResponse(artist.artistId().value(), artist.name(), artist.origin(), artist.genres(),
+                artist.imageAssetId(), artist.sizeTier(), artist.spotifyPopularity(), artist.greskScore(), artist.avgRating(),
+                artist.reviews(), artist.demand(), next != null, next == null ? null : next.date(), next == null ? null : next.city(),
+                artist.city(), artist.styleTags(), artist.soundsLike(), artist.spotifyUrl(), artist.spotifyImageUrl());
     }
 
     public ArtistDiscoveryDetailResponse toResponse(ArtistDiscoveryDetail detail) {
-        ArtistDiscoveryDetailResponse.UpcomingEventResponse nextEvent = detail.nextEvent()
-                .map(this::toEventResponse)
-                .orElse(null);
-
-        return new ArtistDiscoveryDetailResponse(
-                detail.artistId(), detail.name(), detail.origin(), detail.genres(), detail.imageAssetId(),
-                detail.bio(), detail.avgRating(), detail.spotifyUrl(), detail.bandcampUrl(),
-                detail.sizeTier().name(), detail.spotifyPopularity(), detail.greskScore(),
-                detail.greskReviewCount(), detail.greskDemandCount(), detail.greskVerifiedAttendees(),
-                detail.knownByCount(), nextEvent,
-                toBreakdownResponse(detail), detail.pastEvents().stream().map(this::toPastResponse).toList()
-        );
+        ArtistProfileView artist = detail.artist();
+        ArtistDiscoveryProfile profile = detail.profile();
+        return new ArtistDiscoveryDetailResponse(artist.id(), artist.name(), artist.origin(), List.copyOf(artist.genres()),
+                artist.imageAssetId() == null ? "" : artist.imageAssetId(), artist.bio(), artist.avgRating(), artist.spotifyUrl(), null,
+                profile.sizeTier(), profile.spotifyPopularity(), profile.greskScore(), profile.community().reviews(), profile.demand(),
+                profile.community().verifiedAttendees(), profile.community().knownBy(), toUpcoming(detail.nextEvent()),
+                toResponse(detail.ratings()), detail.pastConcerts().stream().map(DiscoveryWebMapper::toResponse).toList());
     }
 
-    private ArtistDiscoveryDetailResponse.UpcomingEventResponse toEventResponse(UpcomingEventInfo info) {
-        return new ArtistDiscoveryDetailResponse.UpcomingEventResponse(
-                info.eventId(), info.title(), info.eventDate().toString(), info.city(), info.venue());
+    public UserDiscoveryResponse toResponse(UserDiscoveryView view) {
+        UserArtistDiscovery discovery = view.discovery();
+        return new UserDiscoveryResponse(discovery.getArtistId().value(), view.artistName(), discovery.getSizeTierAtDiscovery(),
+                view.sizeTierNow(), discovery.getSizeTierAtDiscovery().depthLevel(), discovery.getDiscoveredAt(),
+                discovery.getSources().stream().sorted(Comparator.comparing(Enum::name)).toList(), view.earlyStamp());
     }
 
-    private ArtistDiscoveryDetailResponse.RatingBreakdownResponse toBreakdownResponse(ArtistDiscoveryDetail detail) {
-        var b = detail.ratingBreakdown();
-        return new ArtistDiscoveryDetailResponse.RatingBreakdownResponse(
-                b.reviewCount(), b.avgArtist(), b.avgSound(), b.avgAmbience(),
-                b.avgVenue(), b.avgSetlist(), b.avgOverall());
+    private static ArtistDiscoveryDetailResponse.UpcomingEventResponse toUpcoming(EventView event) {
+        return event == null ? null : new ArtistDiscoveryDetailResponse.UpcomingEventResponse(event.id(), event.title(), event.date(),
+                event.city(), event.venueName());
     }
 
-    private ArtistDiscoveryDetailResponse.PastEventResponse toPastResponse(
-            ArtistDiscoveryDetail.PastEventWithRating p) {
-        var e = p.event();
-        return new ArtistDiscoveryDetailResponse.PastEventResponse(
-                e.eventId(), e.title(), e.eventDate().toString(), e.city(), e.venue(),
-                p.rating().map(r -> r.avgOverall()).orElse(null),
-                p.rating().map(r -> r.reviewCount()).orElse(0));
+    private static ArtistDiscoveryDetailResponse.RatingBreakdownResponse toResponse(ArtistRatingsView ratings) {
+        return new ArtistDiscoveryDetailResponse.RatingBreakdownResponse(ratings.reviewCount(), ratings.avgArtist(), ratings.avgSound(),
+                ratings.avgAmbience(), ratings.avgVenue(), ratings.avgSetlist(), ratings.avgOverall());
+    }
+
+    private static ArtistDiscoveryDetailResponse.PastEventResponse toResponse(ArtistDiscoveryDetail.PastConcert concert) {
+        EventView event = concert.event();
+        EventRatingView rating = concert.rating();
+        return new ArtistDiscoveryDetailResponse.PastEventResponse(event.id(), event.title(), event.date(), event.city(),
+                event.venueName(), rating == null ? null : rating.avgOverall(), rating == null ? 0 : rating.reviewCount());
     }
 }

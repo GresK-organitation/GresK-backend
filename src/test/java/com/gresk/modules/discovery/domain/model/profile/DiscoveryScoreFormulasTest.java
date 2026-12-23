@@ -3,17 +3,17 @@ package com.gresk.modules.discovery.domain.model.profile;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
-import java.time.Instant;
+import java.time.LocalDate;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class DiscoveryScoreFormulasTest {
 
-    private static DiscoveryProfileSignals signals(Integer popularity, long reviewCount, long demandCount,
-            long verifiedAttendees, long knownBy, long recentDemand, long previousDemand, boolean hasUpcoming) {
-        return new DiscoveryProfileSignals(popularity, reviewCount, demandCount, verifiedAttendees, knownBy,
-                recentDemand, previousDemand, hasUpcoming, null, null, Instant.now(), null, null, null, null);
+    private static DiscoveryProfileSignals signals(Integer popularity, int reviews, int demand, int verifiedAttendees, int knownBy,
+                                                   long recentDemand, long previousDemand, boolean hasUpcoming) {
+        return new DiscoveryProfileSignals(popularity, new CommunitySignals(reviews, verifiedAttendees, knownBy), demand, recentDemand,
+                previousDemand, hasUpcoming ? new NextConcert(LocalDate.now().plusDays(3), "Girona") : null);
     }
 
     @Test

@@ -14,11 +14,6 @@ public enum SizeTier {
     GROWING,      // popularity 45-60 (100K-500K)
     ESTABLISHED;  // popularity > 60
 
-    /** Convierte el valor de texto tal y como llega de una fila de SQL nativo (columna sizeTier). */
-    public static SizeTier fromDbValue(String value) {
-        return SizeTier.valueOf(value);
-    }
-
     public static SizeTier fromPopularity(Integer popularity) {
         if (popularity == null) return NO_SPOTIFY;
         if (popularity < 15) return MICRO;

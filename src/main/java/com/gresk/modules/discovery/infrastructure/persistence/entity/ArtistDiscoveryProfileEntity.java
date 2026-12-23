@@ -1,7 +1,15 @@
 package com.gresk.modules.discovery.infrastructure.persistence.entity;
 
-import jakarta.persistence.*;
-import lombok.*;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import jakarta.persistence.Version;
+import lombok.AccessLevel;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -11,10 +19,9 @@ import java.util.UUID;
 @Entity
 @Table(name = "artist_discovery_profile")
 @Getter
-@Setter
 @Builder
-@NoArgsConstructor
-@AllArgsConstructor
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
+@AllArgsConstructor(access = AccessLevel.PRIVATE)
 public class ArtistDiscoveryProfileEntity {
 
     @Id
@@ -70,4 +77,26 @@ public class ArtistDiscoveryProfileEntity {
 
     @Column(name = "calculated_at", nullable = false)
     private Instant calculatedAt;
+
+    @Version
+    private Long version;
+
+    /** Copia lo que puede cambiar. */
+    public void update(ArtistDiscoveryProfileEntity changed) {
+        sizeTier = changed.sizeTier;
+        spotifyPopularity = changed.spotifyPopularity;
+        musicBrainzId = changed.musicBrainzId;
+        mbCountry = changed.mbCountry;
+        mbCity = changed.mbCity;
+        mbBeginYear = changed.mbBeginYear;
+        greskReviewCount = changed.greskReviewCount;
+        greskDemandCount = changed.greskDemandCount;
+        greskVerifiedAttendees = changed.greskVerifiedAttendees;
+        knownByCount = changed.knownByCount;
+        greskScore = changed.greskScore;
+        hasUpcomingEvents = changed.hasUpcomingEvents;
+        nextEventDate = changed.nextEventDate;
+        nextEventCity = changed.nextEventCity;
+        calculatedAt = changed.calculatedAt;
+    }
 }

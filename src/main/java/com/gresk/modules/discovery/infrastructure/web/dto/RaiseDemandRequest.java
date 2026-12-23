@@ -1,7 +1,7 @@
 package com.gresk.modules.discovery.infrastructure.web.dto;
 
 import com.gresk.modules.discovery.domain.model.demand.DemandSource;
+import io.swagger.v3.oas.annotations.media.Schema;
 
-/** {@code source} es opcional — si se omite, se asume {@link DemandSource#ARTIST_PROFILE}. */
-public record RaiseDemandRequest(DemandSource source) {
-}
+/** @param source {@code null} equivale a {@link DemandSource#ARTIST_PROFILE} */
+public record RaiseDemandRequest(@Schema(description = "Desde qué pantalla se vota", example = "ARTIST_PROFILE") DemandSource source) {}

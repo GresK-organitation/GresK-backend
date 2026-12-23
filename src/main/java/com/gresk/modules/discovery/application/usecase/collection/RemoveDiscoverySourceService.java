@@ -9,19 +9,18 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Quita una fuente (p. ej. "Guardar") de un descubrimiento; el descubrimiento en sí se conserva. */
 @Service
 @RequiredArgsConstructor
+@Transactional
 public class RemoveDiscoverySourceService implements RemoveDiscoverySourceUseCase {
 
-    private final UserArtistDiscoveryRepository discoveryRepository;
+    private final UserArtistDiscoveryRepository discoveries;
 
-    @Transactional
     @Override
     public void execute(UserId userId, ArtistId artistId, DiscoverySource source) {
-        discoveryRepository.findByUserAndArtist(userId, artistId).ifPresent(discovery -> {
+        discoveries.find(userId, artistId).ifPresent(discovery -> {
             discovery.removeSource(source);
-            discoveryRepository.save(discovery);
+            discoveries.save(discovery);
         });
     }
 }

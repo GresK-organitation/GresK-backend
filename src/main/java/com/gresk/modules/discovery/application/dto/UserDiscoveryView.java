@@ -1,20 +1,12 @@
 package com.gresk.modules.discovery.application.dto;
 
-import com.gresk.modules.discovery.domain.model.collection.DiscoverySource;
 import com.gresk.modules.discovery.domain.model.collection.EarlyStamp;
+import com.gresk.modules.discovery.domain.model.collection.UserArtistDiscovery;
 import com.gresk.modules.discovery.domain.model.profile.SizeTier;
 
-import java.time.Instant;
-import java.util.Set;
-
-public record UserDiscoveryView(
-        String artistId,
-        String artistName,
-        SizeTier sizeTierAtDiscovery,
-        SizeTier sizeTierNow,
-        int levelAtDiscovery,
-        Instant discoveredAt,
-        Set<DiscoverySource> sources,
-        EarlyStamp earlyStamp
-) {
-}
+/**
+ * Un artista descubierto, con lo que ha pasado desde entonces.
+ *
+ * @param artistName {@code null} si el artista ya no existe
+ */
+public record UserDiscoveryView(UserArtistDiscovery discovery, String artistName, SizeTier sizeTierNow, EarlyStamp earlyStamp) {}

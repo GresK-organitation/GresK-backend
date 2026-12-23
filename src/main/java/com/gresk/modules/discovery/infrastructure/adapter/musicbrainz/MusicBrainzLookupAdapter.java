@@ -10,11 +10,6 @@ import org.springframework.stereotype.Component;
 
 import java.util.Optional;
 
-/**
- * Enriquecimiento vía MusicBrainz (1 req/s obligatorio). Best-effort: si la
- * API falla o no encuentra coincidencia, el artista simplemente no se
- * enriquece — nunca bloquea el recálculo del perfil de Discovery.
- */
 @Slf4j
 @Component
 @RequiredArgsConstructor
@@ -24,35 +19,24 @@ public class MusicBrainzLookupAdapter implements MusicBrainzLookupPort {
 
     @Override
     public Optional<MusicBrainzArtistInfo> searchByName(String artistName) {
-        MusicBrainzDto.ArtistSearchResponse response;
         try {
-            response = musicBrainz.searchArtists(artistName, 1);
-        } catch (Exception e) {
-            log.warn("MusicBrainz lookup failed for '{}': {}", artistName, e.getMessage());
+            MusicBrainzDto.ArtistSearchResponse response = musicBrainz.searchArtists(artistName, 1);
+            if (response == null || response.artists() == null) return Optional.empty();
+            return response.artists().stream().findFirst().map(MusicBrainzLookupAdapter::toInfo);
+        } catch (RuntimeException e) {
+            log.warn("No se ha podido buscar un artista en MusicBrainz", e);
             return Optional.empty();
         }
-
-        if (response == null || response.artists() == null || response.artists().isEmpty()) {
-            return Optional.empty();
-        }
-
-        MusicBrainzDto.ArtistResult result = response.artists().get(0);
-        Integer beginYear = parseBeginYear(result.lifeSpan());
-
-        return Optional.of(new MusicBrainzArtistInfo(
-                result.id(),
-                result.country(),
-                result.area() != null ? result.area().name() : null,
-                beginYear
-        ));
     }
 
-    private Integer parseBeginYear(MusicBrainzDto.LifeSpan lifeSpan) {
-        if (lifeSpan == null || lifeSpan.begin() == null || lifeSpan.begin().isBlank()) return null;
-        try {
-            return Integer.parseInt(lifeSpan.begin().substring(0, 4));
-        } catch (NumberFormatException e) {
-            return null;
-        }
+    private static MusicBrainzArtistInfo toInfo(MusicBrainzDto.ArtistResult artist) {
+        return new MusicBrainzArtistInfo(artist.id(), artist.country(), artist.area() == null ? null : artist.area().name(),
+                beginYear(artist.lifeSpan()));
+    }
+
+    /** MusicBrainz da la fecha con la precisión que tenga: «1998», «1998-05» o «1998-05-12». */
+    private static Integer beginYear(MusicBrainzDto.LifeSpan lifeSpan) {
+        if (lifeSpan == null || lifeSpan.begin() == null || !lifeSpan.begin().matches("\\d{4}(-.*)?")) return null;
+        return Integer.valueOf(lifeSpan.begin().substring(0, 4));
     }
 }

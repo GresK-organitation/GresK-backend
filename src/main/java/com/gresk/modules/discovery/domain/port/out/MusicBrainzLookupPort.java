@@ -4,7 +4,9 @@ import com.gresk.modules.discovery.domain.model.profile.MusicBrainzArtistInfo;
 
 import java.util.Optional;
 
-/** Enriquecimiento de solo lectura vía MusicBrainz (1 req/s, ver resilience4j). */
+/** Datos de un artista en MusicBrainz, que solo admite una petición por segundo. */
 public interface MusicBrainzLookupPort {
+
+    /** El primer resultado para ese nombre; vacío si no hay ninguno o si MusicBrainz no responde. */
     Optional<MusicBrainzArtistInfo> searchByName(String artistName);
 }

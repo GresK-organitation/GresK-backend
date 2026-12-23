@@ -1,7 +1,15 @@
 package com.gresk.modules.discovery.infrastructure.persistence.entity;
 
-import jakarta.persistence.*;
-import lombok.*;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import jakarta.persistence.Version;
+import lombok.AccessLevel;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
 
 import java.time.Instant;
 import java.util.UUID;
@@ -9,10 +17,9 @@ import java.util.UUID;
 @Entity
 @Table(name = "artist_demand_signals")
 @Getter
-@Setter
 @Builder
-@NoArgsConstructor
-@AllArgsConstructor
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
+@AllArgsConstructor(access = AccessLevel.PRIVATE)
 public class DemandSignalEntity {
 
     @Id
@@ -62,4 +69,22 @@ public class DemandSignalEntity {
 
     @Column(name = "updated_at")
     private Instant updatedAt;
+
+    @Version
+    private Long version;
+
+    /** Copia lo que puede cambiar. */
+    public void update(DemandSignalEntity changed) {
+        city = changed.city;
+        citySlug = changed.citySlug;
+        countryCode = changed.countryCode;
+        latitude = changed.latitude;
+        longitude = changed.longitude;
+        geoCityId = changed.geoCityId;
+        source = changed.source;
+        status = changed.status;
+        withdrawnAt = changed.withdrawnAt;
+        reactivationCount = changed.reactivationCount;
+        updatedAt = changed.updatedAt;
+    }
 }

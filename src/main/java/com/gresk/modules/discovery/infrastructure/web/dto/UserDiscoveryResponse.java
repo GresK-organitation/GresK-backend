@@ -1,23 +1,13 @@
 package com.gresk.modules.discovery.infrastructure.web.dto;
 
-import com.gresk.modules.discovery.application.dto.UserDiscoveryView;
+import com.gresk.modules.discovery.domain.model.collection.DiscoverySource;
+import com.gresk.modules.discovery.domain.model.collection.EarlyStamp;
+import com.gresk.modules.discovery.domain.model.profile.SizeTier;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.UUID;
 
-public record UserDiscoveryResponse(
-        String artistId,
-        String artistName,
-        String sizeTierAtDiscovery,
-        String sizeTierNow,
-        int levelAtDiscovery,
-        Instant discoveredAt,
-        List<String> sources,
-        String earlyStamp
-) {
-    public static UserDiscoveryResponse from(UserDiscoveryView v) {
-        return new UserDiscoveryResponse(v.artistId(), v.artistName(), v.sizeTierAtDiscovery().name(),
-                v.sizeTierNow().name(), v.levelAtDiscovery(), v.discoveredAt(),
-                v.sources().stream().map(Enum::name).sorted().toList(), v.earlyStamp().name());
-    }
-}
+/** @param levelAtDiscovery de 0 (muy conocido) a 3 (casi nadie lo conoce) */
+public record UserDiscoveryResponse(UUID artistId, String artistName, SizeTier sizeTierAtDiscovery, SizeTier sizeTierNow,
+                                    int levelAtDiscovery, Instant discoveredAt, List<DiscoverySource> sources, EarlyStamp earlyStamp) {}
