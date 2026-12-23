@@ -5,7 +5,7 @@ import com.gresk.modules.email.application.usecase.GetActiveRiderUseCase;
 import com.gresk.modules.email.application.usecase.GetRiderVersionDiffUseCase;
 import com.gresk.modules.email.application.usecase.GetRiderVersionsUseCase;
 import com.gresk.modules.email.infrastructure.web.dto.RiderVersionResponse;
-import com.gresk.modules.email.infrastructure.web.dto.UpdateRiderRequest;
+import com.gresk.modules.email.infrastructure.web.dto.SaveRiderVersionRequest;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -74,7 +74,7 @@ public class EmailRiderController {
             description = "Crea una nueva versión con origen MANUAL y su diff automático.")
     @PutMapping
     public ResponseEntity<RiderVersionResponse> update(@PathVariable UUID eventId,
-                                                       @RequestBody @Valid UpdateRiderRequest request,
+                                                       @RequestBody @Valid SaveRiderVersionRequest request,
                                                        @AuthenticationPrincipal String promoterId) {
         return ResponseEntity.ok(mapper.toResponse(manualVersion.execute(
                 eventId, UUID.fromString(promoterId), request.riderData(), request.notes())));

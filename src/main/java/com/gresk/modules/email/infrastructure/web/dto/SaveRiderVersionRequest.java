@@ -4,4 +4,4 @@ import jakarta.validation.constraints.NotEmpty;
 
 import java.util.Map;
 
-public record UpdateRiderRequest(@NotEmpty Map<String, Object> riderData, String notes) {}
+public record SaveRiderVersionRequest(@NotEmpty Map<String, Object> riderData, String notes) {}
