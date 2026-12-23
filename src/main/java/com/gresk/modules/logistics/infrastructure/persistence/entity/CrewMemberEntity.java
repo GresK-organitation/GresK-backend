@@ -1,6 +1,6 @@
 package com.gresk.modules.logistics.infrastructure.persistence.entity;
 
-import com.gresk.modules.artist.infrastructure.persistence.entity.IdentityDocumentEmbeddable;
+import com.gresk.modules.artist.infrastructure.persistence.entity.roster.IdentityDocumentEmbeddable;
 import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
 import jakarta.persistence.ElementCollection;

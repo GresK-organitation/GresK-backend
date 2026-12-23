@@ -1,10 +1,10 @@
 package com.gresk.modules.artist.integration;
 
+import com.gresk.modules.artist.application.port.in.documents.CheckDocumentExpiryUseCase;
+import com.gresk.modules.artist.application.port.in.metrics.CollectArtistMetricsUseCase;
+import com.gresk.modules.artist.application.port.in.metrics.CollectArtistTractionUseCase;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.gresk.modules.artist.application.port.in.CheckDocumentExpiryPort;
-import com.gresk.modules.artist.application.port.in.CollectArtistMetricsPort;
-import com.gresk.modules.artist.application.port.in.CollectBandsintownTractionPort;
 import com.gresk.support.AbstractIntegrationTest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -47,9 +47,9 @@ class ArtistWorkflowIT extends AbstractIntegrationTest {
     @Autowired private MockMvc mvc;
     @Autowired private ObjectMapper mapper;
     @Autowired private JdbcTemplate jdbc;
-    @Autowired private CheckDocumentExpiryPort checkDocuments;
-    @Autowired private CollectArtistMetricsPort collectMetrics;
-    @Autowired private CollectBandsintownTractionPort collectTraction;
+    @Autowired private CheckDocumentExpiryUseCase checkDocuments;
+    @Autowired private CollectArtistMetricsUseCase collectMetrics;
+    @Autowired private CollectArtistTractionUseCase collectTraction;
 
     private String name;
     private String artist;

@@ -1,6 +1,6 @@
 package com.gresk.modules.logistics.application.usecase;
 
-import com.gresk.modules.artist.domain.model.valueobject.IdentityDocument;
+import com.gresk.shared.domain.valueobject.IdentityDocument;
 import com.gresk.modules.logistics.application.command.UpdateCrewMemberCommand;
 import com.gresk.modules.logistics.application.port.in.UpdateCrewMemberUseCase;
 import com.gresk.modules.logistics.domain.model.CrewMember;

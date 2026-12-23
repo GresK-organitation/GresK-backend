@@ -158,7 +158,7 @@ class ArtistListIT extends AbstractIntegrationTest {
                 VALUES (?, ?, ?, 'Madrid, ES', ?, ?, NULL, NULL)
                 """, id, promoter, name, name.toLowerCase().replace(' ', '.') + "@test.com", fee);
         // El caché numérico lo calcula la aplicación al guardar; aquí lo fijamos como lo haría ArtistFee.
-        com.gresk.modules.artist.domain.model.valueobject.ArtistFee.of(fee).range().ifPresent(r ->
+        com.gresk.modules.artist.domain.model.profile.ArtistFee.of(fee).range().ifPresent(r ->
                 jdbc.update("UPDATE artists SET fee_min = ?, fee_max = ? WHERE id = ?", r.min(), r.max(), id));
     }
 

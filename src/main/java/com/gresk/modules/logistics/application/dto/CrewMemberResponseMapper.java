@@ -1,6 +1,6 @@
 package com.gresk.modules.logistics.application.dto;
 
-import com.gresk.modules.artist.domain.model.valueobject.IdentityDocument;
+import com.gresk.shared.domain.valueobject.IdentityDocument;
 import com.gresk.modules.logistics.domain.model.CrewMember;
 import org.springframework.stereotype.Component;
 

@@ -1,8 +1,8 @@
 package com.gresk.modules.logistics.infrastructure.persistence.adapter;
 
-import com.gresk.modules.artist.infrastructure.persistence.entity.BandMemberEntity;
-import com.gresk.modules.artist.infrastructure.persistence.entity.IdentityDocumentEmbeddable;
-import com.gresk.modules.artist.infrastructure.persistence.repository.BandMemberJpaRepository;
+import com.gresk.modules.artist.infrastructure.persistence.entity.roster.BandMemberEntity;
+import com.gresk.modules.artist.infrastructure.persistence.entity.roster.IdentityDocumentEmbeddable;
+import com.gresk.modules.artist.infrastructure.persistence.repository.roster.BandMemberJpaRepository;
 import com.gresk.modules.logistics.domain.port.out.BandMemberLogisticsQueryPort;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;

@@ -1,7 +1,7 @@
 package com.gresk.modules.contract.infrastructure.pdf;
 
+import com.gresk.modules.artist.domain.port.out.profile.ArtistRepository;
 import com.gresk.shared.domain.id.ArtistId;
-import com.gresk.modules.artist.domain.port.out.ArtistRepositoryPort;
 import com.gresk.modules.contract.domain.model.Contract;
 import com.gresk.modules.contract.domain.model.valueobject.Logo;
 import com.gresk.modules.contract.domain.port.out.BrandingRepositoryPort;
@@ -14,7 +14,7 @@ import org.springframework.stereotype.Component;
 public class ContractAssets {
 
     private final BrandingRepositoryPort brandings;
-    private final ArtistRepositoryPort   artists;
+    private final ArtistRepository   artists;
 
     public record Assets(String artistName, Logo logo) {}
 

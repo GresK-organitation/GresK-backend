@@ -1,6 +1,6 @@
 package com.gresk.modules.discovery.infrastructure.persistence;
 
-import com.gresk.modules.artist.infrastructure.persistence.ArtistEntity;
+import com.gresk.modules.artist.infrastructure.persistence.entity.profile.ArtistEntity;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.Repository;
 import org.springframework.data.repository.query.Param;

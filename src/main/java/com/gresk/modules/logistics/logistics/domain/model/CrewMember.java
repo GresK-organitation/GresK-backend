@@ -1,7 +1,7 @@
 package com.gresk.modules.logistics.domain.model;
 
-import com.gresk.modules.artist.domain.model.valueobject.IdentityDocument;
-import com.gresk.modules.artist.domain.model.valueobject.IdentityDocumentType;
+import com.gresk.shared.domain.valueobject.IdentityDocument;
+import com.gresk.shared.domain.valueobject.IdentityDocumentType;
 import com.gresk.modules.logistics.domain.exception.InvalidCrewMemberException;
 import com.gresk.shared.domain.id.PromoterId;
 import com.gresk.shared.domain.valueobject.Name;

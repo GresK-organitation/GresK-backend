@@ -1,11 +1,11 @@
 package com.gresk.modules.rider.application.usecase;
 
+import com.gresk.modules.artist.domain.model.profile.Artist;
+import com.gresk.modules.artist.domain.port.out.profile.ArtistRepository;
 import com.gresk.modules.contract.domain.model.valueobject.Logo;
 import com.gresk.modules.contract.domain.port.out.BrandingRepositoryPort;
 import com.gresk.shared.domain.id.PromoterId;
 import com.gresk.modules.rider.domain.exception.RiderNotOwnedException;
-import com.gresk.modules.artist.domain.model.Artist;
-import com.gresk.modules.artist.domain.port.out.ArtistRepositoryPort;
 import com.gresk.modules.rider.domain.exception.RiderNotFoundException;
 import com.gresk.shared.domain.id.RiderId;
 import com.gresk.modules.rider.domain.model.TechnicalRider;
@@ -20,7 +20,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class GenerateRiderPdfUseCase {
 
     private final RiderRepositoryPort riderRepository;
-    private final ArtistRepositoryPort artistRepository;
+    private final ArtistRepository artistRepository;
     private final RiderPdfGenerator   pdfGenerator;
     private final BrandingRepositoryPort brandings;
 

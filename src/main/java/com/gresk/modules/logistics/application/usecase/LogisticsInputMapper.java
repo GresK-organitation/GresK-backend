@@ -1,7 +1,7 @@
 package com.gresk.modules.logistics.application.usecase;
 
-import com.gresk.modules.artist.domain.model.valueobject.IdentityDocument;
-import com.gresk.modules.artist.domain.model.valueobject.IdentityDocumentType;
+import com.gresk.shared.domain.valueobject.IdentityDocument;
+import com.gresk.shared.domain.valueobject.IdentityDocumentType;
 import com.gresk.modules.logistics.application.command.EmergencyContactInput;
 import com.gresk.modules.logistics.application.command.IdentityDocumentInput;
 import com.gresk.modules.logistics.application.command.IndividualNeedInput;

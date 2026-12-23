@@ -1,7 +1,7 @@
 package com.gresk.modules.logistics.infrastructure.persistence.mapper;
 
-import com.gresk.modules.artist.domain.model.valueobject.IdentityDocument;
-import com.gresk.modules.artist.infrastructure.persistence.entity.IdentityDocumentEmbeddable;
+import com.gresk.modules.artist.infrastructure.persistence.entity.roster.IdentityDocumentEmbeddable;
+import com.gresk.shared.domain.valueobject.IdentityDocument;
 import com.gresk.modules.logistics.domain.model.CrewMember;
 import com.gresk.modules.logistics.domain.model.CrewMemberId;
 import com.gresk.modules.logistics.infrastructure.persistence.entity.CrewMemberEntity;

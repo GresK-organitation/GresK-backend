@@ -1,9 +1,9 @@
 package com.gresk.modules.discovery.infrastructure.adapter;
 
-import com.gresk.modules.artist.domain.model.Artist;
+import com.gresk.modules.artist.domain.model.profile.Artist;
+import com.gresk.modules.artist.domain.model.profile.SpotifyProfile;
+import com.gresk.modules.artist.domain.port.out.profile.ArtistRepository;
 import com.gresk.shared.domain.id.ArtistId;
-import com.gresk.modules.artist.domain.model.valueobject.SpotifyProfile;
-import com.gresk.modules.artist.domain.port.out.ArtistRepositoryPort;
 import com.gresk.modules.discovery.domain.model.proximity.LinkedTrack;
 import com.gresk.modules.discovery.domain.port.out.ArtistLinkedTrackPort;
 import com.gresk.shared.infrastructure.spotify.SpotifyClient;
@@ -34,7 +34,7 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class ArtistLinkedTrackAdapter implements ArtistLinkedTrackPort {
 
-    private final ArtistRepositoryPort artistRepositoryPort;
+    private final ArtistRepository artistRepositoryPort;
     private final SpotifyClient spotify;
 
     @Override

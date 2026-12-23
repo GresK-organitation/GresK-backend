@@ -1,8 +1,8 @@
 package com.gresk.modules.contract.domain.service;
 
+import com.gresk.modules.artist.domain.port.out.profile.ArtistRepository;
 import com.gresk.modules.contract.domain.port.out.BrandingRepositoryPort;
 import com.gresk.shared.domain.id.ArtistId;
-import com.gresk.modules.artist.domain.port.out.ArtistRepositoryPort;
 import com.gresk.modules.contract.domain.exception.ContractLinkNotOwnedException;
 import com.gresk.shared.domain.id.PromoterId;
 import com.gresk.shared.domain.id.RiderId;
@@ -17,7 +17,7 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class ContractLinkGuard {
 
-    private final ArtistRepositoryPort artistRepository;
+    private final ArtistRepository artistRepository;
     private final RiderRepositoryPort  riderRepository;
     private final BrandingRepositoryPort brandingRepository;
 

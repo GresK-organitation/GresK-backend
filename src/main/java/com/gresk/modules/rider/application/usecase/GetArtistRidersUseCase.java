@@ -1,7 +1,7 @@
 package com.gresk.modules.rider.application.usecase;
 
-import com.gresk.modules.artist.domain.port.out.ArtistRepositoryPort;
-import com.gresk.modules.artist.domain.exception.ArtistNotFoundException;
+import com.gresk.modules.artist.domain.exception.profile.ArtistNotFoundException;
+import com.gresk.modules.artist.domain.port.out.profile.ArtistRepository;
 import com.gresk.shared.domain.id.PromoterId;
 import com.gresk.shared.domain.id.ArtistId;
 import com.gresk.modules.rider.domain.model.TechnicalRider;
@@ -17,7 +17,7 @@ import java.util.List;
 public class GetArtistRidersUseCase {
 
     private final RiderRepositoryPort riderRepository;
-    private final ArtistRepositoryPort artistRepository;
+    private final ArtistRepository artistRepository;
 
     @Transactional(readOnly = true)
     public List<TechnicalRider> execute(String artistId, String promoterId) {

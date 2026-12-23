@@ -6,7 +6,7 @@ import java.util.Optional;
 
 /**
  * Lee la última popularidad de Spotify ya sincronizada por
- * {@code ArtistMetricsSnapshotScheduler} (cada 3 días). Discovery nunca
+ * {@code ArtistMetricsScheduler} (cada 3 días). Discovery nunca
  * llama a la API de Spotify directamente — reutiliza el snapshot existente
  * para no duplicar peticiones contra el rate limit.
  */

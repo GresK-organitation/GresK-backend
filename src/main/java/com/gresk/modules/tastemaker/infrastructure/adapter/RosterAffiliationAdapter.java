@@ -1,7 +1,7 @@
 package com.gresk.modules.tastemaker.infrastructure.adapter;
 
+import com.gresk.modules.artist.domain.port.out.roster.RosterMemberRepository;
 import com.gresk.shared.domain.id.ArtistId;
-import com.gresk.modules.artist.domain.port.out.RosterMemberRepositoryPort;
 import com.gresk.modules.tastemaker.domain.port.out.RosterAffiliationPort;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -19,7 +19,7 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class RosterAffiliationAdapter implements RosterAffiliationPort {
 
-    private final RosterMemberRepositoryPort rosterMemberRepositoryPort;
+    private final RosterMemberRepository rosterMemberRepositoryPort;
 
     @Override
     public boolean isArtistRosteredToPromoter(UUID artistId, UUID promoterId) {

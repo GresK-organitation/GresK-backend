@@ -1,7 +1,7 @@
 package com.gresk.modules.booking.infrastructure.persistence.adapter;
 
-import com.gresk.modules.artist.infrastructure.persistence.ArtistEntity;
-import com.gresk.modules.artist.infrastructure.persistence.ArtistJpaRepository;
+import com.gresk.modules.artist.infrastructure.persistence.entity.profile.ArtistEntity;
+import com.gresk.modules.artist.infrastructure.persistence.repository.profile.ArtistJpaRepository;
 import com.gresk.modules.booking.domain.port.out.BookingArtistQueryPort;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;

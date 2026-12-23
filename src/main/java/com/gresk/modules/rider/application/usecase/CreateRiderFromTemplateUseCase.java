@@ -1,14 +1,14 @@
 package com.gresk.modules.rider.application.usecase;
 
+import com.gresk.modules.artist.domain.exception.profile.ArtistNotFoundException;
+import com.gresk.modules.artist.domain.port.out.profile.ArtistRepository;
 import com.gresk.shared.domain.id.ArtistId;
-import com.gresk.modules.artist.domain.port.out.ArtistRepositoryPort;
 import com.gresk.shared.domain.id.PromoterId;
 import com.gresk.modules.rider.domain.model.RiderItemCategory;
 import com.gresk.modules.rider.domain.model.TechnicalRider;
 import com.gresk.modules.rider.domain.model.valueobject.StageDimensions;
 import com.gresk.modules.rider.domain.model.valueobject.StaffMember;
 import com.gresk.modules.rider.domain.port.out.RiderRepositoryPort;
-import com.gresk.modules.artist.domain.exception.ArtistNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -22,7 +22,7 @@ import java.util.Map;
 public class CreateRiderFromTemplateUseCase {
 
     private final RiderRepositoryPort  riderRepository;
-    private final ArtistRepositoryPort artistRepository;
+    private final ArtistRepository artistRepository;
 
     @Transactional
     public TechnicalRider execute(String template, String artistId, String name, String promoterId) {
