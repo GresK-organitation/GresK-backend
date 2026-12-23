@@ -10,6 +10,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.UUID;
+
 /** El nivel baja si ya no le llegan los sellos. Las insignias no se quitan. */
 @Service
 @RequiredArgsConstructor
@@ -21,9 +23,14 @@ public class RevokeStampService implements RevokeStampUseCase {
 
     @Override
     public void execute(RevokeStampCommand command) {
-        Stamp stamp = stamps.findById(command.stampId()).orElseThrow(StampNotFoundException::new);
+        levels.lock(find(command.stampId()).getUserId());
+        Stamp stamp = find(command.stampId());
         stamp.revoke(new RevocationReason(command.reasonCode(), command.detail()));
         stamps.save(stamp);
         levels.refresh(stamp.getUserId());
+    }
+
+    private Stamp find(UUID stampId) {
+        return stamps.findById(stampId).orElseThrow(StampNotFoundException::new);
     }
 }

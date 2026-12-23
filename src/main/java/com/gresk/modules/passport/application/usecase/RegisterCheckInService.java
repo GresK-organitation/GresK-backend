@@ -28,6 +28,7 @@ public class RegisterCheckInService implements RegisterCheckInUseCase {
     @Override
     public void execute(RegisterCheckInCommand command) {
         Stamp stamp = stampFor(command);
+        levels.lock(command.userId());
         if (!stamps.saveIfAbsent(stamp)) return;
         levels.refresh(command.userId());
         badges.award(stamp);

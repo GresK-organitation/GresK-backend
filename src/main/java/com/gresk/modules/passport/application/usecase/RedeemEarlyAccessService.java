@@ -27,7 +27,7 @@ public class RedeemEarlyAccessService implements RedeemEarlyAccessUseCase {
 
     @Override
     public void execute(UUID userId, UUID eventId) {
-        EarlyAccessConfig config = earlyAccess.findConfig(eventId).orElseThrow(EarlyAccessNotConfiguredException::new);
+        EarlyAccessConfig config = earlyAccess.lockConfig(eventId).orElseThrow(EarlyAccessNotConfiguredException::new);
         LoyaltyLevel level = passports.findByUser(userId).map(DigitalPassport::getCurrentLevel).orElse(LoyaltyLevel.BRONZE);
         if (!config.admits(level)) throw new EarlyAccessNotEligibleException();
         if (earlyAccess.hasRedeemed(userId, eventId)) throw new EarlyAccessAlreadyRedeemedException();

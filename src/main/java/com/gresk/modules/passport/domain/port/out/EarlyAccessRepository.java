@@ -11,7 +11,8 @@ public interface EarlyAccessRepository {
 
     void save(EarlyAccessConfig config);
 
-    Optional<EarlyAccessConfig> findConfig(UUID eventId);
+    /** Hasta que acabe la transacción, los demás canjes de ese evento esperan: así el cupo no se pasa. */
+    Optional<EarlyAccessConfig> lockConfig(UUID eventId);
 
     boolean hasRedeemed(UUID userId, UUID eventId);
 
