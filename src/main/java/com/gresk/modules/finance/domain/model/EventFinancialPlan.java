@@ -1,91 +1,88 @@
 package com.gresk.modules.finance.domain.model;
 
 import com.gresk.modules.finance.domain.exception.CostLineNotFoundException;
+import com.gresk.modules.finance.domain.exception.InvalidFinancialPlanException;
 import com.gresk.modules.finance.domain.model.valueobject.CostLine;
 import com.gresk.modules.finance.domain.model.valueobject.CostLineId;
+import com.gresk.modules.finance.domain.model.valueobject.EventCost;
+import com.gresk.modules.finance.domain.model.valueobject.Percentages;
+import com.gresk.shared.domain.id.EventId;
 import com.gresk.shared.domain.id.PromoterId;
+import com.gresk.shared.domain.valueobject.Money;
+import lombok.Getter;
 
 import java.math.BigDecimal;
 import java.time.Instant;
-import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
+import java.util.stream.Stream;
 
-/**
- * Presupuesto financiero consolidado de un evento (un único plan por evento, aunque el
- * evento tenga varios contratos/artistas). Base del dashboard de P&L (Fase 1) y de la
- * validación de desviación de {@code SupplierInvoice} (Fase 4).
- */
+/** El presupuesto de un concierto. Uno por concierto. Si el concierto tiene producción con gastos apuntados, mandan esos gastos. */
+@Getter
 public final class EventFinancialPlan {
 
-    private static final BigDecimal DEFAULT_DEVIATION_THRESHOLD_PERCENTAGE = BigDecimal.TEN;
+    private static final BigDecimal DEFAULT_DEVIATION_THRESHOLD = BigDecimal.TEN;
 
     private final EventFinancialPlanId id;
-    private final PromoterId           promoterId;
-    private final UUID                 linkedEventId;
-    private final Instant              createdAt;
+    private final PromoterId promoterId;
+    private final EventId eventId;
+    /** A partir de qué desviación se avisa en una factura de proveedor, en %. */
+    private final BigDecimal deviationThresholdPercentage;
+    /** En el orden en que se añadieron. */
+    private List<CostLine> costLines;
+    private final Instant createdAt;
+    private Instant updatedAt;
 
-    private BigDecimal      deviationThresholdPercentage;
-    private List<CostLine>  costLines;
-    private Instant         updatedAt;
-
-    private EventFinancialPlan(EventFinancialPlanId id, PromoterId promoterId, UUID linkedEventId,
-                                BigDecimal deviationThresholdPercentage, List<CostLine> costLines,
-                                Instant createdAt, Instant updatedAt) {
-        this.id                           = id;
-        this.promoterId                   = promoterId;
-        this.linkedEventId                = linkedEventId;
+    private EventFinancialPlan(EventFinancialPlanId id, PromoterId promoterId, EventId eventId, BigDecimal deviationThresholdPercentage,
+                               List<CostLine> costLines, Instant createdAt, Instant updatedAt) {
+        this.id = id;
+        this.promoterId = promoterId;
+        this.eventId = eventId;
         this.deviationThresholdPercentage = deviationThresholdPercentage;
-        this.costLines                    = costLines != null ? new ArrayList<>(costLines) : new ArrayList<>();
-        this.createdAt                    = createdAt;
-        this.updatedAt                    = updatedAt;
+        this.costLines = List.copyOf(costLines);
+        this.createdAt = createdAt;
+        this.updatedAt = updatedAt;
     }
 
-    public static EventFinancialPlan create(PromoterId promoterId, UUID linkedEventId,
-                                             BigDecimal deviationThresholdPercentage) {
+    /** @param deviationThresholdPercentage {@code null} para el 10 % */
+    public static EventFinancialPlan create(PromoterId promoterId, EventId eventId, BigDecimal deviationThresholdPercentage) {
+        BigDecimal threshold = deviationThresholdPercentage == null ? DEFAULT_DEVIATION_THRESHOLD : deviationThresholdPercentage;
+        if (!Percentages.isValid(threshold)) throw new InvalidFinancialPlanException("El umbral de desviación tiene que estar entre 0 y 100.");
         Instant now = Instant.now();
-        return new EventFinancialPlan(
-                EventFinancialPlanId.generate(), promoterId, linkedEventId,
-                deviationThresholdPercentage != null ? deviationThresholdPercentage : DEFAULT_DEVIATION_THRESHOLD_PERCENTAGE,
-                List.of(), now, now);
+        return new EventFinancialPlan(EventFinancialPlanId.generate(), promoterId, eventId, threshold, List.of(), now, now);
     }
 
-    public static EventFinancialPlan reconstitute(EventFinancialPlanId id, PromoterId promoterId, UUID linkedEventId,
-                                                   BigDecimal deviationThresholdPercentage, List<CostLine> costLines,
-                                                   Instant createdAt, Instant updatedAt) {
-        return new EventFinancialPlan(id, promoterId, linkedEventId, deviationThresholdPercentage,
-                costLines, createdAt, updatedAt);
+    public static EventFinancialPlan reconstitute(EventFinancialPlanId id, PromoterId promoterId, EventId eventId, BigDecimal deviationThresholdPercentage,
+                                                  List<CostLine> costLines, Instant createdAt, Instant updatedAt) {
+        return new EventFinancialPlan(id, promoterId, eventId, deviationThresholdPercentage, costLines, createdAt, updatedAt);
     }
 
-    public void addCostLine(CostLine costLine) {
-        this.costLines.add(costLine);
-        this.updatedAt = Instant.now();
+    public void addCostLine(CostLine line) {
+        change(Stream.concat(costLines.stream(), Stream.of(line)).toList());
     }
 
-    public void updateCostLine(CostLineId costLineId, CostLine updated) {
-        int index = indexOf(costLineId);
-        this.costLines.set(index, updated);
-        this.updatedAt = Instant.now();
+    /** Sustituye la línea con el mismo id. */
+    public void updateCostLine(CostLine changed) {
+        costLine(changed.id());
+        change(costLines.stream().map(line -> line.id().equals(changed.id()) ? changed : line).toList());
     }
 
-    public void removeCostLine(CostLineId costLineId) {
-        int index = indexOf(costLineId);
-        this.costLines.remove(index);
-        this.updatedAt = Instant.now();
+    public void removeCostLine(CostLineId lineId) {
+        costLine(lineId);
+        change(costLines.stream().filter(line -> !line.id().equals(lineId)).toList());
     }
 
-    private int indexOf(CostLineId costLineId) {
-        for (int i = 0; i < costLines.size(); i++) {
-            if (costLines.get(i).id().equals(costLineId)) return i;
-        }
-        throw new CostLineNotFoundException(costLineId.toString());
+    /** @throws CostLineNotFoundException si no es de este presupuesto */
+    public CostLine costLine(CostLineId lineId) {
+        return costLines.stream().filter(line -> line.id().equals(lineId)).findFirst().orElseThrow(() -> new CostLineNotFoundException(lineId.value()));
     }
 
-    public EventFinancialPlanId getId()                             { return id; }
-    public PromoterId           getPromoterId()                     { return promoterId; }
-    public UUID                 getLinkedEventId()                  { return linkedEventId; }
-    public BigDecimal           getDeviationThresholdPercentage()    { return deviationThresholdPercentage; }
-    public List<CostLine>       getCostLines()                      { return List.copyOf(costLines); }
-    public Instant              getCreatedAt()                      { return createdAt; }
-    public Instant              getUpdatedAt()                      { return updatedAt; }
+    /** Lo que cuesta el concierto con esa taquilla. */
+    public List<EventCost> costs(Money grossBoxOffice) {
+        return costLines.stream().map(line -> line.resolve(grossBoxOffice)).toList();
+    }
+
+    private void change(List<CostLine> changed) {
+        costLines = changed;
+        updatedAt = Instant.now();
+    }
 }

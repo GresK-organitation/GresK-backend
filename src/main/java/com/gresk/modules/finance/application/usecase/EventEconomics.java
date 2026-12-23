@@ -1,0 +1,41 @@
+package com.gresk.modules.finance.application.usecase;
+
+import com.gresk.modules.event.api.EventView;
+import com.gresk.modules.expense.api.ExpenseApi;
+import com.gresk.modules.finance.application.command.Currencies;
+import com.gresk.modules.finance.domain.model.valueobject.EventCost;
+import com.gresk.modules.finance.domain.model.valueobject.EventRevenue;
+import com.gresk.modules.finance.domain.port.out.EventFinancialPlanRepository;
+import com.gresk.modules.ticket.api.TicketApi;
+import com.gresk.modules.ticket.api.TicketSalesView;
+import com.gresk.shared.domain.id.EventId;
+import com.gresk.shared.domain.id.PromoterId;
+import com.gresk.shared.domain.valueobject.Money;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Component;
+
+import java.util.List;
+import java.util.Optional;
+
+/** La taquilla y los costes de un concierto, juntando lo que saben los módulos de entradas y de gastos con el presupuesto. */
+@Component
+@RequiredArgsConstructor
+class EventEconomics {
+
+    private final TicketApi tickets;
+    private final ExpenseApi expenses;
+    private final EventFinancialPlanRepository plans;
+
+    EventRevenue revenue(EventView event) {
+        TicketSalesView sales = tickets.getSales(List.of(event.id())).getOrDefault(event.id(), TicketSalesView.NONE);
+        return new EventRevenue(Money.of(sales.gross(event.price()), Currencies.orDefault(event.currency())), sales.sold());
+    }
+
+    /** Los gastos apuntados en su producción o, si no hay ninguno, los de su presupuesto. Vacío si tampoco tiene presupuesto. */
+    Optional<List<EventCost>> costs(EventView event, EventRevenue revenue) {
+        Money gross = revenue.grossBoxOffice();
+        return expenses.findCosts(event.id(), event.promoterId())
+                .map(costs -> costs.stream().map(cost -> new EventCost(cost.subcategory(), Money.of(cost.amount(), gross.currency()), cost.variable())).toList())
+                .or(() -> plans.findByEvent(new EventId(event.id()), PromoterId.of(event.promoterId())).map(plan -> plan.costs(gross)));
+    }
+}

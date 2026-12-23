@@ -1,47 +1,42 @@
 package com.gresk.modules.finance.domain.service;
 
+import com.gresk.modules.finance.domain.exception.FinanceCurrencyMismatchException;
 import com.gresk.modules.finance.domain.model.valueobject.DealTerms;
 import com.gresk.modules.finance.domain.model.valueobject.SettlementBreakdown;
 import com.gresk.shared.domain.valueobject.Money;
 
-/** Calcula el reparto de taquilla según el tipo de acuerdo pactado. Lógica pura, sin dependencias de infraestructura. */
+/** Reparte la taquilla según lo pactado. El porcentaje del artista va siempre sobre la taquilla neta: la bruta menos la comisión de venta. */
 public final class SettlementCalculator {
 
-    private SettlementCalculator() {
+    private SettlementCalculator() {}
+
+    /** @throws FinanceCurrencyMismatchException si el acuerdo y la taquilla están en monedas distintas */
+    public static SettlementBreakdown calculate(DealTerms terms, Money grossBoxOffice, Money ticketingCommission) {
+        requireSameCurrency(terms, grossBoxOffice.currency());
+        Money commission = ticketingCommission.isGreaterThan(grossBoxOffice) ? grossBoxOffice : ticketingCommission;
+        Money net = grossBoxOffice.subtract(commission);
+        Money guaranteed = terms.guaranteedAmount();
+        Money percentage = switch (terms.type()) {
+            case FLAT_FEE -> null;
+            case VERSUS, DOOR_SPLIT -> net.percentage(terms.artistPercentage());
+            case GUARANTEED_MIN_PLUS_PERCENTAGE -> excess(net, terms.revenueThreshold()).percentage(terms.artistPercentage());
+        };
+        Money payable = switch (terms.type()) {
+            case FLAT_FEE -> guaranteed;
+            case VERSUS -> Money.max(guaranteed, percentage);
+            case DOOR_SPLIT -> percentage;
+            case GUARANTEED_MIN_PLUS_PERCENTAGE -> guaranteed.add(percentage);
+        };
+        return new SettlementBreakdown(terms.type(), grossBoxOffice, net, commission, guaranteed, percentage, payable);
     }
 
-    public static SettlementBreakdown calculate(DealTerms dealTerms, Money grossBoxOffice, Money ticketingCommission) {
-        Money netBoxOffice = grossBoxOffice.subtract(ticketingCommission);
-        Money guaranteedComponent = null;
-        Money percentageComponent = null;
-        Money finalAmount;
+    private static Money excess(Money net, Money threshold) {
+        return net.isGreaterThan(threshold) ? net.subtract(threshold) : Money.zero(net.currency());
+    }
 
-        switch (dealTerms.type()) {
-            case FLAT_FEE -> {
-                guaranteedComponent = dealTerms.guaranteedAmount();
-                finalAmount = guaranteedComponent;
-            }
-            case VERSUS -> {
-                guaranteedComponent = dealTerms.guaranteedAmount();
-                percentageComponent = netBoxOffice.multiply(dealTerms.artistPercentage().movePointLeft(2));
-                finalAmount = Money.max(guaranteedComponent, percentageComponent);
-            }
-            case DOOR_SPLIT -> {
-                percentageComponent = netBoxOffice.multiply(dealTerms.artistPercentage().movePointLeft(2));
-                finalAmount = percentageComponent;
-            }
-            case GUARANTEED_MIN_PLUS_PERCENTAGE -> {
-                guaranteedComponent = dealTerms.guaranteedAmount();
-                Money excess = netBoxOffice.isGreaterThan(dealTerms.revenueThreshold())
-                        ? netBoxOffice.subtract(dealTerms.revenueThreshold())
-                        : Money.zero(netBoxOffice.currency());
-                percentageComponent = excess.multiply(dealTerms.artistPercentage().movePointLeft(2));
-                finalAmount = guaranteedComponent.add(percentageComponent);
-            }
-            default -> throw new IllegalStateException("Unhandled deal type: " + dealTerms.type());
+    private static void requireSameCurrency(DealTerms terms, String currency) {
+        if (terms.guaranteedAmount() != null && !terms.guaranteedAmount().currency().equals(currency)) {
+            throw new FinanceCurrencyMismatchException(currency, terms.guaranteedAmount().currency());
         }
-
-        return new SettlementBreakdown(dealTerms.type(), grossBoxOffice, netBoxOffice, ticketingCommission,
-                guaranteedComponent, percentageComponent, finalAmount);
     }
 }

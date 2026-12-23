@@ -1,4 +1,6 @@
 package com.gresk.modules.finance.infrastructure.web.dto;
 
-public record DisputeSupplierInvoiceRequest(String reason) {
-}
+import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.Size;
+
+public record DisputeSupplierInvoiceRequest(@Schema(example = "Falta un técnico de los dos contratados") @Size(max = 500) String reason) {}

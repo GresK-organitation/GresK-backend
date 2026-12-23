@@ -1,142 +1,93 @@
 package com.gresk.modules.finance.domain.model;
 
-import com.gresk.modules.finance.domain.exception.CostLineNotFoundException;
 import com.gresk.modules.finance.domain.exception.InvalidSupplierInvoiceStatusTransitionException;
-import com.gresk.modules.finance.domain.model.valueobject.CostLine;
+import com.gresk.modules.finance.domain.model.valueobject.BudgetDeviation;
 import com.gresk.modules.finance.domain.model.valueobject.CostLineId;
 import com.gresk.modules.finance.domain.model.valueobject.InvoiceParty;
+import com.gresk.shared.domain.id.EventId;
 import com.gresk.shared.domain.id.PromoterId;
 import com.gresk.shared.domain.valueobject.Money;
+import lombok.Getter;
 
-import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.time.LocalDate;
-import java.util.UUID;
 
-/**
- * Factura de proveedor (Accounts Payable): caché de artista, alquiler de sala, seguro,
- * producción... La validación de desviación contra el presupuesto es soft: se registra
- * igual y se marca la bandera, no bloquea el registro contable real.
- */
+/** Una factura recibida, comparada con lo que se había presupuestado. Pasarse del presupuesto avisa, pero no impide registrarla. */
+@Getter
 public final class SupplierInvoice {
 
     private final SupplierInvoiceId id;
-    private final PromoterId        promoterId;
-    private final UUID              linkedEventId;
-    private final CostLineId        linkedCostLineId;
-    private final InvoiceParty      supplier;
-    private final String            supplierInvoiceNumber;
-    private final Money             amount;
-    private final Money             taxAmount;
-    private final Money             total;
-    private final LocalDate         issueDate;
-    private final LocalDate         dueDate;
-    private final Money             budgetedAmountSnapshot;
-    private final BigDecimal        deviationPercentage;
-    private final boolean           deviationExceedsThreshold;
-
+    private final PromoterId promoterId;
+    private final EventId eventId;
+    private final CostLineId costLineId;
+    private final InvoiceParty supplier;
+    /** El que le puso el proveedor. */
+    private final String supplierInvoiceNumber;
+    /** Sin IVA. */
+    private final Money amount;
+    private final Money taxAmount;
+    private final LocalDate issueDate;
+    private final LocalDate dueDate;
+    private final BudgetDeviation deviation;
     private SupplierInvoiceStatus status;
-    private String                 disputeReason;
+    private String disputeReason;
 
-    private SupplierInvoice(SupplierInvoiceId id, PromoterId promoterId, UUID linkedEventId,
-                             CostLineId linkedCostLineId, InvoiceParty supplier, String supplierInvoiceNumber,
-                             Money amount, Money taxAmount, Money total, LocalDate issueDate, LocalDate dueDate,
-                             Money budgetedAmountSnapshot, BigDecimal deviationPercentage,
-                             boolean deviationExceedsThreshold, SupplierInvoiceStatus status, String disputeReason) {
-        this.id                        = id;
-        this.promoterId                = promoterId;
-        this.linkedEventId             = linkedEventId;
-        this.linkedCostLineId          = linkedCostLineId;
-        this.supplier                  = supplier;
-        this.supplierInvoiceNumber     = supplierInvoiceNumber;
-        this.amount                    = amount;
-        this.taxAmount                 = taxAmount;
-        this.total                     = total;
-        this.issueDate                 = issueDate;
-        this.dueDate                   = dueDate;
-        this.budgetedAmountSnapshot    = budgetedAmountSnapshot;
-        this.deviationPercentage       = deviationPercentage;
-        this.deviationExceedsThreshold = deviationExceedsThreshold;
-        this.status                    = status;
-        this.disputeReason             = disputeReason;
+    private SupplierInvoice(SupplierInvoiceId id, PromoterId promoterId, EventId eventId, CostLineId costLineId, InvoiceParty supplier,
+                            String supplierInvoiceNumber, Money amount, Money taxAmount, LocalDate issueDate, LocalDate dueDate, BudgetDeviation deviation,
+                            SupplierInvoiceStatus status, String disputeReason) {
+        this.id = id;
+        this.promoterId = promoterId;
+        this.eventId = eventId;
+        this.costLineId = costLineId;
+        this.supplier = supplier;
+        this.supplierInvoiceNumber = supplierInvoiceNumber;
+        this.amount = amount;
+        this.taxAmount = taxAmount;
+        this.issueDate = issueDate;
+        this.dueDate = dueDate;
+        this.deviation = deviation;
+        this.status = status;
+        this.disputeReason = disputeReason;
     }
 
-    public static SupplierInvoice associateToBudget(
-            PromoterId promoterId, UUID linkedEventId, CostLineId linkedCostLineId, InvoiceParty supplier,
-            String supplierInvoiceNumber, Money amount, Money taxAmount, LocalDate issueDate, LocalDate dueDate,
-            EventFinancialPlan plan) {
-
-        CostLine costLine = plan.getCostLines().stream()
-                .filter(cl -> cl.id().equals(linkedCostLineId))
-                .findFirst()
-                .orElseThrow(() -> new CostLineNotFoundException(linkedCostLineId.toString()));
-
-        Money total = amount.add(taxAmount);
-        Money budgetedAmountSnapshot = costLine.budgetedAmount();
-        BigDecimal deviationPercentage = null;
-        boolean exceedsThreshold = false;
-
-        if (budgetedAmountSnapshot != null && budgetedAmountSnapshot.amount().signum() != 0) {
-            deviationPercentage = total.amount().subtract(budgetedAmountSnapshot.amount())
-                    .divide(budgetedAmountSnapshot.amount(), 4, RoundingMode.HALF_UP)
-                    .multiply(BigDecimal.valueOf(100))
-                    .setScale(2, RoundingMode.HALF_UP);
-            exceedsThreshold = deviationPercentage.abs().compareTo(plan.getDeviationThresholdPercentage()) > 0;
-        }
-
-        return new SupplierInvoice(SupplierInvoiceId.generate(), promoterId, linkedEventId, linkedCostLineId,
-                supplier, supplierInvoiceNumber, amount, taxAmount, total, issueDate, dueDate,
-                budgetedAmountSnapshot, deviationPercentage, exceedsThreshold, SupplierInvoiceStatus.PENDING_REVIEW, null);
+    public static SupplierInvoice register(EventFinancialPlan plan, CostLineId costLineId, InvoiceParty supplier, String supplierInvoiceNumber,
+                                           Money amount, Money taxAmount, LocalDate issueDate, LocalDate dueDate) {
+        BudgetDeviation deviation = BudgetDeviation.between(plan.costLine(costLineId).budgetedAmount(), amount, plan.getDeviationThresholdPercentage());
+        return new SupplierInvoice(SupplierInvoiceId.generate(), plan.getPromoterId(), plan.getEventId(), costLineId, supplier, supplierInvoiceNumber,
+                amount, taxAmount, issueDate, dueDate, deviation, SupplierInvoiceStatus.PENDING_REVIEW, null);
     }
 
-    public static SupplierInvoice reconstitute(
-            SupplierInvoiceId id, PromoterId promoterId, UUID linkedEventId, CostLineId linkedCostLineId,
-            InvoiceParty supplier, String supplierInvoiceNumber, Money amount, Money taxAmount, Money total,
-            LocalDate issueDate, LocalDate dueDate, Money budgetedAmountSnapshot, BigDecimal deviationPercentage,
-            boolean deviationExceedsThreshold, SupplierInvoiceStatus status, String disputeReason) {
-        return new SupplierInvoice(id, promoterId, linkedEventId, linkedCostLineId, supplier, supplierInvoiceNumber,
-                amount, taxAmount, total, issueDate, dueDate, budgetedAmountSnapshot, deviationPercentage,
-                deviationExceedsThreshold, status, disputeReason);
+    public static SupplierInvoice reconstitute(SupplierInvoiceId id, PromoterId promoterId, EventId eventId, CostLineId costLineId, InvoiceParty supplier,
+                                               String supplierInvoiceNumber, Money amount, Money taxAmount, LocalDate issueDate, LocalDate dueDate,
+                                               BudgetDeviation deviation, SupplierInvoiceStatus status, String disputeReason) {
+        return new SupplierInvoice(id, promoterId, eventId, costLineId, supplier, supplierInvoiceNumber, amount, taxAmount, issueDate, dueDate, deviation,
+                status, disputeReason);
+    }
+
+    /** Con IVA. */
+    public Money total() {
+        return amount.add(taxAmount);
     }
 
     public void validate() {
         if (status != SupplierInvoiceStatus.PENDING_REVIEW) {
-            throw new InvalidSupplierInvoiceStatusTransitionException(
-                    "No se puede validar una factura de proveedor en estado " + status);
+            throw new InvalidSupplierInvoiceStatusTransitionException("Solo se puede validar una factura pendiente de revisar.");
         }
-        this.status = SupplierInvoiceStatus.VALIDATED;
+        status = SupplierInvoiceStatus.VALIDATED;
     }
 
+    /** @param reason {@code null} si no se explica */
     public void dispute(String reason) {
         if (status == SupplierInvoiceStatus.PAID) {
-            throw new InvalidSupplierInvoiceStatusTransitionException("Esta factura ya está pagada y no se puede disputar");
+            throw new InvalidSupplierInvoiceStatusTransitionException("Esta factura ya está pagada y no se puede disputar.");
         }
-        this.status        = SupplierInvoiceStatus.DISPUTED;
-        this.disputeReason = reason;
+        status = SupplierInvoiceStatus.DISPUTED;
+        disputeReason = reason;
     }
 
     public void markPaid() {
         if (status != SupplierInvoiceStatus.VALIDATED) {
-            throw new InvalidSupplierInvoiceStatusTransitionException(
-                    "No se puede marcar como pagada una factura de proveedor en estado " + status);
+            throw new InvalidSupplierInvoiceStatusTransitionException("Valida la factura antes de marcarla como pagada.");
         }
-        this.status = SupplierInvoiceStatus.PAID;
+        status = SupplierInvoiceStatus.PAID;
     }
-
-    public SupplierInvoiceId     getId()                        { return id; }
-    public PromoterId            getPromoterId()                { return promoterId; }
-    public UUID                  getLinkedEventId()             { return linkedEventId; }
-    public CostLineId            getLinkedCostLineId()          { return linkedCostLineId; }
-    public InvoiceParty          getSupplier()                  { return supplier; }
-    public String                getSupplierInvoiceNumber()     { return supplierInvoiceNumber; }
-    public Money                  getAmount()                    { return amount; }
-    public Money                  getTaxAmount()                 { return taxAmount; }
-    public Money                  getTotal()                     { return total; }
-    public LocalDate              getIssueDate()                 { return issueDate; }
-    public LocalDate              getDueDate()                   { return dueDate; }
-    public Money                  getBudgetedAmountSnapshot()    { return budgetedAmountSnapshot; }
-    public BigDecimal             getDeviationPercentage()       { return deviationPercentage; }
-    public boolean                isDeviationExceedsThreshold()  { return deviationExceedsThreshold; }
-    public SupplierInvoiceStatus  getStatus()                    { return status; }
-    public String                 getDisputeReason()             { return disputeReason; }
 }

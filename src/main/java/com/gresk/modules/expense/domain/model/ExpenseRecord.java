@@ -1,6 +1,6 @@
 package com.gresk.modules.expense.domain.model;
 
-import com.gresk.modules.finance.domain.model.valueobject.CostSubcategory;
+import com.gresk.modules.finance.api.CostSubcategory;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;

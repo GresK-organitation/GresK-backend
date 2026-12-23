@@ -293,8 +293,8 @@ class ExpenseRegisterIT extends AbstractIntegrationTest {
     }
 
     private static List<BigDecimal> pendingAmounts(JsonNode plan) {
-        return java.util.stream.StreamSupport.stream(plan.spliterator(), false)
-                .filter(i -> List.of("PENDING", "OVERDUE").contains(i.get("status").asText()))
+        return java.util.stream.StreamSupport.stream(plan.get("content").spliterator(), false)
+                .filter(i -> "PENDING".equals(i.get("status").asText()))
                 .map(i -> i.get("amount").decimalValue().setScale(2)).toList();
     }
 

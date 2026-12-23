@@ -1,12 +1,25 @@
 package com.gresk.modules.finance.domain.model.valueobject;
 
+/** Cómo se reparte la taquilla con el artista. */
 public enum SettlementDealType {
     /** Caché fijo, sin relación con la taquilla. */
     FLAT_FEE,
-    /** El artista recibe el MAYOR entre un mínimo garantizado y un % de la taquilla neta. */
+    /** Lo que sea mayor: un mínimo garantizado o un porcentaje de la taquilla neta. */
     VERSUS,
-    /** Reparto directo de taquilla neta (ej. 70/30), sin garantía mínima. */
+    /** Un porcentaje de la taquilla neta, sin mínimo. */
     DOOR_SPLIT,
-    /** El artista recibe el mínimo garantizado MÁS un % sobre la taquilla que exceda un umbral. */
-    GUARANTEED_MIN_PLUS_PERCENTAGE
+    /** Un mínimo garantizado más un porcentaje de lo que la taquilla neta pase de un umbral. */
+    GUARANTEED_MIN_PLUS_PERCENTAGE;
+
+    boolean hasGuarantee() {
+        return this != DOOR_SPLIT;
+    }
+
+    boolean hasPercentage() {
+        return this != FLAT_FEE;
+    }
+
+    boolean hasThreshold() {
+        return this == GUARANTEED_MIN_PLUS_PERCENTAGE;
+    }
 }

@@ -2,13 +2,7 @@ package com.gresk.modules.finance.application.command;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.UUID;
 
-public record ScheduleDepositCommand(
-        String promoterId,
-        String linkedContractId,
-        BigDecimal amount,
-        String currency,
-        LocalDate dueDate,
-        String description
-) {
-}
+/** @param currency {@code null} para la del contrato; ninguna otra vale */
+public record ScheduleDepositCommand(UUID promoterId, UUID contractId, BigDecimal amount, String currency, LocalDate dueDate, String description) {}

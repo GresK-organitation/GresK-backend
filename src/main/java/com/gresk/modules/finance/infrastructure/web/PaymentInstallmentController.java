@@ -1,99 +1,99 @@
 package com.gresk.modules.finance.infrastructure.web;
 
-import com.gresk.modules.finance.application.command.CalculateWithholdingCommand;
-import com.gresk.modules.finance.application.command.CancelInstallmentCommand;
-import com.gresk.modules.finance.application.command.RecordInstallmentPaymentCommand;
-import com.gresk.modules.finance.application.command.ScheduleDepositCommand;
-import com.gresk.modules.finance.application.query.GetPaymentScheduleQuery;
-import com.gresk.modules.finance.application.usecase.CalculateWithholdingUseCase;
-import com.gresk.modules.finance.application.usecase.CancelInstallmentUseCase;
-import com.gresk.modules.finance.application.usecase.GetPaymentScheduleUseCase;
-import com.gresk.modules.finance.application.usecase.RecordInstallmentPaymentUseCase;
-import com.gresk.modules.finance.application.usecase.ScheduleDepositUseCase;
+import com.gresk.modules.finance.application.port.in.CalculateWithholdingUseCase;
+import com.gresk.modules.finance.application.port.in.CancelInstallmentUseCase;
+import com.gresk.modules.finance.application.port.in.ListContractInstallmentsUseCase;
+import com.gresk.modules.finance.application.port.in.PayInstallmentUseCase;
+import com.gresk.modules.finance.application.port.in.ScheduleDepositUseCase;
 import com.gresk.modules.finance.infrastructure.web.dto.CalculateWithholdingRequest;
+import com.gresk.modules.finance.infrastructure.web.dto.PayInstallmentRequest;
 import com.gresk.modules.finance.infrastructure.web.dto.PaymentInstallmentResponse;
-import com.gresk.modules.finance.infrastructure.web.dto.RecordInstallmentPaymentRequest;
 import com.gresk.modules.finance.infrastructure.web.dto.ScheduleDepositRequest;
-import com.gresk.modules.finance.infrastructure.web.dto.WithholdingApplicationResponse;
+import com.gresk.modules.finance.infrastructure.web.dto.WithholdingResponse;
+import com.gresk.modules.finance.infrastructure.web.mapper.ArtistPaymentWebMapper;
+import com.gresk.shared.domain.PageQuery;
+import com.gresk.shared.infrastructure.security.SecurityContextService;
+import com.gresk.shared.infrastructure.web.PageResponse;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
 
 import java.net.URI;
-import java.util.List;
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/v1/finance/installments")
+@PreAuthorize("hasRole('PROMOTER')")
+@Tag(name = "Pagos a artistas", description = "Anticipos y saldos de cada contrato, con sus retenciones")
 @RequiredArgsConstructor
 public class PaymentInstallmentController {
 
-    private final ScheduleDepositUseCase          scheduleDepositUseCase;
-    private final RecordInstallmentPaymentUseCase recordPaymentUseCase;
-    private final CancelInstallmentUseCase        cancelUseCase;
-    private final GetPaymentScheduleUseCase       scheduleUseCase;
-    private final CalculateWithholdingUseCase     calculateWithholdingUseCase;
-    private final FinanceResponseMapper           mapper;
+    private final ScheduleDepositUseCase scheduleDeposit;
+    private final PayInstallmentUseCase payInstallment;
+    private final CancelInstallmentUseCase cancelInstallment;
+    private final ListContractInstallmentsUseCase listInstallments;
+    private final CalculateWithholdingUseCase calculateWithholding;
+    private final ArtistPaymentWebMapper mapper;
+    private final SecurityContextService security;
 
     @PostMapping("/deposits")
-    @PreAuthorize("hasRole('PROMOTER')")
-    public ResponseEntity<PaymentInstallmentResponse> scheduleDeposit(
-            @RequestBody ScheduleDepositRequest request,
-            @AuthenticationPrincipal String promoterId) {
-
-        var installment = scheduleDepositUseCase.execute(new ScheduleDepositCommand(
-                promoterId, request.linkedContractId(), request.amount(), request.currency(),
-                request.dueDate(), request.description()));
-
-        return ResponseEntity
-                .created(URI.create("/api/v1/finance/installments/" + installment.getId()))
-                .body(mapper.toResponse(installment));
+    @Operation(summary = "Apuntar un anticipo")
+    @ApiResponse(responseCode = "201", description = "El plazo, con la dirección de los de su contrato en `Location`")
+    @ApiResponse(responseCode = "400", description = "Datos no válidos")
+    @ApiResponse(responseCode = "404", description = "El contrato no existe o es de otra promotora")
+    @ApiResponse(responseCode = "422", description = "Moneda distinta de la del contrato")
+    public ResponseEntity<PaymentInstallmentResponse> scheduleDeposit(@Valid @RequestBody ScheduleDepositRequest request) {
+        PaymentInstallmentResponse deposit = mapper.toResponse(scheduleDeposit.execute(request.toCommand(security.currentUserId())));
+        return ResponseEntity.created(URI.create("/api/v1/finance/installments/contracts/" + deposit.linkedContractId())).body(deposit);
     }
 
     @PostMapping("/{installmentId}/pay")
-    @PreAuthorize("hasRole('PROMOTER')")
-    public ResponseEntity<PaymentInstallmentResponse> pay(
-            @PathVariable String installmentId,
-            @RequestBody RecordInstallmentPaymentRequest request,
-            @AuthenticationPrincipal String promoterId) {
-
-        var installment = recordPaymentUseCase.execute(new RecordInstallmentPaymentCommand(
-                installmentId, promoterId, request.paidDate(), request.paymentMethod(),
-                request.withholdingKind(), request.withholdingRatePercentage(), request.exemptionReason()));
-
-        return ResponseEntity.ok(mapper.toResponse(installment));
+    @Operation(summary = "Anotar el pago de un plazo", description = "Solo deja constancia: no mueve dinero. Con el último pago, la liquidación pasa a pagada.")
+    @ApiResponse(responseCode = "200", description = "El plazo, con su retención")
+    @ApiResponse(responseCode = "400", description = "Datos no válidos o fecha futura")
+    @ApiResponse(responseCode = "404", description = "No existe o es de otra promotora")
+    @ApiResponse(responseCode = "422", description = "Ya está pagado o cancelado")
+    public PaymentInstallmentResponse pay(@PathVariable UUID installmentId, @Valid @RequestBody PayInstallmentRequest request) {
+        return mapper.toResponse(payInstallment.execute(request.toCommand(installmentId, security.currentUserId())));
     }
 
     @PostMapping("/{installmentId}/cancel")
-    @PreAuthorize("hasRole('PROMOTER')")
-    public ResponseEntity<Void> cancel(
-            @PathVariable String installmentId,
-            @AuthenticationPrincipal String promoterId) {
-
-        cancelUseCase.execute(new CancelInstallmentCommand(installmentId, promoterId));
-        return ResponseEntity.noContent().build();
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "Cancelar un plazo pendiente")
+    @ApiResponse(responseCode = "204", description = "Cancelado")
+    @ApiResponse(responseCode = "404", description = "No existe o es de otra promotora")
+    @ApiResponse(responseCode = "422", description = "Ya está pagado o cancelado")
+    public void cancel(@PathVariable UUID installmentId) {
+        cancelInstallment.execute(installmentId, security.currentUserId());
     }
 
     @GetMapping("/contracts/{contractId}")
-    @PreAuthorize("hasRole('PROMOTER')")
-    public ResponseEntity<List<PaymentInstallmentResponse>> schedule(
-            @PathVariable String contractId,
-            @AuthenticationPrincipal String promoterId) {
-
-        var installments = scheduleUseCase.execute(new GetPaymentScheduleQuery(contractId, promoterId));
-        return ResponseEntity.ok(installments.stream().map(mapper::toResponse).toList());
+    @Operation(summary = "El calendario de pagos de un contrato", description = "Por fecha de vencimiento, con los pagados y los cancelados.")
+    @ApiResponse(responseCode = "200", description = "Una página de plazos")
+    public PageResponse<PaymentInstallmentResponse> list(@PathVariable UUID contractId, @RequestParam(defaultValue = "0") int page,
+                                                         @Parameter(description = "Hasta 100") @RequestParam(defaultValue = "20") int size) {
+        return PageResponse.of(listInstallments.execute(contractId, security.currentUserId(), PageQuery.of(page, size)).map(mapper::toResponse));
     }
 
     @PostMapping("/withholding/calculate")
-    @PreAuthorize("hasRole('PROMOTER')")
-    public ResponseEntity<WithholdingApplicationResponse> calculateWithholding(
-            @RequestBody CalculateWithholdingRequest request) {
-
-        var withholding = calculateWithholdingUseCase.execute(new CalculateWithholdingCommand(
-                request.taxBaseAmount(), request.currency(), request.withholdingKind(),
-                request.ratePercentageOverride(), request.exemptionReason()));
-
-        return ResponseEntity.ok(mapper.toResponse(withholding));
+    @Operation(summary = "Calcular una retención", description = "No guarda nada. Los tipos por defecto son orientativos.")
+    @ApiResponse(responseCode = "200", description = "Lo que se retiene y lo que cobra el artista")
+    @ApiResponse(responseCode = "400", description = "Datos no válidos")
+    public WithholdingResponse calculateWithholding(@Valid @RequestBody CalculateWithholdingRequest request) {
+        return mapper.toResponse(calculateWithholding.execute(request.toQuery()));
     }
 }

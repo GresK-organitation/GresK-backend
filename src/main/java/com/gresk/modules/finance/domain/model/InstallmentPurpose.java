@@ -1,10 +1,8 @@
 package com.gresk.modules.finance.domain.model;
 
 public enum InstallmentPurpose {
-    /** Anticipo (ej. 50% al firmar contrato), ligado a linkedContractId. */
+    /** Anticipo del caché, como el 50 % al firmar. */
     DEPOSIT,
-    /** Saldo tras una liquidación aprobada, ligado a linkedSettlementId. Se crea automáticamente. */
-    BALANCE,
-    /** Pago suelto no ligado a un contrato/liquidación concreto. */
-    AD_HOC
+    /** Lo que queda del caché. Lo crea la liquidación al aprobarse. */
+    BALANCE
 }

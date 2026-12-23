@@ -1,44 +1,37 @@
 package com.gresk.modules.finance.domain.model.valueobject;
 
+import com.gresk.modules.finance.api.CostSubcategory;
+import com.gresk.modules.finance.domain.exception.InvalidCostLineException;
 import com.gresk.shared.domain.valueobject.Money;
 
 import java.math.BigDecimal;
 
 /**
- * Línea de coste de un {@code EventFinancialPlan}. Una línea FIXED se presupuesta como
- * importe cerrado (budgetedAmount); una línea VARIABLE se presupuesta como porcentaje sobre
- * la taquilla bruta (variablePercentage) — por eso ambos campos son mutuamente excluyentes.
+ * Un coste previsto. El fijo es un importe cerrado; el variable, un porcentaje de la taquilla bruta o, si no lleva, un importe
+ * estimado.
+ *
+ * @param budgetedAmount     sin IVA
+ * @param variablePercentage de 0 a 100; si está, manda sobre el importe
  */
-public record CostLine(
-        CostLineId id,
-        CostType category,
-        CostSubcategory subcategory,
-        String description,
-        Money budgetedAmount,
-        BigDecimal variablePercentage
-) {
+public record CostLine(CostLineId id, CostType category, CostSubcategory subcategory, String description, Money budgetedAmount,
+                       BigDecimal variablePercentage) {
+
     public CostLine {
-        if (category == null) throw new IllegalArgumentException("category is required");
-        if (subcategory == null) throw new IllegalArgumentException("subcategory is required");
+        if (category == null || subcategory == null) throw new InvalidCostLineException("Indica el tipo de coste.");
         if (category == CostType.FIXED && variablePercentage != null) {
-            throw new IllegalArgumentException("FIXED cost lines cannot use variablePercentage");
+            throw new InvalidCostLineException("Un coste fijo lleva un importe, no un porcentaje.");
         }
         if (budgetedAmount == null && variablePercentage == null) {
-            throw new IllegalArgumentException("either budgetedAmount or variablePercentage is required");
+            throw new InvalidCostLineException("Indica un importe o un porcentaje.");
         }
-        if (variablePercentage != null
-                && (variablePercentage.signum() < 0 || variablePercentage.compareTo(BigDecimal.valueOf(100)) > 0)) {
-            throw new IllegalArgumentException("variablePercentage must be between 0 and 100");
+        if (variablePercentage != null && !Percentages.isValid(variablePercentage)) {
+            throw new InvalidCostLineException("El porcentaje tiene que estar entre 0 y 100.");
         }
     }
 
-    public boolean isPercentageBased() {
-        return variablePercentage != null;
-    }
-
-    /** Importe efectivo de esta línea dada la taquilla bruta del evento (para líneas VARIABLE). */
-    public Money resolveAmount(Money grossBoxOffice) {
-        if (!isPercentageBased()) return budgetedAmount;
-        return grossBoxOffice.multiply(variablePercentage.movePointLeft(2));
+    /** Lo que cuesta con esa taquilla. */
+    public EventCost resolve(Money grossBoxOffice) {
+        Money amount = variablePercentage == null ? budgetedAmount : grossBoxOffice.percentage(variablePercentage);
+        return new EventCost(subcategory, amount, category == CostType.VARIABLE);
     }
 }

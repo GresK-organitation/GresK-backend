@@ -2,103 +2,77 @@ package com.gresk.modules.finance.domain.model;
 
 import com.gresk.modules.finance.domain.exception.InvalidSettlementStatusTransitionException;
 import com.gresk.modules.finance.domain.model.valueobject.SettlementBreakdown;
+import com.gresk.shared.domain.id.EventId;
 import com.gresk.shared.domain.id.PromoterId;
 import com.gresk.shared.domain.valueobject.Money;
+import lombok.Getter;
 
 import java.time.Instant;
-import java.util.UUID;
 
-/**
- * Resultado calculado del reparto de taquilla para un SettlementAgreement. Inmutable en
- * cuanto pasa a APPROVED/PAID (patrón Stripe Charge / Contract.guardEditable): si el
- * cálculo estaba mal, se anula (VOIDED) y se calcula uno nuevo, nunca se parchea uno
- * ya aprobado.
- */
+/** Lo que le toca cobrar a un artista según su acuerdo y la taquilla. Una vez aprobada no cambia: si está mal, se anula y se calcula otra. */
+@Getter
 public final class Settlement {
 
-    private final SettlementId           id;
-    private final SettlementAgreementId  settlementAgreementId;
-    private final UUID                   linkedEventId;
-    private final PromoterId             promoterId;
-    private final Instant                calculatedAt;
+    private final SettlementId id;
+    private final SettlementAgreementId agreementId;
+    private final EventId eventId;
+    private final PromoterId promoterId;
+    private SettlementStatus status;
+    private SettlementBreakdown breakdown;
+    private Instant calculatedAt;
+    /** {@code null} mientras es un borrador. */
+    private Instant approvedAt;
 
-    private SettlementStatus     status;
-    private SettlementBreakdown  breakdown;
-    private Money                artistPayableAmount;
-    private Instant              approvedAt;
-
-    private Settlement(SettlementId id, SettlementAgreementId settlementAgreementId, UUID linkedEventId,
-                        PromoterId promoterId, SettlementStatus status, SettlementBreakdown breakdown,
-                        Money artistPayableAmount, Instant calculatedAt, Instant approvedAt) {
-        this.id                    = id;
-        this.settlementAgreementId = settlementAgreementId;
-        this.linkedEventId         = linkedEventId;
-        this.promoterId            = promoterId;
-        this.status                = status;
-        this.breakdown              = breakdown;
-        this.artistPayableAmount   = artistPayableAmount;
-        this.calculatedAt          = calculatedAt;
-        this.approvedAt            = approvedAt;
+    private Settlement(SettlementId id, SettlementAgreementId agreementId, EventId eventId, PromoterId promoterId, SettlementStatus status,
+                       SettlementBreakdown breakdown, Instant calculatedAt, Instant approvedAt) {
+        this.id = id;
+        this.agreementId = agreementId;
+        this.eventId = eventId;
+        this.promoterId = promoterId;
+        this.status = status;
+        this.breakdown = breakdown;
+        this.calculatedAt = calculatedAt;
+        this.approvedAt = approvedAt;
     }
 
-    public static Settlement create(SettlementAgreementId settlementAgreementId, UUID linkedEventId,
-                                     PromoterId promoterId, SettlementBreakdown breakdown) {
-        return new Settlement(SettlementId.generate(), settlementAgreementId, linkedEventId, promoterId,
-                SettlementStatus.DRAFT, breakdown, breakdown.finalArtistAmount(), Instant.now(), null);
+    public static Settlement create(SettlementAgreement agreement, SettlementBreakdown breakdown) {
+        return new Settlement(SettlementId.generate(), agreement.getId(), agreement.getEventId(), agreement.getPromoterId(), SettlementStatus.DRAFT,
+                breakdown, Instant.now(), null);
     }
 
-    public static Settlement reconstitute(SettlementId id, SettlementAgreementId settlementAgreementId,
-                                           UUID linkedEventId, PromoterId promoterId, SettlementStatus status,
-                                           SettlementBreakdown breakdown, Money artistPayableAmount,
-                                           Instant calculatedAt, Instant approvedAt) {
-        return new Settlement(id, settlementAgreementId, linkedEventId, promoterId, status,
-                breakdown, artistPayableAmount, calculatedAt, approvedAt);
+    public static Settlement reconstitute(SettlementId id, SettlementAgreementId agreementId, EventId eventId, PromoterId promoterId,
+                                          SettlementStatus status, SettlementBreakdown breakdown, Instant calculatedAt, Instant approvedAt) {
+        return new Settlement(id, agreementId, eventId, promoterId, status, breakdown, calculatedAt, approvedAt);
     }
 
-    public void recalculate(SettlementBreakdown newBreakdown) {
-        guardEditable();
-        this.breakdown            = newBreakdown;
-        this.artistPayableAmount  = newBreakdown.finalArtistAmount();
+    public Money artistPayable() {
+        return breakdown.artistPayable();
+    }
+
+    public void recalculate(SettlementBreakdown changed) {
+        require(SettlementStatus.DRAFT, "Solo se puede recalcular una liquidación en borrador.");
+        breakdown = changed;
+        calculatedAt = Instant.now();
     }
 
     public void approve() {
-        if (status != SettlementStatus.DRAFT) {
-            throw new InvalidSettlementStatusTransitionException(
-                    "No se puede aprobar una liquidación en estado " + status);
-        }
-        this.status     = SettlementStatus.APPROVED;
-        this.approvedAt = Instant.now();
+        require(SettlementStatus.DRAFT, "Solo se puede aprobar una liquidación en borrador.");
+        status = SettlementStatus.APPROVED;
+        approvedAt = Instant.now();
     }
 
     public void markPaid() {
-        if (status != SettlementStatus.APPROVED) {
-            throw new InvalidSettlementStatusTransitionException(
-                    "No se puede marcar como pagada una liquidación en estado " + status);
-        }
-        this.status = SettlementStatus.PAID;
+        require(SettlementStatus.APPROVED, "Solo se puede pagar una liquidación aprobada.");
+        status = SettlementStatus.PAID;
     }
 
     public void voidSettlement() {
-        if (status == SettlementStatus.PAID) {
-            throw new InvalidSettlementStatusTransitionException("Esta liquidación ya está pagada y no se puede anular");
-        }
-        this.status = SettlementStatus.VOIDED;
+        if (status == SettlementStatus.PAID) throw new InvalidSettlementStatusTransitionException("Esta liquidación ya está pagada y no se puede anular.");
+        if (status == SettlementStatus.VOIDED) throw new InvalidSettlementStatusTransitionException("Esta liquidación ya está anulada.");
+        status = SettlementStatus.VOIDED;
     }
 
-    private void guardEditable() {
-        if (status != SettlementStatus.DRAFT) {
-            throw new InvalidSettlementStatusTransitionException(
-                    "Solo se puede recalcular una liquidación en borrador");
-        }
+    private void require(SettlementStatus expected, String message) {
+        if (status != expected) throw new InvalidSettlementStatusTransitionException(message);
     }
-
-    public SettlementId          getId()                    { return id; }
-    public SettlementAgreementId getSettlementAgreementId()  { return settlementAgreementId; }
-    public UUID                  getLinkedEventId()          { return linkedEventId; }
-    public PromoterId             getPromoterId()             { return promoterId; }
-    public SettlementStatus      getStatus()                 { return status; }
-    public SettlementBreakdown   getBreakdown()               { return breakdown; }
-    public Money                  getArtistPayableAmount()    { return artistPayableAmount; }
-    public Instant                getCalculatedAt()           { return calculatedAt; }
-    public Instant                getApprovedAt()             { return approvedAt; }
 }

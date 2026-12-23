@@ -1,7 +1,19 @@
 package com.gresk.modules.finance.infrastructure.persistence.entity;
 
-import jakarta.persistence.*;
-import lombok.*;
+import com.gresk.modules.finance.domain.model.SettlementStatus;
+import com.gresk.modules.finance.domain.model.valueobject.SettlementDealType;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import jakarta.persistence.Version;
+import lombok.AccessLevel;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -10,55 +22,51 @@ import java.util.UUID;
 @Entity
 @Table(name = "settlements")
 @Getter
-@Setter
 @Builder
-@NoArgsConstructor
-@AllArgsConstructor
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
+@AllArgsConstructor(access = AccessLevel.PRIVATE)
 public class SettlementEntity {
 
     @Id
     @Column(columnDefinition = "UUID", updatable = false, nullable = false)
     private UUID id;
 
-    @Column(name = "settlement_agreement_id", nullable = false)
-    private UUID settlementAgreementId;
+    @Column(name = "promoter_id", nullable = false, updatable = false) private UUID promoterId;
+    @Column(name = "linked_event_id", nullable = false, updatable = false) private UUID eventId;
+    @Column(name = "settlement_agreement_id", nullable = false, updatable = false) private UUID agreementId;
 
-    @Column(name = "linked_event_id", nullable = false)
-    private UUID linkedEventId;
+    @Enumerated(EnumType.STRING)
+    @Column(name = "deal_type", nullable = false, updatable = false, length = 30)
+    private SettlementDealType dealType;
 
-    @Column(name = "promoter_id", nullable = false)
-    private UUID promoterId;
+    @Column(nullable = false, length = 3) private String currency;
+    @Column(name = "gross_box_office", nullable = false, precision = 12, scale = 2) private BigDecimal grossBoxOffice;
+    @Column(name = "net_box_office", nullable = false, precision = 12, scale = 2) private BigDecimal netBoxOffice;
+    @Column(name = "ticketing_commission_deducted", nullable = false, precision = 12, scale = 2) private BigDecimal ticketingCommissionDeducted;
+    @Column(name = "guaranteed_component", precision = 12, scale = 2) private BigDecimal guaranteedComponent;
+    @Column(name = "percentage_component", precision = 12, scale = 2) private BigDecimal percentageComponent;
+    @Column(name = "artist_payable_amount", nullable = false, precision = 14, scale = 2) private BigDecimal artistPayable;
 
+    @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
-    private String status;
+    private SettlementStatus status;
 
-    @Column(name = "deal_type", nullable = false, length = 30)
-    private String dealType;
+    @Column(name = "calculated_at", nullable = false) private Instant calculatedAt;
+    @Column(name = "approved_at") private Instant approvedAt;
 
-    @Column(length = 3)
-    private String currency;
+    @Version
+    private Long version;
 
-    @Column(name = "gross_box_office", precision = 12, scale = 2, nullable = false)
-    private BigDecimal grossBoxOffice;
-
-    @Column(name = "net_box_office", precision = 12, scale = 2, nullable = false)
-    private BigDecimal netBoxOffice;
-
-    @Column(name = "ticketing_commission_deducted", precision = 12, scale = 2)
-    private BigDecimal ticketingCommissionDeducted;
-
-    @Column(name = "guaranteed_component", precision = 12, scale = 2)
-    private BigDecimal guaranteedComponent;
-
-    @Column(name = "percentage_component", precision = 12, scale = 2)
-    private BigDecimal percentageComponent;
-
-    @Column(name = "artist_payable_amount", precision = 12, scale = 2, nullable = false)
-    private BigDecimal artistPayableAmount;
-
-    @Column(name = "calculated_at", nullable = false)
-    private Instant calculatedAt;
-
-    @Column(name = "approved_at")
-    private Instant approvedAt;
+    public void update(SettlementEntity changed) {
+        currency = changed.currency;
+        grossBoxOffice = changed.grossBoxOffice;
+        netBoxOffice = changed.netBoxOffice;
+        ticketingCommissionDeducted = changed.ticketingCommissionDeducted;
+        guaranteedComponent = changed.guaranteedComponent;
+        percentageComponent = changed.percentageComponent;
+        artistPayable = changed.artistPayable;
+        status = changed.status;
+        calculatedAt = changed.calculatedAt;
+        approvedAt = changed.approvedAt;
+    }
 }

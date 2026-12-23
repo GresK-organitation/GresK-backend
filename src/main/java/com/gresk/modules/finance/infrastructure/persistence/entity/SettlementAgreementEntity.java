@@ -1,67 +1,64 @@
 package com.gresk.modules.finance.infrastructure.persistence.entity;
 
-import jakarta.persistence.*;
-import lombok.*;
+import com.gresk.modules.finance.domain.model.SettlementAgreementStatus;
+import com.gresk.modules.finance.domain.model.valueobject.SettlementDealType;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import jakarta.persistence.Version;
+import lombok.AccessLevel;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
 
+/** Un acuerdo de liquidación. Lo pactado no cambia: solo se puede anular. */
 @Entity
 @Table(name = "settlement_agreements")
 @Getter
-@Setter
 @Builder
-@NoArgsConstructor
-@AllArgsConstructor
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
+@AllArgsConstructor(access = AccessLevel.PRIVATE)
 public class SettlementAgreementEntity {
 
     @Id
     @Column(columnDefinition = "UUID", updatable = false, nullable = false)
     private UUID id;
 
-    @Column(name = "promoter_id", nullable = false)
-    private UUID promoterId;
+    @Column(name = "promoter_id", nullable = false, updatable = false) private UUID promoterId;
+    @Column(name = "linked_event_id", nullable = false, updatable = false) private UUID eventId;
+    @Column(name = "linked_contract_id", nullable = false, updatable = false) private UUID contractId;
 
-    @Column(name = "linked_contract_id", nullable = false)
-    private UUID linkedContractId;
+    @Enumerated(EnumType.STRING)
+    @Column(name = "deal_type", nullable = false, updatable = false, length = 30)
+    private SettlementDealType dealType;
 
-    @Column(name = "linked_event_id", nullable = false)
-    private UUID linkedEventId;
+    @Column(name = "guaranteed_amount", updatable = false, precision = 12, scale = 2) private BigDecimal guaranteedAmount;
+    @Column(name = "artist_percentage", updatable = false, precision = 5, scale = 2) private BigDecimal artistPercentage;
+    @Column(name = "revenue_threshold", updatable = false, precision = 12, scale = 2) private BigDecimal revenueThreshold;
+    @Column(nullable = false, updatable = false, length = 3) private String currency;
+    @Column(name = "contract_fee_snapshot", updatable = false, precision = 12, scale = 2) private BigDecimal contractFee;
+    @Column(name = "artist_name_snapshot", updatable = false) private String artistName;
+    @Column(name = "artist_tax_id_snapshot", updatable = false, length = 50) private String artistTaxId;
+    @Column(name = "artist_country_snapshot", updatable = false, length = 2) private String artistCountry;
+    @Column(name = "artist_tax_resident_snapshot", nullable = false, updatable = false) private boolean artistTaxResident;
+    @Column(name = "snapshotted_at", nullable = false, updatable = false) private Instant createdAt;
 
-    @Column(name = "deal_type", nullable = false, length = 30)
-    private String dealType;
-
-    @Column(name = "guaranteed_amount", precision = 12, scale = 2)
-    private BigDecimal guaranteedAmount;
-
-    @Column(name = "artist_percentage", precision = 5, scale = 2)
-    private BigDecimal artistPercentage;
-
-    @Column(name = "revenue_threshold", precision = 12, scale = 2)
-    private BigDecimal revenueThreshold;
-
-    @Column(length = 3)
-    private String currency;
-
-    @Column(name = "contract_fee_snapshot", precision = 12, scale = 2)
-    private BigDecimal contractFeeSnapshot;
-
-    @Column(name = "artist_name_snapshot", length = 255)
-    private String artistNameSnapshot;
-
-    @Column(name = "artist_tax_id_snapshot", length = 50)
-    private String artistTaxIdSnapshot;
-
-    @Column(name = "artist_country_snapshot", length = 2)
-    private String artistCountrySnapshot;
-
-    @Column(name = "artist_tax_resident_snapshot", nullable = false)
-    private boolean artistTaxResidentSnapshot;
-
-    @Column(name = "snapshotted_at", nullable = false)
-    private Instant snapshottedAt;
-
+    @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
-    private String status;
+    private SettlementAgreementStatus status;
+
+    @Version
+    private Long version;
+
+    public void update(SettlementAgreementEntity changed) {
+        status = changed.status;
+    }
 }

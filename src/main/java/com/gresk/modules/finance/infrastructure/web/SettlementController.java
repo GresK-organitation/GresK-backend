@@ -1,114 +1,122 @@
 package com.gresk.modules.finance.infrastructure.web;
 
-import com.gresk.modules.finance.application.command.ApproveSettlementCommand;
-import com.gresk.modules.finance.application.command.CalculateSettlementCommand;
-import com.gresk.modules.finance.application.command.CreateSettlementAgreementCommand;
-import com.gresk.modules.finance.application.command.VoidSettlementAgreementCommand;
-import com.gresk.modules.finance.application.command.VoidSettlementCommand;
-import com.gresk.modules.finance.application.query.GetSettlementQuery;
-import com.gresk.modules.finance.application.query.ListSettlementsQuery;
-import com.gresk.modules.finance.application.usecase.ApproveSettlementUseCase;
-import com.gresk.modules.finance.application.usecase.CalculateSettlementUseCase;
-import com.gresk.modules.finance.application.usecase.CreateSettlementAgreementUseCase;
-import com.gresk.modules.finance.application.usecase.GetSettlementUseCase;
-import com.gresk.modules.finance.application.usecase.ListSettlementsForPromoterUseCase;
-import com.gresk.modules.finance.application.usecase.VoidSettlementAgreementUseCase;
-import com.gresk.modules.finance.application.usecase.VoidSettlementUseCase;
+import com.gresk.modules.finance.application.port.in.ApproveSettlementUseCase;
+import com.gresk.modules.finance.application.port.in.CalculateSettlementUseCase;
+import com.gresk.modules.finance.application.port.in.CreateSettlementAgreementUseCase;
+import com.gresk.modules.finance.application.port.in.GetSettlementUseCase;
+import com.gresk.modules.finance.application.port.in.ListSettlementsUseCase;
+import com.gresk.modules.finance.application.port.in.VoidSettlementAgreementUseCase;
+import com.gresk.modules.finance.application.port.in.VoidSettlementUseCase;
 import com.gresk.modules.finance.infrastructure.web.dto.CreateSettlementAgreementRequest;
 import com.gresk.modules.finance.infrastructure.web.dto.SettlementAgreementResponse;
 import com.gresk.modules.finance.infrastructure.web.dto.SettlementResponse;
+import com.gresk.modules.finance.infrastructure.web.mapper.ArtistPaymentWebMapper;
+import com.gresk.shared.domain.PageQuery;
+import com.gresk.shared.infrastructure.security.SecurityContextService;
+import com.gresk.shared.infrastructure.web.PageResponse;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
 
 import java.net.URI;
-import java.util.List;
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/v1/finance/settlements")
+@PreAuthorize("hasRole('PROMOTER')")
+@Tag(name = "Liquidaciones", description = "Cuánto cobra cada artista según lo pactado y la taquilla")
 @RequiredArgsConstructor
 public class SettlementController {
 
-    private final CreateSettlementAgreementUseCase createAgreementUseCase;
-    private final VoidSettlementAgreementUseCase    voidAgreementUseCase;
-    private final CalculateSettlementUseCase        calculateUseCase;
-    private final ApproveSettlementUseCase          approveUseCase;
-    private final VoidSettlementUseCase             voidSettlementUseCase;
-    private final GetSettlementUseCase              getUseCase;
-    private final ListSettlementsForPromoterUseCase listUseCase;
-    private final FinanceResponseMapper             mapper;
+    private final CreateSettlementAgreementUseCase createAgreement;
+    private final VoidSettlementAgreementUseCase voidAgreement;
+    private final CalculateSettlementUseCase calculateSettlement;
+    private final ApproveSettlementUseCase approveSettlement;
+    private final VoidSettlementUseCase voidSettlement;
+    private final GetSettlementUseCase getSettlement;
+    private final ListSettlementsUseCase listSettlements;
+    private final ArtistPaymentWebMapper mapper;
+    private final SecurityContextService security;
 
     @PostMapping("/agreements")
-    @PreAuthorize("hasRole('PROMOTER')")
-    public ResponseEntity<SettlementAgreementResponse> createAgreement(
-            @RequestBody CreateSettlementAgreementRequest request,
-            @AuthenticationPrincipal String promoterId) {
-
-        var agreement = createAgreementUseCase.execute(new CreateSettlementAgreementCommand(
-                promoterId, request.linkedContractId(), request.dealType(),
-                request.guaranteedAmount(), request.artistPercentage(), request.revenueThreshold()));
-
-        return ResponseEntity
-                .created(URI.create("/api/v1/finance/settlements/agreements/" + agreement.getId()))
-                .body(mapper.toResponse(agreement));
+    @Operation(summary = "Pactar cómo se reparte la taquilla", description = "De un contrato firmado y vinculado a un concierto. Copia sus datos de ese día.")
+    @ApiResponse(responseCode = "201", description = "El acuerdo, con la dirección de las liquidaciones en `Location`")
+    @ApiResponse(responseCode = "400", description = "Datos no válidos, o que no son los de ese tipo de acuerdo")
+    @ApiResponse(responseCode = "404", description = "El contrato no existe o es de otra promotora")
+    @ApiResponse(responseCode = "409", description = "El contrato ya tiene un acuerdo activo")
+    @ApiResponse(responseCode = "422", description = "El contrato no está firmado, no tiene concierto o está en otra moneda")
+    public ResponseEntity<SettlementAgreementResponse> createAgreement(@Valid @RequestBody CreateSettlementAgreementRequest request) {
+        SettlementAgreementResponse agreement = mapper.toResponse(createAgreement.execute(request.toCommand(security.currentUserId())));
+        return ResponseEntity.created(URI.create("/api/v1/finance/settlements")).body(agreement);
     }
 
     @DeleteMapping("/agreements/{agreementId}")
-    @PreAuthorize("hasRole('PROMOTER')")
-    public ResponseEntity<Void> voidAgreement(
-            @PathVariable String agreementId,
-            @AuthenticationPrincipal String promoterId) {
-
-        voidAgreementUseCase.execute(new VoidSettlementAgreementCommand(agreementId, promoterId));
-        return ResponseEntity.noContent().build();
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "Anular un acuerdo", description = "También su borrador de liquidación, si lo tiene.")
+    @ApiResponse(responseCode = "204", description = "Anulado")
+    @ApiResponse(responseCode = "404", description = "No existe o es de otra promotora")
+    @ApiResponse(responseCode = "422", description = "Ya está anulado, o tiene una liquidación aprobada o pagada")
+    public void voidAgreement(@PathVariable UUID agreementId) {
+        voidAgreement.execute(agreementId, security.currentUserId());
     }
 
     @PostMapping("/agreements/{agreementId}/calculate")
-    @PreAuthorize("hasRole('PROMOTER')")
-    public ResponseEntity<SettlementResponse> calculate(
-            @PathVariable String agreementId,
-            @AuthenticationPrincipal String promoterId) {
-
-        var settlement = calculateUseCase.execute(new CalculateSettlementCommand(agreementId, promoterId));
-        return ResponseEntity.ok(mapper.toResponse(settlement));
+    @Operation(summary = "Calcular la liquidación", description = "Con la taquilla de ahora mismo. Si ya había un borrador, lo recalcula.")
+    @ApiResponse(responseCode = "200", description = "La liquidación, en borrador")
+    @ApiResponse(responseCode = "404", description = "El acuerdo no existe o es de otra promotora")
+    @ApiResponse(responseCode = "422", description = "El acuerdo está anulado, o la liquidación ya está aprobada o pagada")
+    public SettlementResponse calculate(@PathVariable UUID agreementId) {
+        return mapper.toResponse(calculateSettlement.execute(agreementId, security.currentUserId()));
     }
 
     @PostMapping("/{settlementId}/approve")
-    @PreAuthorize("hasRole('PROMOTER')")
-    public ResponseEntity<SettlementResponse> approve(
-            @PathVariable String settlementId,
-            @AuthenticationPrincipal String promoterId) {
-
-        var settlement = approveUseCase.execute(new ApproveSettlementCommand(settlementId, promoterId));
-        return ResponseEntity.ok(mapper.toResponse(settlement));
+    @Operation(summary = "Aprobar una liquidación",
+            description = "Sustituye los plazos pendientes del contrato por uno solo: lo que le toca al artista menos lo ya pagado.")
+    @ApiResponse(responseCode = "200", description = "La liquidación aprobada, o ya pagada si los anticipos la cubren")
+    @ApiResponse(responseCode = "404", description = "No existe o es de otra promotora")
+    @ApiResponse(responseCode = "422", description = "No es un borrador")
+    public SettlementResponse approve(@PathVariable UUID settlementId) {
+        return mapper.toResponse(approveSettlement.execute(settlementId, security.currentUserId()));
     }
 
     @PostMapping("/{settlementId}/void")
-    @PreAuthorize("hasRole('PROMOTER')")
-    public ResponseEntity<Void> voidSettlement(
-            @PathVariable String settlementId,
-            @AuthenticationPrincipal String promoterId) {
-
-        voidSettlementUseCase.execute(new VoidSettlementCommand(settlementId, promoterId));
-        return ResponseEntity.noContent().build();
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "Anular una liquidación", description = "Cancela también su saldo pendiente. Después se puede calcular otra.")
+    @ApiResponse(responseCode = "204", description = "Anulada")
+    @ApiResponse(responseCode = "404", description = "No existe o es de otra promotora")
+    @ApiResponse(responseCode = "422", description = "Ya está pagada o anulada")
+    public void voidSettlement(@PathVariable UUID settlementId) {
+        voidSettlement.execute(settlementId, security.currentUserId());
     }
 
     @GetMapping("/{settlementId}")
-    @PreAuthorize("hasRole('PROMOTER')")
-    public ResponseEntity<SettlementResponse> get(
-            @PathVariable String settlementId,
-            @AuthenticationPrincipal String promoterId) {
-
-        var settlement = getUseCase.execute(new GetSettlementQuery(settlementId, promoterId));
-        return ResponseEntity.ok(mapper.toResponse(settlement));
+    @Operation(summary = "Una liquidación")
+    @ApiResponse(responseCode = "200", description = "La liquidación, con lo pactado")
+    @ApiResponse(responseCode = "404", description = "No existe o es de otra promotora")
+    public SettlementResponse get(@PathVariable UUID settlementId) {
+        return mapper.toResponse(getSettlement.execute(settlementId, security.currentUserId()));
     }
 
     @GetMapping
-    @PreAuthorize("hasRole('PROMOTER')")
-    public ResponseEntity<List<SettlementResponse>> list(@AuthenticationPrincipal String promoterId) {
-        var settlements = listUseCase.execute(new ListSettlementsQuery(promoterId));
-        return ResponseEntity.ok(settlements.stream().map(mapper::toResponse).toList());
+    @Operation(summary = "Mis liquidaciones", description = "La más reciente primero, también las anuladas.")
+    @ApiResponse(responseCode = "200", description = "Una página de liquidaciones")
+    public PageResponse<SettlementResponse> list(@RequestParam(defaultValue = "0") int page,
+                                                 @Parameter(description = "Hasta 100") @RequestParam(defaultValue = "20") int size) {
+        return PageResponse.of(listSettlements.execute(security.currentUserId(), PageQuery.of(page, size)).map(mapper::toResponse));
     }
 }

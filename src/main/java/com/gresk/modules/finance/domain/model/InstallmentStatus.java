@@ -1,9 +1,8 @@
 package com.gresk.modules.finance.domain.model;
 
+/** Un plazo vencido sigue siendo {@code PENDING}: quien lo enseña lo compara con la fecha de hoy. */
 public enum InstallmentStatus {
     PENDING,
     PAID,
-    /** Nunca se persiste — se deriva en lectura comparando dueDate con la fecha actual. */
-    OVERDUE,
     CANCELLED
 }

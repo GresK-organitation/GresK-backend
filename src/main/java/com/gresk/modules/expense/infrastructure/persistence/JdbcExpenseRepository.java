@@ -4,7 +4,7 @@ import com.gresk.modules.expense.domain.model.ContractFee;
 import com.gresk.modules.expense.domain.model.ExpenseRecord;
 import com.gresk.modules.expense.domain.model.ExpenseStatus;
 import com.gresk.modules.expense.domain.port.out.ExpenseRepositoryPort;
-import com.gresk.modules.finance.domain.model.valueobject.CostSubcategory;
+import com.gresk.modules.finance.api.CostSubcategory;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;

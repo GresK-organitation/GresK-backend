@@ -1,53 +1,29 @@
 package com.gresk.modules.finance.domain.model.valueobject;
 
+import com.gresk.modules.finance.domain.exception.InvalidDealTermsException;
 import com.gresk.shared.domain.valueobject.Money;
 
 import java.math.BigDecimal;
 
 /**
- * Términos económicos de una liquidación, snapshoteados dentro de un SettlementAgreement
- * en el momento de su creación (patrón Pretix OrderPosition / Stripe Charge inmutable).
- * La combinación de campos requerida depende de {@code type} — calcado del patrón
- * condicional de contract.WithholdingTax.
+ * Lo pactado con el artista. Lleva exactamente los datos que pide su tipo.
+ *
+ * @param artistPercentage de 0 a 100
  */
-public record DealTerms(
-        SettlementDealType type,
-        Money guaranteedAmount,
-        BigDecimal artistPercentage,
-        Money revenueThreshold
-) {
+public record DealTerms(SettlementDealType type, Money guaranteedAmount, BigDecimal artistPercentage, Money revenueThreshold) {
+
     public DealTerms {
-        if (type == null) throw new IllegalArgumentException("type is required");
+        if (type == null) throw new InvalidDealTermsException("Indica el tipo de acuerdo.");
+        require(type.hasGuarantee(), guaranteedAmount, "importe garantizado");
+        require(type.hasPercentage(), artistPercentage, "porcentaje del artista");
+        require(type.hasThreshold(), revenueThreshold, "umbral de ingresos");
+        if (artistPercentage != null && !Percentages.isValid(artistPercentage)) {
+            throw new InvalidDealTermsException("El porcentaje del artista tiene que estar entre 0 y 100.");
+        }
+    }
 
-        boolean needsGuarantee  = type == SettlementDealType.FLAT_FEE
-                || type == SettlementDealType.VERSUS
-                || type == SettlementDealType.GUARANTEED_MIN_PLUS_PERCENTAGE;
-        boolean needsPercentage = type == SettlementDealType.VERSUS
-                || type == SettlementDealType.DOOR_SPLIT
-                || type == SettlementDealType.GUARANTEED_MIN_PLUS_PERCENTAGE;
-        boolean needsThreshold  = type == SettlementDealType.GUARANTEED_MIN_PLUS_PERCENTAGE;
-
-        if (needsGuarantee && guaranteedAmount == null) {
-            throw new IllegalArgumentException(type + " requires guaranteedAmount");
-        }
-        if (!needsGuarantee && guaranteedAmount != null) {
-            throw new IllegalArgumentException(type + " does not accept guaranteedAmount");
-        }
-        if (needsPercentage && artistPercentage == null) {
-            throw new IllegalArgumentException(type + " requires artistPercentage");
-        }
-        if (!needsPercentage && artistPercentage != null) {
-            throw new IllegalArgumentException(type + " does not accept artistPercentage");
-        }
-        if (needsThreshold && revenueThreshold == null) {
-            throw new IllegalArgumentException(type + " requires revenueThreshold");
-        }
-        if (!needsThreshold && revenueThreshold != null) {
-            throw new IllegalArgumentException(type + " does not accept revenueThreshold");
-        }
-        if (artistPercentage != null
-                && (artistPercentage.signum() < 0 || artistPercentage.compareTo(BigDecimal.valueOf(100)) > 0)) {
-            throw new IllegalArgumentException("artistPercentage must be between 0 and 100");
-        }
+    private static void require(boolean expected, Object value, String name) {
+        if (expected && value == null) throw new InvalidDealTermsException("Falta el " + name + ".");
+        if (!expected && value != null) throw new InvalidDealTermsException("Este tipo de acuerdo no lleva " + name + ".");
     }
 }

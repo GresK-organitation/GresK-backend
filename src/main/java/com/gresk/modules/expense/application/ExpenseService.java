@@ -10,13 +10,10 @@ import com.gresk.modules.expense.domain.model.*;
 import com.gresk.modules.expense.domain.port.out.ExpenseRepositoryPort;
 import com.gresk.modules.expense.domain.service.ExpenseCalculator;
 import com.gresk.modules.expense.domain.service.Iban;
-import com.gresk.modules.finance.application.command.RecordInstallmentPaymentCommand;
-import com.gresk.modules.finance.application.usecase.RecordInstallmentPaymentUseCase;
-import com.gresk.modules.finance.domain.model.PaymentInstallment;
-import com.gresk.modules.finance.domain.model.valueobject.CostSubcategory;
-import com.gresk.modules.finance.domain.model.valueobject.WithholdingKind;
-import com.gresk.modules.finance.domain.port.out.PaymentInstallmentRepositoryPort;
-import com.gresk.shared.domain.id.PromoterId;
+import com.gresk.modules.finance.api.ArtistPayment;
+import com.gresk.modules.finance.api.ArtistPaymentApi;
+import com.gresk.modules.finance.api.CostSubcategory;
+import com.gresk.modules.finance.api.WithholdingKind;
 import com.gresk.shared.domain.port.out.FileStoragePort;
 import com.gresk.shared.domain.valueobject.Money;
 import lombok.RequiredArgsConstructor;
@@ -39,8 +36,7 @@ public class ExpenseService {
 
     private final ExpenseRepositoryPort            repository;
     private final ExpenseQueryService              query;
-    private final RecordInstallmentPaymentUseCase  payInstallment;
-    private final PaymentInstallmentRepositoryPort installments;
+    private final ArtistPaymentApi                 artistPayments;
     private final FileStoragePort                  storage;
     private final AttachmentScreeningService       screening;
     private final GetAttachmentDownloadUrlUseCase  emailAttachmentUrl;
@@ -159,21 +155,20 @@ public class ExpenseService {
     }
 
     private void payArtist(ExpenseRegister register, ExpenseView e, UUID promoterId, LocalDate date, String how) {
-        UUID installment = e.nextPayment().installmentId();
-        if (installment == null) {
-            // El contrato no tenía plazos creados: se anota el resto del caché como uno.
-            var st = e.contract().settlement();
-            installment = installments.save(PaymentInstallment.scheduleBalance(PromoterId.of(promoterId.toString()),
-                    e.id(), st == null ? null : st.id(),
-                    new Money(ExpenseCalculator.remaining(e.contract()), register.production().currency()),
-                    date, "Resto del caché")).getId().value();
-        }
         BigDecimal rate = e.withholdingRate();
         WithholdingKind kind = rate == null || rate.signum() == 0 ? WithholdingKind.NONE
                 : "IRNR_NON_RESIDENT".equals(e.contract().withholdingType()) ? WithholdingKind.IRNR_NON_RESIDENT
                 : WithholdingKind.IRPF_DOMESTIC;
-        payInstallment.execute(new RecordInstallmentPaymentCommand(installment.toString(), promoterId.toString(),
-                date, how, kind, rate, null));
+        ArtistPayment payment = new ArtistPayment(date, how, kind, rate);
+        UUID installment = e.nextPayment().installmentId();
+        if (installment != null) {
+            artistPayments.payInstallment(installment, promoterId, payment);
+            return;
+        }
+        // El contrato no tenía plazos creados: se anota el resto del caché como uno.
+        var settlement = e.contract().settlement();
+        artistPayments.payRemainingFee(e.id(), settlement == null ? null : settlement.id(), promoterId,
+                new Money(ExpenseCalculator.remaining(e.contract()), register.production().currency()), payment);
     }
 
     /** Copia los costes del simulador como gastos previstos. Solo si aún no se ha apuntado ninguno a mano. */
