@@ -25,8 +25,8 @@ class MusicDnaServicesTest {
     private final InMemoryMusicDna db = new InMemoryMusicDna();
     private final MusicDnaSignalsPort signals = mock(MusicDnaSignalsPort.class);
     private final List<UserId> refreshed = new ArrayList<>();
-    private final CalculateUserMusicDnaService calculate = new CalculateUserMusicDnaService(signals, db);
-    private final RefreshUserMusicDnaService refresh = new RefreshUserMusicDnaService(db, calculate);
+    private final CalculateUserMusicDnaService calculate = new CalculateUserMusicDnaService((scope, user) -> {}, signals, db);
+    private final RefreshUserMusicDnaService refresh = new RefreshUserMusicDnaService((scope, user) -> {}, db, calculate);
     private final GetMyMusicDnaService getMine = new GetMyMusicDnaService(db, refreshed::add);
     private final GetMyMusicDnaHistoryService history = new GetMyMusicDnaHistoryService(db);
     private final UserId fan = UserId.of(UUID.randomUUID());

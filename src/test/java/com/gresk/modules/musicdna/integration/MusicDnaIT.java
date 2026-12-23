@@ -2,8 +2,10 @@ package com.gresk.modules.musicdna.integration;
 
 import com.gresk.modules.musicdna.application.port.in.CalculateUserMusicDnaUseCase;
 import com.gresk.modules.musicdna.application.port.in.RecalculateActiveUsersMusicDnaUseCase;
+import com.gresk.modules.musicdna.application.port.in.RefreshUserMusicDnaUseCase;
 import com.gresk.shared.domain.id.UserId;
 import com.gresk.support.CommunityIntegrationTest;
+import com.gresk.support.Concurrently;
 import com.fasterxml.jackson.databind.JsonNode;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -12,7 +14,9 @@ import org.springframework.test.web.servlet.RequestBuilder;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Collections;
 import java.util.UUID;
+import java.util.concurrent.Callable;
 
 import static com.gresk.support.Callers.fan;
 import static com.gresk.support.Callers.promoter;
@@ -26,6 +30,7 @@ class MusicDnaIT extends CommunityIntegrationTest {
     private static final UUID OTHER_PROMOTER = UUID.fromString("11111111-1111-1111-1111-111111111102");
 
     @Autowired private CalculateUserMusicDnaUseCase calculate;
+    @Autowired private RefreshUserMusicDnaUseCase refresh;
     @Autowired private RecalculateActiveUsersMusicDnaUseCase recalculateAll;
 
     @Test
@@ -60,6 +65,18 @@ class MusicDnaIT extends CommunityIntegrationTest {
         assertThat(history.at("/1/summaryPhrase").asText()).isEqualTo("Sin datos suficientes");
         assertThat(expect(get("/api/v1/users/me/music-dna/history?limit=1").with(fan(fan)), 200)).hasSize(1);
         assertThat(jdbc.queryForObject("SELECT count(*) FROM user_music_dna WHERE user_id = ?", Integer.class, fan)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Varios avisos a la vez de alguien sin ADN lo calculan una sola vez, sin errores")
+    void avisosSimultaneos() throws Exception {
+        UUID fan = user("Girona");
+        Callable<Integer> notice = () -> {
+            refresh.execute(UserId.of(fan));
+            return 0;
+        };
+        assertThat(Concurrently.run(Collections.nCopies(5, notice))).containsOnly(0);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM user_music_dna_history WHERE user_id = ?", Integer.class, fan)).isEqualTo(1);
     }
 
     @Test
