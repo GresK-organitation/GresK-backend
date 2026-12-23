@@ -36,8 +36,8 @@ class CollectionServicesTest {
     private final ArtistApi artists = mock(ArtistApi.class);
     private final Map<ArtistId, Instant> attendance = new HashMap<>();
     private final UserDiscoveryViews views = new UserDiscoveryViews(artists, db.profiles, (user, ids) -> attendance);
-    private final RegisterDiscoveryService register = new RegisterDiscoveryService(user -> {}, db.discoveries, db.profiles, artists, views);
-    private final RemoveDiscoverySourceService remove = new RemoveDiscoverySourceService(user -> {}, db.discoveries);
+    private final RegisterDiscoveryService register = new RegisterDiscoveryService((scope, user) -> {}, db.discoveries, db.profiles, artists, views);
+    private final RemoveDiscoverySourceService remove = new RemoveDiscoverySourceService((scope, user) -> {}, db.discoveries);
     private final ListMyDiscoveriesService list = new ListMyDiscoveriesService(db.discoveries, views);
     private final UserId fan = UserId.of(UUID.randomUUID());
 

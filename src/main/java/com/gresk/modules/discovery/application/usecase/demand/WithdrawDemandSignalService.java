@@ -5,7 +5,7 @@ import com.gresk.modules.discovery.application.command.WithdrawDemandSignalComma
 import com.gresk.modules.discovery.application.port.in.demand.WithdrawDemandSignalUseCase;
 import com.gresk.modules.discovery.domain.model.demand.DemandSignal;
 import com.gresk.modules.discovery.domain.port.out.DemandSignalRepository;
-import com.gresk.modules.discovery.domain.port.out.FanTurnPort;
+import com.gresk.shared.domain.port.out.UserTurnPort;
 import com.gresk.shared.domain.valueobject.CitySlug;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
@@ -19,13 +19,13 @@ import java.time.Instant;
 @Transactional
 public class WithdrawDemandSignalService implements WithdrawDemandSignalUseCase {
 
-    private final FanTurnPort turn;
+    private final UserTurnPort turn;
     private final DemandSignalRepository signals;
     private final ApplicationEventPublisher events;
 
     @Override
     public void execute(WithdrawDemandSignalCommand command) {
-        turn.take(command.userId());
+        turn.take("discovery", command.userId());
         signals.find(command.artistId(), command.userId()).filter(DemandSignal::withdraw).ifPresent(signal -> {
             signals.save(signal);
             CitySlug city = signal.getCity().slug();

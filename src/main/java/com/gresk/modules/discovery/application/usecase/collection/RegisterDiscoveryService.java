@@ -8,10 +8,10 @@ import com.gresk.modules.discovery.domain.exception.DailyDiscoveryCapExceededExc
 import com.gresk.modules.discovery.domain.model.collection.DiscoverySource;
 import com.gresk.modules.discovery.domain.model.collection.UserArtistDiscovery;
 import com.gresk.modules.discovery.domain.port.out.ArtistDiscoveryProfileRepository;
-import com.gresk.modules.discovery.domain.port.out.FanTurnPort;
 import com.gresk.modules.discovery.domain.port.out.UserArtistDiscoveryRepository;
 import com.gresk.shared.domain.id.ArtistId;
 import com.gresk.shared.domain.id.UserId;
+import com.gresk.shared.domain.port.out.UserTurnPort;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -28,7 +28,7 @@ public class RegisterDiscoveryService implements RegisterDiscoveryUseCase {
 
     static final int DAILY_CAP = 50;
 
-    private final FanTurnPort turn;
+    private final UserTurnPort turn;
     private final UserArtistDiscoveryRepository discoveries;
     private final ArtistDiscoveryProfileRepository profiles;
     private final ArtistApi artists;
@@ -36,7 +36,7 @@ public class RegisterDiscoveryService implements RegisterDiscoveryUseCase {
 
     @Override
     public RegisteredDiscovery execute(UserId userId, ArtistId artistId, DiscoverySource source) {
-        turn.take(userId);
+        turn.take("discovery", userId);
         Optional<UserArtistDiscovery> existing = discoveries.find(userId, artistId);
         existing.ifPresent(discovery -> discovery.addSource(source));
         UserArtistDiscovery discovery = existing.orElseGet(() -> discover(userId, artistId, source));

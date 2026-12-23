@@ -1,6 +1,6 @@
-package com.gresk.modules.discovery.infrastructure.persistence.adapter;
+package com.gresk.shared.infrastructure.persistence;
 
-import com.gresk.modules.discovery.domain.port.out.FanTurnPort;
+import com.gresk.shared.domain.port.out.UserTurnPort;
 import com.gresk.shared.domain.id.UserId;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -12,13 +12,13 @@ import org.springframework.transaction.annotation.Transactional;
 @Repository
 @RequiredArgsConstructor
 @Transactional(propagation = Propagation.MANDATORY)
-public class FanTurnPersistenceAdapter implements FanTurnPort {
+public class PostgresUserTurnAdapter implements UserTurnPort {
 
     private final JdbcClient jdbc;
 
     @Override
-    public void take(UserId userId) {
-        jdbc.sql("SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))").param("key", "discovery:" + userId.value())
+    public void take(String scope, UserId userId) {
+        jdbc.sql("SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))").param("key", scope + ":" + userId.value())
                 .query((row, n) -> true).single();
     }
 }

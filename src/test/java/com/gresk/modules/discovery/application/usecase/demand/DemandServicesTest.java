@@ -58,9 +58,9 @@ class DemandServicesTest {
     private final List<Object> published = new ArrayList<>();
     private final DemandVotePolicy policy = new DemandVotePolicy(List.of(2, 50), 3, 28);
     private final FanCityResolver cities = new FanCityResolver(slug -> slug.equals(GIRONA.slug()) ? Optional.of(GIRONA) : Optional.empty());
-    private final RaiseDemandSignalService raise = new RaiseDemandSignalService(user -> {}, artists, db.signals, db::recordThreshold,
+    private final RaiseDemandSignalService raise = new RaiseDemandSignalService((scope, user) -> {}, artists, db.signals, db::recordThreshold,
             db.profiles, cities, users, policy, published::add);
-    private final WithdrawDemandSignalService withdraw = new WithdrawDemandSignalService(user -> {}, db.signals, published::add);
+    private final WithdrawDemandSignalService withdraw = new WithdrawDemandSignalService((scope, user) -> {}, db.signals, published::add);
     private final GetMyDemandService myDemand = new GetMyDemandService(db.signals, heatmapPort, cities, users);
     private final GetArtistDemandHeatmapService heatmap = new GetArtistDemandHeatmapService(db.signals, heatmapPort, policy);
 

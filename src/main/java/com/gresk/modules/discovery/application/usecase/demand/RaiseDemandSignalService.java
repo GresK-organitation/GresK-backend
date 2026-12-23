@@ -16,10 +16,10 @@ import com.gresk.modules.discovery.domain.model.demand.DemandVotePolicy;
 import com.gresk.modules.discovery.domain.port.out.ArtistDiscoveryProfileRepository;
 import com.gresk.modules.discovery.domain.port.out.CityDemandThresholdRepository;
 import com.gresk.modules.discovery.domain.port.out.DemandSignalRepository;
-import com.gresk.modules.discovery.domain.port.out.FanTurnPort;
 import com.gresk.modules.user.api.UserApi;
 import com.gresk.shared.domain.id.ArtistId;
 import com.gresk.shared.domain.id.UserId;
+import com.gresk.shared.domain.port.out.UserTurnPort;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
@@ -36,7 +36,7 @@ public class RaiseDemandSignalService implements RaiseDemandSignalUseCase {
 
     private static final Duration DAILY_CAP_WINDOW = Duration.ofHours(24);
 
-    private final FanTurnPort turn;
+    private final UserTurnPort turn;
     private final ArtistApi artists;
     private final DemandSignalRepository signals;
     private final CityDemandThresholdRepository thresholds;
@@ -50,7 +50,7 @@ public class RaiseDemandSignalService implements RaiseDemandSignalUseCase {
     public RaiseDemandSignalResult execute(RaiseDemandSignalCommand command) {
         ArtistId artistId = command.artistId();
         UserId userId = command.userId();
-        turn.take(userId);
+        turn.take("discovery", userId);
         Optional<DemandSignal> existing = signals.find(artistId, userId);
         if (existing.filter(DemandSignal::isActive).isPresent()) return result(artistId, existing.get().getCity());
 
