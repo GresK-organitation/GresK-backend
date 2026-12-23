@@ -1,17 +1,22 @@
 package com.gresk.modules.tastemaker.integration;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.gresk.modules.tastemaker.application.command.AttributePurchaseCommand;
+import com.gresk.modules.tastemaker.application.port.in.AttributePurchaseUseCase;
 import com.gresk.modules.ticket.api.event.TicketPurchasedEvent;
 import com.gresk.support.CommunityIntegrationTest;
+import com.gresk.support.Concurrently;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Collections;
 import java.util.UUID;
 
 import static com.gresk.support.Callers.admin;
@@ -30,6 +35,7 @@ class TastemakerIT extends CommunityIntegrationTest {
 
     @Autowired private ApplicationEventPublisher events;
     @Autowired private TransactionTemplate transaction;
+    @Autowired private AttributePurchaseUseCase attributePurchase;
 
     private UUID creator;
     private UUID follower;
@@ -82,8 +88,39 @@ class TastemakerIT extends CommunityIntegrationTest {
     void aUnPerfilRevocadoNoSeLeSigueNiPuedeRecomendar() throws Exception {
         expect(post(TASTEMAKERS + "/" + tastemaker + "/revoke").with(admin()), 204);
         expect(post(TASTEMAKERS + "/" + tastemaker + "/revoke").with(admin()), 422);
-        assertThat(expect(post(TASTEMAKERS + "/" + tastemaker + "/follow").with(fan(follower)), 403).get("code").asText()).isEqualTo("TASTEMAKER_FORBIDDEN");
+        assertThat(expect(post(TASTEMAKERS + "/" + tastemaker + "/follow").with(fan(follower)), 403).get("code").asText())
+                .isEqualTo("TASTEMAKER_FORBIDDEN");
         expect(recommendation().with(fan(creator)), 403);
+    }
+
+    @Test
+    @DisplayName("Los borradores, las retiradas y la gestión de otro creador responden como si no existieran")
+    void loAjenoNoSeVe() throws Exception {
+        String id = draft();
+        expect(get(RECOMMENDATIONS + "/" + id).with(fan(creator)), 200);
+        assertThat(expect(get(RECOMMENDATIONS + "/" + id).with(fan(follower)), 404).get("code").asText()).isEqualTo("RECOMMENDATION_NOT_FOUND");
+        expect(post(RECOMMENDATIONS + "/" + id + "/publish").with(fan(follower)), 404);
+        expect(get(TASTEMAKERS + "/" + tastemaker + "/recommendations/manage").with(fan(follower)), 404);
+        assertThat(expect(invitation(UUID.randomUUID()).with(admin()), 404).get("code").asText()).isEqualTo("ACCOUNT_NOT_FOUND");
+
+        expect(post(TASTEMAKERS + "/" + tastemaker + "/revoke").with(admin()), 204);
+        assertThat(expect(post(RECOMMENDATIONS + "/" + id + "/publish").with(fan(creator)), 403).get("code").asText())
+                .isEqualTo("TASTEMAKER_FORBIDDEN");
+    }
+
+    @Test
+    @DisplayName("Aunque la misma compra llegue muchas veces a la vez, se atribuye una")
+    void atribucionALaVez() throws Exception {
+        String id = draft();
+        expect(post(RECOMMENDATIONS + "/" + id + "/publish").with(fan(creator)), 200);
+        AttributePurchaseCommand purchase = new AttributePurchaseCommand(UUID.fromString(id), UUID.randomUUID(), follower, event);
+
+        Concurrently.run(Collections.nCopies(6, () -> {
+            attributePurchase.execute(purchase);
+            return true;
+        }));
+
+        assertThat(attributions(purchase.ticketId())).isEqualTo(1);
     }
 
     @Test
@@ -111,7 +148,7 @@ class TastemakerIT extends CommunityIntegrationTest {
         return jdbc.queryForObject("SELECT count(*) FROM recommendation_attributions WHERE ticket_id = ?", Integer.class, ticket);
     }
 
-    private static org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder invitation(UUID account) {
+    private static MockHttpServletRequestBuilder invitation(UUID account) {
         return post(TASTEMAKERS).contentType("application/json")
                 .content("{\"accountId\": \"" + account + "\", \"type\": \"JOURNALIST\", \"displayName\": \"Radio Uno\"}");
     }
@@ -120,7 +157,7 @@ class TastemakerIT extends CommunityIntegrationTest {
         return expect(invitation(account).with(admin()), 201).get("id").asText();
     }
 
-    private org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder recommendation() {
+    private MockHttpServletRequestBuilder recommendation() {
         return post(RECOMMENDATIONS).contentType("application/json")
                 .content("{\"targetType\": \"EVENT\", \"targetId\": \"" + event + "\", \"note\": \"Id\", \"sponsored\": false}");
     }
