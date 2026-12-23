@@ -11,7 +11,8 @@ import java.util.UUID;
 public record PassportResponse(UUID userId, LoyaltyLevel currentLevel, List<StampResponse> stamps,
                                @Schema(description = "Solo las que ya ha ganado") List<BadgeResponse> badges) {
 
-    public record StampResponse(UUID id, UUID eventId, String eventTitle, String posterAssetId, String venueName, String venueCity,
+    public record StampResponse(UUID id, UUID eventId, String eventTitle, String posterAssetId,
+                                @Schema(description = "null si el concierto no tenía cartel") String posterUrl, String venueName, String venueCity,
                                 Instant eventDate, Instant issuedAt) {}
 
     public record BadgeResponse(BadgeType type, Instant earnedAt, @Schema(description = "Por qué se la ha ganado") String criteria) {}

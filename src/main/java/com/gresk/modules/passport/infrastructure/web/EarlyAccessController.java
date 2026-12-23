@@ -40,7 +40,8 @@ public class EarlyAccessController {
     @ApiResponse(responseCode = "400", description = "Datos no válidos")
     @ApiResponse(responseCode = "404", description = "El evento no existe o no es mío")
     public void configure(@PathVariable UUID eventId, @Valid @RequestBody ConfigureEarlyAccessRequest request) {
-        configure.execute(new ConfigureEarlyAccessCommand(security.currentUserId(), eventId, request.enabled(), request.minLevel(), request.quota()));
+        configure.execute(new ConfigureEarlyAccessCommand(security.currentUserId(), eventId, request.enabled(), request.minLevel(),
+                request.quota()));
     }
 
     @PostMapping("/redeem")
