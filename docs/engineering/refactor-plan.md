@@ -19,7 +19,7 @@ Las normas están en [`conventions.md`](conventions.md). Se actualiza al cerrar 
 | 10 | Comunidad del fan: `social`, `curation`, `journal`, `tastemaker` y `passport` | Hecha | 2026-12-23 | Ver «Fase 10» |
 | 11 | Producciones, reservas y agenda: `show`, `booking` y `agenda` | Hecha | 2026-12-23 | Ver «Fase 11» |
 | 12 | Producción técnica y viajes: `rider` y `logistics` | Hecha | 2026-12-23 | Ver «Fase 12» |
-| 13 | Fase 13 (por definir) | Pendiente | — | — |
+| 13 | CRM: `supplier`, `quotation` y `finance` | Hecha | 2026-12-24 | Ver «Fase 13» |
 | 14 | Fase 14 (por definir) | Pendiente | — | — |
 | 15 | Fase 15 (por definir) | Pendiente | — | — |
 | 16 | Fase 16 (por definir) | Pendiente | — | — |
@@ -903,6 +903,98 @@ Técnicos:
 - **Quitar a alguien del grupo** no lo quita de los trayectos ni de las habitaciones.
 - **El correo de un contrato** se sigue enviando dentro de su transacción; va en la fase de `contract`.
 
+## Fase 13
+
+Commits principales:
+
+| Repositorio | Commit | Qué hace |
+|---|---|---|
+| backend | `6088d589`, `2c1297f5`, `ea1efac7` | Recorrido por HTTP del comportamiento que había en los tres módulos, antes de tocar nada |
+| backend | `f97379a2` | `Money` redondea siempre a céntimos y exige una moneda ISO |
+| backend | `2ddafa2f`, `4315aade`, `bd1751ba` | `supplier`: estructura, `SupplierApi`, tests y README; V115 |
+| backend | `2e6ba050`, `1aa9d083`, `a6872eba` | `quotation`: estructura, tests y README; V116 |
+| backend | `2214f880` | `contract` ofrece en su `api` los datos fiscales de la promotora y un contrato propio |
+| backend | `9a07cfdc`, `901cdc14`, `9a4ca175`, `51f01e45`, `6974cb23` | `finance`: estructura, `ArtistPaymentApi`, numeración e inmutabilidad de facturas, tests y README; V117. `expense` pasa a usar solo su `api` |
+| frontend | `750fc1c`, `b02ea03`, `e4e539b` | Proveedores, cotización, facturas, liquidaciones y pagos adaptados al contrato nuevo |
+
+Bugs corregidos y cambios que se notan desde fuera:
+
+| Caso | Antes | Ahora |
+|---|---|---|
+| Recurso ajeno, en los tres módulos | 403, o se podía usar | 404 |
+| Listados de los tres módulos | Lista completa, sin orden fijo | Página, 20 por defecto y 100 como máximo |
+| Números de factura | Con dos a la vez podían chocar, y usaban el año actual en vez del de la factura | Correlativos y sin huecos por promotora, serie y año |
+| Anular una factura | Cambiaba de estado y ya | Se emite una rectificativa: `POST /invoices/{id}/rectify` sustituye a `/cancel` |
+| Factura emitida | Nada impedía cambiarla | Inmutable en el dominio y en la base de datos |
+| Fecha de la factura | Cualquiera | Ni futura ni anterior a la última de su serie |
+| PDF de la factura | Sin datos de quien la emite ni el IVA por tipos | Con todo lo que pide el art. 6 del RD 1619/2012. Pasa a ser `GET` |
+| Facturar sin datos fiscales de la empresa | Se podía | 422 `INVOICE_ISSUER_INCOMPLETE`, y la app lleva a completarlos |
+| Desviación de una factura de proveedor | Comparaba el importe con IVA y el presupuesto sin él: casi todas avisaban | Sin IVA en los dos lados |
+| Cambiar un coste con facturas de proveedor | Error genérico, porque borraba y volvía a crear todos | Funciona; quitarlo da 409 `COST_LINE_IN_USE` |
+| Presupuesto de un concierto | No se podía volver a leer, y la app no dejaba editarlo | `GET /finance/events/{id}/plan` |
+| Dos últimos pagos de una liquidación a la vez | Podía quedarse sin marcar como pagada | Queda pagada |
+| Dos cálculos a la vez del mismo acuerdo | Dos borradores | Uno |
+| Saldo de una liquidación | No salía en el calendario de pagos del contrato | Sale |
+| Comisión de venta mayor que la taquilla | Error | La taquilla neta queda en cero |
+| Monedas distintas en un mismo concierto o cotización | Se sumaban | 422 |
+| Pagos y facturas de madrugada | Con la fecha de UTC | Con la de Madrid |
+| Liquidación nueva en la app | Usaba el id del acuerdo como si fuera el de la liquidación | Cada uno el suyo |
+| Confirmar dos veces una cotización | Se podía | 409 |
+| Resultado del concierto en la app | No cambiaba al añadir o quitar un coste | Se actualiza |
+| Total gastado con un proveedor | Sumaba monedas distintas | Un importe por moneda |
+
+**Almacén de ArchUnit:** ninguna violación de los tres módulos. En tres de `expense`, que siguen siendo suyas, cambia la firma del constructor.
+
+**Cobertura de `domain` + `application`** (líneas): 100 % en los tres módulos. El total del backend queda en el 90,2 %.
+
+### Checklist
+
+| Punto | `supplier` | `quotation` | `finance` |
+|---|:-:|:-:|:-:|
+| **A** Paquetes estándar y ruta igual a `package` | ☑ | ☑ | ☑ |
+| **A** Eventos publicados en `api/event` | No publica | No publica | No publica |
+| **A** `*UseCase` + `*Service` | ☑ | ☑ | ☑ |
+| **A** Sin código muerto ni clases duplicadas con otros módulos | ☑ | ☑ | ☑ (1) |
+| **B** `domain` y `application` sin infraestructura; controllers solo con puertos de entrada | ☑ | ☑ | ☑ |
+| **B** Sin violaciones en `archunit_store` | ☑ | ☑ | ☑ |
+| **C** Paquete `api`, y los demás módulos solo usan eso | ☑ | Nadie lo usa | ☑ (2) |
+| **C** Solo usa la `api` de otros módulos | ☑ | ☑ (3) | ☑ |
+| **D** `@Version`, sin `@Data`, `@Setter` ni `EAGER`, `Instant` | ☑ | ☑ | ☑ (4) |
+| **D** Sin N+1, con índices y sin listas sin límite | ☑ | ☑ | ☑ |
+| **E** Validación, códigos HTTP y Swagger con ejemplos | ☑ | ☑ | ☑ |
+| **E** Listados paginados | ☑ | ☑ | ☑ |
+| **F** Errores con código estable; sin `@ControllerAdvice` ni `catch` injustificados | ☑ | ☑ | ☑ |
+| **G** Rol en cada endpoint y recursos ajenos 404 | ☑ | ☑ | ☑ |
+| **H** Jobs y eventos | No tiene | No tiene | No tiene |
+| **I** Dominio, casos de uso, controllers e `*IT`; cobertura ≥ 80 % | ☑ | ☑ | ☑ |
+| **J** README y Javadoc | ☑ | ☑ | ☑ |
+
+1. `CostCategory` y `EventNotFoundException` ya no se repiten con `show` y `event`.
+2. `expense` lee tablas de `finance` por SQL en su registro y su resumen. Queda para la fase de `expense`.
+3. El uso de proveedores lee por SQL el título y la fecha de `events`, para ordenar y paginar en la base de datos.
+4. Las fechas de facturas y vencimientos son `LocalDate`: son días, no instantes.
+
+### Decisiones de la fase
+
+- Dos series por promotora y año, `INV` y `RECT`. El contador se bloquea en la misma transacción que guarda la factura.
+- Las facturas anteriores no se tocan: siguen sin datos del emisor, y las anuladas sin rectificativa. La numeración continúa desde ellas.
+- El IVA se redondea en cada línea, y la rectificación es siempre total.
+- Rectificar una factura ya cobrada deja la rectificativa pendiente: es dinero que hay que devolver.
+
+### Pendientes que deja la fase
+
+Decisiones de producto:
+
+- **Las facturas antiguas las tiene que revisar la gestoría**, por si hay que emitir rectificativas de las que se anularon.
+- **VeriFactu no está implementado.** La gestoría tiene que confirmar la fecha en que obliga y cómo cumplirlo.
+- **Los tipos de retención por defecto son orientativos.** También conviene que los valide la gestoría.
+- **La cotización coge el precio más barato de la categoría**, aunque no sea lo que pide el rider, y multiplica por la cantidad incluso los precios cerrados.
+
+Técnicos:
+
+- **No hay rectificación parcial** ni forma de editar un proveedor o retirar un precio.
+- **`contract` y `email`** siguen usándose desde `expense` por sus clases internas; va en sus fases.
+
 ## Módulos
 
 Bloques de la checklist: **A** estructura · **B** arquitectura hexagonal · **C** fronteras · **D** persistencia · **E** API REST ·
@@ -922,20 +1014,20 @@ Bloques de la checklist: **A** estructura · **B** arquitectura hexagonal · **C
 | `email` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ |
 | `event` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 | `expense` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ |
-| `finance` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ |
+| `finance` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 | `journal` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 | `logistics` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 | `musicdna` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 | `overview` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ |
 | `passport` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 | `promoter` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
-| `quotation` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ |
+| `quotation` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 | `review` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 | `rider` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 | `setlist` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 | `show` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 | `social` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
-| `supplier` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ |
+| `supplier` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 | `tastemaker` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 | `tendencias` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ |
 | `ticket` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
