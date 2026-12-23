@@ -1,6 +1,5 @@
 package com.gresk.modules.tastemaker.application.usecase;
 
-import com.gresk.modules.tastemaker.domain.exception.RecommendationForbiddenException;
 import com.gresk.modules.tastemaker.domain.exception.RecommendationNotFoundException;
 import com.gresk.modules.tastemaker.domain.exception.TastemakerForbiddenException;
 import com.gresk.modules.tastemaker.domain.exception.TastemakerNotFoundException;
@@ -16,7 +15,7 @@ import org.springframework.stereotype.Component;
 
 import java.util.UUID;
 
-/** Carga perfiles y recomendaciones comprobando de quién son. */
+/** Carga perfiles y recomendaciones comprobando de quién son. Lo ajeno responde igual que si no existiera. */
 @Component
 @RequiredArgsConstructor
 class TastemakerAccess {
@@ -36,19 +35,21 @@ class TastemakerAccess {
 
     TastemakerProfile owned(UUID tastemakerId, UUID accountId) {
         TastemakerProfile tastemaker = find(tastemakerId);
-        if (!tastemaker.belongsTo(AccountId.of(accountId))) throw new TastemakerForbiddenException("Este perfil no pertenece a esta cuenta");
+        if (!tastemaker.belongsTo(AccountId.of(accountId))) throw new TastemakerNotFoundException();
         return tastemaker;
     }
 
     Owned ownedRecommendation(UUID recommendationId, UUID accountId) {
         Recommendation recommendation = findRecommendation(recommendationId);
         TastemakerProfile tastemaker = find(recommendation.getTastemakerId().value());
-        if (!tastemaker.belongsTo(AccountId.of(accountId))) throw new RecommendationForbiddenException();
+        if (!tastemaker.belongsTo(AccountId.of(accountId))) throw new RecommendationNotFoundException();
         return new Owned(recommendation, tastemaker);
     }
 
+    /** Los borradores y las retiradas solo los ve quien las escribió. */
     Recommendation visible(UUID recommendationId, UUID viewerId) {
-        return findRecommendation(recommendationId);
+        Recommendation recommendation = findRecommendation(recommendationId);
+        return recommendation.isPublished() ? recommendation : ownedRecommendation(recommendationId, viewerId).recommendation();
     }
 
     static void requireActive(TastemakerProfile tastemaker) {

@@ -14,6 +14,7 @@ import com.gresk.modules.tastemaker.infrastructure.web.dto.RecommendationRespons
 import com.gresk.modules.tastemaker.infrastructure.web.mapper.TastemakerWebMapper;
 import com.gresk.shared.domain.PageQuery;
 import com.gresk.shared.infrastructure.security.SecurityContextService;
+import com.gresk.shared.infrastructure.web.PageResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -30,7 +31,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.net.URI;
-import java.util.List;
 import java.util.UUID;
 
 @RestController
@@ -67,6 +67,7 @@ public class RecommendationController {
     @PostMapping("/tastemakers/recommendations/{id}/publish")
     @Operation(summary = "Publicar una recomendación mía", description = "El servidor calcula si hay conflicto de interés.")
     @ApiResponse(responseCode = "200", description = "Publicada")
+    @ApiResponse(responseCode = "403", description = "Mi perfil de creador está retirado")
     @ApiResponse(responseCode = "404", description = "No existe o no es mía")
     @ApiResponse(responseCode = "422", description = "Ya estaba publicada o se retiró")
     public RecommendationResponse publish(@PathVariable UUID id) {
@@ -83,9 +84,9 @@ public class RecommendationController {
     }
 
     @GetMapping("/tastemakers/recommendations/{id}")
-    @Operation(summary = "Leer una recomendación")
+    @Operation(summary = "Leer una recomendación", description = "Publicada, o mía en cualquier estado.")
     @ApiResponse(responseCode = "200", description = "La recomendación")
-    @ApiResponse(responseCode = "404", description = "No existe")
+    @ApiResponse(responseCode = "404", description = "No existe o no la puedo ver")
     public RecommendationResponse get(@PathVariable UUID id) {
         return mapper.toResponse(getRecommendation.execute(id, security.currentUserId()));
     }
@@ -93,24 +94,24 @@ public class RecommendationController {
     @GetMapping("/tastemakers/{id}/recommendations")
     @Operation(summary = "Lo que ha publicado un creador", description = "Lo último primero.")
     @ApiResponse(responseCode = "200", description = "Una página de recomendaciones")
-    public List<RecommendationResponse> published(@PathVariable UUID id, @RequestParam(defaultValue = "0") int page,
+    public PageResponse<RecommendationResponse> published(@PathVariable UUID id, @RequestParam(defaultValue = "0") int page,
                                                   @RequestParam(defaultValue = "20") int size) {
-        return listPublished.execute(id, PageQuery.of(page, size)).map(mapper::toResponse).content();
+        return PageResponse.of(listPublished.execute(id, PageQuery.of(page, size)).map(mapper::toResponse));
     }
 
     @GetMapping("/tastemakers/{id}/recommendations/manage")
     @Operation(summary = "Todas mis recomendaciones", description = "También los borradores y las retiradas. La más nueva primero.")
     @ApiResponse(responseCode = "200", description = "Una página de recomendaciones")
     @ApiResponse(responseCode = "404", description = "El perfil no existe o no es mío")
-    public List<RecommendationResponse> own(@PathVariable UUID id, @RequestParam(defaultValue = "0") int page,
+    public PageResponse<RecommendationResponse> own(@PathVariable UUID id, @RequestParam(defaultValue = "0") int page,
                                             @RequestParam(defaultValue = "20") int size) {
-        return listOwn.execute(id, security.currentUserId(), PageQuery.of(page, size)).map(mapper::toResponse).content();
+        return PageResponse.of(listOwn.execute(id, security.currentUserId(), PageQuery.of(page, size)).map(mapper::toResponse));
     }
 
     @GetMapping("/users/me/tastemaker-feed")
     @Operation(summary = "Lo último de los creadores a los que sigo", description = "Por fecha de publicación.")
     @ApiResponse(responseCode = "200", description = "Una página de recomendaciones")
-    public List<RecommendationResponse> feed(@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
-        return getFeed.execute(security.currentUserId(), PageQuery.of(page, size)).map(mapper::toResponse).content();
+    public PageResponse<RecommendationResponse> feed(@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
+        return PageResponse.of(getFeed.execute(security.currentUserId(), PageQuery.of(page, size)).map(mapper::toResponse));
     }
 }

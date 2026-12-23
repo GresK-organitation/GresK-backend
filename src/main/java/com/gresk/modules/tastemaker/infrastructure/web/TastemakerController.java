@@ -19,6 +19,7 @@ import com.gresk.modules.tastemaker.infrastructure.web.mapper.TastemakerWebMappe
 import com.gresk.shared.domain.PageQuery;
 import com.gresk.shared.domain.id.UserId;
 import com.gresk.shared.infrastructure.security.SecurityContextService;
+import com.gresk.shared.infrastructure.web.PageResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -38,7 +39,6 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.net.URI;
-import java.util.List;
 import java.util.UUID;
 
 @RestController
@@ -65,6 +65,7 @@ public class TastemakerController {
     @Operation(summary = "Invitar a un creador", description = "El perfil nace verificado.")
     @ApiResponse(responseCode = "201", description = "Creado; `Location` apunta a su perfil")
     @ApiResponse(responseCode = "400", description = "Datos no válidos")
+    @ApiResponse(responseCode = "404", description = "La cuenta no existe")
     @ApiResponse(responseCode = "409", description = "La cuenta ya tiene un perfil de creador")
     @ApiResponse(responseCode = "422", description = "Se le invita como promotora y no lo es")
     public ResponseEntity<TastemakerResponse> invite(@Valid @RequestBody InviteTastemakerRequest request) {
@@ -88,9 +89,9 @@ public class TastemakerController {
     @PreAuthorize("hasRole('ADMIN')")
     @Operation(summary = "Los creadores por estado", description = "El más nuevo primero.")
     @ApiResponse(responseCode = "200", description = "Una página de creadores")
-    public List<TastemakerResponse> list(@RequestParam(defaultValue = "VERIFIED") TastemakerStatus status,
+    public PageResponse<TastemakerResponse> list(@RequestParam(defaultValue = "VERIFIED") TastemakerStatus status,
                                          @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
-        return listTastemakers.execute(status, PageQuery.of(page, size)).map(mapper::toResponse).content();
+        return PageResponse.of(listTastemakers.execute(status, PageQuery.of(page, size)).map(mapper::toResponse));
     }
 
     @GetMapping("/tastemakers/{id}")
@@ -130,14 +131,15 @@ public class TastemakerController {
     @GetMapping("/tastemakers/{id}/followers")
     @Operation(summary = "Quién sigue a un creador", description = "Los ids, el último en seguirle primero.")
     @ApiResponse(responseCode = "200", description = "Una página de ids de fans")
-    public List<UUID> followers(@PathVariable UUID id, @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
-        return listFollowers.execute(id, PageQuery.of(page, size)).map(UserId::value).content();
+    public PageResponse<UUID> followers(@PathVariable UUID id, @RequestParam(defaultValue = "0") int page,
+                                        @RequestParam(defaultValue = "20") int size) {
+        return PageResponse.of(listFollowers.execute(id, PageQuery.of(page, size)).map(UserId::value));
     }
 
     @GetMapping("/users/me/followed-tastemakers")
     @Operation(summary = "Los creadores a los que sigo", description = "Los ids, el último que he seguido primero.")
     @ApiResponse(responseCode = "200", description = "Una página de ids de creadores")
-    public List<UUID> followed(@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
-        return listFollowed.execute(security.currentUserId(), PageQuery.of(page, size)).map(TastemakerId::value).content();
+    public PageResponse<UUID> followed(@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
+        return PageResponse.of(listFollowed.execute(security.currentUserId(), PageQuery.of(page, size)).map(TastemakerId::value));
     }
 }

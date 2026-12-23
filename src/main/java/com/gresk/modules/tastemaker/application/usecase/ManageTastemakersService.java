@@ -1,5 +1,6 @@
 package com.gresk.modules.tastemaker.application.usecase;
 
+import com.gresk.modules.account.api.AccountApi;
 import com.gresk.modules.promoter.api.PromoterApi;
 import com.gresk.modules.tastemaker.application.command.InviteTastemakerCommand;
 import com.gresk.modules.tastemaker.application.port.in.InviteTastemakerUseCase;
@@ -28,10 +29,12 @@ public class ManageTastemakersService implements InviteTastemakerUseCase, Revoke
 
     private final TastemakerRepository tastemakers;
     private final TastemakerAccess access;
+    private final AccountApi accounts;
     private final PromoterApi promoters;
 
     @Override
     public TastemakerProfile execute(InviteTastemakerCommand command) {
+        accounts.statusOf(command.accountId());   // falla si la cuenta no existe
         AccountId accountId = AccountId.of(command.accountId());
         if (tastemakers.findByAccount(accountId).isPresent()) throw new DuplicateTastemakerException();
         if (command.type() == TastemakerType.PROMOTER && !promoters.exists(command.accountId())) {

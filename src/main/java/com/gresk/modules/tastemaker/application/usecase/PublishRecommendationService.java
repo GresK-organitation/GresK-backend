@@ -21,6 +21,7 @@ public class PublishRecommendationService implements PublishRecommendationUseCas
     @Override
     public Recommendation execute(UUID recommendationId, UUID accountId) {
         TastemakerAccess.Owned owned = access.ownedRecommendation(recommendationId, accountId);
+        TastemakerAccess.requireActive(owned.tastemaker());
         Recommendation recommendation = owned.recommendation();
         recommendation.publish(conflict.appliesTo(recommendation, owned.tastemaker()));
         return recommendations.save(recommendation);
