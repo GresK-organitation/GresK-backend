@@ -33,6 +33,9 @@ public interface EventApi {
 
     boolean exists(UUID eventId);
 
+    /** Los que están a la venta o agotados y empiezan entre las dos fechas ({@code to} excluida), de cualquier promotora y por fecha. */
+    List<EventView> findAnnounced(Instant from, Instant to);
+
     /** Los de la promotora entre las dos fechas ({@code to} excluida), en cualquier estado y por fecha. */
     List<EventView> findByPromoter(UUID promoterId, Instant from, Instant to);
 }

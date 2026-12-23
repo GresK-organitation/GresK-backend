@@ -69,6 +69,11 @@ public class EventApiService implements EventApi, EventCatalogApi {
     }
 
     @Override
+    public List<EventView> findAnnounced(Instant from, Instant to) {
+        return toViews(events.findAnnounced(from, to));
+    }
+
+    @Override
     public List<UpcomingEventView> findUpcoming(String city, Set<MusicGenre> genres, int limit) {
         if (genres.isEmpty()) return List.of();
         return events.findUpcoming(city, genres, Instant.now(), limit).stream().map(EventViews::toUpcoming).toList();

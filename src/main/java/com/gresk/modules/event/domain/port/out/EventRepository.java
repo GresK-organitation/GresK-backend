@@ -65,6 +65,9 @@ public interface EventRepository {
     /** Los de la promotora en ese rango, en cualquier estado y por fecha. {@code to} excluida. */
     List<Event> findByPromoter(PromoterId promoterId, Instant from, Instant to);
 
+    /** Publicados o agotados que empiezan en ese rango, por fecha. {@code to} excluida. */
+    List<Event> findAnnounced(Instant from, Instant to);
+
     /** Los que tienen una rebaja preparada a la que ya le toca activarse. */
     List<EventId> findWithDiscountDue(Instant now);
 

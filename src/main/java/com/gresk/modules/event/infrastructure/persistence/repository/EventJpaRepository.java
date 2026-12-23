@@ -77,6 +77,12 @@ public interface EventJpaRepository extends JpaRepository<EventEntity, UUID>, Jp
             ORDER BY e.eventDate, e.id""")
     List<EventEntity> findByPromoter(@Param("promoterId") UUID promoterId, @Param("from") Instant from, @Param("to") Instant to);
 
+    @Query("""
+            SELECT e FROM EventEntity e
+            WHERE e.status IN (PUBLISHED, SOLD_OUT) AND e.eventDate >= :from AND e.eventDate < :to
+            ORDER BY e.eventDate, e.id""")
+    List<EventEntity> findAnnounced(@Param("from") Instant from, @Param("to") Instant to);
+
     /** SQL nativo porque el margen de horas es de cada fila. */
     @Query(value = """
             SELECT id FROM events

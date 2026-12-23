@@ -112,6 +112,11 @@ class InMemoryEvents implements EventRepository {
     }
 
     @Override
+    public List<Event> findAnnounced(Instant from, Instant to) {
+        return where(event -> (event.getStatus() == EventStatus.PUBLISHED || event.getStatus() == EventStatus.SOLD_OUT) && isBetween(event, from, to));
+    }
+
+    @Override
     public List<EventId> findWithDiscountDue(Instant now) {
         return where(event -> event.getFlashDeal() != null && !event.getFlashDeal().applied()).stream().map(Event::getId).toList();
     }

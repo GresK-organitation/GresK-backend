@@ -115,6 +115,11 @@ public class EventPersistenceAdapter implements EventRepository {
     }
 
     @Override
+    public List<Event> findAnnounced(Instant from, Instant to) {
+        return toDomain(jpa.findAnnounced(from, to));
+    }
+
+    @Override
     public List<EventId> findWithDiscountDue(Instant now) {
         return jpa.findIdsWithDiscountDue(now).stream().map(EventId::new).toList();
     }
