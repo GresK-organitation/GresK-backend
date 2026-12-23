@@ -18,7 +18,7 @@ Las normas están en [`conventions.md`](conventions.md). Se actualiza al cerrar 
 | 9 | Descubrimiento y ADN musical: `discovery` y `musicdna` | Hecha | 2026-12-23 | Ver «Fase 9» |
 | 10 | Comunidad del fan: `social`, `curation`, `journal`, `tastemaker` y `passport` | Hecha | 2026-12-23 | Ver «Fase 10» |
 | 11 | Producciones, reservas y agenda: `show`, `booking` y `agenda` | Hecha | 2026-12-23 | Ver «Fase 11» |
-| 12 | Fase 12 (por definir) | Pendiente | — | — |
+| 12 | Producción técnica y viajes: `rider` y `logistics` | Hecha | 2026-12-23 | Ver «Fase 12» |
 | 13 | Fase 13 (por definir) | Pendiente | — | — |
 | 14 | Fase 14 (por definir) | Pendiente | — | — |
 | 15 | Fase 15 (por definir) | Pendiente | — | — |
@@ -816,6 +816,93 @@ Técnicos:
 - **Las conexiones de calendario a medias están en memoria:** con varias instancias habrá que guardarlas.
 - **Sin probar con cuentas reales de Google ni de Microsoft:** los tests usan servidores simulados.
 
+## Fase 12
+
+Commits principales:
+
+| Repositorio | Commit | Qué hace |
+|---|---|---|
+| backend | `ab866a38`, `f1c39624` | Recorrido por HTTP del comportamiento que había en `rider` y `logistics`, antes de tocar nada |
+| backend | `ada0ca2c`, `2189a83f` | APIs mínimas que necesitaba `rider`: Gmail de la promotora (`email`), su logo (`contract`) y conciertos entre dos fechas (`event`) |
+| backend | `38dde8e0` | `rider`: estructura, `RiderApi`, enlaces compartidos en `shared`, PDF separado de su lógica; V113 |
+| backend | `5e486da4`, `45af9d29` | `rider`: tests, README y seguridad del enlace público |
+| backend | `38bc97de` | `logistics`: los 105 ficheros de `logistics/logistics` pasan a la carpeta de su paquete |
+| backend | `47d00c8f`, `52e24cbf` | `logistics`: estructura, seguridad, PDF y tests; V114 |
+| frontend | `86876a3` | Riders adaptados a las listas paginadas y al enlace público reducido |
+
+Bugs corregidos y cambios que se notan desde fuera:
+
+| Caso | Antes | Ahora |
+|---|---|---|
+| Recurso ajeno, en los dos módulos | 403 | 404 |
+| Enlace público de un rider | Enseñaba el id de la promotora, el token y quién ponía cada cosa | Solo lo que pide el rider y la alternativa aprobada |
+| Orden de los ítems, del checklist, del equipo, de los contactos y del grupo de viaje | Cambiaba solo al editar | El que se escribió |
+| Quitar un ítem que no existe | 204 | 404 |
+| Vincular dos veces a la vez un rider a un concierto | Error genérico | 409 `CHECKLIST_ALREADY_EXISTS` |
+| Rider: `version` en el JSON | Valía siempre 1 | No se envía; en la base de datos es el bloqueo optimista |
+| Enviar un rider por correo | Dentro de la transacción | Fuera; si el correo falla, el enlace creado sigue activo |
+| Fecha del PDF del rider y día de los trayectos | En UTC | En hora de Madrid |
+| Cotizar con riders de otra promotora | Se podía | Solo con los propios |
+| Crear una gira, un grupo, un itinerario o un hotel sobre algo de otra promotora | Se podía | 404 |
+| Guardar un miembro, un trayecto o una habitación con el id de otra gira | Se le quitaba a la otra, aunque fuera de otra promotora | 409 |
+| Libro de gira con músicos o equipo ajenos | Enseñaba la caducidad de sus documentos | No salen |
+| PDF del libro de gira | Lo escrito por la promotora entraba como HTML: podía cargar imágenes o ficheros del servidor | Es texto |
+| Segundo grupo o itinerario de una gira | Error genérico | 409 `TRAVEL_PARTY_ALREADY_EXISTS` o `ITINERARY_ALREADY_EXISTS` |
+| Repartir habitaciones de un tipo sin contratar | Se podía | 422 |
+| Cambiar el hotel o las noches | Borraba el reparto | Solo se vacía si cambian las habitaciones |
+| Reparto automático | Podía juntar a quien había pedido no dormir con el otro | Se respeta en los dos sentidos |
+| CSV para el hotel | Ids en lugar de nombres, sin escapar | Nombres, escapados |
+| Dato que falta en una lista (contactos, trayectos, habitaciones) | Error genérico | 400 con el campo |
+| `GET /riders`, `/artists/{id}/riders`, `/promoter/rider-alerts`, `/logistics/tours`, `/logistics/crew-members` y `/logistics/rooming-lists/by-tour/{id}` | Lista completa | Página, 20 por defecto y 100 como máximo |
+| `POST` que crean algo | Sin `Location` | 201 con `Location` |
+
+**Almacén de ArchUnit:** ninguna violación de los dos módulos. `RiderApi` aparece en las de `quotation`, que son suyas y van en su fase.
+
+**Cobertura de `domain` + `application`** (líneas): 100 % en los dos módulos. El total del backend queda en el 83,3 %.
+
+### Checklist
+
+| Punto | `rider` | `logistics` |
+|---|:-:|:-:|
+| **A** Paquetes estándar y ruta igual a `package` | ☑ | ☑ |
+| **A** Eventos publicados en `api/event` | No publica | No publica |
+| **A** `*UseCase` + `*Service` | ☑ | ☑ |
+| **A** Sin código muerto ni clases duplicadas con otros módulos | ☑ (1) | ☑ |
+| **B** `domain` y `application` sin infraestructura; controllers solo con puertos de entrada | ☑ | ☑ |
+| **B** Sin violaciones en `archunit_store` | ☑ | ☑ |
+| **C** Paquete `api`, y los demás módulos solo usan eso | ☑ | Nadie lo usa |
+| **C** Solo usa la `api` de otros módulos | ☑ | ☑ |
+| **D** `@Version`, sin `@Data`, `@Setter` ni `EAGER`, `Instant` | ☑ (2) | ☑ (2) |
+| **D** Sin N+1, con índices y sin listas sin límite | ☑ | ☑ |
+| **E** Validación, códigos HTTP y Swagger con ejemplos | ☑ | ☑ |
+| **E** Listados paginados | ☑ | ☑ |
+| **F** Errores con código estable; sin `@ControllerAdvice` ni `catch` injustificados | ☑ (3) | ☑ |
+| **G** Rol en cada endpoint, recursos ajenos 404 y públicos en `security.md` | ☑ | ☑ |
+| **H** Jobs con ShedLock e idempotentes | ☑ | No tiene |
+| **I** Dominio, casos de uso, controllers e `*IT`; cobertura ≥ 80 % | ☑ | ☑ |
+| **J** README y Javadoc | ☑ | ☑ |
+
+1. El enlace compartido estaba copiado en `rider` y `contract`: ahora es `shared.domain.share`. `UpdateRiderRequest` de `email` pasa a
+   `SaveRiderVersionRequest`.
+2. La `version` está en los agregados. Sus filas hijas solo cambian a través de ellos.
+3. Queda el `catch` del bucle de avisos: que falle uno no puede parar a los demás.
+
+Las tablas `hospitality_*` que V80 dejó como respaldo no las usa ningún código, solo las migraciones y el test de la propia V80. Se
+pueden eliminar en la fase de migraciones.
+
+### Pendientes que deja la fase
+
+Decisiones de producto:
+
+- **`logistics` no tiene pantallas** en la app. Funciona entero por la API, pero no se puede enseñar.
+- **Las necesidades de quien viaja pueden ser datos de salud** y no se borran al terminar la gira. Falta decidir cuánto se guardan.
+
+Técnicos:
+
+- **El reparto automático de habitaciones va por orden:** puede decir que no hay sitio cuando otra combinación cabría.
+- **Quitar a alguien del grupo** no lo quita de los trayectos ni de las habitaciones.
+- **El correo de un contrato** se sigue enviando dentro de su transacción; va en la fase de `contract`.
+
 ## Módulos
 
 Bloques de la checklist: **A** estructura · **B** arquitectura hexagonal · **C** fronteras · **D** persistencia · **E** API REST ·
@@ -837,14 +924,14 @@ Bloques de la checklist: **A** estructura · **B** arquitectura hexagonal · **C
 | `expense` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ |
 | `finance` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ |
 | `journal` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
-| `logistics` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ |
+| `logistics` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 | `musicdna` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 | `overview` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ |
 | `passport` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 | `promoter` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 | `quotation` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ |
 | `review` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
-| `rider` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ |
+| `rider` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 | `setlist` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 | `show` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 | `social` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
