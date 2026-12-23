@@ -27,6 +27,6 @@ public class BrowseCuratedListsService implements GetCuratedListUseCase, Discove
 
     @Override
     public PageResult<CuratedList> execute(UUID viewerId, PageQuery page) {
-        return lists.findPublic(page);
+        return lists.findPublic(access.hiddenAmong(lists.findPublicOwners(), viewerId), page);
     }
 }

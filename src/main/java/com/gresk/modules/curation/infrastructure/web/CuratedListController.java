@@ -94,7 +94,7 @@ public class CuratedListController {
     }
 
     @GetMapping("/{id}")
-    @Operation(summary = "Leer una lista", description = "Mía, o pública de otra persona.")
+    @Operation(summary = "Leer una lista", description = "Mía, o pública de otra persona. Las de una cuenta privada, solo si la sigo.")
     @ApiResponse(responseCode = "200", description = "La lista con sus elementos en orden")
     @ApiResponse(responseCode = "404", description = "No existe o no la puedo ver")
     public CuratedListResponse get(@PathVariable UUID id) {
@@ -109,7 +109,7 @@ public class CuratedListController {
     }
 
     @GetMapping("/discover")
-    @Operation(summary = "Descubrir listas públicas", description = "La más nueva primero.")
+    @Operation(summary = "Descubrir listas públicas", description = "La más nueva primero. No salen las de cuentas privadas que no sigo.")
     @ApiResponse(responseCode = "200", description = "Una página de listas")
     public PageResponse<CuratedListResponse> discover(@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
         return PageResponse.of(discoverLists.execute(security.currentUserId(), PageQuery.of(page, size)).map(mapper::toResponse));

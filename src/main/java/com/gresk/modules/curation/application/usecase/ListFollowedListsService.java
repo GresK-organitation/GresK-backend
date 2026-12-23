@@ -18,9 +18,11 @@ import java.util.UUID;
 public class ListFollowedListsService implements ListFollowedListsUseCase {
 
     private final CuratedListRepository lists;
+    private final CuratedListAccess access;
 
     @Override
     public PageResult<CuratedList> execute(UUID userId, PageQuery page) {
-        return lists.findFollowedBy(UserId.of(userId), page);
+        UserId user = UserId.of(userId);
+        return lists.findFollowedBy(user, access.hiddenAmong(lists.findOwnersFollowedBy(user), userId), page);
     }
 }

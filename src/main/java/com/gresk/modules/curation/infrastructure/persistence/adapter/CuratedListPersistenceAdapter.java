@@ -16,7 +16,11 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
 import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import java.util.stream.Collectors;
 
 @Repository
 @RequiredArgsConstructor
@@ -48,18 +52,37 @@ public class CuratedListPersistenceAdapter implements CuratedListRepository {
     }
 
     @Override
-    public PageResult<CuratedList> findPublic(PageQuery page) {
-        return Pages.toResult(jpa.findByVisibility(ListVisibility.PUBLIC, Pages.toPageable(page, LATEST_FIRST)), page, mapper::toDomain);
+    public PageResult<CuratedList> findPublic(Set<UserId> hiddenOwners, PageQuery page) {
+        return Pages.toResult(jpa.findVisible(ListVisibility.PUBLIC, ids(hiddenOwners), Pages.toPageable(page, LATEST_FIRST)), page,
+                mapper::toDomain);
     }
 
     @Override
-    public PageResult<CuratedList> findFollowedBy(UserId userId, PageQuery page) {
-        return Pages.toResult(jpa.findFollowedBy(userId.value(), Pages.toPageable(page)), page, mapper::toDomain);
+    public PageResult<CuratedList> findFollowedBy(UserId userId, Set<UserId> hiddenOwners, PageQuery page) {
+        return Pages.toResult(jpa.findFollowedBy(userId.value(), ids(hiddenOwners), Pages.toPageable(page)), page, mapper::toDomain);
+    }
+
+    @Override
+    public Set<UserId> findPublicOwners() {
+        return users(jpa.findOwners(ListVisibility.PUBLIC));
+    }
+
+    @Override
+    public Set<UserId> findOwnersFollowedBy(UserId userId) {
+        return users(jpa.findOwnersFollowedBy(userId.value()));
     }
 
     @Override
     @Transactional
     public void delete(CuratedListId id) {
         jpa.deleteById(id.value());
+    }
+
+    private static List<UUID> ids(Set<UserId> users) {
+        return users.stream().map(UserId::value).toList();
+    }
+
+    private static Set<UserId> users(Set<UUID> ids) {
+        return ids.stream().map(UserId::of).collect(Collectors.toSet());
     }
 }

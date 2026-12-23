@@ -8,8 +8,11 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Collection;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -27,5 +30,11 @@ public class SocialApiService implements SocialApi {
     @Override
     public boolean canSeeActivityOf(UUID viewerId, UUID ownerId) {
         return visibility.canSee(UserId.of(viewerId), UserId.of(ownerId));
+    }
+
+    @Override
+    public Set<UUID> findHiddenFrom(UUID viewerId, Collection<UUID> ownerIds) {
+        return visibility.hiddenFrom(UserId.of(viewerId), ownerIds.stream().map(UserId::of).toList()).stream()
+                .map(UserId::value).collect(Collectors.toSet());
     }
 }

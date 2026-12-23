@@ -37,6 +37,7 @@ public class ListFollowerPersistenceAdapter implements ListFollowerRepository {
 
     @Override
     public PageResult<UserId> findFollowers(CuratedListId listId, PageQuery page) {
-        return Pages.toResult(jpa.findByListId(listId.value(), Pages.toPageable(page, LATEST_FIRST)), page, follower -> UserId.of(follower.getUserId()));
+        return Pages.toResult(jpa.findByListId(listId.value(), Pages.toPageable(page, LATEST_FIRST)), page,
+                follower -> UserId.of(follower.getUserId()));
     }
 }
