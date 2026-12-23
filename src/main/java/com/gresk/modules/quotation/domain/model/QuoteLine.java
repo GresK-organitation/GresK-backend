@@ -1,71 +1,34 @@
 package com.gresk.modules.quotation.domain.model;
 
 import com.gresk.modules.quotation.domain.model.valueobject.RiderItemReference;
-import com.gresk.modules.rider.api.RiderItemCategory;
+import com.gresk.modules.quotation.domain.model.valueobject.RiderType;
+import com.gresk.modules.quotation.domain.model.valueobject.SupplierAssignment;
 import com.gresk.modules.rider.api.FulfillmentSource;
-import com.gresk.shared.domain.id.SupplierId;
+import com.gresk.modules.rider.api.RiderItemCategory;
+import com.gresk.modules.rider.api.RiderView;
 import com.gresk.shared.domain.valueobject.Money;
 
-import java.util.Optional;
 import java.util.UUID;
 
-public final class QuoteLine {
+/**
+ * Un ítem del rider tal como estaba al cotizar, y lo que cuesta.
+ *
+ * @param assignment {@code null} mientras nadie lo pone; entonces cuenta cero
+ */
+public record QuoteLine(UUID id, RiderItemReference source, RiderItemCategory category, String description, int quantity,
+                        FulfillmentSource fulfillmentSource, SupplierAssignment assignment) {
 
-    private final UUID id;
-    private final RiderItemReference riderItemRef;
-    private final RiderItemCategory category;
-    private final String description;
-    private final int quantity;
-    private FulfillmentSource fulfillmentSource;
-    private SupplierId supplierId;
-    private UUID catalogItemId;
-    private Money unitCost;
-
-    private QuoteLine(UUID id, RiderItemReference riderItemRef, RiderItemCategory category, String description,
-                       int quantity, FulfillmentSource fulfillmentSource, SupplierId supplierId,
-                       UUID catalogItemId, Money unitCost) {
-        this.id = id;
-        this.riderItemRef = riderItemRef;
-        this.category = category;
-        this.description = description;
-        this.quantity = quantity;
-        this.fulfillmentSource = fulfillmentSource;
-        this.supplierId = supplierId;
-        this.catalogItemId = catalogItemId;
-        this.unitCost = unitCost;
+    public static QuoteLine from(UUID riderId, RiderView.Item item, SupplierAssignment assignment) {
+        return new QuoteLine(UUID.randomUUID(), new RiderItemReference(RiderType.of(item.category()), riderId, item.id()), item.category(),
+                item.description(), item.quantity(), item.fulfillmentSource(), assignment);
     }
 
-    public static QuoteLine fromRiderItem(RiderItemReference ref, RiderItemCategory category, String description,
-                                           int quantity, FulfillmentSource fulfillmentSource) {
-        return new QuoteLine(UUID.randomUUID(), ref, category, description, quantity, fulfillmentSource,
-                null, null, null);
+    QuoteLine assignedTo(SupplierAssignment changed) {
+        return new QuoteLine(id, source, category, description, quantity, fulfillmentSource, changed);
     }
 
-    public static QuoteLine reconstitute(UUID id, RiderItemReference riderItemRef, RiderItemCategory category,
-                                          String description, int quantity, FulfillmentSource fulfillmentSource,
-                                          SupplierId supplierId, UUID catalogItemId, Money unitCost) {
-        return new QuoteLine(id, riderItemRef, category, description, quantity, fulfillmentSource,
-                supplierId, catalogItemId, unitCost);
+    /** Precio por cantidad, sea cual sea la unidad por la que cobra el proveedor. */
+    public Money subtotal(String currency) {
+        return assignment == null ? Money.zero(currency) : assignment.unitCost().multiply(quantity);
     }
-
-    public void assignSupplier(SupplierId supplierId, UUID catalogItemId, Money unitCost) {
-        this.supplierId = supplierId;
-        this.catalogItemId = catalogItemId;
-        this.unitCost = unitCost;
-    }
-
-    public Money subtotal(String fallbackCurrency) {
-        if (unitCost == null) return Money.zero(fallbackCurrency);
-        return unitCost.multiply(quantity);
-    }
-
-    public UUID getId() { return id; }
-    public RiderItemReference getRiderItemRef() { return riderItemRef; }
-    public RiderItemCategory getCategory() { return category; }
-    public String getDescription() { return description; }
-    public int getQuantity() { return quantity; }
-    public FulfillmentSource getFulfillmentSource() { return fulfillmentSource; }
-    public Optional<SupplierId> getSupplierId() { return Optional.ofNullable(supplierId); }
-    public Optional<UUID> getCatalogItemId() { return Optional.ofNullable(catalogItemId); }
-    public Optional<Money> getUnitCost() { return Optional.ofNullable(unitCost); }
 }
