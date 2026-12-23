@@ -27,19 +27,23 @@ class DiscoveryJobsIT extends CommunityIntegrationTest {
     @Autowired private EnrichArtistsWithMusicBrainzUseCase enrich;
 
     @Test
-    @DisplayName("Recalcula con reseñas, votos y próximo concierto, y repetirlo no duplica la fila")
+    @DisplayName("Recalcula con las reseñas publicadas y el próximo concierto, y repetirlo no duplica la fila")
     void recalcula() {
         UUID artist = artist("Recalculada");
         UUID past = event(artist, Instant.now().minus(Duration.ofDays(3)), 41.4, 2.1);
         review(user("Madrid"), past, true);
+        review(user("Madrid"), past, false);
+        UUID hidden = user("Madrid");
+        review(hidden, past, true);
+        jdbc.update("UPDATE reviews SET status = 'HIDDEN' WHERE user_id = ?", hidden);
         event(artist, Instant.now().plus(Duration.ofDays(3)), 41.4, 2.1);
 
         recalculate.execute();
         recalculate.execute();
 
         Map<String, Object> row = profileOf(artist);
-        assertThat(row).containsEntry("size_tier", "NO_SPOTIFY").containsEntry("gresk_review_count", 1)
-                .containsEntry("gresk_verified_attendees", 1).containsEntry("known_by_count", 1)
+        assertThat(row).containsEntry("size_tier", "NO_SPOTIFY").containsEntry("gresk_review_count", 2)
+                .containsEntry("gresk_verified_attendees", 1).containsEntry("known_by_count", 2)
                 .containsEntry("has_upcoming_events", true).containsEntry("next_event_city", "Girona");
     }
 

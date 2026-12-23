@@ -25,7 +25,7 @@ import java.time.temporal.ChronoUnit;
 public class DiscoveryProfileUpdater {
 
     private static final int MOMENTUM_WINDOW_DAYS = 28;
-    private static final ZoneId ZONE = ZoneId.of("UTC");
+    private static final ZoneId ZONE = ZoneId.of("Europe/Madrid");
 
     private final ArtistCatalogApi artists;
     private final EventCatalogApi events;

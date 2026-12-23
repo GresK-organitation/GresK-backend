@@ -16,10 +16,12 @@ public class CommunitySignalsPersistenceAdapter implements CommunitySignalsPort 
 
     private static final String SQL = """
             WITH artist_reviews AS (
-                SELECT r.user_id FROM reviews r JOIN event_artists ea ON ea.event_id = r.event_id WHERE ea.artist_id = :artistId
+                SELECT r.user_id, r.attendance_verification = 'TICKET_VERIFIED' AS verified
+                FROM reviews r JOIN event_artists ea ON ea.event_id = r.event_id
+                WHERE ea.artist_id = :artistId AND r.status = 'PUBLISHED'
             )
             SELECT (SELECT COUNT(*) FROM artist_reviews) AS reviews,
-                   (SELECT COUNT(DISTINCT user_id) FROM artist_reviews) AS verified_attendees,
+                   (SELECT COUNT(DISTINCT user_id) FROM artist_reviews WHERE verified) AS verified_attendees,
                    (SELECT COUNT(*) FROM (
                         SELECT user_id FROM artist_reviews
                         UNION
