@@ -17,7 +17,7 @@ Las normas están en [`conventions.md`](conventions.md). Se actualiza al cerrar 
 | 8 | Artistas: `artist` | Hecha | 2026-12-23 | Ver «Fase 8» |
 | 9 | Descubrimiento y ADN musical: `discovery` y `musicdna` | Hecha | 2026-12-23 | Ver «Fase 9» |
 | 10 | Comunidad del fan: `social`, `curation`, `journal`, `tastemaker` y `passport` | Hecha | 2026-12-23 | Ver «Fase 10» |
-| 11 | Fase 11 (por definir) | Pendiente | — | — |
+| 11 | Producciones, reservas y agenda: `show`, `booking` y `agenda` | Hecha | 2026-12-23 | Ver «Fase 11» |
 | 12 | Fase 12 (por definir) | Pendiente | — | — |
 | 13 | Fase 13 (por definir) | Pendiente | — | — |
 | 14 | Fase 14 (por definir) | Pendiente | — | — |
@@ -727,6 +727,95 @@ Técnicos:
 - **Descubrir listas** consulta antes todos los autores con alguna pública; con decenas de miles habrá que guardarlo junto a la lista.
 - **`ExternalClientsTest` falla a veces con la máquina muy cargada** (tiempo límite de 400 ms); a solas pasa siempre.
 
+## Fase 11
+
+Commits principales:
+
+| Repositorio | Commit | Qué hace |
+|---|---|---|
+| backend | `5d786ace`, `93075f97` | Recorrido por HTTP del comportamiento que había en `show` y `booking`, antes de tocar nada |
+| backend | `f9dfc234` | `agenda`: cambiar «esta y las siguientes» ya no hace desaparecer la serie, y tests de las entradas |
+| backend | `4d68e051` | `finance`: `CostCategory` pasa a `CostType` para no repetir el nombre de `show` |
+| backend | `d63d3ff5` | `show`: estructura, `ShowApi`, bloqueo optimista, tests y README; V110 |
+| backend | `4043b540` | `booking`: estructura, `BookingApi`, bloqueo optimista, tests y README; V111 |
+| backend | `cfdb1a8e` | `agenda`: estructura, `AgendaApi`, calendarios de Google y Outlook, tests y README; V112 |
+| frontend | `631895c` | La app, adaptada a la API nueva |
+
+Bugs corregidos y cambios que se notan desde fuera:
+
+| Caso | Antes | Ahora |
+|---|---|---|
+| Sincronizar un calendario por segunda vez | Fallaba siempre | Funciona, y dos a la vez no duplican: la segunda recibe 409 `CALENDAR_SYNC_IN_PROGRESS` |
+| Calendario que falla una vez | Se quedaba parado sin decirlo | Queda en `ERROR` con su motivo y se reintenta a los 15 minutos |
+| Promotora que retira el permiso en Google o Microsoft | Error genérico | 422 `CALENDAR_AUTHORIZATION_LOST` y la app pide volver a conectar |
+| Volver a conectar un calendario | Creaba otra cuenta | Es la misma |
+| Evento externo sin título o sin fecha | Rompía la sincronización entera | Entra como «(Sin título)»; sin fecha se salta |
+| Google o Microsoft no contestan | La petición esperaba sin límite, con una transacción abierta | 10 segundos, un reintento y circuit breaker, fuera de la transacción |
+| Token de Google al retirar el permiso | Iba en la dirección | Va en el cuerpo, y los errores no llevan lo que contestó el proveedor |
+| Vuelta de conectar un calendario | La promotora veía un JSON | Vuelve a la página de integraciones, también si falla |
+| Cambiar un día y los siguientes de una serie | La serie desaparecía | Se parte en dos |
+| Cambiar dos veces el mismo día de una serie | 500 al abrir la agenda | Vale el último cambio |
+| Entrada que se repite, al cambiar la hora oficial o el día 31 | Se movía una hora; se quedaba en el 28 | Conserva la hora de Madrid y el día |
+| Recordatorio que no se puede enviar | Se daba por enviado | Se reintenta hasta una hora después del comienzo |
+| Editar el título de una entrada | Repetía el recordatorio | Solo se repite si cambia la hora |
+| Recurso ajeno | 403 | 404 |
+| `GET /shows`, `/shows/{id}/timeline` y `/bookings` | Lista completa | Página, 20 por defecto y 100 como máximo |
+| `POST` de la bitácora, de una reserva y de la agenda; `DELETE` de un calendario | 200 | 201 con `Location`; 204 |
+| Hoja de ruta que no existe | 200 vacío | 404 `DAY_SHEET_NOT_FOUND` |
+| Reservas en la app: crear, subir de opción, cambiar de fecha, hitos, gantt y aviso de exclusividad | No funcionaban: la app enviaba y esperaba otros campos | Funcionan |
+| Poner un show en opción desde la app | 400 | 72 horas |
+| Hora de una entrada creada en la app | Se guardaba con una o dos horas de más | La que se escribe |
+
+**Almacén de ArchUnit:** ninguna violación de los tres módulos.
+
+**Cobertura de `domain` + `application`** (líneas): 100 % en los tres módulos. El total del backend queda en el 75,7 %.
+
+### Checklist
+
+| Punto | `show` | `booking` | `agenda` |
+|---|:-:|:-:|:-:|
+| **A** Paquetes estándar y ruta igual a `package` | ☑ | ☑ | ☑ |
+| **A** Eventos publicados en `api/event` | No publica | No publica | No publica |
+| **A** `*UseCase` + `*Service` | ☑ | ☑ | ☑ |
+| **A** Sin código muerto ni clases duplicadas con otros módulos | ☑ | ☑ | ☑ (1) |
+| **B** `domain` y `application` sin infraestructura; controllers solo con puertos de entrada | ☑ | ☑ | ☑ |
+| **B** Sin violaciones en `archunit_store` | ☑ | ☑ | ☑ |
+| **C** Paquete `api`, y los demás módulos solo usan eso | ☑ (2) | ☑ (2) | ☑ (2) |
+| **C** Solo usa la `api` de otros módulos | ☑ | ☑ | ☑ |
+| **D** `@Version`, sin `@Data`, `@Setter` ni `EAGER`, `Instant` | ☑ | ☑ | ☑ (3) |
+| **D** Sin N+1, con índices y sin listas sin límite | ☑ | ☑ | ☑ |
+| **E** Validación, códigos HTTP y Swagger con ejemplos | ☑ | ☑ | ☑ |
+| **E** Listados paginados | ☑ | ☑ (4) | ☑ (4) |
+| **F** Errores con código estable; sin `@ControllerAdvice` ni `catch` injustificados | ☑ | ☑ | ☑ (5) |
+| **G** Rol en cada endpoint, recursos ajenos 404 y públicos en `security.md` | ☑ | ☑ | ☑ |
+| **H** Jobs con ShedLock e idempotentes | ☑ | ☑ | ☑ |
+| **I** Dominio, casos de uso, controllers e `*IT`; cobertura ≥ 80 % | ☑ | ☑ | ☑ |
+| **J** README y Javadoc | ☑ | ☑ | ☑ |
+
+1. El cifrado de tokens estaba copiado en `email` y `agenda`: ahora es `TokenCipher`, en `shared`, y cada uno conserva su clave.
+2. `overview`, `expense` y `artist` leen por SQL, solo lectura, las tablas de estos módulos.
+3. `calendar_event_mappings` no lleva `@Version`: solo la cambia la sincronización de su cuenta, que va de una en una.
+4. El gantt, la gira y la vista de la agenda se dibujan enteros; los acota el rango (4 años y 400 días).
+5. De los 20 `catch` genéricos quedan los de los bucles de recordatorios, sincronización y canales, y el de desconectar: que falle uno no
+   puede parar a los demás. Apuntan el id y el motivo, sin tokens.
+
+### Pendientes que deja la fase
+
+Decisiones de producto:
+
+- **Cancelar una producción deja su concierto a la venta.** Falta decidir si se cancela también y qué pasa con las entradas vendidas.
+- **Cambiar la fecha de una reserva** no vuelve a comprobar la exclusividad.
+- **Series:** el correo de recordatorio solo sale la primera vez, y completar una tarea que se repite las completa todas.
+- **Calendarios:** las series no se llevan fuera, ni lo que se cambia o se borra aquí después de haberlo llevado.
+
+Técnicos:
+
+- **Cambiar el nombre o la fecha de un show** no actualiza su concierto: lo hace la app con una segunda llamada.
+- **La bitácora admite entradas `STATUS_CHANGE` escritas a mano.**
+- **`linkedEventId` y `linkedContractId`** de una reserva existen, pero nada los rellena.
+- **Las conexiones de calendario a medias están en memoria:** con varias instancias habrá que guardarlas.
+- **Sin probar con cuentas reales de Google ni de Microsoft:** los tests usan servidores simulados.
+
 ## Módulos
 
 Bloques de la checklist: **A** estructura · **B** arquitectura hexagonal · **C** fronteras · **D** persistencia · **E** API REST ·
@@ -737,9 +826,9 @@ Bloques de la checklist: **A** estructura · **B** arquitectura hexagonal · **C
 | Módulo | A | B | C | D | E | F | G | H | I | J |
 |---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
 | `account` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
-| `agenda` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ |
+| `agenda` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 | `artist` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
-| `booking` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ |
+| `booking` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 | `contract` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ |
 | `curation` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 | `discovery` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
@@ -757,7 +846,7 @@ Bloques de la checklist: **A** estructura · **B** arquitectura hexagonal · **C
 | `review` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 | `rider` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ |
 | `setlist` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
-| `show` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ |
+| `show` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 | `social` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 | `supplier` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ |
 | `tastemaker` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
