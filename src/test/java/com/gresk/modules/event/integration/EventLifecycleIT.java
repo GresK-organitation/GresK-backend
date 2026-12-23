@@ -139,7 +139,6 @@ class EventLifecycleIT extends AbstractIntegrationTest {
     @DisplayName("Los conciertos de un artista: el próximo, los pasados y los que han terminado")
     void conciertosDeUnArtista() throws Exception {
         UUID artist = artist("Artista " + UUID.randomUUID());
-        assertThat(catalog.hasEvents(artist)).isFalse();
         String next = create("Próximo", 5, artist);
         String past = create("Pasado", 5, artist);
         String finished = create("Terminado", 5, artist);
@@ -147,7 +146,6 @@ class EventLifecycleIT extends AbstractIntegrationTest {
         jdbc.update("UPDATE events SET event_date = now() - interval '2 days' WHERE id = ?::uuid", past);
         jdbc.update("UPDATE events SET event_date = now() - interval '9 days', status = 'FINISHED' WHERE id = ?::uuid", finished);
 
-        assertThat(catalog.hasEvents(artist)).isTrue();
         assertThat(catalog.findNextOfArtist(artist)).get().extracting(EventView::title).isEqualTo("Próximo");
         assertThat(catalog.findPastOfArtist(artist, 5)).extracting(EventView::title).containsExactly("Pasado", "Terminado");
         assertThat(catalog.findFinishedOfArtist(artist, 5)).extracting(EventView::title).containsExactly("Terminado");

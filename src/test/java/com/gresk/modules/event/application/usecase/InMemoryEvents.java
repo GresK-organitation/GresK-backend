@@ -92,11 +92,6 @@ class InMemoryEvents implements EventRepository {
     }
 
     @Override
-    public boolean exists(EventFilter filter) {
-        return !findLatest(filter, 1).isEmpty();
-    }
-
-    @Override
     public PageResult<Event> findOnSaleBetween(Instant from, Instant to, PageQuery page) {
         return page(where(event -> event.getStatus() == EventStatus.PUBLISHED && isBetween(event, from, to)), page);
     }

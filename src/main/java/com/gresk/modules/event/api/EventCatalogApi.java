@@ -30,7 +30,4 @@ public interface EventCatalogApi {
 
     /** Los conciertos del artista marcados como terminados, los más recientes primero. */
     List<EventView> findFinishedOfArtist(UUID artistId, int limit);
-
-    /** Si el artista ha estado alguna vez en un cartel, aunque sea de un borrador. */
-    boolean hasEvents(UUID artistId);
 }

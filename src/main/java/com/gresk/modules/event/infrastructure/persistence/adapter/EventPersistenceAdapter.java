@@ -95,11 +95,6 @@ public class EventPersistenceAdapter implements EventRepository {
     }
 
     @Override
-    public boolean exists(EventFilter filter) {
-        return jpa.exists(EventSpecifications.matching(filter));
-    }
-
-    @Override
     public PageResult<Event> findOnSaleBetween(Instant from, Instant to, PageQuery page) {
         return Pages.toResult(jpa.findOnSaleBetween(from, to, Pages.toPageable(page, BY_DATE)), page, mapper::toDomain);
     }

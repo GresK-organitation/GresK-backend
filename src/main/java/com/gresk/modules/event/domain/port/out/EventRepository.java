@@ -53,8 +53,6 @@ public interface EventRepository {
     /** Los más recientes primero. */
     List<Event> findLatest(EventFilter filter, int limit);
 
-    boolean exists(EventFilter filter);
-
     /** Publicados, con plazas libres y que empiezan entre las dos fechas, por orden de inicio. */
     PageResult<Event> findOnSaleBetween(Instant from, Instant to, PageQuery page);
 

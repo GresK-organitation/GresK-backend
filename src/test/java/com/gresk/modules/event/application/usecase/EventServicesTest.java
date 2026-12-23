@@ -297,8 +297,6 @@ class EventServicesTest {
         assertThat(api.findNextOfArtist(HEADLINER.id())).isPresent();
         assertThat(api.findPastOfArtist(HEADLINER.id(), 5)).hasSize(1);
         assertThat(api.findFinishedOfArtist(HEADLINER.id(), 5)).isEmpty();
-        assertThat(api.hasEvents(HEADLINER.id())).isTrue();
-        assertThat(api.hasEvents(UUID.randomUUID())).isFalse();
     }
 
     @Test

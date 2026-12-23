@@ -95,11 +95,6 @@ public class EventApiService implements EventApi, EventCatalogApi {
         return toViews(events.findLatest(EventFilter.byArtist(artistId, Set.of(EventStatus.FINISHED), null, null), limit));
     }
 
-    @Override
-    public boolean hasEvents(UUID artistId) {
-        return events.exists(EventFilter.byArtist(artistId, null, null, null));
-    }
-
     private static List<EventView> toViews(List<Event> events) {
         return events.stream().map(EventViews::toView).toList();
     }
