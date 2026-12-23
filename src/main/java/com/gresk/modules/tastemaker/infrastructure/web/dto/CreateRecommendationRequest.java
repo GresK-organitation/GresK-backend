@@ -7,7 +7,8 @@ import jakarta.validation.constraints.Size;
 
 import java.util.UUID;
 
-public record CreateRecommendationRequest(@NotNull RecommendationTargetType targetType, @NotNull UUID targetId, @Size(max = 1000) String note,
+public record CreateRecommendationRequest(@Schema(example = "EVENT") @NotNull RecommendationTargetType targetType, @NotNull UUID targetId,
+                                          @Schema(example = "El directo del año") @Size(max = 1000) String note,
                                           boolean sponsored,
-                                          @Schema(description = "Quién la patrocina; obligatorio si está patrocinada") @Size(max = 150)
-                                          String sponsorName) {}
+                                          @Schema(description = "Quién la patrocina; obligatorio si está patrocinada", example = "Cervezas Alba")
+                                          @Size(max = 150) String sponsorName) {}
