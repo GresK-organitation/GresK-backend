@@ -33,7 +33,7 @@ public class DiscoveryWebMapper {
         ArtistProfileView artist = detail.artist();
         ArtistDiscoveryProfile profile = detail.profile();
         return new ArtistDiscoveryDetailResponse(artist.id(), artist.name(), artist.origin(), List.copyOf(artist.genres()),
-                artist.imageAssetId() == null ? "" : artist.imageAssetId(), artist.bio(), artist.avgRating(), artist.spotifyUrl(), null,
+                artist.imageAssetId() == null ? "" : artist.imageAssetId(), artist.bio(), artist.avgRating(), artist.spotifyUrl(),
                 profile.sizeTier(), profile.spotifyPopularity(), profile.greskScore(), profile.community().reviews(), profile.demand(),
                 profile.community().verifiedAttendees(), profile.community().knownBy(), toUpcoming(detail.nextEvent()),
                 toResponse(detail.ratings()), detail.pastConcerts().stream().map(DiscoveryWebMapper::toResponse).toList());

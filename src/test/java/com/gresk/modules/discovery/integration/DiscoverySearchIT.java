@@ -100,7 +100,6 @@ class DiscoverySearchIT extends CommunityIntegrationTest {
         assertThat(detail.at("/ratingBreakdown/reviewCount").asInt()).isEqualTo(1);
         assertThat(detail.at("/pastEvents/0/eventId").asText()).isEqualTo(past.toString());
         assertThat(detail.at("/pastEvents/0/avgOverallRating").asDouble()).isEqualTo(4.0);
-        assertThat(detail.has("bandcampUrl")).isTrue();
     }
 
     @Test

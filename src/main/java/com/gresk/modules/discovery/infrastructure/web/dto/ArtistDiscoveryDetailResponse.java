@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.UUID;
 
 public record ArtistDiscoveryDetailResponse(UUID artistId, String name, String origin, List<MusicGenre> genres, String imageAssetId,
-                                            String bio, double avgRating, String spotifyUrl, String bandcampUrl, SizeTier sizeTier,
+                                            String bio, double avgRating, String spotifyUrl, SizeTier sizeTier,
                                             Integer spotifyPopularity, BigDecimal greskScore, int greskReviewCount, int greskDemandCount,
                                             int greskVerifiedAttendees, int knownByCount, UpcomingEventResponse nextEvent,
                                             RatingBreakdownResponse ratingBreakdown, List<PastEventResponse> pastEvents) {
