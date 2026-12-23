@@ -1,10 +1,10 @@
 package com.gresk.modules.passport.domain.model;
 
-import com.gresk.modules.passport.domain.model.valueobject.LoyaltyLevel;
-
 import java.time.Instant;
+import java.util.Objects;
 import java.util.UUID;
 
+/** El pasaporte de un fan. Todo el mundo tiene uno; se guarda con el primer sello. */
 public final class DigitalPassport {
 
     private final UUID userId;
@@ -12,9 +12,9 @@ public final class DigitalPassport {
     private LoyaltyLevel currentLevel;
 
     private DigitalPassport(UUID userId, LoyaltyLevel currentLevel, Instant createdAt) {
-        this.userId = userId;
-        this.currentLevel = currentLevel;
-        this.createdAt = createdAt;
+        this.userId = Objects.requireNonNull(userId);
+        this.currentLevel = Objects.requireNonNull(currentLevel);
+        this.createdAt = Objects.requireNonNull(createdAt);
     }
 
     public static DigitalPassport createFor(UUID userId) {
@@ -25,11 +25,9 @@ public final class DigitalPassport {
         return new DigitalPassport(userId, currentLevel, createdAt);
     }
 
-    /** @return true si el nivel resultante es superior al actual (subida de nivel) */
-    public boolean applyLevel(LoyaltyLevel resolvedLevel) {
-        boolean leveledUp = resolvedLevel.isHigherThan(currentLevel);
-        this.currentLevel = resolvedLevel;
-        return leveledUp;
+    /** El nivel sube o baja hasta el que corresponde a esos sellos. */
+    public void applyStamps(long activeStamps) {
+        currentLevel = LoyaltyLevel.forStamps(activeStamps);
     }
 
     public UUID getUserId() { return userId; }

@@ -1,5 +1,6 @@
 package com.gresk.modules.passport.infrastructure.persistence.repository;
 
+import com.gresk.modules.passport.domain.model.StampStatus;
 import com.gresk.modules.passport.infrastructure.persistence.entity.PassportStampEntity;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -10,15 +11,12 @@ import java.util.UUID;
 
 public interface PassportStampJpaRepository extends JpaRepository<PassportStampEntity, UUID> {
 
-    boolean existsByTicketId(UUID ticketId);
+    List<PassportStampEntity> findByUserIdAndStatusOrderByIssuedAtDescIdDesc(UUID userId, StampStatus status);
 
-    List<PassportStampEntity> findByUserIdAndStatusOrderByIssuedAtDesc(UUID userId, String status);
+    long countByUserIdAndStatus(UUID userId, StampStatus status);
 
-    long countByUserIdAndStatus(UUID userId, String status);
+    long countByUserIdAndStatusAndVenueCapacityLessThanEqual(UUID userId, StampStatus status, int capacity);
 
-    long countByUserIdAndStatusAndVenueCapacitySnapshotLessThanEqual(UUID userId, String status, int capacityThreshold);
-
-    @Query("select count(distinct s.venueCity) from PassportStampEntity s " +
-            "where s.userId = :userId and s.status = :status and s.venueCity is not null")
-    long countDistinctCitiesByUserIdAndStatus(@Param("userId") UUID userId, @Param("status") String status);
+    @Query("SELECT count(DISTINCT s.venueCity) FROM PassportStampEntity s WHERE s.userId = :user AND s.status = :status")
+    long countCities(@Param("user") UUID userId, @Param("status") StampStatus status);
 }

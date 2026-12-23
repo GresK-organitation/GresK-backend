@@ -6,4 +6,5 @@ import com.gresk.modules.passport.domain.model.Stamp;
 
 import java.util.List;
 
-public record PassportView(DigitalPassport passport, List<Stamp> stamps, List<CulturalBadge> badges) {}
+/** El pasaporte con sus sellos activos y sus insignias, lo último primero. */
+public record PassportDetails(DigitalPassport passport, List<Stamp> stamps, List<CulturalBadge> badges) {}

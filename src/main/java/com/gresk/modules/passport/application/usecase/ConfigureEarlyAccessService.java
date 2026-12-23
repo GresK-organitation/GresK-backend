@@ -1,12 +1,11 @@
 package com.gresk.modules.passport.application.usecase;
 
+import com.gresk.modules.event.api.EventApi;
 import com.gresk.modules.passport.application.command.ConfigureEarlyAccessCommand;
+import com.gresk.modules.passport.application.port.in.ConfigureEarlyAccessUseCase;
 import com.gresk.modules.passport.domain.exception.EarlyAccessNotOwnedException;
 import com.gresk.modules.passport.domain.model.EarlyAccessConfig;
-import com.gresk.modules.passport.domain.model.valueobject.LoyaltyLevel;
-import com.gresk.modules.passport.domain.port.out.EarlyAccessConfigRepositoryPort;
-import com.gresk.modules.passport.domain.port.out.EventStampInfoPort;
-import com.gresk.modules.passport.domain.port.out.EventStampInfoPort.EventStampInfo;
+import com.gresk.modules.passport.domain.port.out.EarlyAccessRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -14,19 +13,14 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @RequiredArgsConstructor
 @Transactional
-public class ConfigureEarlyAccessService {
+public class ConfigureEarlyAccessService implements ConfigureEarlyAccessUseCase {
 
-    private final EarlyAccessConfigRepositoryPort configRepository;
-    private final EventStampInfoPort eventStampInfoPort;
+    private final EarlyAccessRepository earlyAccess;
+    private final EventApi events;
 
-    public void handle(ConfigureEarlyAccessCommand command) {
-        EventStampInfo info = eventStampInfoPort.fetch(command.eventId());
-        if (!info.promoterId().equals(command.promoterId())) {
-            throw new EarlyAccessNotOwnedException("El evento " + command.eventId() + " no pertenece a este promotor");
-        }
-
-        EarlyAccessConfig config = EarlyAccessConfig.configure(
-                command.eventId(), command.enabled(), LoyaltyLevel.valueOf(command.minLevel()), command.quota());
-        configRepository.save(config);
+    @Override
+    public void execute(ConfigureEarlyAccessCommand command) {
+        if (!command.promoterId().equals(events.get(command.eventId()).promoterId())) throw new EarlyAccessNotOwnedException();
+        earlyAccess.save(new EarlyAccessConfig(command.eventId(), command.enabled(), command.minLevel(), command.quota()));
     }
 }

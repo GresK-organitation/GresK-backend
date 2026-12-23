@@ -5,7 +5,10 @@ import com.gresk.modules.passport.domain.model.DigitalPassport;
 import java.util.Optional;
 import java.util.UUID;
 
-public interface PassportRepositoryPort {
-    Optional<DigitalPassport> findByUserId(UUID userId);
+/** El pasaporte de cada fan. */
+public interface PassportRepository {
+
+    Optional<DigitalPassport> findByUser(UUID userId);
+
     void save(DigitalPassport passport);
 }

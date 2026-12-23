@@ -81,7 +81,7 @@ class TicketPurchaseAndScanIT extends AbstractIntegrationTest {
 
         assertProblem(scan(OWNER, id), 409, "TICKET_ALREADY_USED");
         passportListener.on(new TicketUsedEvent(UUID.fromString(id), user, event));   // evento repetido
-        verify(registerCheckIn, timeout(10_000).times(2)).handle(any());
+        verify(registerCheckIn, timeout(10_000).times(2)).execute(any());
         assertThat(stamps(id)).isEqualTo(1);
     }
 
@@ -179,11 +179,11 @@ class TicketPurchaseAndScanIT extends AbstractIntegrationTest {
     @Test
     @DisplayName("Un fallo en el pasaporte no deshace el escaneo")
     void falloEnElPasaporte_noDeshaceElEscaneo() throws Exception {
-        doThrow(new IllegalStateException("pasaporte caído")).when(registerCheckIn).handle(any());
+        doThrow(new IllegalStateException("pasaporte caído")).when(registerCheckIn).execute(any());
         String id = json(buy(user(), event("PUBLISHED", 10)), 201).get("id").asText();
 
         assertThat(scan(OWNER, id).getStatus()).isEqualTo(200);
-        verify(registerCheckIn, timeout(10_000)).handle(any());
+        verify(registerCheckIn, timeout(10_000)).execute(any());
         assertThat(status(id)).isEqualTo("USED");
         assertThat(stamps(id)).isZero();
     }

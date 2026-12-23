@@ -3,12 +3,9 @@ package com.gresk.modules.passport.domain.port.out;
 import java.time.Instant;
 import java.util.UUID;
 
-/** Consulta de solo lectura al registro de descubrimientos de Explora ("El Descenso"). */
+/** Lo que un fan descubrió en Explora. */
 public interface EarlyDiscoveryPort {
 
-    /**
-     * {@code true} si el usuario había descubierto, antes de {@code eventDate}, a algún artista
-     * del cartel del evento que entonces estaba en el nivel más profundo (Subsuelo).
-     */
-    boolean hasUndergroundDiscoveryBefore(UUID userId, UUID eventId, Instant eventDate);
+    /** Si antes de esa fecha había descubierto a algún artista del cartel cuando aún era de los más pequeños. */
+    boolean hasUndergroundDiscoveryBefore(UUID userId, UUID eventId, Instant date);
 }

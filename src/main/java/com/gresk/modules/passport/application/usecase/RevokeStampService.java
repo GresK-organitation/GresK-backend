@@ -1,42 +1,29 @@
 package com.gresk.modules.passport.application.usecase;
 
-import com.gresk.modules.passport.domain.exception.PassportNotFoundException;
+import com.gresk.modules.passport.application.command.RevokeStampCommand;
+import com.gresk.modules.passport.application.port.in.RevokeStampUseCase;
 import com.gresk.modules.passport.domain.exception.StampNotFoundException;
-import com.gresk.modules.passport.domain.model.DigitalPassport;
+import com.gresk.modules.passport.domain.model.RevocationReason;
 import com.gresk.modules.passport.domain.model.Stamp;
-import com.gresk.modules.passport.domain.model.valueobject.LoyaltyLevel;
-import com.gresk.modules.passport.domain.model.valueobject.RevocationReason;
-import com.gresk.modules.passport.domain.port.out.PassportRepositoryPort;
-import com.gresk.modules.passport.domain.port.out.StampRepositoryPort;
+import com.gresk.modules.passport.domain.port.out.StampRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.UUID;
-
-/**
- * MVP: revocación manual (disputas de fraude), sin integración automática con reembolsos —
- * el módulo de tickets todavía no tiene flujo de cancelación/reembolso que disparar aquí.
- */
+/** El nivel baja si ya no le llegan los sellos. Las insignias no se quitan. */
 @Service
 @RequiredArgsConstructor
 @Transactional
-public class RevokeStampService {
+public class RevokeStampService implements RevokeStampUseCase {
 
-    private final StampRepositoryPort stampRepository;
-    private final PassportRepositoryPort passportRepository;
+    private final StampRepository stamps;
+    private final PassportLevels levels;
 
-    public void handle(UUID stampId, String reasonCode, String detail) {
-        Stamp stamp = stampRepository.findById(stampId)
-                .orElseThrow(() -> new StampNotFoundException("Sello no encontrado: " + stampId));
-
-        stamp.revoke(RevocationReason.of(reasonCode, detail));
-        stampRepository.save(stamp);
-
-        DigitalPassport passport = passportRepository.findByUserId(stamp.getUserId())
-                .orElseThrow(() -> new PassportNotFoundException("Pasaporte no encontrado para usuario: " + stamp.getUserId()));
-        long activeCount = stampRepository.countActiveByUserId(stamp.getUserId());
-        passport.applyLevel(LoyaltyLevel.resolveFor(activeCount));
-        passportRepository.save(passport);
+    @Override
+    public void execute(RevokeStampCommand command) {
+        Stamp stamp = stamps.findById(command.stampId()).orElseThrow(StampNotFoundException::new);
+        stamp.revoke(new RevocationReason(command.reasonCode(), command.detail()));
+        stamps.save(stamp);
+        levels.refresh(stamp.getUserId());
     }
 }

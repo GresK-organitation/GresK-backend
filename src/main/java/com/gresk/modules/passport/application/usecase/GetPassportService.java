@@ -1,10 +1,11 @@
 package com.gresk.modules.passport.application.usecase;
 
-import com.gresk.modules.passport.application.dto.PassportView;
+import com.gresk.modules.passport.application.dto.PassportDetails;
+import com.gresk.modules.passport.application.port.in.GetPassportUseCase;
 import com.gresk.modules.passport.domain.model.DigitalPassport;
-import com.gresk.modules.passport.domain.port.out.CulturalBadgeRepositoryPort;
-import com.gresk.modules.passport.domain.port.out.PassportRepositoryPort;
-import com.gresk.modules.passport.domain.port.out.StampRepositoryPort;
+import com.gresk.modules.passport.domain.port.out.BadgeRepository;
+import com.gresk.modules.passport.domain.port.out.PassportRepository;
+import com.gresk.modules.passport.domain.port.out.StampRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -14,15 +15,15 @@ import java.util.UUID;
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
-public class GetPassportService {
+public class GetPassportService implements GetPassportUseCase {
 
-    private final PassportRepositoryPort passportRepository;
-    private final StampRepositoryPort stampRepository;
-    private final CulturalBadgeRepositoryPort badgeRepository;
+    private final PassportRepository passports;
+    private final StampRepository stamps;
+    private final BadgeRepository badges;
 
-    public PassportView handle(UUID userId) {
-        DigitalPassport passport = passportRepository.findByUserId(userId)
-                .orElseGet(() -> DigitalPassport.createFor(userId));
-        return new PassportView(passport, stampRepository.findActiveByUserId(userId), badgeRepository.findByUserId(userId));
+    @Override
+    public PassportDetails execute(UUID userId) {
+        return new PassportDetails(passports.findByUser(userId).orElseGet(() -> DigitalPassport.createFor(userId)), stamps.findActive(userId),
+                badges.findByUser(userId));
     }
 }
