@@ -1,9 +1,13 @@
 package com.gresk.modules.discovery.infrastructure.web;
 
+import com.gresk.modules.discovery.application.port.in.search.GetArtistDiscoveryDetailUseCase;
+import com.gresk.modules.discovery.application.port.in.search.SearchDiscoveryArtistsUseCase;
+import com.gresk.modules.discovery.domain.model.search.DiscoveryFilters;
+import com.gresk.modules.discovery.infrastructure.web.dto.ArtistDiscoveryDetailResponse;
+import com.gresk.modules.discovery.infrastructure.web.dto.DiscoveryArtistSummaryResponse;
+import com.gresk.modules.discovery.infrastructure.web.mapper.DiscoveryFilterQueryMapper;
+import com.gresk.modules.discovery.infrastructure.web.mapper.DiscoveryWebMapper;
 import com.gresk.shared.domain.id.ArtistId;
-import com.gresk.modules.discovery.application.usecase.GetArtistDiscoveryDetailUseCase;
-import com.gresk.modules.discovery.application.usecase.SearchDiscoveryArtistsUseCase;
-import com.gresk.modules.discovery.domain.port.out.DiscoveryFilters;
 import com.gresk.shared.infrastructure.web.PageResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -28,7 +32,7 @@ public class DiscoveryController {
     private final SearchDiscoveryArtistsUseCase searchDiscoveryArtistsUseCase;
     private final GetArtistDiscoveryDetailUseCase getArtistDiscoveryDetailUseCase;
     private final DiscoveryFilterQueryMapper filterQueryMapper;
-    private final DiscoveryResponseMapper responseMapper;
+    private final DiscoveryWebMapper responseMapper;
 
     @GetMapping("/artists")
     @Operation(summary = "Busca artistas emergentes por nombre y con filtros de tamaño, ubicación, actividad en vivo, género y comunidad")

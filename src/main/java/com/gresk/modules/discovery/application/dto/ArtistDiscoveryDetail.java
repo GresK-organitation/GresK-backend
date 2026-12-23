@@ -1,6 +1,6 @@
 package com.gresk.modules.discovery.application.dto;
 
-import com.gresk.modules.discovery.domain.model.SizeTier;
+import com.gresk.modules.discovery.domain.model.profile.SizeTier;
 import com.gresk.modules.discovery.domain.port.out.PastEventInfo;
 import com.gresk.modules.discovery.domain.port.out.UpcomingEventInfo;
 import com.gresk.modules.review.api.ArtistRatingsView;

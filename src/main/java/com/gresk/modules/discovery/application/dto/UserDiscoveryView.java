@@ -1,8 +1,8 @@
 package com.gresk.modules.discovery.application.dto;
 
-import com.gresk.modules.discovery.domain.model.SizeTier;
-import com.gresk.modules.discovery.domain.model.valueobject.DiscoverySource;
-import com.gresk.modules.discovery.domain.model.valueobject.EarlyStamp;
+import com.gresk.modules.discovery.domain.model.collection.DiscoverySource;
+import com.gresk.modules.discovery.domain.model.collection.EarlyStamp;
+import com.gresk.modules.discovery.domain.model.profile.SizeTier;
 
 import java.time.Instant;
 import java.util.Set;

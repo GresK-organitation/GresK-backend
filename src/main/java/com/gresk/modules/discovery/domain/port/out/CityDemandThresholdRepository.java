@@ -1,7 +1,7 @@
 package com.gresk.modules.discovery.domain.port.out;
 
+import com.gresk.modules.discovery.domain.model.demand.CityDemandThreshold;
 import com.gresk.shared.domain.id.ArtistId;
-import com.gresk.modules.discovery.domain.model.CityDemandThreshold;
 import com.gresk.shared.domain.valueobject.CitySlug;
 
 import java.util.List;

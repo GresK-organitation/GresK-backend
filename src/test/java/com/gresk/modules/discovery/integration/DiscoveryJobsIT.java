@@ -1,8 +1,8 @@
 package com.gresk.modules.discovery.integration;
 
-import com.gresk.modules.discovery.application.usecase.EnrichArtistsWithMusicBrainzUseCase;
-import com.gresk.modules.discovery.application.usecase.RecalculateAllDiscoveryProfilesUseCase;
-import com.gresk.modules.discovery.application.usecase.RefreshUpcomingEventFlagsUseCase;
+import com.gresk.modules.discovery.application.port.in.profile.EnrichArtistsWithMusicBrainzUseCase;
+import com.gresk.modules.discovery.application.port.in.profile.RecalculateAllDiscoveryProfilesUseCase;
+import com.gresk.modules.discovery.application.port.in.profile.RefreshUpcomingEventFlagsUseCase;
 import com.gresk.support.CommunityIntegrationTest;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

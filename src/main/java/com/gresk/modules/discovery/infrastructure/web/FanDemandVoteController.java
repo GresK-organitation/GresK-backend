@@ -1,16 +1,22 @@
 package com.gresk.modules.discovery.infrastructure.web;
 
-import com.gresk.shared.infrastructure.security.SecurityContextService;
-import com.gresk.shared.domain.id.ArtistId;
 import com.gresk.modules.discovery.application.command.RaiseDemandSignalCommand;
 import com.gresk.modules.discovery.application.command.WithdrawDemandSignalCommand;
 import com.gresk.modules.discovery.application.query.GetArtistDemandHeatmapQuery;
-import com.gresk.modules.discovery.application.usecase.GetArtistDemandHeatmapUseCase;
-import com.gresk.modules.discovery.application.usecase.GetArtistDemandSummaryUseCase;
-import com.gresk.modules.discovery.application.usecase.RaiseDemandSignalService;
-import com.gresk.modules.discovery.application.usecase.WithdrawDemandSignalService;
-import com.gresk.modules.discovery.domain.model.valueobject.DemandSource;
+import com.gresk.modules.discovery.application.port.in.demand.GetArtistDemandHeatmapUseCase;
+import com.gresk.modules.discovery.application.port.in.demand.GetArtistDemandSummaryUseCase;
+import com.gresk.modules.discovery.application.port.in.demand.RaiseDemandSignalUseCase;
+import com.gresk.modules.discovery.application.port.in.demand.WithdrawDemandSignalUseCase;
+import com.gresk.modules.discovery.domain.model.demand.DemandSource;
+import com.gresk.modules.discovery.infrastructure.web.dto.DemandHeatmapResponse;
+import com.gresk.modules.discovery.infrastructure.web.dto.DemandSummaryResponse;
+import com.gresk.modules.discovery.infrastructure.web.dto.MyDemandResponse;
+import com.gresk.modules.discovery.infrastructure.web.dto.RaiseDemandRequest;
+import com.gresk.modules.discovery.infrastructure.web.dto.RaiseDemandResponse;
+import com.gresk.modules.discovery.infrastructure.web.mapper.DemandWebMapper;
+import com.gresk.shared.domain.id.ArtistId;
 import com.gresk.shared.domain.id.UserId;
+import com.gresk.shared.infrastructure.security.SecurityContextService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
@@ -31,11 +37,11 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "Fan Demand Vote", description = "Votos de demanda geográfica por artista de usuarios finales (\"quiero que vengan a mi ciudad\")")
 public class FanDemandVoteController {
 
-    private final RaiseDemandSignalService raiseDemandSignalService;
-    private final WithdrawDemandSignalService withdrawDemandSignalService;
+    private final RaiseDemandSignalUseCase raiseDemandSignalUseCase;
+    private final WithdrawDemandSignalUseCase withdrawDemandSignalUseCase;
     private final GetArtistDemandHeatmapUseCase getArtistDemandHeatmapUseCase;
     private final GetArtistDemandSummaryUseCase getArtistDemandSummaryUseCase;
-    private final FanDemandVoteResponseMapper responseMapper;
+    private final DemandWebMapper responseMapper;
     private final SecurityContextService securityContextService;
 
     @PostMapping("/artists/{artistId}/votes")
@@ -45,7 +51,7 @@ public class FanDemandVoteController {
                                                        @RequestBody(required = false) RaiseDemandRequest request) {
         UserId userId = UserId.of(securityContextService.currentUserId());
         DemandSource source = (request != null && request.source() != null) ? request.source() : DemandSource.ARTIST_PROFILE;
-        var result = raiseDemandSignalService.handle(new RaiseDemandSignalCommand(ArtistId.of(artistId), userId, source));
+        var result = raiseDemandSignalUseCase.execute(new RaiseDemandSignalCommand(ArtistId.of(artistId), userId, source));
         return ResponseEntity.ok(responseMapper.toResponse(result));
     }
 
@@ -54,7 +60,7 @@ public class FanDemandVoteController {
     @Operation(summary = "Retira mi voto de demanda para este artista")
     public ResponseEntity<Void> withdraw(@PathVariable String artistId) {
         UserId userId = UserId.of(securityContextService.currentUserId());
-        withdrawDemandSignalService.handle(new WithdrawDemandSignalCommand(ArtistId.of(artistId), userId));
+        withdrawDemandSignalUseCase.execute(new WithdrawDemandSignalCommand(ArtistId.of(artistId), userId));
         return ResponseEntity.noContent().build();
     }
 

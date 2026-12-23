@@ -1,9 +1,9 @@
 package com.gresk.modules.discovery.domain.port.out;
 
+import com.gresk.modules.discovery.domain.model.demand.DemandSignal;
 import com.gresk.shared.domain.id.ArtistId;
-import com.gresk.modules.discovery.domain.model.DemandSignal;
-import com.gresk.shared.domain.valueobject.CitySlug;
 import com.gresk.shared.domain.id.UserId;
+import com.gresk.shared.domain.valueobject.CitySlug;
 
 import java.time.Instant;
 import java.util.Optional;

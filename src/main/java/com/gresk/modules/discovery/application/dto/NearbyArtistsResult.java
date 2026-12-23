@@ -1,6 +1,6 @@
 package com.gresk.modules.discovery.application.dto;
 
-import com.gresk.modules.discovery.domain.model.proximity.NearbyArtistResult;
+import com.gresk.modules.discovery.domain.model.nearby.NearbyArtistResult;
 
 import java.util.List;
 

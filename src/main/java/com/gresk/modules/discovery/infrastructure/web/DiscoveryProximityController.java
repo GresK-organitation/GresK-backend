@@ -1,7 +1,10 @@
 package com.gresk.modules.discovery.infrastructure.web;
 
-import com.gresk.modules.discovery.application.usecase.SearchNearbyArtistsUseCase;
-import com.gresk.modules.discovery.domain.port.out.ProximityDiscoveryFilters;
+import com.gresk.modules.discovery.application.port.in.nearby.SearchNearbyArtistsUseCase;
+import com.gresk.modules.discovery.domain.model.nearby.ProximityDiscoveryFilters;
+import com.gresk.modules.discovery.infrastructure.web.dto.NearbyArtistsResponse;
+import com.gresk.modules.discovery.infrastructure.web.mapper.NearbyFilterQueryMapper;
+import com.gresk.modules.discovery.infrastructure.web.mapper.NearbyWebMapper;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
@@ -23,8 +26,8 @@ import java.util.Set;
 public class DiscoveryProximityController {
 
     private final SearchNearbyArtistsUseCase searchNearbyArtistsUseCase;
-    private final ProximityFilterQueryMapper filterQueryMapper;
-    private final ProximityResponseMapper responseMapper;
+    private final NearbyFilterQueryMapper filterQueryMapper;
+    private final NearbyWebMapper responseMapper;
 
     @GetMapping("/nearby")
     @Operation(summary = "Artistas emergentes con evento en vivo dentro de un radio real, filtrables por "
