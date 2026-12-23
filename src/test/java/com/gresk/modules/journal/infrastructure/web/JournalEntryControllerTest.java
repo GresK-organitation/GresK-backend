@@ -24,6 +24,7 @@ import com.gresk.modules.journal.domain.model.JournalVisibility;
 import com.gresk.shared.domain.id.UserId;
 import com.gresk.shared.domain.port.out.ImageUrlResolverPort;
 import com.gresk.shared.domain.port.out.VideoUrlResolverPort;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -65,6 +66,11 @@ class JournalEntryControllerTest {
     @Mock private VideoUrlResolverPort              videoUrlResolverPort;
 
     private MockMvc mvc;
+
+    @AfterEach
+    void cerrarSesion() {
+        SecurityContextHolder.clearContext();
+    }
 
     @BeforeEach
     void setUp() {

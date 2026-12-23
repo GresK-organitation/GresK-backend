@@ -7,6 +7,7 @@ import com.gresk.modules.email.domain.exception.InvalidDraftReplyStatusException
 import com.gresk.modules.email.domain.model.EmailDraftReply;
 import com.gresk.modules.email.domain.model.EmailMessageId;
 import com.gresk.shared.domain.id.PromoterId;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -41,6 +42,11 @@ class DraftReplyControllerTest {
     @Mock private DiscardDraftUseCase      discardDraft;
 
     private MockMvc mvc;
+
+    @AfterEach
+    void cerrarSesion() {
+        SecurityContextHolder.clearContext();
+    }
 
     @BeforeEach
     void setUp() {

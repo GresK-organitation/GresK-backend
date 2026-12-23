@@ -8,6 +8,7 @@ import com.gresk.modules.email.domain.exception.ForbiddenEmailOperationException
 import com.gresk.modules.email.domain.model.EmailMessage;
 import com.gresk.modules.email.domain.model.EmailMessageId;
 import com.gresk.shared.domain.id.PromoterId;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -46,6 +47,11 @@ class EmailPanelControllerTest {
     @Mock private GetEmailThreadUseCase        emailThread;
 
     private MockMvc mvc;
+
+    @AfterEach
+    void cerrarSesion() {
+        SecurityContextHolder.clearContext();
+    }
 
     @BeforeEach
     void setUp() {
