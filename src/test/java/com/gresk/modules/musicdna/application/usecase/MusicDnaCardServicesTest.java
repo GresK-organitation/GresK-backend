@@ -47,6 +47,15 @@ class MusicDnaCardServicesTest {
     }
 
     @Test
+    void siLaCartaNoSePuedeGuardar_laImagenNoSeQuedaHuerfana() {
+        db.save(MusicDnaFixtures.dna(fan, 4));
+        db.cards.failure = new IllegalStateException("la base de datos no responde");
+        assertThatThrownBy(() -> generate.execute(fan)).isSameAs(db.cards.failure);
+        assertThat(images.uploads()).isEqualTo(1);
+        assertThat(images.stored()).isEmpty();
+    }
+
+    @Test
     void compartirUnaCarta() {
         db.save(MusicDnaFixtures.dna(fan, 4));
         share.execute(generate.execute(fan).shareToken(), "generic");

@@ -44,31 +44,6 @@ public class CloudinaryImageStorageAdapter implements ImageStoragePort {
     }
 
     @Override
-    public AssetId uploadBytes(byte[] content, String filename, String folder) {
-        if (content == null || content.length == 0) {
-            throw new InvalidFileException("El archivo está vacío.");
-        }
-
-        try {
-            Map<?, ?> result = cloudinary.uploader().upload(
-                    content,
-                    ObjectUtils.asMap(
-                            "folder", folder,
-                            "public_id", filename,
-                            "resource_type", "image",
-                            "overwrite", true,
-                            "invalidate", true
-                    )
-            );
-
-            String publicId = (String) result.get("public_id");
-            return AssetId.of(publicId);
-        } catch (IOException e) {
-            throw new ImageStorageException("Failed to upload image to Cloudinary", e);
-        }
-    }
-
-    @Override
     public void delete(AssetId assetId) {
         if (assetId == null || assetId.isEmpty()) return;
         try {

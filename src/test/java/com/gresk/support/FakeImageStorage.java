@@ -20,11 +20,6 @@ public class FakeImageStorage implements ImageStoragePort {
     }
 
     @Override
-    public AssetId uploadBytes(byte[] content, String filename, String folder) {
-        return store(folder);
-    }
-
-    @Override
     public void delete(AssetId assetId) {
         if (deleteFailure != null) throw deleteFailure;
         stored.remove(assetId.value());
