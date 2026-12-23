@@ -1,6 +1,7 @@
 package com.gresk.modules.discovery.integration;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.gresk.support.CommunityIntegrationTest;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
@@ -17,7 +18,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 
 /** El radar de conciertos cercanos: SQL propio sobre los eventos y la canción de Spotify de cada artista. */
-class NearbyRadarIT extends DiscoveryIntegrationTest {
+class NearbyRadarIT extends CommunityIntegrationTest {
 
     private static final Instant TOMORROW = Instant.now().plus(Duration.ofHours(20));
 

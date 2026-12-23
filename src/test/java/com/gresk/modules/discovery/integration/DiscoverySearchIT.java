@@ -1,6 +1,7 @@
 package com.gresk.modules.discovery.integration;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.gresk.support.CommunityIntegrationTest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -15,7 +16,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 
 /** La búsqueda de artistas y su ficha, que cruzan con SQL propio tablas de varios módulos. */
-class DiscoverySearchIT extends DiscoveryIntegrationTest {
+class DiscoverySearchIT extends CommunityIntegrationTest {
 
     private static final UUID FAN = UUID.randomUUID();
 

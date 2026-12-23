@@ -1,6 +1,7 @@
 package com.gresk.modules.discovery.integration;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.gresk.support.CommunityIntegrationTest;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
@@ -14,7 +15,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
 /** El registro personal de artistas descubiertos. */
-class UserDiscoveriesIT extends DiscoveryIntegrationTest {
+class UserDiscoveriesIT extends CommunityIntegrationTest {
 
     private static final String URL = "/api/v1/users/me/discoveries";
 

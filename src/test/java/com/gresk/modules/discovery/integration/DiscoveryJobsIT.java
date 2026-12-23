@@ -3,6 +3,7 @@ package com.gresk.modules.discovery.integration;
 import com.gresk.modules.discovery.application.usecase.EnrichArtistsWithMusicBrainzUseCase;
 import com.gresk.modules.discovery.application.usecase.RecalculateAllDiscoveryProfilesUseCase;
 import com.gresk.modules.discovery.application.usecase.RefreshUpcomingEventFlagsUseCase;
+import com.gresk.support.CommunityIntegrationTest;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -19,7 +20,7 @@ import static com.gresk.support.ExternalServices.HTTP;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /** Los tres jobs que mantienen el perfil de descubrimiento, contra PostgreSQL. */
-class DiscoveryJobsIT extends DiscoveryIntegrationTest {
+class DiscoveryJobsIT extends CommunityIntegrationTest {
 
     @Autowired private RecalculateAllDiscoveryProfilesUseCase recalculate;
     @Autowired private RefreshUpcomingEventFlagsUseCase refresh;

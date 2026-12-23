@@ -1,6 +1,7 @@
 package com.gresk.modules.discovery.integration;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.gresk.support.CommunityIntegrationTest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -15,7 +16,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
 /** Los votos de «Bring Them» por HTTP contra PostgreSQL. */
-class DemandVotingIT extends DiscoveryIntegrationTest {
+class DemandVotingIT extends CommunityIntegrationTest {
 
     private UUID artist;
 
