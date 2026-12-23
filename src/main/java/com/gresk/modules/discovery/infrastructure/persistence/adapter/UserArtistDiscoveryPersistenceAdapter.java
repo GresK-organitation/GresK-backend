@@ -5,20 +5,25 @@ import com.gresk.modules.discovery.domain.port.out.UserArtistDiscoveryRepository
 import com.gresk.modules.discovery.infrastructure.persistence.entity.UserArtistDiscoveryEntity;
 import com.gresk.modules.discovery.infrastructure.persistence.mapper.UserArtistDiscoveryEntityMapper;
 import com.gresk.modules.discovery.infrastructure.persistence.repository.UserArtistDiscoveryJpaRepository;
+import com.gresk.shared.domain.PageQuery;
+import com.gresk.shared.domain.PageResult;
 import com.gresk.shared.domain.id.ArtistId;
 import com.gresk.shared.domain.id.UserId;
+import com.gresk.shared.infrastructure.persistence.Pages;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
-import java.util.List;
 import java.util.Optional;
 
 @Repository
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
 public class UserArtistDiscoveryPersistenceAdapter implements UserArtistDiscoveryRepository {
+
+    private static final Sort NEWEST_FIRST = Sort.by("discoveredAt").descending().and(Sort.by("id"));
 
     private final UserArtistDiscoveryJpaRepository jpa;
     private final UserArtistDiscoveryEntityMapper mapper;
@@ -36,8 +41,8 @@ public class UserArtistDiscoveryPersistenceAdapter implements UserArtistDiscover
     }
 
     @Override
-    public List<UserArtistDiscovery> findAllByUser(UserId userId) {
-        return jpa.findByUserIdOrderByDiscoveredAtDesc(userId.value()).stream().map(mapper::toDomain).toList();
+    public PageResult<UserArtistDiscovery> findByUser(UserId userId, PageQuery page) {
+        return Pages.toResult(jpa.findByUserId(userId.value(), Pages.toPageable(page, NEWEST_FIRST)), page, mapper::toDomain);
     }
 
     @Override

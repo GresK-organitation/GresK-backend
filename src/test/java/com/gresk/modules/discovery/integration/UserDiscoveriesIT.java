@@ -1,16 +1,20 @@
 package com.gresk.modules.discovery.integration;
 
 import com.gresk.support.CommunityIntegrationTest;
+import com.gresk.support.Concurrently;
 import com.fasterxml.jackson.databind.JsonNode;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
+import java.util.Collections;
+import java.util.List;
 import java.util.UUID;
 
 import static com.gresk.support.Callers.fan;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
@@ -54,6 +58,21 @@ class UserDiscoveriesIT extends CommunityIntegrationTest {
                 INSERT INTO passport_stamps (id, user_id, ticket_id, event_id, venue_capacity_snapshot, event_date)
                 VALUES (?, ?, ?, ?, 100, now() + interval '1 hour')""", UUID.randomUUID(), fan, UUID.randomUUID(), event);
         assertThat(expect(register(artist, "FICHA"), 200).get("earlyStamp").asText()).isEqualTo("ATTENDED");
+    }
+
+    @Test
+    void laListaVaPorPaginasYLosUltimosPrimero() throws Exception {
+        for (String name : List.of("Primera", "Segunda", "Tercera")) expect(register(artist(name), "SAVE"), 201);
+        JsonNode page = expect(get(URL).param("size", "2").with(fan(fan)), 200);
+        assertThat(page.get("total").asInt()).isEqualTo(3);
+        assertThat(page.get("content")).extracting(item -> item.get("artistName").asText()).containsExactly("Tercera", "Segunda");
+    }
+
+    @Test
+    void variosToquesALaVez_apuntanUnSoloDescubrimiento() throws Exception {
+        UUID artist = artist("Mourn");
+        assertThat(Concurrently.run(Collections.nCopies(5, statusOf(register(artist, "SAVE"))))).containsOnlyOnce(201).containsOnly(200, 201);
+        assertThat(sourcesOf(artist)).isEqualTo(1);
     }
 
     @Test

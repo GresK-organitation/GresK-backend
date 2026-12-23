@@ -8,9 +8,11 @@ import com.gresk.modules.discovery.domain.model.collection.DiscoverySource;
 import com.gresk.modules.discovery.infrastructure.web.dto.RegisterDiscoveryRequest;
 import com.gresk.modules.discovery.infrastructure.web.dto.UserDiscoveryResponse;
 import com.gresk.modules.discovery.infrastructure.web.mapper.DiscoveryWebMapper;
+import com.gresk.shared.domain.PageQuery;
 import com.gresk.shared.domain.id.ArtistId;
 import com.gresk.shared.domain.id.UserId;
 import com.gresk.shared.infrastructure.security.SecurityContextService;
+import com.gresk.shared.infrastructure.web.PageResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -25,11 +27,11 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.net.URI;
-import java.util.List;
 import java.util.UUID;
 
 @RestController
@@ -61,8 +63,8 @@ public class UserDiscoveryController {
     @GetMapping
     @Operation(summary = "Los artistas que he descubierto", description = "Los últimos primero, con el sello «Lo viste antes».")
     @ApiResponse(responseCode = "200", description = "Vacío si aún no he descubierto a nadie")
-    public List<UserDiscoveryResponse> list() {
-        return listDiscoveries.execute(currentUser()).stream().map(mapper::toResponse).toList();
+    public PageResponse<UserDiscoveryResponse> list(@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
+        return PageResponse.of(listDiscoveries.execute(currentUser(), PageQuery.of(page, size)).map(mapper::toResponse));
     }
 
     @DeleteMapping("/{artistId}/sources/{source}")
