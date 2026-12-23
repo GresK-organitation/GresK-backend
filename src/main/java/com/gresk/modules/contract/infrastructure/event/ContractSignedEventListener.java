@@ -1,8 +1,7 @@
 package com.gresk.modules.contract.infrastructure.event;
 
-import com.gresk.modules.agenda.application.command.CreateAgendaEntryCommand;
-import com.gresk.modules.agenda.application.usecase.CreateAgendaEntryUseCase;
-import com.gresk.modules.agenda.domain.model.EntryType;
+import com.gresk.modules.agenda.api.AgendaApi;
+import com.gresk.modules.agenda.api.NewTask;
 import com.gresk.modules.contract.domain.model.ContractType;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -17,7 +16,7 @@ import java.time.Instant;
 @RequiredArgsConstructor
 public class ContractSignedEventListener implements ApplicationListener<ContractSignedEvent> {
 
-    private final CreateAgendaEntryUseCase createAgendaEntryUseCase;
+    private final AgendaApi agenda;
 
     @Override
     @Async
@@ -29,20 +28,8 @@ public class ContractSignedEventListener implements ApplicationListener<Contract
             String description = "Contrato de actuación firmado con " + event.getPartyBName()
                     + (event.getFeeAmount() != null ? ". Caché: " + event.getFeeAmount() + " EUR" : "");
 
-            createAgendaEntryUseCase.execute(new CreateAgendaEntryCommand(
-                    event.getPromoterId().toString(),
-                    EntryType.TASK,
-                    "Contrato firmado: " + event.getReferenceNumber(),
-                    description,
-                    Instant.now(),
-                    null,
-                    false,
-                    "#2E7D32",
-                    "Contrato",
-                    null,
-                    null,
-                    null
-            ));
+            agenda.addTask(new NewTask(event.getPromoterId().value(), "Contrato firmado: " + event.getReferenceNumber(), description,
+                    Instant.now(), "#2E7D32", "Contrato"));
         } catch (Exception e) {
             log.warn("Failed to create agenda entry for signed contract {}: {}",
                     event.getReferenceNumber(), e.getMessage());

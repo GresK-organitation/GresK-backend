@@ -4,5 +4,6 @@ import com.gresk.modules.agenda.application.command.CompleteCalendarConnectionCo
 import com.gresk.modules.agenda.domain.model.CalendarSyncAccount;
 
 public interface CompleteCalendarConnectionUseCase {
+
     CalendarSyncAccount execute(CompleteCalendarConnectionCommand command);
 }

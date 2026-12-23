@@ -2,10 +2,14 @@ package com.gresk.modules.agenda.domain.port.out;
 
 import com.gresk.modules.agenda.domain.model.AgendaEntry;
 import com.gresk.modules.agenda.domain.model.AgendaEntryId;
+import com.gresk.modules.agenda.domain.model.CalendarSyncAccountId;
+import com.gresk.modules.agenda.domain.model.valueobject.AgendaPeriod;
 import com.gresk.shared.domain.id.PromoterId;
 
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 public interface AgendaEntryRepository {
@@ -14,32 +18,32 @@ public interface AgendaEntryRepository {
 
     Optional<AgendaEntry> findById(AgendaEntryId id);
 
-    /** Entradas simples (sin recurrencia) cuyo start_at cae dentro del rango. */
-    List<AgendaEntry> findSimpleByPromoterAndDateRange(PromoterId promoterId, Instant from, Instant to);
+    Optional<AgendaEntry> findByIdAndPromoter(AgendaEntryId id, PromoterId promoterId);
 
-    /**
-     * Entradas maestras recurrentes (series_id IS NULL, recurrence_frequency IS NOT NULL)
-     * cuya serie podría tener ocurrencias en [from, to].
-     */
-    List<AgendaEntry> findMastersWithPotentialOccurrences(PromoterId promoterId, Instant from, Instant to);
+    List<AgendaEntry> findAll(Collection<AgendaEntryId> ids);
 
-    /** Excepciones (sobreescrituras o cancelaciones) de una serie concreta. */
-    List<AgendaEntry> findExceptionsBySeriesId(AgendaEntryId seriesId);
+    /** Las que se pintan tal cual: las que no se repiten y las que sustituyen a una repetición. No incluye las borradas. */
+    List<AgendaEntry> findSingle(PromoterId promoterId, AgendaPeriod period);
 
-    /**
-     * Excepciones de la serie con exception_date >= fromDate.
-     * Usado en la operación THIS_AND_FOLLOWING para limpiar excepciones futuras.
-     */
-    List<AgendaEntry> findExceptionsBySeriesIdFromDate(AgendaEntryId seriesId, Instant fromDate);
+    /** Las series que pueden tener alguna repetición en el periodo. */
+    List<AgendaEntry> findSeries(PromoterId promoterId, AgendaPeriod period);
 
-    void deleteById(AgendaEntryId id);
+    /** Qué repeticiones de esas series se han cambiado o borrado. */
+    Map<AgendaEntryId, List<Instant>> findReplacedOccurrences(Collection<AgendaEntryId> seriesIds);
 
-    /** Elimina todas las excepciones de la serie cuya exception_date >= fromDate. */
-    void deleteExceptionsBySeriesIdFromDate(AgendaEntryId seriesId, Instant fromDate);
+    /** Las que no se repiten y todavía no están en ese calendario externo, por fecha y como mucho {@code limit}. */
+    List<AgendaEntry> findNotIn(CalendarSyncAccountId accountId, PromoterId promoterId, AgendaPeriod period, int limit);
 
-    /** Elimina todas las excepciones de una serie (clean slate para edición ALL). */
-    void deleteAllExceptionsBySeriesId(AgendaEntryId seriesId);
+    /** Las que hay que recordar ya: ni avisadas, ni completadas, ni borradas. Deja fuera las que empezaron antes de {@code startedAfter}. */
+    List<AgendaEntry> findDueReminders(Instant now, Instant startedAfter, int limit);
 
-    /** Entradas pendientes de enviar recordatorio (para el scheduler). */
-    List<AgendaEntry> findPendingReminders(Instant now);
+    /** Si es una serie, se lleva sus excepciones. */
+    void delete(AgendaEntryId id);
+
+    /** Deja como estaban las repeticiones cambiadas o borradas de una serie en {@code [from, to)}. */
+    void deleteReplacedOccurrences(AgendaEntryId seriesId, Instant from, Instant to);
+
+    default void deleteReplacedOccurrences(AgendaEntryId seriesId, Instant from) {
+        deleteReplacedOccurrences(seriesId, from, Instant.parse("9999-12-31T00:00:00Z"));
+    }
 }

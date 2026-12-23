@@ -27,7 +27,6 @@
 		<archunit.version>1.4.1</archunit.version>
 		<google-api-client.version>2.8.0</google-api-client.version>
 		<google-api-gmail.version>v1-rev20260525-2.0.0</google-api-gmail.version>
-		<google-api-calendar.version>v3-rev20260708-2.0.0</google-api-calendar.version>
 		<google-auth.version>1.47.0</google-auth.version>
 		<!-- 2.3.0 falla al arrancar sin RxJava3 en el classpath (introspección de
 		     FallbackConfigurationOnMissingBean); 2.2.0 no tiene ese problema -->
@@ -249,15 +248,6 @@
 			<groupId>com.google.auth</groupId>
 			<artifactId>google-auth-library-oauth2-http</artifactId>
 			<version>${google-auth.version}</version>
-		</dependency>
-
-		<!-- Agenda: sync bidireccional con Google Calendar. Outlook/Microsoft Graph se
-		     implementa con HttpClient + Jackson (REST plano) en vez del SDK microsoft-graph,
-		     así que no añade dependencias nuevas. -->
-		<dependency>
-			<groupId>com.google.apis</groupId>
-			<artifactId>google-api-services-calendar</artifactId>
-			<version>${google-api-calendar.version}</version>
 		</dependency>
 
 		<!-- Email Intelligence Engine: resiliencia para la capa Claude -->

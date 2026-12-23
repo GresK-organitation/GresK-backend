@@ -17,7 +17,7 @@ import static com.github.tomakehurst.wiremock.core.WireMockConfiguration.options
 
 /**
  * Dobles de los servicios externos con URL configurable, compartidos por toda la suite:
- * WireMock hace de Spotify, MusicBrainz, Bandsintown, Ollama, Anthropic y Cloudinary, y GreenMail de
+ * WireMock hace de Spotify, MusicBrainz, Bandsintown, Google Calendar, Outlook, Ollama, Anthropic y Cloudinary, y GreenMail de
  * servidor SMTP. Lo que un test no programe en {@link #HTTP} responde 404: nada sale a Internet.
  */
 @TestConfiguration(proxyBeanMethods = false)
@@ -48,6 +48,10 @@ public class ExternalServices {
         registry.add("spotify.api-url", () -> HTTP.baseUrl() + "/spotify");
         registry.add("musicbrainz.api-url", () -> HTTP.baseUrl() + "/musicbrainz");
         registry.add("bandsintown.api-url", () -> HTTP.baseUrl() + "/bandsintown");
+        registry.add("gresk.agenda.google-calendar.api-url", () -> HTTP.baseUrl() + "/google");
+        registry.add("gresk.agenda.google-calendar.oauth-url", () -> HTTP.baseUrl() + "/google-oauth");
+        registry.add("gresk.agenda.outlook.graph-url", () -> HTTP.baseUrl() + "/graph");
+        registry.add("gresk.agenda.outlook.login-url", () -> HTTP.baseUrl() + "/microsoft");
         registry.add("spring.ai.ollama.base-url", () -> HTTP.baseUrl() + "/ollama");
         registry.add("spring.ai.anthropic.base-url", () -> HTTP.baseUrl() + "/anthropic");
         registry.add("spring.mail.host", () -> SMTP.getSmtp().getBindTo());

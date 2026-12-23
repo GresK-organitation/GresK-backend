@@ -1,22 +1,10 @@
 package com.gresk.modules.agenda.application.command;
 
-import com.gresk.modules.agenda.domain.model.EntryType;
-import com.gresk.modules.agenda.domain.model.EntityReference;
-import com.gresk.modules.agenda.domain.model.RecurrenceRule;
+import com.gresk.modules.agenda.domain.model.valueobject.EntryDetails;
+import com.gresk.modules.agenda.domain.model.valueobject.EntryType;
+import com.gresk.modules.agenda.domain.model.valueobject.RecurrenceRule;
 
-import java.time.Instant;
+import java.util.UUID;
 
-public record CreateAgendaEntryCommand(
-        String      promoterId,
-        EntryType   type,
-        String      title,
-        String      description,
-        Instant     startAt,
-        Instant     endAt,
-        boolean     allDay,
-        String      color,
-        String      label,
-        EntityReference linkedEntity,
-        RecurrenceRule  recurrenceRule,
-        Integer     reminderMinutesBefore
-) {}
+/** @param recurrence {@code null} si no se repite */
+public record CreateAgendaEntryCommand(UUID promoterId, EntryType type, EntryDetails details, RecurrenceRule recurrence) {}

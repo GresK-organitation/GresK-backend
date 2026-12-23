@@ -1,22 +1,16 @@
 package com.gresk.modules.agenda.application.command;
 
-import com.gresk.modules.agenda.domain.model.EntityReference;
-import com.gresk.modules.agenda.domain.model.UpdateScope;
+import com.gresk.modules.agenda.domain.exception.OccurrenceDateRequiredException;
+import com.gresk.modules.agenda.domain.model.valueobject.EntryDetails;
+import com.gresk.modules.agenda.domain.model.valueobject.UpdateScope;
 
 import java.time.Instant;
+import java.util.UUID;
 
-public record UpdateAgendaEntryCommand(
-        String      entryId,
-        String      promoterId,
-        UpdateScope scope,
-        Instant     occurrenceDate,   // fecha de la ocurrencia a modificar (THIS_ONLY / THIS_AND_FOLLOWING)
-        String      title,
-        String      description,
-        Instant     startAt,
-        Instant     endAt,
-        boolean     allDay,
-        String      color,
-        String      label,
-        EntityReference linkedEntity,
-        Integer     reminderMinutesBefore
-) {}
+/** @param occurrence la repetición desde la que se cambia; no hace falta con {@code ALL} */
+public record UpdateAgendaEntryCommand(UUID entryId, UUID promoterId, UpdateScope scope, Instant occurrence, EntryDetails details) {
+
+    public UpdateAgendaEntryCommand {
+        if (scope != UpdateScope.ALL && occurrence == null) throw new OccurrenceDateRequiredException();
+    }
+}

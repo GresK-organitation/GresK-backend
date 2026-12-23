@@ -1,5 +1,10 @@
 package com.gresk.modules.agenda.integration;
 
+import com.gresk.modules.agenda.application.port.in.SendRemindersUseCase;
+import org.springframework.beans.factory.annotation.Autowired;
+import com.icegreen.greenmail.util.GreenMailUtil;
+import com.gresk.support.ExternalServices;
+import java.util.Arrays;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.gresk.support.CommunityIntegrationTest;
 import org.junit.jupiter.api.DisplayName;
@@ -26,6 +31,8 @@ class AgendaEntriesIT extends CommunityIntegrationTest {
     private static final UUID OTHER = UUID.fromString("11111111-1111-1111-1111-111111111102");
     private static final String ENTRIES = "/api/v1/agenda/entries";
 
+    @Autowired private SendRemindersUseCase sendReminders;
+
     @Test
     @DisplayName("Una tarea se crea, se edita, se completa y se borra")
     void tarea() throws Exception {
@@ -37,7 +44,7 @@ class AgendaEntriesIT extends CommunityIntegrationTest {
         assertThat(expect(patch(url + "/complete").with(promoter(PROMOTER)), 200).get("completed").asBoolean()).isTrue();
         assertThat(expect(patch(url + "/complete").with(promoter(PROMOTER)), 422).get("code").asText()).isEqualTo("INVALID_AGENDA_ENTRY");
 
-        expect(get(url).with(promoter(OTHER)), 403);
+        expect(get(url).with(promoter(OTHER)), 404);
         expect(delete(url).with(promoter(PROMOTER)), 204);
         assertThat(expect(get(url).with(promoter(PROMOTER)), 404).get("code").asText()).isEqualTo("AGENDA_ENTRY_NOT_FOUND");
     }
@@ -92,6 +99,31 @@ class AgendaEntriesIT extends CommunityIntegrationTest {
         expect(send(post(ENTRIES), "{\"type\":\"APPOINTMENT\",\"title\":\"Sin hora\"}"), 422);
         expect(send(post(ENTRIES), """
                 {"type":"APPOINTMENT","title":"Al revés","startAt":"2033-01-10T10:00:00Z","endAt":"2033-01-10T09:00:00Z"}"""), 422);
+    }
+
+    @Test
+    @DisplayName("Cambiar dos veces el mismo día deja solo el último cambio")
+    void mismoDiaDosVeces() throws Exception {
+        String url = ENTRIES + "/" + create("""
+                {"type":"TASK","title":"Diaria","startAt":"2033-08-01T09:00:00Z","recurrenceFrequency":"WEEKLY","recurrenceCount":7,
+                 "recurrenceByDay":["MONDAY","TUESDAY","WEDNESDAY","THURSDAY","FRIDAY","SATURDAY","SUNDAY"]}""");
+        for (String title : List.of("Primero", "Segundo")) {
+            expect(send(put(url).param("scope", "THIS_ONLY").param("occurrenceDate", "2033-08-03T09:00:00Z"),
+                    "{\"title\":\"" + title + "\",\"startAt\":\"2033-08-03T12:00:00Z\"}"), 200);
+        }
+        assertThat(view("2033-08-01", "2033-08-31", "TASK").findValuesAsText("title")).hasSize(7).contains("Segundo").doesNotContain("Primero");
+    }
+
+    @Test
+    @DisplayName("Un recordatorio llega por correo una sola vez")
+    void recordatorio() throws Exception {
+        jdbc.update("UPDATE promoters SET email = 'recordatorios@example.com' WHERE id = ?", PROMOTER);
+        create("{\"type\":\"REMINDER\",\"title\":\"Prueba de sonido\",\"reminderMinutesBefore\":60,\"startAt\":\""
+                + Instant.now().plusSeconds(600) + "\"}");
+        sendReminders.execute();
+        sendReminders.execute();
+        assertThat(Arrays.stream(ExternalServices.SMTP.getReceivedMessages()).map(GreenMailUtil::getBody)
+                .filter(body -> body.contains("Prueba de sonido"))).hasSize(1);
     }
 
     private String create(String body) throws Exception {

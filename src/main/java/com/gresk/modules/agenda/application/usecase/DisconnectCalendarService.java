@@ -1,39 +1,35 @@
 package com.gresk.modules.agenda.application.usecase;
 
-import com.gresk.modules.agenda.application.command.DisconnectCalendarCommand;
 import com.gresk.modules.agenda.application.port.in.DisconnectCalendarUseCase;
-import com.gresk.modules.agenda.domain.exception.CalendarAccountNotFoundException;
 import com.gresk.modules.agenda.domain.model.CalendarSyncAccount;
-import com.gresk.modules.agenda.domain.model.CalendarSyncAccountId;
-import com.gresk.modules.agenda.domain.port.out.CalendarSyncAccountRepository;
-import com.gresk.modules.agenda.domain.port.out.OAuthCalendarClientPort;
-import com.gresk.shared.domain.id.PromoterId;
+import com.gresk.modules.agenda.domain.port.out.ExternalCalendarPort;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
+import java.util.UUID;
+
+/** Primero se olvida aquí. Que el proveedor no conteste no puede impedir desconectar. */
+@Slf4j
 @Service
 @RequiredArgsConstructor
-@Transactional
 public class DisconnectCalendarService implements DisconnectCalendarUseCase {
 
-    private final CalendarSyncAccountRepository accountRepository;
-    private final CalendarProviderAdapterResolver adapterResolver;
+    private final CalendarAccounts accounts;
+    private final CalendarProviders providers;
 
     @Override
-    public void execute(DisconnectCalendarCommand command) {
-        CalendarSyncAccountId id = CalendarSyncAccountId.of(command.calendarSyncAccountId());
-        CalendarSyncAccount account = accountRepository.findById(id)
-                .orElseThrow(() -> new CalendarAccountNotFoundException(command.calendarSyncAccountId()));
-        if (!account.getPromoterId().equals(PromoterId.of(command.promoterId()))) {
-            throw new CalendarAccountNotFoundException(command.calendarSyncAccountId());
+    public void execute(UUID accountId, UUID promoterId) {
+        CalendarSyncAccount before = accounts.find(accountId, promoterId);
+        accounts.change(before.getId(), CalendarSyncAccount::disconnect);
+        if (before.getTokens() == null) return;
+        try {
+            ExternalCalendarPort calendar = providers.get(before.getProvider());
+            if (before.getWatchChannel() != null) calendar.stopWatching(before.getTokens(), before.getWatchChannel());
+            calendar.revoke(before.getTokens());
+        } catch (RuntimeException e) {
+            log.warn("La cuenta de calendario {} se ha desconectado sin poder retirar el permiso en {}: {}", accountId, before.getProvider(),
+                    e.getMessage());
         }
-
-        OAuthCalendarClientPort oAuthClient = adapterResolver.oAuthClientFor(account.getProvider());
-        if (account.getTokenRef() != null) {
-            oAuthClient.revoke(account.getTokenRef());
-        }
-        account.disconnect();
-        accountRepository.save(account);
     }
 }

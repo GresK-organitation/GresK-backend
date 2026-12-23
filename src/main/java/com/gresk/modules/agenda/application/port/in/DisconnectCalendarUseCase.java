@@ -1,7 +1,8 @@
 package com.gresk.modules.agenda.application.port.in;
 
-import com.gresk.modules.agenda.application.command.DisconnectCalendarCommand;
+import java.util.UUID;
 
 public interface DisconnectCalendarUseCase {
-    void execute(DisconnectCalendarCommand command);
+
+    void execute(UUID accountId, UUID promoterId);
 }

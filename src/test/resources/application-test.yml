@@ -49,6 +49,9 @@ bandsintown:
   app-id: test
 
 gresk:
+  agenda:
+    google-calendar: { client-id: test, client-secret: test, webhook-url: "https://api.example.com/google" }
+    outlook:         { client-id: test, client-secret: test, webhook-url: "https://api.example.com/outlook" }
   scheduling:
     enabled: false   # los tests lanzan los casos de uso a mano; un job a destiempo los haría inestables
   rate-limit:

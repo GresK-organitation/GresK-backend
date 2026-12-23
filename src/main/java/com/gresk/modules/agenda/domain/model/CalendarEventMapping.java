@@ -1,21 +1,29 @@
 package com.gresk.modules.agenda.domain.model;
 
-import java.time.Instant;
-import java.util.UUID;
+import com.gresk.modules.agenda.domain.model.valueobject.ExternalEvent;
 
-/** Bookkeeping de sincronización incremental (etag/updated inspirado en Google Calendar API). */
-public record CalendarEventMapping(UUID localEntryId, LocalEntryType localType, String externalEventId,
-                                    String externalEtag, Instant lastPushedAt, Instant lastPulledAt) {
+import java.time.Instant;
+import java.util.Objects;
+
+/**
+ * Qué evento del calendario externo es cada entrada de la agenda.
+ *
+ * @param externalVersion la última que hemos visto: si vuelve igual, no hay nada que traer
+ */
+public record CalendarEventMapping(CalendarSyncAccountId accountId, AgendaEntryId entryId, String externalEventId, String externalVersion,
+                                   Instant lastPushedAt, Instant lastPulledAt) {
 
     public CalendarEventMapping {
-        if (localEntryId == null) {
-            throw new IllegalArgumentException("CalendarEventMapping localEntryId must not be null");
-        }
-        if (localType == null) {
-            throw new IllegalArgumentException("CalendarEventMapping localType must not be null");
-        }
-        if (externalEventId == null || externalEventId.isBlank()) {
-            throw new IllegalArgumentException("CalendarEventMapping externalEventId must not be blank");
-        }
+        Objects.requireNonNull(accountId, "accountId");
+        Objects.requireNonNull(entryId, "entryId");
+        Objects.requireNonNull(externalEventId, "externalEventId");
+    }
+
+    public boolean isSameVersion(ExternalEvent event) {
+        return event.version() != null && event.version().equals(externalVersion);
+    }
+
+    public CalendarEventMapping pulled(String version, Instant now) {
+        return new CalendarEventMapping(accountId, entryId, externalEventId, version, lastPushedAt, now);
     }
 }

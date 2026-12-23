@@ -33,6 +33,14 @@ spring:
             read-timeout: ${MUSICBRAINZ_READ_TIMEOUT_MS:8000}
           google-places-api:
             read-timeout: ${GOOGLE_PLACES_READ_TIMEOUT_MS:3000}
+          google-calendar-api:
+            read-timeout: ${CALENDAR_READ_TIMEOUT_MS:10000}
+          google-oauth:
+            read-timeout: ${CALENDAR_READ_TIMEOUT_MS:10000}
+          outlook-api:
+            read-timeout: ${CALENDAR_READ_TIMEOUT_MS:10000}
+          microsoft-oauth:
+            read-timeout: ${CALENDAR_READ_TIMEOUT_MS:10000}
   servlet:
     multipart:
       max-file-size: 25MB       # adjuntos de las respuestas por email
@@ -76,6 +84,10 @@ spring:
           auth: true
           starttls:
             enable: true
+          # ms; por defecto JavaMail espera sin límite
+          connectiontimeout: 5000
+          timeout: 10000
+          writetimeout: 10000
 
   # ── Email Intelligence Engine: modelos del pipeline híbrido ─────────────────
   ai:
@@ -215,12 +227,16 @@ gresk:
       client-secret: ${GOOGLE_CALENDAR_CLIENT_SECRET:}
       redirect-uri: ${APP_BASE_URL:http://localhost:8080}/api/v1/agenda/calendar-sync/google/callback
       webhook-url: ${GOOGLE_CALENDAR_WEBHOOK_URL:}
+      api-url: https://www.googleapis.com
+      oauth-url: https://oauth2.googleapis.com
     outlook:
       client-id: ${OUTLOOK_CLIENT_ID:}
       client-secret: ${OUTLOOK_CLIENT_SECRET:}
       tenant-id: ${OUTLOOK_TENANT_ID:common}
       redirect-uri: ${APP_BASE_URL:http://localhost:8080}/api/v1/agenda/calendar-sync/outlook/callback
       webhook-url: ${OUTLOOK_WEBHOOK_URL:}
+      graph-url: https://graph.microsoft.com/v1.0
+      login-url: https://login.microsoftonline.com
     calendar-sync:
       encryption-key: ${CALENDAR_TOKEN_ENCRYPTION_KEY:}   # 256-bit en base64 (openssl rand -base64 32)
 
@@ -265,6 +281,10 @@ resilience4j:
         base-config: external
       googlePlaces:
         base-config: external
+      googleCalendar:
+        base-config: external
+      outlook:
+        base-config: external
       musicbrainz:
         base-config: external
         minimum-number-of-calls: 3
@@ -297,6 +317,10 @@ resilience4j:
       bandsintown:
         base-config: external
       googlePlaces:
+        base-config: external
+      googleCalendar:
+        base-config: external
+      outlook:
         base-config: external
       musicbrainz:
         base-config: external

@@ -1,11 +1,16 @@
 package com.gresk.modules.agenda.application.query;
 
-import java.time.Instant;
-import java.util.Set;
+import com.gresk.modules.agenda.application.dto.AgendaItemType;
+import com.gresk.modules.agenda.domain.model.valueobject.AgendaPeriod;
 
-public record AgendaViewQuery(
-        String      promoterId,
-        Instant     from,
-        Instant     to,
-        Set<String> types   // TASK | APPOINTMENT | REMINDER | GRESK_EVENT; null/vacío = todos
-) {}
+import java.util.EnumSet;
+import java.util.Set;
+import java.util.UUID;
+
+/** @param types vacío para todos */
+public record AgendaViewQuery(UUID promoterId, AgendaPeriod period, Set<AgendaItemType> types) {
+
+    public AgendaViewQuery {
+        types = types == null || types.isEmpty() ? EnumSet.allOf(AgendaItemType.class) : Set.copyOf(types);
+    }
+}

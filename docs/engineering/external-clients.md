@@ -1,7 +1,7 @@
 # Clientes externos compartidos
 
 Spotify, Bandsintown y MusicBrainz viven en `com.gresk.shared.infrastructure.<proveedor>`. Google Places solo lo usa `venue` y
-vive en ese módulo, con la misma protección. Los módulos usan siempre
+vive en ese módulo, con la misma protección, igual que Google Calendar y Microsoft Graph en `agenda`. Los módulos usan siempre
 `SpotifyClient`, `BandsintownClient` y `MusicBrainzClient`; las interfaces Feign (`*ApiClient`) son un detalle interno,
 porque son los `*Client` los que ponen reintento, circuit breaker y caché.
 
@@ -13,9 +13,12 @@ porque son los `*Client` los que ponen reintento, circuit breaker y caché.
 | Bandsintown | 2 s | 5 s | 1, tras 300 ms | Igual que Spotify | No: solo la usa un job que guarda la evolución |
 | MusicBrainz | 2 s | 8 s | 1, tras 1 s, y como mucho 1 petición por segundo | 50 % de 6 llamadas (mínimo 3), abierto 5 min | No: el resultado se guarda en el perfil del artista |
 | Google Places | 2 s | 3 s | 1, tras 300 ms | Igual que Spotify | No |
+| Google Calendar | 2 s | 10 s | 1, tras 300 ms, salvo canjear el código OAuth y abrir un canal | Igual que Spotify | No |
+| Microsoft Graph | 2 s | 10 s | Igual que Google Calendar | Igual que Spotify | No |
 
 - Los tiempos límite se cambian con `EXTERNAL_CONNECT_TIMEOUT_MS`, `EXTERNAL_READ_TIMEOUT_MS`, `SPOTIFY_READ_TIMEOUT_MS`,
-  `BANDSINTOWN_READ_TIMEOUT_MS`, `MUSICBRAINZ_READ_TIMEOUT_MS` y `GOOGLE_PLACES_READ_TIMEOUT_MS`. El resto está en `resilience4j` de `application.yml`.
+  `BANDSINTOWN_READ_TIMEOUT_MS`, `MUSICBRAINZ_READ_TIMEOUT_MS`,
+  `GOOGLE_PLACES_READ_TIMEOUT_MS` y `CALENDAR_READ_TIMEOUT_MS`. El resto está en `resilience4j` de `application.yml`.
 - Se reintentan los 5xx, los tiempos agotados y los cortes de conexión. Un 429 no se reintenta, pero cuenta para abrir el circuito.
 - Un 4xx (por ejemplo, un artista que no existe) ni se reintenta ni cuenta como fallo del proveedor.
 - Si Spotify rechaza el token con un 401, se pide otro y se repite la llamada una vez.
@@ -23,7 +26,8 @@ porque son los `*Client` los que ponen reintento, circuit breaker y caché.
 
 ## Qué pasa cuando un proveedor no responde
 
-Ninguno es imprescindible: el usuario nunca recibe un error por su culpa.
+Ninguno es imprescindible: el usuario nunca recibe un error por su culpa, salvo cuando pide justo eso (conectar o sincronizar su
+calendario).
 
 | Dónde | Proveedor | Comportamiento degradado |
 |---|---|---|
@@ -34,5 +38,7 @@ Ninguno es imprescindible: el usuario nunca recibe un error por su culpa.
 | Job de métricas de artistas | Spotify | Ese artista se queda sin foto de ese día; el job sigue con el siguiente |
 | Job de tracción | Bandsintown | Ese artista se queda sin foto de ese día; el job sigue con el siguiente |
 | Job de enriquecimiento de perfiles | MusicBrainz | El artista no se enriquece y se vuelve a intentar en la siguiente ejecución |
+| Job de calendarios | Google Calendar, Graph | La cuenta queda en `ERROR` y se vuelve a intentar a los 15 minutos |
+| Sincronizar ahora, conectar un calendario | Google Calendar, Graph | 502 `CALENDAR_PROVIDER_FAILED`; al conectar, la web enseña el error |
 
-Los tests están en `ExternalClientsTest`, con WireMock y la configuración real de `application.yml`.
+Los tests están en `ExternalClientsTest` y `CalendarAdaptersTest`, con WireMock y la configuración real de `application.yml`.

@@ -1,209 +1,139 @@
 package com.gresk.modules.agenda.domain.model;
 
+import com.gresk.modules.agenda.domain.exception.CalendarAccountAlreadyConnectedException;
+import com.gresk.modules.agenda.domain.exception.CalendarSyncInProgressException;
 import com.gresk.modules.agenda.domain.exception.CalendarSyncNotConnectedException;
-import com.gresk.modules.agenda.domain.exception.InvalidCalendarSyncStateException;
+import com.gresk.modules.agenda.domain.model.valueobject.CalendarProvider;
+import com.gresk.modules.agenda.domain.model.valueobject.OAuthTokenRef;
+import com.gresk.modules.agenda.domain.model.valueobject.SyncFailure;
+import com.gresk.modules.agenda.domain.model.valueobject.SyncStatus;
+import com.gresk.modules.agenda.domain.model.valueobject.WatchChannel;
 import com.gresk.shared.domain.id.PromoterId;
+import lombok.Builder;
+import lombok.Getter;
 
+import java.time.Duration;
 import java.time.Instant;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Optional;
-import java.util.UUID;
 
 /**
- * Cuenta de sincronización de calendario externo (Google Calendar / Outlook) de un promotor.
- * El sync verdaderamente bidireccional solo aplica a {@link LocalEntryType#AGENDA_ENTRY};
- * {@link LocalEntryType#BOOKING} es push-only (ver documentación del módulo booking).
+ * Un calendario de Google o de Outlook conectado a la agenda de una promotora.
+ *
+ * <p>Solo se sincroniza una vez a la vez: {@link #startSync} la reserva y {@link #finishSync} o {@link #failSync} la sueltan. Si el proceso
+ * muere a medias, la reserva caduca sola.
  */
+@Getter
 public final class CalendarSyncAccount {
+
+    private static final Duration LEASE = Duration.ofMinutes(15);
 
     private final CalendarSyncAccountId id;
     private final PromoterId promoterId;
     private final CalendarProvider provider;
     private final Instant createdAt;
-
     private String externalAccountEmail;
-    private OAuthTokenRef tokenRef;
+    /** Lo que el proveedor tiene que repetir en cada aviso para que nos lo creamos. */
+    private String clientStateSecret;
+    private OAuthTokenRef tokens;
     private SyncStatus status;
     private String syncToken;
     private Instant lastSyncedAt;
+    private Instant syncingUntil;
+    /** Nombre de un {@link SyncFailure}; en las cuentas antiguas, un texto libre que no se enseña. */
     private String lastError;
-    private String watchChannelId;
-    private String watchResourceId;
-    private Instant watchExpiry;
-    private String msSubscriptionId;
-    private Instant msSubscriptionExpiry;
-    private final String clientStateSecret;
-    private List<CalendarEventMapping> mappings;
-    private Instant updatedAt;
+    private WatchChannel watchChannel;
 
-    private CalendarSyncAccount(CalendarSyncAccountId id, PromoterId promoterId, CalendarProvider provider,
-                                 Instant createdAt, String externalAccountEmail, OAuthTokenRef tokenRef,
-                                 SyncStatus status, String syncToken, Instant lastSyncedAt, String lastError,
-                                 String watchChannelId, String watchResourceId, Instant watchExpiry,
-                                 String msSubscriptionId, Instant msSubscriptionExpiry, String clientStateSecret,
-                                 List<CalendarEventMapping> mappings, Instant updatedAt) {
+    @Builder(builderMethodName = "reconstitute", builderClassName = "Reconstitution")
+    private CalendarSyncAccount(CalendarSyncAccountId id, PromoterId promoterId, CalendarProvider provider, Instant createdAt,
+                                String externalAccountEmail, String clientStateSecret, OAuthTokenRef tokens, SyncStatus status,
+                                String syncToken, Instant lastSyncedAt, Instant syncingUntil, String lastError, WatchChannel watchChannel) {
         this.id = id;
         this.promoterId = promoterId;
         this.provider = provider;
         this.createdAt = createdAt;
         this.externalAccountEmail = externalAccountEmail;
-        this.tokenRef = tokenRef;
+        this.clientStateSecret = clientStateSecret;
+        this.tokens = tokens;
         this.status = status;
         this.syncToken = syncToken;
         this.lastSyncedAt = lastSyncedAt;
+        this.syncingUntil = syncingUntil;
         this.lastError = lastError;
-        this.watchChannelId = watchChannelId;
-        this.watchResourceId = watchResourceId;
-        this.watchExpiry = watchExpiry;
-        this.msSubscriptionId = msSubscriptionId;
-        this.msSubscriptionExpiry = msSubscriptionExpiry;
-        this.clientStateSecret = clientStateSecret;
-        this.mappings = mappings != null ? new ArrayList<>(mappings) : new ArrayList<>();
-        this.updatedAt = updatedAt;
+        this.watchChannel = watchChannel;
     }
 
-    // ── Factories ────────────────────────────────────────────────────────────
-
-    public static CalendarSyncAccount connect(PromoterId promoterId, CalendarProvider provider,
-                                                String externalAccountEmail, OAuthTokenRef tokenRef,
-                                                String clientStateSecret) {
-        if (provider == null) {
-            throw new InvalidCalendarSyncStateException("Falta el proveedor del calendario");
-        }
-        if (clientStateSecret == null || clientStateSecret.isBlank()) {
-            throw new InvalidCalendarSyncStateException("Falta la clave de la conexión con el calendario");
-        }
-        Instant now = Instant.now();
-        return new CalendarSyncAccount(CalendarSyncAccountId.generate(), promoterId, provider, now,
-                externalAccountEmail, tokenRef, SyncStatus.CONNECTED, null, null, null,
-                null, null, null, null, null, clientStateSecret, List.of(), now);
+    public static CalendarSyncAccount connect(PromoterId promoterId, CalendarProvider provider, String email, OAuthTokenRef tokens, String secret) {
+        return reconstitute().id(CalendarSyncAccountId.generate()).promoterId(promoterId).provider(provider).createdAt(Instant.now())
+                .externalAccountEmail(email).tokens(tokens).clientStateSecret(secret).status(SyncStatus.CONNECTED).build();
     }
 
-    public static CalendarSyncAccount reconstitute(CalendarSyncAccountId id, PromoterId promoterId,
-                                                     CalendarProvider provider, Instant createdAt,
-                                                     String externalAccountEmail, OAuthTokenRef tokenRef,
-                                                     SyncStatus status, String syncToken, Instant lastSyncedAt,
-                                                     String lastError, String watchChannelId, String watchResourceId,
-                                                     Instant watchExpiry, String msSubscriptionId,
-                                                     Instant msSubscriptionExpiry, String clientStateSecret,
-                                                     List<CalendarEventMapping> mappings, Instant updatedAt) {
-        return new CalendarSyncAccount(id, promoterId, provider, createdAt, externalAccountEmail, tokenRef, status,
-                syncToken, lastSyncedAt, lastError, watchChannelId, watchResourceId, watchExpiry, msSubscriptionId,
-                msSubscriptionExpiry, clientStateSecret, mappings, updatedAt);
+    /** Vuelve a conectar. Con otra cuenta del proveedor se empieza de cero; con la misma, se sigue donde se dejó. */
+    public void reconnect(String email, OAuthTokenRef newTokens, String secret) {
+        requireNotConnected();
+        if (!isAccountOf(email)) syncToken = null;
+        externalAccountEmail = email;
+        tokens = newTokens;
+        clientStateSecret = secret;
+        status = SyncStatus.CONNECTED;
+        lastError = null;
+        watchChannel = null;
+        syncingUntil = null;
     }
 
-    // ── Behavior ─────────────────────────────────────────────────────────────
+    public void requireNotConnected() {
+        if (status == SyncStatus.CONNECTED) throw new CalendarAccountAlreadyConnectedException(provider);
+    }
 
+    public boolean isAccountOf(String email) {
+        return externalAccountEmail != null && externalAccountEmail.equalsIgnoreCase(email);
+    }
+
+    /** Olvida los tokens. La correspondencia con los eventos se conserva por si vuelve a conectarse. */
     public void disconnect() {
-        this.status = SyncStatus.DISCONNECTED;
-        this.tokenRef = null;
-        this.syncToken = null;
-        touch();
+        status = SyncStatus.DISCONNECTED;
+        tokens = null;
+        syncToken = null;
+        watchChannel = null;
+        lastError = null;
+        syncingUntil = null;
     }
 
-    public void recordSuccessfulSync(String newSyncToken, Instant syncedAt) {
-        if (status != SyncStatus.CONNECTED) {
-            throw new CalendarSyncNotConnectedException(id.toString());
-        }
-        this.syncToken = newSyncToken;
-        this.lastSyncedAt = syncedAt;
-        this.lastError = null;
-        touch();
+    public void startSync(Instant now) {
+        if (!canSync()) throw new CalendarSyncNotConnectedException(id);
+        if (syncingUntil != null && syncingUntil.isAfter(now)) throw new CalendarSyncInProgressException(id);
+        syncingUntil = now.plus(LEASE);
     }
 
-    public void recordSyncError(String errorMessage) {
-        this.status = SyncStatus.ERROR;
-        this.lastError = errorMessage;
-        touch();
+    /** Si la han desconectado a media sincronización, se queda desconectada. */
+    public void finishSync(String newSyncToken, Instant now) {
+        syncingUntil = null;
+        if (!canSync()) return;
+        status = SyncStatus.CONNECTED;
+        syncToken = newSyncToken;
+        lastSyncedAt = now;
+        lastError = null;
     }
 
-    public void markTokenExpired() {
-        this.status = SyncStatus.TOKEN_EXPIRED;
-        touch();
+    public void failSync(SyncFailure failure) {
+        syncingUntil = null;
+        if (!canSync()) return;
+        status = failure == SyncFailure.AUTHORIZATION_LOST ? SyncStatus.TOKEN_EXPIRED : SyncStatus.ERROR;
+        lastError = failure.name();
     }
 
-    public void reconnect() {
-        this.status = SyncStatus.CONNECTED;
-        this.lastError = null;
-        touch();
+    public void renewTokens(OAuthTokenRef renewed) {
+        if (canSync()) tokens = renewed;
     }
 
-    /** Cierra el gap detectado en la integración Gmail: persiste el token refrescado tras cada uso. */
-    public void updateTokenRef(OAuthTokenRef newTokenRef) {
-        this.tokenRef = newTokenRef;
-        touch();
+    public void watchThrough(WatchChannel channel) {
+        watchChannel = channel;
     }
 
-    public void registerGoogleWatch(String channelId, String resourceId, Instant expiry) {
-        this.watchChannelId = channelId;
-        this.watchResourceId = resourceId;
-        this.watchExpiry = expiry;
-        touch();
+    /** Un fallo pasajero no la saca de juego. */
+    public boolean canSync() {
+        return status == SyncStatus.CONNECTED || status == SyncStatus.ERROR;
     }
 
-    public void registerOutlookSubscription(String subscriptionId, Instant expiry) {
-        this.msSubscriptionId = subscriptionId;
-        this.msSubscriptionExpiry = expiry;
-        touch();
+    public boolean needsWatch(Instant limit) {
+        return watchChannel == null || watchChannel.expiresAt() == null || watchChannel.expiresAt().isBefore(limit);
     }
-
-    public void upsertMapping(CalendarEventMapping mapping) {
-        int idx = -1;
-        for (int i = 0; i < mappings.size(); i++) {
-            CalendarEventMapping m = mappings.get(i);
-            if (m.localEntryId().equals(mapping.localEntryId()) && m.localType() == mapping.localType()) {
-                idx = i;
-                break;
-            }
-        }
-        if (idx >= 0) {
-            mappings.set(idx, mapping);
-        } else {
-            mappings.add(mapping);
-        }
-        touch();
-    }
-
-    public Optional<CalendarEventMapping> findMapping(UUID localEntryId, LocalEntryType type) {
-        return mappings.stream()
-                .filter(m -> m.localEntryId().equals(localEntryId) && m.localType() == type)
-                .findFirst();
-    }
-
-    public Optional<CalendarEventMapping> findMappingByExternalId(String externalEventId) {
-        return mappings.stream()
-                .filter(m -> m.externalEventId().equals(externalEventId))
-                .findFirst();
-    }
-
-    public void removeMapping(CalendarEventMapping mapping) {
-        mappings.remove(mapping);
-        touch();
-    }
-
-    private void touch() {
-        this.updatedAt = Instant.now();
-    }
-
-    // ── Getters ──────────────────────────────────────────────────────────────
-
-    public CalendarSyncAccountId getId() { return id; }
-    public PromoterId getPromoterId() { return promoterId; }
-    public CalendarProvider getProvider() { return provider; }
-    public Instant getCreatedAt() { return createdAt; }
-    public String getExternalAccountEmail() { return externalAccountEmail; }
-    public OAuthTokenRef getTokenRef() { return tokenRef; }
-    public SyncStatus getStatus() { return status; }
-    public String getSyncToken() { return syncToken; }
-    public Instant getLastSyncedAt() { return lastSyncedAt; }
-    public String getLastError() { return lastError; }
-    public String getWatchChannelId() { return watchChannelId; }
-    public String getWatchResourceId() { return watchResourceId; }
-    public Instant getWatchExpiry() { return watchExpiry; }
-    public String getMsSubscriptionId() { return msSubscriptionId; }
-    public Instant getMsSubscriptionExpiry() { return msSubscriptionExpiry; }
-    public String getClientStateSecret() { return clientStateSecret; }
-    public List<CalendarEventMapping> getMappings() { return List.copyOf(mappings); }
-    public Instant getUpdatedAt() { return updatedAt; }
 }

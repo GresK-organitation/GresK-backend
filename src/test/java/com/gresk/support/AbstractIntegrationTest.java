@@ -1,9 +1,5 @@
 package com.gresk.support;
 
-import com.gresk.modules.agenda.infrastructure.google.GoogleCalendarEventSyncAdapter;
-import com.gresk.modules.agenda.infrastructure.google.GoogleCalendarOAuthAdapter;
-import com.gresk.modules.agenda.infrastructure.outlook.OutlookGraphEventSyncAdapter;
-import com.gresk.modules.agenda.infrastructure.outlook.OutlookOAuthAdapter;
 import com.gresk.modules.email.domain.port.out.EmailSenderPort;
 import com.gresk.modules.email.infrastructure.gmail.GmailApiAdapter;
 import com.gresk.modules.tendencias.chronicle.application.port.out.FeedFetcherPort;
@@ -25,7 +21,7 @@ import org.testcontainers.containers.PostgreSQLContainer;
  *
  * <p>Los servicios externos son dobles: {@link ExternalServices} (WireMock y GreenMail) para los que
  * tienen URL configurable y mocks de Mockito para los que la llevan fija en el código (Gmail, Google
- * Calendar, Outlook, Google Places y los feeds RSS). Una subclase puede inyectarlos con
+ * Places y los feeds RSS). Una subclase puede inyectarlos con
  * {@code @Autowired} para programarlos. Los jobs {@code @Scheduled} están desactivados.
  *
  * <p>La base de datos se comparte entre clases y no se vacía: cada test crea sus datos y no da por
@@ -38,10 +34,6 @@ import org.testcontainers.containers.PostgreSQLContainer;
 @MockitoBean(types = {
         EmailSenderPort.class,
         GmailApiAdapter.class,
-        GoogleCalendarOAuthAdapter.class,
-        GoogleCalendarEventSyncAdapter.class,
-        OutlookOAuthAdapter.class,
-        OutlookGraphEventSyncAdapter.class,
         PlaceSearchPort.class,
         FeedFetcherPort.class
 })
