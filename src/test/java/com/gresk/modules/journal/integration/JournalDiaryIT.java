@@ -2,6 +2,7 @@ package com.gresk.modules.journal.integration;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.gresk.support.CommunityIntegrationTest;
+import com.gresk.support.Concurrently;
 import com.gresk.support.ExternalServices;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -9,7 +10,9 @@ import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockMultipartFile;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.Callable;
 
 import static com.github.tomakehurst.wiremock.client.WireMock.anyRequestedFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.postRequestedFor;
@@ -83,8 +86,41 @@ class JournalDiaryIT extends CommunityIntegrationTest {
         JsonNode second = photo(ana, id);
         assertThat(second.get("media")).hasSize(2);
         String media = second.at("/media/0/mediaId").asText();
-        assertThat(expect(delete(ENTRIES + "/" + id + "/media/" + media).with(fan(ana)), 200).get("media")).hasSize(1);
+        String kept = second.at("/media/1/mediaId").asText();
+        expect(delete(ENTRIES + "/" + id + "/media/" + media).with(fan(ana)), 204);
+        photo(ana, id);
+        JsonNode left = expect(get(ENTRIES + "/" + id).with(fan(ana)), 200).get("media");
+        assertThat(left).hasSize(2);
+        assertThat(left.at("/0/mediaId").asText()).as("la nueva va al final").isEqualTo(kept);
         ExternalServices.HTTP.verify(1, postRequestedFor(urlPathMatching("/cloudinary/.*/destroy")));
+
+        expect(delete(ENTRIES + "/" + id).with(fan(ana)), 204);
+        ExternalServices.HTTP.verify(3, postRequestedFor(urlPathMatching("/cloudinary/.*/destroy")));
+    }
+
+    @Test
+    @DisplayName("Dos fotos subidas a la vez se guardan las dos")
+    void fotosALaVez() throws Exception {
+        String id = entry(ana, "PRIVATE");
+        List<Callable<Integer>> uploads = List.of(upload(ana, id), upload(ana, id));
+        assertThat(Concurrently.run(uploads)).containsExactly(201, 201);
+        assertThat(expect(get(ENTRIES + "/" + id).with(fan(ana)), 200).get("media")).hasSize(2);
+    }
+
+    @Test
+    @DisplayName("Una entrada privada, o pública de una cuenta privada que no sigo, responde 404")
+    void cuentaPrivada() throws Exception {
+        String secret = entry(ana, "PRIVATE");
+        String shared = entry(ana, "PUBLIC");
+        expect(get(ENTRIES + "/" + secret).with(fan(berta)), 404);
+        expect(delete(ENTRIES + "/" + shared).with(fan(berta)), 404);
+        expect(get(ENTRIES + "/" + shared).with(fan(berta)), 200);
+
+        jdbc.update("INSERT INTO user_privacy_settings (user_id, is_private) VALUES (?, true)", ana);
+        expect(get(ENTRIES + "/" + shared).with(fan(berta)), 404);
+        expect(post(ENTRIES + "/" + shared + "/reports").with(fan(berta)), 404);
+        jdbc.update("INSERT INTO user_follows (follower_id, followee_id) VALUES (?, ?)", berta, ana);
+        expect(get(ENTRIES + "/" + shared).with(fan(berta)), 200);
     }
 
     @Test
@@ -155,7 +191,11 @@ class JournalDiaryIT extends CommunityIntegrationTest {
     }
 
     private JsonNode photo(UUID author, String entry) throws Exception {
-        return expect(multipart(ENTRIES + "/" + entry + "/media").file(image("file")).param("mediaType", "PHOTO").with(fan(author)), 200);
+        return expect(multipart(ENTRIES + "/" + entry + "/media").file(image("file")).param("mediaType", "PHOTO").with(fan(author)), 201);
+    }
+
+    private Callable<Integer> upload(UUID author, String entry) {
+        return statusOf(multipart(ENTRIES + "/" + entry + "/media").file(image("file")).param("mediaType", "PHOTO").with(fan(author)));
     }
 
     private void report(UUID who, String entry) throws Exception {
