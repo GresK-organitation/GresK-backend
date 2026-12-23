@@ -6,6 +6,7 @@ import com.gresk.modules.agenda.domain.exception.AgendaEntryNotFoundException;
 import com.gresk.modules.agenda.domain.exception.ForbiddenAgendaOperationException;
 import com.gresk.modules.agenda.domain.model.AgendaEntry;
 import com.gresk.modules.agenda.domain.model.AgendaEntryId;
+import com.gresk.modules.agenda.domain.model.RecurrenceRule;
 import com.gresk.modules.agenda.domain.model.UpdateScope;
 import com.gresk.modules.agenda.domain.port.out.AgendaEntryRepository;
 import com.gresk.shared.domain.id.PromoterId;
@@ -82,6 +83,7 @@ public class UpdateAgendaEntryUseCase {
         if (cmd.occurrenceDate() == null) {
             throw new ValidationException("OCCURRENCE_DATE_REQUIRED", "occurrenceDate is required for THIS_AND_FOLLOWING scope");
         }
+        RecurrenceRule rest = master.recurrenceFrom(cmd.occurrenceDate());
         // 1. Truncar la serie original hasta el día anterior
         master.truncateSeriesUntil(cmd.occurrenceDate().minus(1, ChronoUnit.SECONDS));
         repository.save(master);
@@ -101,7 +103,7 @@ public class UpdateAgendaEntryUseCase {
                 cmd.color(),
                 cmd.label(),
                 cmd.linkedEntity(),
-                master.getRecurrenceRule(),  // hereda la regla de recurrencia
+                rest,
                 cmd.reminderMinutesBefore()
         );
         return repository.save(newMaster);

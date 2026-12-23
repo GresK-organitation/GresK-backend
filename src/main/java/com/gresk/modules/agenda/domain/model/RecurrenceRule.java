@@ -148,6 +148,13 @@ public record RecurrenceRule(
         return result;
     }
 
+    /** La misma regla para una serie que sigue en {@code from}: si tiene tope, descuenta lo que ya ha ocurrido. */
+    public RecurrenceRule remainingFrom(Instant seriesStart, Instant from) {
+        if (count == null) return this;
+        int done = expand(seriesStart, seriesStart, from.minusSeconds(1)).size();
+        return new RecurrenceRule(frequency, interval, Math.max(1, count - done), until, byDay, byMonthDay);
+    }
+
     // ── Helpers ──────────────────────────────────────────────────────────────
 
     private boolean isLimitReached(int generated) {

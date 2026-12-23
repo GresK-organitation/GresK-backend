@@ -148,6 +148,14 @@ public final class AgendaEntry {
         this.exceptionDate = exceptionDate;
     }
 
+    /** La repetición que queda desde esa fecha, para seguirla en otra serie. */
+    public RecurrenceRule recurrenceFrom(Instant date) {
+        if (recurrenceRule == null) {
+            throw new InvalidAgendaEntryException("Esta entrada no se repite");
+        }
+        return recurrenceRule.remainingFrom(startAt, date);
+    }
+
     /** Acorta la serie hasta la fecha dada (exclusive), usado en THIS_AND_FOLLOWING. */
     public void truncateSeriesUntil(Instant newUntil) {
         if (recurrenceRule == null) {
