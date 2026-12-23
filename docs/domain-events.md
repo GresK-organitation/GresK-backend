@@ -2,7 +2,7 @@
 
 Qué eventos publica cada módulo, quién los escucha y qué pasa si el que escucha falla. Las normas están en
 [`engineering/conventions.md`](engineering/conventions.md). Por ahora recoge los de `account`, `ticket`, `review`, `setlist`,
-`discovery` y el de `journal` que escucha `musicdna`; los demás se añaden al refactorizar cada módulo.
+`discovery`, `journal`, `social` y `passport`; los demás se añaden al refactorizar cada módulo.
 
 | Evento | Lo publica | Cuándo | Lo escucha | Cómo |
 |---|---|---|---|---|
@@ -11,7 +11,10 @@ Qué eventos publica cada módulo, quién los escucha y qué pasa si el que escu
 | `ticket.api.event.TicketPurchasedEvent` | `ticket`, `TicketReservationService.confirm` | El pago ha ido bien y la entrada pasa a `PURCHASED` | `tastemaker`, `TastemakerModuleEventListener`: atribuye la venta a la recomendación que la trajo | Asíncrono, después del commit |
 | `ticket.api.event.TicketUsedEvent` | `ticket`, `ScanTicketService` | La entrada se escanea en la puerta y pasa a `USED` | `passport`, `PassportModuleEventListener`: emite el sello, recalcula el nivel y concede insignias | Asíncrono, después del commit |
 | `review.api.event.ReviewSubmittedEvent` | `review`, `SubmitReviewService` | Alguien publica una reseña, verificada o no | `musicdna`, `MusicDnaEventListener`: calcula su ADN musical si no lo tiene o si tiene más de 30 días | Asíncrono, después del commit |
-| `journal.api.event.JournalEntryCreatedEvent` | `journal`, `CreateJournalEntryUseCase` | Alguien añade una entrada a su diario | `musicdna`, `MusicDnaEventListener`: igual que con una reseña | Asíncrono, después del commit |
+| `journal.api.event.JournalEntryCreatedEvent` | `journal`, `CreateJournalEntryService` | Alguien añade una entrada a su diario | `musicdna`, `MusicDnaEventListener`: igual que con una reseña | Asíncrono, después del commit |
+| `social.api.event.UserFollowedEvent` | `social`, `RequestFollowService` y `AnswerFollowRequestService` | Alguien empieza a seguir a otra persona, directamente o al aceptarle la solicitud | Nadie todavía | — |
+| `social.api.event.FollowRequestedEvent` | `social`, `RequestFollowService` | Alguien pide seguir una cuenta privada | Nadie todavía | — |
+| `passport.api.event.StampEarnedEvent` | `passport`, `RegisterCheckInService` | Una entrada escaneada da un sello | Nadie todavía | — |
 | `setlist.api.event.SetlistConfirmedEvent` | `setlist`, `ConfirmSetlistService` | La promotora cierra el setlist de su concierto | Nadie todavía | — |
 | `discovery.api.event.DemandSignalRaisedEvent` | `discovery`, `RaiseDemandSignalService` | Alguien pide que un artista venga a su ciudad | Nadie todavía | — |
 | `discovery.api.event.DemandSignalWithdrawnEvent` | `discovery`, `WithdrawDemandSignalService` | Alguien retira ese voto | Nadie todavía | — |
@@ -39,7 +42,8 @@ El id de la cuenta, su email, los datos del perfil y el id de la imagen, ya subi
 
 `ticketId`, `userId`, `eventId`.
 
-- **Idempotencia:** si la entrada ya tiene sello no se hace nada, y `passport_stamps.ticket_id` es único.
+- **Idempotencia:** `passport_stamps.ticket_id` es único y el sello se inserta con `ON CONFLICT DO NOTHING`. Si ya existía, no se
+  recalcula el nivel ni se publica `StampEarnedEvent`.
 
 ## `ReviewSubmittedEvent` y `JournalEntryCreatedEvent`
 

@@ -16,7 +16,7 @@ Las normas están en [`conventions.md`](conventions.md). Se actualiza al cerrar 
 | 7 | Catálogo y asistencia: `venue`, `event`, `ticket`, `review` y `setlist` | Hecha | 2026-12-22 | Ver «Fase 7» |
 | 8 | Artistas: `artist` | Hecha | 2026-12-23 | Ver «Fase 8» |
 | 9 | Descubrimiento y ADN musical: `discovery` y `musicdna` | Hecha | 2026-12-23 | Ver «Fase 9» |
-| 10 | Fase 10 (por definir) | Pendiente | — | — |
+| 10 | Comunidad del fan: `social`, `curation`, `journal`, `tastemaker` y `passport` | Hecha | 2026-12-23 | Ver «Fase 10» |
 | 11 | Fase 11 (por definir) | Pendiente | — | — |
 | 12 | Fase 12 (por definir) | Pendiente | — | — |
 | 13 | Fase 13 (por definir) | Pendiente | — | — |
@@ -643,6 +643,90 @@ Técnicos:
 - **`user_artist_discovery` sin claves foráneas:** al borrar un artista o una cuenta quedan filas sin dueño.
 - **`top_demand_city` y `top_demand_city_votes`** no se usan; se pueden borrar en la Fase 18.
 
+## Fase 10
+
+Commits principales:
+
+| Repositorio | Commit | Qué hace |
+|---|---|---|
+| backend | `6b52aad` | Recorrido por HTTP del comportamiento que había en los cinco módulos, antes de tocar nada |
+| backend | `4acc084`, `156b838`, `fcd399b` | `social`: estructura, `api` con la regla de visibilidad, listas paginadas y tests; V104 |
+| backend | `3dc3b75`, `6520cc9`, `1f62a76` | `journal`: estructura, subidas fuera de la transacción, visibilidad, moderación y tests; V105 |
+| backend | `d9bdff4` | `curation`: reordenar y quitar elementos ya no falla; V106 |
+| backend | `b400516`, `9bf7fcb`, `290df46` | `curation`: estructura, privacidad y tests; V107 |
+| backend | `ff7ad46`, `2685c61`, `bf3d3d7` | `tastemaker`: estructura, atribución idempotente, borradores privados y tests; V108 |
+| backend | `2b76d1f`, `c33cbe8`, `a11d6c2`, `d78cbcf` | `passport`: estructura, sellos y canjes simultáneos, y tests; V109 |
+| backend | `fdf69eb`, `8434c79`, `06e849d`, `b944c35`, `4c1f9a1` | README de los cinco módulos |
+| frontend | `1bf8194`, `baa2548`, `dfdc735`, `ed86a0a`, `fd0e721`, `acfe8f8` | La app, adaptada a la API nueva |
+
+Bugs corregidos y cambios que se notan desde fuera:
+
+| Caso | Antes | Ahora |
+|---|---|---|
+| Reordenar una lista o quitar un elemento del medio | 409 | Funciona |
+| Editar una entrada del diario en la app | Borraba el enlace al artista y al concierto | Se conservan |
+| Diario y listas públicos de una cuenta privada | Los veía cualquiera | Solo quien la sigue |
+| Borrador de una recomendación, por su id | Lo leía cualquiera con sesión | 404 salvo para su autor |
+| Publicar un borrador con el perfil de creador retirado | Se publicaba | 403 `TASTEMAKER_FORBIDDEN` |
+| Misma compra recibida dos veces a la vez | Podía fallar al atribuirla | Se atribuye una vez, sin error |
+| Canjes simultáneos del acceso anticipado | Podían pasar del cupo | Van de uno en uno |
+| Repetir a la vez el canje de una persona | Error genérico | 409 `EARLY_ACCESS_ALREADY_REDEEMED` |
+| Dos sellos a la vez de una persona | El nivel podía contar uno menos | Cuenta todos |
+| Guardar el acceso anticipado en el panel | Se guardaba, pero la app enseñaba un error | Se guarda y lo dice |
+| Insignias y carteles del pasaporte en la app | No se pintaban bien: la app esperaba otros campos | Ganadas y por ganar, y cartel en `posterUrl` |
+| Recurso ajeno o que no se puede ver | 403 en `journal`, `curation`, `tastemaker` y `passport` | 404 |
+| Listas de `social`, reportes del diario y listados de `tastemaker` | Lista completa o sin total | Página, 20 por defecto y 100 como máximo |
+| `POST` de un adjunto del diario; `DELETE` de un adjunto; seguir una lista | 200 | 201 con `Location`; 204; 204 |
+
+**Almacén de ArchUnit:** ninguna violación de los cinco módulos.
+
+**Cobertura de `domain` + `application`** (líneas): 100 % en los cinco módulos. El total del backend queda en el 65,1 %.
+
+### Checklist
+
+| Punto | `social` | `journal` | `curation` | `tastemaker` | `passport` |
+|---|:-:|:-:|:-:|:-:|:-:|
+| **A** Paquetes estándar y ruta igual a `package` | ☑ | ☑ | ☑ | ☑ | ☑ |
+| **A** Eventos publicados en `api/event` | ☑ | ☑ | No publica | No publica | ☑ |
+| **A** `*UseCase` + `*Service` | ☑ | ☑ | ☑ | ☑ | ☑ |
+| **A** Sin código muerto ni clases duplicadas con otros módulos | ☑ | ☑ | ☑ | ☑ | ☑ |
+| **B** `domain` y `application` sin infraestructura; controllers solo con puertos de entrada | ☑ | ☑ | ☑ | ☑ | ☑ |
+| **B** Sin violaciones en `archunit_store` | ☑ | ☑ | ☑ | ☑ | ☑ |
+| **C** Paquete `api`, y los demás módulos solo usan eso | ☑ | ☑ (1) | No la necesita nadie | No la necesita nadie | ☑ (1) |
+| **C** Solo usa la `api` de otros módulos | ☑ | ☑ | ☑ | ☑ | ☑ (2) |
+| **D** `@Version`, sin `@Data`, `@Setter` ni `EAGER`, `Instant` | ☑ (3) | ☑ (3) | ☑ (3) | ☑ (3) | ☑ (3) |
+| **D** Sin N+1, con índices y sin listas sin límite | ☑ | ☑ | ☑ | ☑ | ☑ (4) |
+| **E** Validación, códigos HTTP y Swagger con ejemplos | ☑ | ☑ | ☑ | ☑ | ☑ |
+| **E** Listados paginados | ☑ | ☑ | ☑ | ☑ | ☑ (4) |
+| **F** Errores con código estable; sin `@ControllerAdvice` ni `catch` injustificados | ☑ | ☑ | ☑ | ☑ | ☑ |
+| **G** Rol en cada endpoint, recursos ajenos 404 y públicos en `security.md` | ☑ (5) | ☑ | ☑ | ☑ | ☑ |
+| **H** Listeners estándar e idempotentes | No tiene | No tiene | No tiene | ☑ | ☑ |
+| **I** Dominio, casos de uso, controllers e `*IT`; cobertura ≥ 80 % | ☑ | ☑ | ☑ | ☑ | ☑ |
+| **J** README y Javadoc | ☑ | ☑ | ☑ | ☑ | ☑ |
+
+1. `discovery` y `musicdna` leen por SQL, solo lectura, `journal_entries` y `passport_stamps`.
+2. En código. La insignia `EARLY_DISCOVERER` lee por SQL los descubrimientos de Explora y el cartel del concierto.
+3. Lo que se escribe una vez y no cambia no lleva `@Version`: seguimientos, reportes, atribuciones, insignias y canjes.
+4. Los sellos de una persona se devuelven todos juntos: son los conciertos a los que ha ido.
+5. Una cuenta privada responde 403: que existe es público, porque sale en el buscador.
+
+### Pendientes que deja la fase
+
+Decisiones de producto:
+
+- **ADN de una cuenta privada** (viene de la Fase 9): sigue visible para cualquiera con sesión, mientras que su diario y sus listas ya no.
+- **Reseñas de una cuenta privada:** se ven en la ficha del concierto. Falta decidir si deben ocultarse.
+- **Acceso anticipado:** canjearlo solo lo apunta; la compra de entradas no lo comprueba.
+- **Creador retirado:** lo que ya publicó sigue saliendo a sus seguidores.
+- **Moderación del diario:** ni se retira sola una entrada muy reportada ni se avisa a su autor.
+
+Técnicos:
+
+- **La configuración del acceso anticipado no se puede leer** por API: el panel se abre con los valores por defecto.
+- **Seguidores de creadores y de listas:** se devuelven solo con su id, a cualquiera con sesión.
+- **Descubrir listas** consulta antes todos los autores con alguna pública; con decenas de miles habrá que guardarlo junto a la lista.
+- **`ExternalClientsTest` falla a veces con la máquina muy cargada** (tiempo límite de 400 ms); a solas pasa siempre.
+
 ## Módulos
 
 Bloques de la checklist: **A** estructura · **B** arquitectura hexagonal · **C** fronteras · **D** persistencia · **E** API REST ·
@@ -657,26 +741,26 @@ Bloques de la checklist: **A** estructura · **B** arquitectura hexagonal · **C
 | `artist` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 | `booking` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ |
 | `contract` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ |
-| `curation` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ |
+| `curation` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 | `discovery` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 | `email` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ |
 | `event` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 | `expense` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ |
 | `finance` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ |
-| `journal` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ |
+| `journal` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 | `logistics` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ |
 | `musicdna` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 | `overview` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ |
-| `passport` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ |
+| `passport` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 | `promoter` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 | `quotation` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ |
 | `review` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 | `rider` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ |
 | `setlist` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 | `show` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ |
-| `social` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ |
+| `social` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 | `supplier` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ |
-| `tastemaker` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ |
+| `tastemaker` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 | `tendencias` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ |
 | `ticket` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 | `user` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
