@@ -1,6 +1,7 @@
 package com.gresk.modules.contract.infrastructure.pdf;
 
 import com.gresk.modules.contract.domain.model.Contract;
+import com.gresk.modules.contract.domain.port.out.ContractPdfPort;
 import com.gresk.modules.contract.domain.model.ContractType;
 import com.gresk.modules.contract.domain.model.valueobject.*;
 import com.gresk.modules.contract.domain.service.ContractTokens;
@@ -22,7 +23,7 @@ import java.util.List;
 @Slf4j
 @Component
 @RequiredArgsConstructor
-public class ContractPdfGenerator {
+public class ContractPdfGenerator implements ContractPdfPort {
 
     private static final float MIN_CLAUSE_HEIGHT = 70;
     private static final Font LABEL  = new Font(Font.HELVETICA, 10, Font.BOLD, Color.BLACK);
@@ -31,6 +32,7 @@ public class ContractPdfGenerator {
 
     private final ContractAssets assets;
 
+    @Override
     public byte[] generate(Contract contract) {
         ContractAssets.Assets extra = assets.forContract(contract);
         ContractLayout layout = contract.getLayout() != null

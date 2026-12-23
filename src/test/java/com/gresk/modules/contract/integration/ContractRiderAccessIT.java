@@ -126,13 +126,13 @@ class ContractRiderAccessIT extends AbstractIntegrationTest {
 
         for (String url : List.of("/api/v1/riders/" + rider, "/api/v1/riders/" + rider + "/pdf")) {
             send(get(url), OWNER, null, 200);
-            send(get(url), OTHER, null, 403);
+            send(get(url), OTHER, null, 404);
         }
         String byArtist = "/api/v1/artists/" + ARTIST + "/riders";
         assertThat(json(get(byArtist), OWNER)).isNotEmpty();
         send(get(byArtist), OTHER, null, 404);
         send(get("/api/v1/events/" + event + "/checklist"), OTHER, null, 404);
-        send(post("/api/v1/riders/" + rider + "/archive"), OTHER, null, 403);
+        send(post("/api/v1/riders/" + rider + "/archive"), OTHER, null, 404);
     }
 
     @Test
@@ -372,8 +372,8 @@ class ContractRiderAccessIT extends AbstractIntegrationTest {
             assertThat(anonymousStatus(url)).isEqualTo(200);
             assertThat(anonymousStatus(url)).isEqualTo(200);
             assertThat(json(get(base + "/share-link"), OWNER).get("viewCount").asInt()).isEqualTo(2);
-            send(get(base + "/share-link"), OTHER, null, 403);
-            send(delete(base + "/share-link"), OTHER, null, 403);
+            send(get(base + "/share-link"), OTHER, null, isRider ? 404 : 403);
+            send(delete(base + "/share-link"), OTHER, null, isRider ? 404 : 403);
 
             jdbc.update("UPDATE share_links SET expires_at = now() - interval '1 minute' WHERE token = ?", token);
             assertThat(anonymousStatus(url)).isEqualTo(404);
@@ -437,7 +437,7 @@ class ContractRiderAccessIT extends AbstractIntegrationTest {
 
         String rider = createRider("/api/v1/riders");
         org.mockito.Mockito.reset(emailSender);
-        send(post("/api/v1/riders/" + rider + "/email"), OTHER, body, 403);
+        send(post("/api/v1/riders/" + rider + "/email"), OTHER, body, 404);
         send(post("/api/v1/riders/" + rider + "/email"), OWNER, body, 204);
         var riderMail = org.mockito.ArgumentCaptor.forClass(com.gresk.modules.email.domain.port.out.EmailSenderPort.OutgoingEmail.class);
         org.mockito.Mockito.verify(emailSender).send(riderMail.capture());

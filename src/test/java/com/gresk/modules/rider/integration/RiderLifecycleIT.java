@@ -1,8 +1,9 @@
 package com.gresk.modules.rider.integration;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import com.gresk.modules.rider.application.usecase.SendRiderAlertUseCase;
+import com.gresk.modules.rider.application.port.in.SendRiderAlertsUseCase;
 import com.gresk.support.CommunityIntegrationTest;
+import com.gresk.support.Concurrently;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -11,7 +12,10 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.Callable;
+import java.util.stream.Stream;
 
 import static com.gresk.support.Callers.promoter;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -27,7 +31,9 @@ class RiderLifecycleIT extends CommunityIntegrationTest {
     private static final String RIDERS = "/api/v1/riders";
     private static final String STAGE = "{\"stageDimensions\":{\"widthMeters\":8,\"depthMeters\":6}}";
 
-    @Autowired private SendRiderAlertUseCase sendAlerts;
+    private static final UUID OTHER = UUID.fromString("11111111-1111-1111-1111-111111111102");
+
+    @Autowired private SendRiderAlertsUseCase sendAlerts;
 
     @Test
     @DisplayName("Los datos generales se sustituyen, salvo lo que no se envía de nombre, personal, medidas y plano")
@@ -161,9 +167,8 @@ class RiderLifecycleIT extends CommunityIntegrationTest {
         UUID later = event(artist, Instant.now().plus(8, ChronoUnit.DAYS), 41.4, 2.1);
         for (UUID event : new UUID[]{soon, later}) expect(send(post("/api/v1/events/" + event + "/rider"), "{\"riderId\":\"" + rider + "\"}"), 201);
 
-        Instant now = Instant.now();
-        sendAlerts.execute(now, now.plus(72, ChronoUnit.HOURS));
-        sendAlerts.execute(now, now.plus(72, ChronoUnit.HOURS));
+        sendAlerts.execute();
+        sendAlerts.execute();
 
         JsonNode alerts = expect(mine(get("/api/v1/promoter/rider-alerts")), 200);
         assertThat(alerts.findValuesAsText("eventId")).containsOnlyOnce(soon.toString()).doesNotContain(later.toString());
@@ -176,6 +181,91 @@ class RiderLifecycleIT extends CommunityIntegrationTest {
         assertThat(expect(mine(patch("/api/v1/promoter/rider-alerts/" + id + "/read")), 200).get("read").asBoolean()).isTrue();
         assertThat(expect(mine(get("/api/v1/promoter/rider-alerts")), 200).findValuesAsText("id")).doesNotContain(id);
         assertThat(expect(mine(get("/api/v1/events/" + soon + "/checklist")), 200).get("alertSentAt").isNull()).isFalse();
+    }
+
+    @Test
+    @DisplayName("Los ítems, el equipo y el checklist conservan el orden en que se escribieron, también después de cambiarlos")
+    void orden() throws Exception {
+        UUID artist = artist("Orden");
+        String url = RIDERS + "/" + ready(artist);
+        for (String description : new String[]{"Zeta", "Alfa", "Media"}) expect(send(post(url + "/line-items"), item("OTHER", description, 1, false)), 201);
+        JsonNode items = expect(mine(get(url)), 200).get("lineItems");
+        expect(send(put(url + "/line-items/" + items.at("/0/id").asText()), item("SOUND_PA", "PA nueva", 1, true)), 200);
+        expect(mine(delete(url + "/line-items/" + items.at("/3/id").asText())), 204);
+        expect(send(put(url), "{\"staff\":[{\"role\":\"Voz\",\"name\":\"Zoe\"},{\"role\":\"Bajo\",\"name\":\"Ana\"}]}"), 200);
+
+        JsonNode read = expect(mine(get(url)), 200);
+        assertThat(read.get("lineItems").findValuesAsText("description")).containsExactly("PA nueva", "Agua", "Zeta", "Media");
+        assertThat(read.get("staff").findValuesAsText("name")).containsExactly("Zoe", "Ana");
+
+        String event = "/api/v1/events/" + event(artist, Instant.now().plus(10, ChronoUnit.DAYS), 41.4, 2.1);
+        expect(send(post(event + "/rider"), "{\"riderId\":\"" + read.get("id").asText() + "\"}"), 201);
+        expect(mine(delete(url + "/line-items/" + items.at("/1/id").asText())), 204);
+        expect(send(post(url + "/line-items"), item("DIET", "Vegano", 1, true)), 201);
+        JsonNode stale = expect(mine(get(event + "/checklist")), 200);
+        assertThat(stale.at("/changes/added/0").asText()).isEqualTo("Vegano");
+        assertThat(stale.at("/changes/removed/0").asText()).isEqualTo("Agua");
+        expect(mine(put(event + "/checklist")), 200);
+        assertThat(expect(mine(get(event + "/checklist")), 200).get("items").findValuesAsText("description"))
+                .containsExactly("PA nueva", "Zeta", "Media", "Vegano");
+    }
+
+    @Test
+    @DisplayName("Dos peticiones a la vez no crean dos checklists")
+    void vincularALaVez() throws Exception {
+        UUID artist = artist("Carrera");
+        String body = "{\"riderId\":\"" + ready(artist) + "\"}";
+        String url = "/api/v1/events/" + event(artist, Instant.now().plus(10, ChronoUnit.DAYS), 41.4, 2.1) + "/rider";
+        List<Callable<Integer>> links = Stream.generate(() -> statusOf(send(post(url), body))).limit(4).toList();
+        assertThat(Concurrently.run(links)).containsOnlyOnce(201).containsOnly(201, 409);
+    }
+
+    @Test
+    @DisplayName("El enlace público enseña ese rider y nada interno, y deja de servir al caducar o revocarse")
+    void enlacePublico() throws Exception {
+        String url = RIDERS + "/" + ready(artist("Enlace"));
+        String token = expect(mine(post(url + "/share-link")), 200).get("shareToken").asText();
+        assertThat(token).hasSizeGreaterThanOrEqualTo(32);
+        JsonNode shown = expect(get(url + "/public/" + token), 200);
+        assertThat(shown.get("lineItems")).hasSize(2);
+        assertThat(shown.toString()).doesNotContain(PROMOTER.toString(), token, "artistId", "fulfillmentSource");
+        assertThat(expect(mine(get(url + "/share-link")), 200).get("viewCount").asInt()).isEqualTo(1);
+
+        String another = RIDERS + "/" + ready(artist("Otro"));
+        assertThat(problem(get(another + "/public/" + token), 404)).as("el token de un rider no abre otro").isEqualTo("RIDER_NOT_FOUND");
+        jdbc.update("UPDATE share_links SET expires_at = now() - interval '1 minute' WHERE token = ?", token);
+        expect(get(url + "/public/" + token), 404);
+
+        String renewed = expect(mine(post(url + "/share-link")), 200).get("shareToken").asText();
+        assertThat(renewed).isNotEqualTo(token);
+        expect(get(url + "/public/" + renewed), 200);
+        expect(mine(delete(url + "/share-link")), 204);
+        expect(get(url + "/public/" + renewed), 404);
+    }
+
+    @Test
+    @DisplayName("Otra promotora no puede leer ni tocar nada: para ella no existe")
+    void otraPromotora() throws Exception {
+        UUID artist = artist("Ajeno");
+        String rider = ready(artist);
+        String url = RIDERS + "/" + rider;
+        String event = "/api/v1/events/" + event(artist, Instant.now().plus(10, ChronoUnit.DAYS), 41.4, 2.1);
+        JsonNode checklist = expect(send(post(event + "/rider"), "{\"riderId\":\"" + rider + "\"}"), 201);
+        String item = url + "/line-items/" + expect(mine(get(url)), 200).at("/lineItems/0/id").asText();
+        String body = item("DIET", "x", 1, true);
+
+        for (MockHttpServletRequestBuilder request : List.of(get(url), get(url + "/pdf"), get(url + "/share-link"), put(url).content("{}"),
+                post(url + "/publish"), post(url + "/clone"), post(url + "/archive"), post(url + "/restore"), post(url + "/share-link"),
+                delete(url + "/share-link"), post(url + "/line-items").content(body), put(item).content(body), delete(item),
+                post(item + "/fulfillment").content("{\"fulfillmentSource\":\"VENUE_STOCK\"}"),
+                post(item + "/substitution").content("{\"proposedAlternative\":\"a\",\"proposedBy\":\"PROMOTER\"}"),
+                post(item + "/substitution/decision").content("{\"approve\":true}"), get("/api/v1/artists/" + artist + "/riders"),
+                get(event + "/checklist"), put(event + "/checklist"), post(event + "/rider").content("{\"riderId\":\"" + rider + "\"}"),
+                patch(event + "/checklist/" + checklist.at("/items/0/entryId").asText() + "/confirm"))) {
+            expect(request.with(promoter(OTHER)).contentType(MediaType.APPLICATION_JSON), 404);
+        }
+        assertThat(expect(mine(get(url)), 200).get("lineItems")).hasSize(2);
+        assertThat(expect(get(RIDERS).with(promoter(OTHER)), 200).findValuesAsText("id")).doesNotContain(rider);
     }
 
     private String rider(UUID artist) throws Exception {

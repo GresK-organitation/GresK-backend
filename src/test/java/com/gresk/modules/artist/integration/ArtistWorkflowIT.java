@@ -312,7 +312,7 @@ class ArtistWorkflowIT extends AbstractIntegrationTest {
     void ridersDelArtista() throws Exception {
         expect(sending(post("/api/v1/riders"), "{\"artistId\": \"" + id(artist) + "\", \"name\": \"Rider de gira\"}"), 201);
 
-        assertThat(expect(get(artist + "/riders"), 200).at("/0/name").asText()).isEqualTo("Rider de gira");
+        assertThat(expect(get(artist + "/riders"), 200).at("/content/0/name").asText()).isEqualTo("Rider de gira");
     }
 
     // ── Ayudas ───────────────────────────────────────────────────────────────

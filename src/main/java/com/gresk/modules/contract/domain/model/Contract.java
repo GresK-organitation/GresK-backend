@@ -9,6 +9,7 @@ import com.gresk.modules.contract.domain.model.valueobject.ContractParty;
 import com.gresk.modules.contract.domain.model.valueobject.FinancialTerms;
 import com.gresk.modules.contract.domain.model.valueobject.PerformanceDetails;
 import com.gresk.shared.domain.id.PromoterId;
+import com.gresk.shared.domain.share.Shareable;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -17,7 +18,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
-public final class Contract {
+public final class Contract implements Shareable {
 
     private final ContractId   id;
     private final PromoterId   promoterId;
@@ -200,6 +201,7 @@ public final class Contract {
     }
 
     /** El enlace repartido deja de funcionar; el siguiente será otro. */
+    @Override
     public void revokeShareToken() {
         this.shareToken = null;
         this.updatedAt  = Instant.now();
@@ -224,6 +226,7 @@ public final class Contract {
 
     // ── Share token ───────────────────────────────────────────────────────────
 
+    @Override
     public String generateShareToken() {
         if (shareToken == null) {
             shareToken = UUID.randomUUID().toString();
@@ -402,6 +405,7 @@ public final class Contract {
     public UUID                  getLinkedArtistId()      { return linkedArtistId; }
     public UUID                  getLinkedRiderId()       { return linkedRiderId; }
     public String                getSignedPdfAssetId()    { return signedPdfAssetId; }
+    @Override
     public String                getShareToken()          { return shareToken; }
     public Instant               getCreatedAt()           { return createdAt; }
     public Instant               getUpdatedAt()           { return updatedAt; }

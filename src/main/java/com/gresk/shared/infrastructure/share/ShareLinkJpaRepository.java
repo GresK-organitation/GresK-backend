@@ -19,4 +19,11 @@ public interface ShareLinkJpaRepository extends JpaRepository<ShareLinkEntity, S
                 view_count      = share_links.view_count + 1
             """, nativeQuery = true)
     void recordView(String token, Instant now);
+
+    @Modifying
+    @Query(value = """
+            INSERT INTO share_links (token, expires_at) VALUES (:token, :expiresAt)
+            ON CONFLICT (token) DO UPDATE SET expires_at = :expiresAt
+            """, nativeQuery = true)
+    void expireAt(String token, Instant expiresAt);
 }

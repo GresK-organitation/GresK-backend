@@ -5,7 +5,7 @@ import com.gresk.modules.contract.domain.exception.ContractNotOwnedException;
 import com.gresk.modules.contract.domain.model.Contract;
 import com.gresk.shared.domain.id.ContractId;
 import com.gresk.modules.contract.domain.port.out.ContractRepositoryPort;
-import com.gresk.modules.contract.infrastructure.pdf.ContractPdfGenerator;
+import com.gresk.modules.contract.domain.port.out.ContractPdfPort;
 import com.gresk.shared.domain.id.PromoterId;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -17,7 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 public class GenerateContractPdfUseCase {
 
     private final ContractRepositoryPort contractRepository;
-    private final ContractPdfGenerator   pdfGenerator;
+    private final ContractPdfPort   pdfGenerator;
 
     public byte[] execute(String contractId, String promoterId) {
         Contract contract = contractRepository.findById(ContractId.of(contractId))

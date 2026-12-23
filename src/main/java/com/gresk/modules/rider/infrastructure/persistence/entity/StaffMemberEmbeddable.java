@@ -2,18 +2,20 @@ package com.gresk.modules.rider.infrastructure.persistence.entity;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Embeddable;
-import lombok.*;
+import lombok.AccessLevel;
+import lombok.AllArgsConstructor;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
 
 @Embeddable
 @Getter
-@Builder
-@NoArgsConstructor
+@EqualsAndHashCode
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 @AllArgsConstructor
 public class StaffMemberEmbeddable {
 
-    @Column(name = "role", length = 100, nullable = false)
-    private String role;
-
-    @Column(name = "name", length = 100, nullable = false)
-    private String name;
+    @Column(nullable = false, length = 100) private String role;
+    @Column(nullable = false, length = 100) private String name;
+    @Column(nullable = false) private int position;
 }

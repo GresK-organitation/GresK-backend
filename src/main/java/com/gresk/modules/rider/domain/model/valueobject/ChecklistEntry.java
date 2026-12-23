@@ -1,46 +1,48 @@
 package com.gresk.modules.rider.domain.model.valueobject;
 
-import com.gresk.modules.rider.domain.model.RiderItemCategory;
+import com.gresk.modules.rider.api.RiderItemCategory;
 import com.gresk.modules.rider.domain.model.RiderLineItem;
 
 import java.time.Instant;
 import java.util.UUID;
 
-/** Una necesidad del rider tal como se está confirmando para un show. itemId: de qué ítem del rider salió. */
-public record ChecklistEntry(
-        UUID entryId,
-        UUID itemId,
-        RiderItemCategory category,
-        String description,
-        int quantity,
-        boolean required,
-        boolean confirmed,
-        Instant confirmedAt,
-        String confirmedNotes
-) {
-    public ChecklistEntry {
-        if (entryId == null) entryId = UUID.randomUUID();
-        if (category == null) throw new IllegalArgumentException("ChecklistEntry category cannot be null");
-        if (description == null || description.isBlank()) throw new IllegalArgumentException("ChecklistEntry description cannot be blank");
-        if (quantity <= 0) quantity = 1;
-    }
+/**
+ * Una necesidad del rider tal como se está confirmando para un concierto.
+ *
+ * @param itemId de qué ítem del rider salió; {@code null} en los checklists anteriores a que se guardara
+ */
+public record ChecklistEntry(UUID entryId, UUID itemId, RiderItemCategory category, String description, int quantity, boolean required,
+                             boolean confirmed, Instant confirmedAt, String confirmedNotes) {
 
     public static ChecklistEntry from(RiderLineItem item) {
-        return new ChecklistEntry(UUID.randomUUID(), item.getId(), item.getCategory(), item.getDescription(),
-                item.getQuantity(), item.isRequired(), false, null, null);
+        LineItemRequest request = item.request();
+        return new ChecklistEntry(UUID.randomUUID(), item.id(), request.category(), request.description(), request.quantity(),
+                request.required(), false, null, null);
     }
 
-    /** Lo que se pide es lo mismo (que pase a opcional u obligatorio no invalida una confirmación). */
+    /** Pide lo mismo y en la misma cantidad. Pasar a opcional u obligatorio no invalida una confirmación. */
     public boolean asksTheSame(RiderLineItem item) {
-        return category == item.getCategory() && quantity == item.getQuantity()
-                && description.equals(item.getDescription());
+        return isAbout(item) && quantity == item.request().quantity();
     }
 
-    public ChecklistEntry confirm(String notes) {
-        return new ChecklistEntry(entryId, itemId, category, description, quantity, required, true, Instant.now(), notes);
+    public boolean isAbout(RiderLineItem item) {
+        return category == item.request().category() && description.equals(item.request().description());
     }
 
-    public ChecklistEntry unconfirm() {
-        return new ChecklistEntry(entryId, itemId, category, description, quantity, required, false, null, null);
+    public boolean isPending() {
+        return required && !confirmed;
+    }
+
+    /** Lo confirma o, si ya lo estaba, lo deja pendiente. */
+    public ChecklistEntry toggle(String notes) {
+        return confirmed
+                ? new ChecklistEntry(entryId, itemId, category, description, quantity, required, false, null, null)
+                : new ChecklistEntry(entryId, itemId, category, description, quantity, required, true, Instant.now(), notes);
+    }
+
+    /** El mismo punto, enlazado al ítem actual y con su prioridad. */
+    public ChecklistEntry linkedTo(RiderLineItem item) {
+        return new ChecklistEntry(entryId, item.id(), category, description, quantity, item.request().required(),
+                confirmed, confirmedAt, confirmedNotes);
     }
 }

@@ -10,16 +10,13 @@ import com.gresk.modules.quotation.domain.model.QuoteLine;
 import com.gresk.modules.quotation.domain.model.valueobject.RiderItemReference;
 import com.gresk.modules.quotation.domain.model.valueobject.RiderType;
 import com.gresk.modules.quotation.domain.port.out.EventQuoteRepositoryPort;
-import com.gresk.modules.rider.domain.model.RiderItemCategory;
-import com.gresk.modules.rider.domain.model.RiderLineItem;
-import com.gresk.modules.rider.domain.model.RiderStatus;
-import com.gresk.modules.rider.domain.model.TechnicalRider;
-import com.gresk.modules.rider.domain.port.out.RiderRepositoryPort;
+import com.gresk.modules.rider.api.RiderApi;
+import com.gresk.modules.rider.api.RiderItemCategory;
+import com.gresk.modules.rider.api.RiderView;
 import com.gresk.modules.supplier.domain.model.CatalogItem;
 import com.gresk.modules.supplier.domain.model.Supplier;
 import com.gresk.modules.supplier.domain.model.valueobject.SupplierCategory;
 import com.gresk.modules.supplier.domain.port.out.SupplierRepositoryPort;
-import com.gresk.shared.domain.id.ArtistId;
 import com.gresk.shared.domain.id.EventId;
 import com.gresk.shared.domain.id.PromoterId;
 import com.gresk.shared.domain.valueobject.Money;
@@ -27,9 +24,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -37,7 +34,7 @@ public class GenerateEventQuoteUseCase {
 
     private final EventQuoteRepositoryPort eventQuoteRepository;
     private final EventApi events;
-    private final RiderRepositoryPort technicalRiderRepository;
+    private final RiderApi riders;
     private final SupplierRepositoryPort supplierRepository;
 
     @Transactional
@@ -55,31 +52,20 @@ public class GenerateEventQuoteUseCase {
 
         // Cotización sobre el cabeza de cartel -- mismo comportamiento que cuando el evento
         // solo admitía un artista; desglosar cotización por artista queda fuera de este cambio.
-        ArtistId artistId = ArtistId.of(event.artistIds().getFirst());
         EventQuote quote = EventQuote.open(eventId.value(), promoterId, command.currency());
 
-        technicalRiderRepository.findByArtistId(artistId).stream()
-                .filter(r -> r.getStatus() == RiderStatus.PUBLISHED && !r.isArchived())
-                .max(Comparator.comparing(TechnicalRider::getUpdatedAt))
-                .ifPresent(rider -> rider.getLineItems().forEach(item ->
-                        quote.addLine(buildQuoteLine(riderTypeOf(item), rider.getId().value(), item, promoterId))));
+        riders.findLatestPublished(event.artistIds().getFirst(), promoterId.value())
+                .ifPresent(rider -> rider.items().forEach(item -> quote.addLine(buildQuoteLine(rider.id(), item, promoterId))));
 
         return eventQuoteRepository.save(quote);
     }
 
-    private RiderType riderTypeOf(RiderLineItem item) {
-        return switch (item.getCategory()) {
-            case CATERING, DRESSING_ROOM, DIET, ACCOMMODATION, TRANSPORT -> RiderType.HOSPITALITY;
-            default -> RiderType.TECHNICAL;
-        };
-    }
+    private QuoteLine buildQuoteLine(UUID riderId, RiderView.Item item, PromoterId promoterId) {
+        RiderType type = item.category().isHospitality() ? RiderType.HOSPITALITY : RiderType.TECHNICAL;
+        QuoteLine line = QuoteLine.fromRiderItem(new RiderItemReference(type, riderId, item.id()), item.category(), item.description(),
+                item.quantity(), item.fulfillmentSource());
 
-    private QuoteLine buildQuoteLine(RiderType riderType, java.util.UUID riderId, RiderLineItem item, PromoterId promoterId) {
-        RiderItemReference ref = new RiderItemReference(riderType, riderId, item.getId());
-        QuoteLine line = QuoteLine.fromRiderItem(ref, item.getCategory(), item.getDescription(),
-                item.getQuantity(), item.getFulfillmentSource());
-
-        findCheapestCatalogMatch(promoterId, item.getCategory())
+        findCheapestCatalogMatch(promoterId, item.category())
                 .ifPresent(match -> line.assignSupplier(match.supplier().getId(), match.catalogItem().getId(),
                         match.catalogItem().getUnitPrice()));
 

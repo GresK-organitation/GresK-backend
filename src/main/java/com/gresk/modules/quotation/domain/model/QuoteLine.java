@@ -1,8 +1,8 @@
 package com.gresk.modules.quotation.domain.model;
 
 import com.gresk.modules.quotation.domain.model.valueobject.RiderItemReference;
-import com.gresk.modules.rider.domain.model.RiderItemCategory;
-import com.gresk.modules.rider.domain.model.valueobject.FulfillmentSource;
+import com.gresk.modules.rider.api.RiderItemCategory;
+import com.gresk.modules.rider.api.FulfillmentSource;
 import com.gresk.shared.domain.id.SupplierId;
 import com.gresk.shared.domain.valueobject.Money;
 

@@ -1,83 +1,85 @@
 package com.gresk.modules.rider.infrastructure.web;
 
-import com.gresk.modules.rider.application.usecase.UpdateChecklistUseCase;
-import java.util.Map;
-import com.gresk.modules.rider.application.command.ConfirmChecklistItemCommand;
-import com.gresk.modules.rider.application.command.LinkRiderToEventCommand;
-import com.gresk.modules.rider.application.usecase.ConfirmChecklistItemUseCase;
-import com.gresk.modules.rider.application.usecase.GetEventChecklistUseCase;
-import com.gresk.modules.rider.application.usecase.LinkRiderToEventUseCase;
+import com.gresk.modules.rider.application.port.in.GetEventChecklistUseCase;
+import com.gresk.modules.rider.application.port.in.LinkRiderToEventUseCase;
+import com.gresk.modules.rider.application.port.in.ToggleChecklistEntryUseCase;
+import com.gresk.modules.rider.application.port.in.UpdateChecklistUseCase;
+import com.gresk.modules.rider.infrastructure.web.dto.ChecklistResponse;
+import com.gresk.modules.rider.infrastructure.web.dto.ConfirmChecklistEntryRequest;
+import com.gresk.modules.rider.infrastructure.web.dto.LinkRiderRequest;
+import com.gresk.modules.rider.infrastructure.web.dto.UpdateChecklistRequest;
+import com.gresk.modules.rider.infrastructure.web.mapper.ChecklistWebMapper;
+import com.gresk.shared.infrastructure.security.SecurityContextService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
 
 import java.net.URI;
+import java.util.UUID;
 
-@Slf4j
 @RestController
+@RequestMapping("/api/v1/events/{eventId}")
+@PreAuthorize("hasRole('PROMOTER')")
+@Tag(name = "Checklist del rider", description = "Lo que hay que confirmar del rider para cada concierto")
 @RequiredArgsConstructor
 public class RiderChecklistController {
 
-    private final LinkRiderToEventUseCase    linkUseCase;
-    private final GetEventChecklistUseCase   getChecklistUseCase;
-    private final ConfirmChecklistItemUseCase confirmUseCase;
-    private final UpdateChecklistUseCase     updateChecklistUseCase;
-    private final RiderResponseMapper        mapper;
+    private final LinkRiderToEventUseCase linkRider;
+    private final GetEventChecklistUseCase getChecklist;
+    private final UpdateChecklistUseCase updateChecklist;
+    private final ToggleChecklistEntryUseCase toggleEntry;
+    private final ChecklistWebMapper mapper;
+    private final SecurityContextService security;
 
-    // ── POST /api/v1/events/{eventId}/rider ──────────────────────────────────
-    @PostMapping("/api/v1/events/{eventId}/rider")
-    @PreAuthorize("hasRole('PROMOTER')")
-    public ResponseEntity<ChecklistResponse> linkRiderToEvent(
-            @PathVariable String eventId,
-            @RequestBody @Valid LinkRiderRequest request,
-            @AuthenticationPrincipal String promoterId) {
-
-        var checklist = linkUseCase.execute(
-                new LinkRiderToEventCommand(promoterId, eventId, request.riderId()));
-        return ResponseEntity
-                .created(URI.create("/api/v1/events/" + eventId + "/checklist"))
-                .body(mapper.toChecklistResponse(checklist));
+    @PostMapping("/rider")
+    @Operation(summary = "Vincular un rider al concierto", description = "Crea el checklist con todo lo que pide el rider.")
+    @ApiResponse(responseCode = "201", description = "El checklist, con su dirección en `Location`")
+    @ApiResponse(responseCode = "400", description = "Falta el rider")
+    @ApiResponse(responseCode = "404", description = "El evento o el rider no existen, o son de otra promotora")
+    @ApiResponse(responseCode = "409", description = "El concierto ya tiene checklist")
+    @ApiResponse(responseCode = "422", description = "El rider es un borrador o está archivado")
+    public ResponseEntity<ChecklistResponse> link(@PathVariable UUID eventId, @Valid @RequestBody LinkRiderRequest request) {
+        ChecklistResponse created = mapper.toResponse(linkRider.execute(eventId, request.riderId(), security.currentUserId()));
+        return ResponseEntity.created(URI.create("/api/v1/events/" + eventId + "/checklist")).body(created);
     }
 
-    // ── GET /api/v1/events/{eventId}/checklist ───────────────────────────────
-    @GetMapping("/api/v1/events/{eventId}/checklist")
-    @PreAuthorize("hasRole('PROMOTER')")
-    public ResponseEntity<ChecklistResponse> getChecklist(@PathVariable String eventId,
-            @AuthenticationPrincipal String promoterId) {
-        var result = getChecklistUseCase.execute(eventId, promoterId);
-        return ResponseEntity.ok(mapper.toChecklistResponse(result.checklist(), result.changes()));
+    @GetMapping("/checklist")
+    @Operation(summary = "Ver el checklist", description = "Con lo que haya cambiado en el rider desde que se generó o se puso al día.")
+    @ApiResponse(responseCode = "200", description = "El checklist")
+    @ApiResponse(responseCode = "404", description = "El evento no existe, es de otra promotora o no tiene checklist")
+    public ChecklistResponse get(@PathVariable UUID eventId) {
+        return mapper.toResponse(getChecklist.execute(eventId, security.currentUserId()));
     }
 
-    // ── PATCH /api/v1/events/{eventId}/checklist/{entryId}/confirm ───────────
-    @PatchMapping("/api/v1/events/{eventId}/checklist/{entryId}/confirm")
-    @PreAuthorize("hasRole('PROMOTER')")
-    public ResponseEntity<ChecklistResponse> confirmEntry(
-            @PathVariable String eventId,
-            @PathVariable String entryId,
-            @RequestBody(required = false) ConfirmChecklistItemRequest request,
-            @AuthenticationPrincipal String promoterId) {
-
-        String notes = request != null ? request.confirmedNotes() : null;
-        var checklist = confirmUseCase.execute(
-                new ConfirmChecklistItemCommand(promoterId, eventId, entryId, notes));
-        return ResponseEntity.ok(mapper.toChecklistResponse(checklist));
+    @PutMapping("/checklist")
+    @Operation(summary = "Ponerlo al día o cambiar de rider", description = "Conserva lo confirmado que no ha cambiado.")
+    @ApiResponse(responseCode = "200", description = "El checklist actualizado")
+    @ApiResponse(responseCode = "404", description = "El evento, su checklist o el rider no existen, o son de otra promotora")
+    @ApiResponse(responseCode = "422", description = "El rider nuevo es un borrador o está archivado")
+    public ChecklistResponse update(@PathVariable UUID eventId, @Valid @RequestBody(required = false) UpdateChecklistRequest request) {
+        return mapper.toResponse(updateChecklist.execute(eventId, request == null ? null : request.riderId(), security.currentUserId()));
     }
 
-    // ── PUT /api/v1/events/{eventId}/checklist ───────────────────────────────
-    // Actualiza el checklist con el rider actual, o lo cambia por otro si llega riderId.
-    @PutMapping("/api/v1/events/{eventId}/checklist")
-    @PreAuthorize("hasRole('PROMOTER')")
-    public ResponseEntity<ChecklistResponse> updateChecklist(
-            @PathVariable String eventId,
-            @RequestBody(required = false) Map<String, String> body,
-            @AuthenticationPrincipal String promoterId) {
-
-        String riderId = body != null ? body.get("riderId") : null;
-        return ResponseEntity.ok(mapper.toChecklistResponse(
-                updateChecklistUseCase.execute(eventId, riderId, promoterId)));
+    @PatchMapping("/checklist/{entryId}/confirm")
+    @Operation(summary = "Confirmar un punto", description = "Si ya estaba confirmado, vuelve a quedar pendiente.")
+    @ApiResponse(responseCode = "200", description = "El checklist actualizado")
+    @ApiResponse(responseCode = "400", description = "Las notas son demasiado largas")
+    @ApiResponse(responseCode = "404", description = "El evento, su checklist o el punto no existen, o el evento es de otra promotora")
+    public ChecklistResponse toggle(@PathVariable UUID eventId, @PathVariable UUID entryId,
+                                    @Valid @RequestBody(required = false) ConfirmChecklistEntryRequest request) {
+        return mapper.toResponse(toggleEntry.execute(eventId, entryId, security.currentUserId(),
+                request == null ? null : request.confirmedNotes()));
     }
 }

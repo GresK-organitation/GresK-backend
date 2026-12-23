@@ -1,8 +1,8 @@
 package com.gresk.modules.quotation.infrastructure.persistence.entity;
 
 import com.gresk.modules.quotation.domain.model.valueobject.RiderType;
-import com.gresk.modules.rider.domain.model.RiderItemCategory;
-import com.gresk.modules.rider.domain.model.valueobject.FulfillmentSource;
+import com.gresk.modules.rider.api.RiderItemCategory;
+import com.gresk.modules.rider.api.FulfillmentSource;
 import jakarta.persistence.*;
 import lombok.*;
 

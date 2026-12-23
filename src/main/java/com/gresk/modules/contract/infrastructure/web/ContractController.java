@@ -1,7 +1,8 @@
 package com.gresk.modules.contract.infrastructure.web;
 
 import com.gresk.shared.infrastructure.share.SendByEmailRequest;
-import com.gresk.shared.infrastructure.share.ShareLinks;
+import com.gresk.shared.infrastructure.share.ShareLinkRequest;
+import com.gresk.shared.infrastructure.share.ShareLinkResponse;
 import com.gresk.modules.contract.application.command.CreateContractCommand;
 import com.gresk.modules.contract.application.command.CreateContractFromTemplateCommand;
 import com.gresk.modules.contract.application.command.UpdateContractCommand;
@@ -193,7 +194,7 @@ public class ContractController {
             @PathVariable String contractId,
             @RequestBody @Valid SendByEmailRequest request,
             @AuthenticationPrincipal String promoterId) {
-        return ResponseEntity.ok(mapper.toResponse(sendByEmailUseCase.execute(contractId, promoterId, request)));
+        return ResponseEntity.ok(mapper.toResponse(sendByEmailUseCase.execute(contractId, promoterId, request.toDelivery())));
     }
 
     // ── POST /api/v1/contracts/{id}/reopen ────────────────────────────────────
@@ -257,19 +258,19 @@ public class ContractController {
     // ── Enlace público: ver, crear o renovar, y revocar ──────────────────────
     @GetMapping("/{contractId}/share-link")
     @PreAuthorize("hasRole('PROMOTER')")
-    public ResponseEntity<ShareLinks.Info> shareInfo(@PathVariable String contractId,
+    public ResponseEntity<ShareLinkResponse> shareInfo(@PathVariable String contractId,
             @AuthenticationPrincipal String promoterId) {
-        return ResponseEntity.ok(shareLinkUseCase.info(contractId, promoterId));
+        return ResponseEntity.ok(ShareLinkResponse.of(shareLinkUseCase.info(contractId, promoterId)));
     }
 
     @PostMapping("/{contractId}/share-link")
     @PreAuthorize("hasRole('PROMOTER')")
     public ResponseEntity<Map<String, String>> generateShareLink(
             @PathVariable String contractId,
-            @RequestBody(required = false) Map<String, Integer> body,
+            @RequestBody(required = false) @Valid ShareLinkRequest body,
             @AuthenticationPrincipal String promoterId) {
 
-        String token = shareLinkUseCase.execute(contractId, promoterId, body != null ? body.get("expiresInDays") : null);
+        String token = shareLinkUseCase.execute(contractId, promoterId, body != null ? body.expiresInDays() : null);
         return ResponseEntity.ok(Map.of("shareToken", token));
     }
 
