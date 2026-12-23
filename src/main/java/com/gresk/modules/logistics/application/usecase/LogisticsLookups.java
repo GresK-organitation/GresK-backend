@@ -1,7 +1,6 @@
 package com.gresk.modules.logistics.application.usecase;
 
 import com.gresk.modules.logistics.domain.exception.CrewMemberNotFoundException;
-import com.gresk.modules.logistics.domain.exception.ForbiddenLogisticsOperationException;
 import com.gresk.modules.logistics.domain.exception.ItineraryNotFoundException;
 import com.gresk.modules.logistics.domain.exception.RoomingListNotFoundException;
 import com.gresk.modules.logistics.domain.exception.TourNotFoundException;
@@ -16,69 +15,53 @@ import com.gresk.modules.logistics.domain.model.Tour;
 import com.gresk.modules.logistics.domain.model.TourId;
 import com.gresk.modules.logistics.domain.model.TravelParty;
 import com.gresk.modules.logistics.domain.model.TravelPartyId;
-import com.gresk.modules.logistics.domain.port.out.CrewMemberRepositoryPort;
-import com.gresk.modules.logistics.domain.port.out.ItineraryRepositoryPort;
-import com.gresk.modules.logistics.domain.port.out.RoomingListRepositoryPort;
-import com.gresk.modules.logistics.domain.port.out.TourRepositoryPort;
-import com.gresk.modules.logistics.domain.port.out.TravelPartyRepositoryPort;
+import com.gresk.modules.logistics.domain.port.out.CrewMemberRepository;
+import com.gresk.modules.logistics.domain.port.out.ItineraryRepository;
+import com.gresk.modules.logistics.domain.port.out.RoomingListRepository;
+import com.gresk.modules.logistics.domain.port.out.TourRepository;
+import com.gresk.modules.logistics.domain.port.out.TravelPartyRepository;
 import com.gresk.shared.domain.id.PromoterId;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Component;
 
-/** Búsquedas repetidas (aggregate + verificación de que pertenece a la promotora) usadas por los use cases. */
-final class LogisticsLookups {
+import java.util.UUID;
 
-    private LogisticsLookups() {}
+/** Busca lo que es de una promotora. Lo de otra, como si no existiera. */
+@Component
+@RequiredArgsConstructor
+class LogisticsLookups {
 
-    static Tour requireTour(TourRepositoryPort repository, String tourId, String promoterId) {
-        Tour tour = repository.findById(TourId.of(tourId)).orElseThrow(() -> new TourNotFoundException(tourId));
-        requireOwnership(tour.getPromoterId(), promoterId, "Tour");
-        return tour;
+    private final TourRepository tours;
+    private final TravelPartyRepository travelParties;
+    private final ItineraryRepository itineraries;
+    private final RoomingListRepository roomingLists;
+    private final CrewMemberRepository crew;
+
+    Tour tour(UUID id, UUID promoterId) {
+        return tours.findById(new TourId(id), PromoterId.of(promoterId)).orElseThrow(() -> new TourNotFoundException(id));
     }
 
-    static TravelParty requireTravelPartyById(TravelPartyRepositoryPort repository, String travelPartyId, String promoterId) {
-        TravelParty party = repository.findById(TravelPartyId.of(travelPartyId))
-                .orElseThrow(() -> new TravelPartyNotFoundException(travelPartyId));
-        requireOwnership(party.getPromoterId(), promoterId, "TravelParty");
-        return party;
+    TravelParty travelParty(UUID id, UUID promoterId) {
+        return travelParties.findById(new TravelPartyId(id), PromoterId.of(promoterId)).orElseThrow(() -> new TravelPartyNotFoundException(id));
     }
 
-    static TravelParty requireTravelPartyByTour(TravelPartyRepositoryPort repository, TourId tourId, String promoterId) {
-        TravelParty party = repository.findByTourId(tourId)
-                .orElseThrow(() -> new TravelPartyNotFoundException("for tour " + tourId));
-        requireOwnership(party.getPromoterId(), promoterId, "TravelParty");
-        return party;
+    TravelParty travelPartyOf(UUID tourId, UUID promoterId) {
+        return travelParties.findByTour(new TourId(tourId), PromoterId.of(promoterId)).orElseThrow(() -> new TravelPartyNotFoundException(tourId));
     }
 
-    static CrewMember requireCrewMember(CrewMemberRepositoryPort repository, String crewMemberId, String promoterId) {
-        CrewMember member = repository.findById(CrewMemberId.of(crewMemberId))
-                .orElseThrow(() -> new CrewMemberNotFoundException(crewMemberId));
-        requireOwnership(member.getPromoterId(), promoterId, "CrewMember");
-        return member;
+    Itinerary itinerary(UUID id, UUID promoterId) {
+        return itineraries.findById(new ItineraryId(id), PromoterId.of(promoterId)).orElseThrow(() -> new ItineraryNotFoundException(id));
     }
 
-    static Itinerary requireItineraryById(ItineraryRepositoryPort repository, String itineraryId, String promoterId) {
-        Itinerary itinerary = repository.findById(ItineraryId.of(itineraryId))
-                .orElseThrow(() -> new ItineraryNotFoundException(itineraryId));
-        requireOwnership(itinerary.getPromoterId(), promoterId, "Itinerary");
-        return itinerary;
+    Itinerary itineraryOf(UUID tourId, UUID promoterId) {
+        return itineraries.findByTour(new TourId(tourId), PromoterId.of(promoterId)).orElseThrow(() -> new ItineraryNotFoundException(tourId));
     }
 
-    static Itinerary requireItineraryByTour(ItineraryRepositoryPort repository, TourId tourId, String promoterId) {
-        Itinerary itinerary = repository.findByTourId(tourId)
-                .orElseThrow(() -> new ItineraryNotFoundException("for tour " + tourId));
-        requireOwnership(itinerary.getPromoterId(), promoterId, "Itinerary");
-        return itinerary;
+    RoomingList roomingList(UUID id, UUID promoterId) {
+        return roomingLists.findById(new RoomingListId(id), PromoterId.of(promoterId)).orElseThrow(() -> new RoomingListNotFoundException(id));
     }
 
-    static RoomingList requireRoomingListById(RoomingListRepositoryPort repository, String roomingListId, String promoterId) {
-        RoomingList roomingList = repository.findById(RoomingListId.of(roomingListId))
-                .orElseThrow(() -> new RoomingListNotFoundException(roomingListId));
-        requireOwnership(roomingList.getPromoterId(), promoterId, "RoomingList");
-        return roomingList;
-    }
-
-    private static void requireOwnership(PromoterId owner, String promoterId, String resource) {
-        if (!owner.equals(PromoterId.of(promoterId))) {
-            throw new ForbiddenLogisticsOperationException(resource + " does not belong to promoter");
-        }
+    CrewMember crewMember(UUID id, UUID promoterId) {
+        return crew.findById(new CrewMemberId(id), PromoterId.of(promoterId)).orElseThrow(() -> new CrewMemberNotFoundException(id));
     }
 }

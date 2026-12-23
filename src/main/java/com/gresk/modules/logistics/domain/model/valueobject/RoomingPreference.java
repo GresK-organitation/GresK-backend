@@ -1,22 +1,19 @@
 package com.gresk.modules.logistics.domain.model.valueobject;
 
-import com.gresk.modules.logistics.domain.model.RoomType;
-
-import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 /**
- * Preferencias de habitación de un miembro del travel party, entrada del
- * RoomingListGenerator. preferredRoommateId solo empareja de forma automática
- * cuando es mutuo (A prefiere a B y B prefiere a A).
+ * Cómo quiere dormir una persona. Los ids son de miembros del grupo de viaje.
+ *
+ * @param preferredRoomType   {@code null} si le da igual
+ * @param preferredRoommateId solo cuenta si la otra persona también quiere; {@code null} si no tiene
  */
-public record RoomingPreference(RoomType preferredRoomType, UUID preferredRoommateId, List<UUID> doNotShareWith) {
+public record RoomingPreference(RoomType preferredRoomType, UUID preferredRoommateId, Set<UUID> doNotShareWith) {
+
+    public static final RoomingPreference NONE = new RoomingPreference(null, null, Set.of());
 
     public RoomingPreference {
-        doNotShareWith = doNotShareWith == null ? List.of() : List.copyOf(doNotShareWith);
-    }
-
-    public static RoomingPreference none() {
-        return new RoomingPreference(null, null, List.of());
+        doNotShareWith = doNotShareWith == null ? Set.of() : Set.copyOf(doNotShareWith);
     }
 }

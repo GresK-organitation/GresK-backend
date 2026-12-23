@@ -1,31 +1,21 @@
 package com.gresk.modules.logistics.domain.model;
 
-import java.util.EnumSet;
-import java.util.Set;
-
-/**
- * Ciclo de vida de un Tour. Un Tour puede tener una única fecha (leg) o varias
- * consecutivas; el estado no depende del número de legs sino de si la promotora
- * ya lo está ejecutando sobre el terreno.
- */
+/** Por dónde va una gira. Terminada o cancelada, ya no cambia. */
 public enum TourStatus {
     PLANNED,
     ACTIVE,
     COMPLETED,
     CANCELLED;
 
-    private static final Set<TourStatus> PLANNED_TARGETS = EnumSet.of(ACTIVE, CANCELLED);
-    private static final Set<TourStatus> ACTIVE_TARGETS = EnumSet.of(COMPLETED, CANCELLED);
-
-    public boolean canTransitionTo(TourStatus target) {
+    public boolean canBecome(TourStatus target) {
         return switch (this) {
-            case PLANNED -> PLANNED_TARGETS.contains(target);
-            case ACTIVE -> ACTIVE_TARGETS.contains(target);
+            case PLANNED -> target == ACTIVE || target == CANCELLED;
+            case ACTIVE -> target == COMPLETED || target == CANCELLED;
             case COMPLETED, CANCELLED -> false;
         };
     }
 
-    public boolean isTerminal() {
+    public boolean isClosed() {
         return this == COMPLETED || this == CANCELLED;
     }
 }

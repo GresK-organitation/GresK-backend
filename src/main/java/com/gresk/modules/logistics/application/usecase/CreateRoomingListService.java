@@ -1,27 +1,27 @@
 package com.gresk.modules.logistics.application.usecase;
 
-import com.gresk.modules.logistics.application.command.CreateRoomingListCommand;
 import com.gresk.modules.logistics.application.port.in.CreateRoomingListUseCase;
 import com.gresk.modules.logistics.domain.model.RoomingList;
-import com.gresk.modules.logistics.domain.model.TourId;
-import com.gresk.modules.logistics.domain.port.out.RoomingListRepositoryPort;
-import com.gresk.shared.domain.id.PromoterId;
+import com.gresk.modules.logistics.domain.model.valueobject.HotelStay;
+import com.gresk.modules.logistics.domain.model.valueobject.RoomAllotment;
+import com.gresk.modules.logistics.domain.port.out.RoomingListRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
 @Transactional
 public class CreateRoomingListService implements CreateRoomingListUseCase {
 
-    private final RoomingListRepositoryPort roomingListRepository;
+    private final LogisticsLookups lookups;
+    private final RoomingListRepository roomingLists;
 
     @Override
-    public RoomingList execute(CreateRoomingListCommand command) {
-        RoomingList roomingList = RoomingList.create(TourId.of(command.tourId()), PromoterId.of(command.promoterId()),
-                command.hotelName(), command.hotelAddress(), command.checkInDate(), command.checkOutDate(),
-                LogisticsInputMapper.toRoomAllotments(command.allotments()));
-        return roomingListRepository.save(roomingList);
+    public RoomingList execute(UUID tourId, UUID promoterId, HotelStay stay, List<RoomAllotment> allotments) {
+        return roomingLists.save(RoomingList.create(lookups.tour(tourId, promoterId), stay, allotments));
     }
 }

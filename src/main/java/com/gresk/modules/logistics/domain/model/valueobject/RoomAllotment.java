@@ -1,14 +1,14 @@
 package com.gresk.modules.logistics.domain.model.valueobject;
 
-import com.gresk.modules.logistics.domain.model.RoomType;
+import com.gresk.modules.logistics.domain.exception.InvalidLogisticsDataException;
 import com.gresk.shared.domain.valueobject.Money;
 
-/** Cupo contratado de un tipo de habitación en un hotel block, con su coste por noche. */
+/** Cuántas habitaciones de un tipo se han contratado y a cuánto la noche. */
 public record RoomAllotment(RoomType roomType, int quantity, Money costPerNight) {
 
     public RoomAllotment {
-        if (roomType == null) throw new IllegalArgumentException("RoomAllotment roomType must not be null");
-        if (quantity < 0) throw new IllegalArgumentException("RoomAllotment quantity cannot be negative");
-        if (costPerNight == null) throw new IllegalArgumentException("RoomAllotment costPerNight must not be null");
+        Texts.present(roomType, "Indica el tipo de cada habitación");
+        if (quantity < 0) throw new InvalidLogisticsDataException("No puede haber menos de cero habitaciones");
+        Texts.present(costPerNight, "Indica el precio por noche");
     }
 }

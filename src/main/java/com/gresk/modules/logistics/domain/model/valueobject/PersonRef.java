@@ -1,21 +1,12 @@
 package com.gresk.modules.logistics.domain.model.valueobject;
 
-import com.gresk.modules.logistics.domain.model.PersonType;
-
 import java.util.UUID;
 
-/**
- * Identifica a la persona real detrás de un TravelPartyMember: o bien un
- * artist.BandMemberId (músico) o un logistics.CrewMemberId (crew propio).
- */
+/** Quién es: un músico del artista o alguien del equipo de la promotora. */
 public record PersonRef(PersonType type, UUID personId) {
 
     public PersonRef {
-        if (type == null) throw new IllegalArgumentException("PersonRef type must not be null");
-        if (personId == null) throw new IllegalArgumentException("PersonRef personId must not be null");
+        Texts.present(type, "Indica si es un músico o parte del equipo");
+        Texts.present(personId, "Indica quién es cada persona");
     }
-
-    public static PersonRef bandMember(UUID id) { return new PersonRef(PersonType.BAND_MEMBER, id); }
-
-    public static PersonRef crew(UUID id) { return new PersonRef(PersonType.CREW, id); }
 }

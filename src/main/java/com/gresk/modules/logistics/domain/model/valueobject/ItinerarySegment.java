@@ -1,46 +1,48 @@
 package com.gresk.modules.logistics.domain.model.valueobject;
 
-import com.gresk.modules.logistics.domain.model.SegmentType;
+import com.gresk.modules.logistics.domain.exception.InvalidLogisticsDataException;
 
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.Set;
 import java.util.UUID;
 
 /**
- * Tramo de transporte (vuelo, tren o transfer por carretera) de un Itinerary.
- * Modelo plano con un único tipo y campos opcionales según SegmentType, igual
- * patrón que booking.VenueRef/TerritorialExclusivity. travelerIds referencia
- * TravelPartyMember.id: no todo el travel party viaja en todos los tramos.
+ * Un trayecto.
+ *
+ * @param arrivalAt         {@code null} si no se sabe
+ * @param segmentCode       número de vuelo o de tren
+ * @param travelerIds       los miembros del grupo de viaje que van; vacío si no se ha dicho
  */
-public record ItinerarySegment(
-        UUID id,
-        SegmentType type,
-        Instant departureAt,
-        String departureLocation,
-        Instant arrivalAt,
-        String arrivalLocation,
-        String carrierOrOperator,
-        String segmentCode,
-        String confirmationReference,
-        String seatOrCapacityInfo,
-        String voucherUrl,
-        String notes,
-        Set<UUID> travelerIds
-) {
+public record ItinerarySegment(UUID id, SegmentType type, Instant departureAt, String departureLocation, Instant arrivalAt,
+                               String arrivalLocation, String carrierOrOperator, String segmentCode, String confirmationReference,
+                               String seatOrCapacityInfo, String voucherUrl, String notes, Set<UUID> travelerIds) {
+
+    private static final ZoneId ZONE = ZoneId.of("Europe/Madrid");
 
     public ItinerarySegment {
         if (id == null) id = UUID.randomUUID();
-        if (type == null) throw new IllegalArgumentException("ItinerarySegment type must not be null");
-        if (departureAt == null) throw new IllegalArgumentException("ItinerarySegment departureAt must not be null");
-        if (departureLocation == null || departureLocation.isBlank()) {
-            throw new IllegalArgumentException("ItinerarySegment departureLocation must not be blank");
-        }
-        if (arrivalLocation == null || arrivalLocation.isBlank()) {
-            throw new IllegalArgumentException("ItinerarySegment arrivalLocation must not be blank");
-        }
+        Texts.present(type, "Indica el medio de cada trayecto");
+        Texts.present(departureAt, "Indica cuándo sale cada trayecto");
+        departureLocation = Texts.required(departureLocation, "Indica de dónde sale cada trayecto");
+        arrivalLocation = Texts.required(arrivalLocation, "Indica a dónde llega cada trayecto");
         if (arrivalAt != null && arrivalAt.isBefore(departureAt)) {
-            throw new IllegalArgumentException("ItinerarySegment arrivalAt cannot precede departureAt");
+            throw new InvalidLogisticsDataException("Un trayecto no puede llegar antes de salir");
         }
+        carrierOrOperator = Texts.optional(carrierOrOperator);
+        segmentCode = Texts.optional(segmentCode);
+        confirmationReference = Texts.optional(confirmationReference);
+        seatOrCapacityInfo = Texts.optional(seatOrCapacityInfo);
+        voucherUrl = Texts.optional(voucherUrl);
+        notes = Texts.optional(notes);
         travelerIds = travelerIds == null ? Set.of() : Set.copyOf(travelerIds);
+    }
+
+    /** Si ese día, en hora de Madrid, se está viajando. */
+    public boolean isOn(LocalDate day) {
+        LocalDate first = LocalDate.ofInstant(departureAt, ZONE);
+        LocalDate last = arrivalAt == null ? first : LocalDate.ofInstant(arrivalAt, ZONE);
+        return !day.isBefore(first) && !day.isAfter(last);
     }
 }

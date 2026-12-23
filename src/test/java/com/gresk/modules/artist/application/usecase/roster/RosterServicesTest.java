@@ -100,8 +100,9 @@ class RosterServicesTest {
         UUID nora = addMusician.execute(new AddBandMemberCommand(artist, PROMOTER, "Nora", "Bajo")).getId().value();
         addContact.execute(new AddRosterMemberCommand(artist, PROMOTER, MARTA, true));
 
-        assertThat(api.findBandMembers(List.of(nora, UUID.randomUUID()))).singleElement()
+        assertThat(api.findBandMembers(List.of(nora, UUID.randomUUID()), PROMOTER)).singleElement()
                 .satisfies(member -> assertThat(member.roleInBand()).isEqualTo("Bajo"));
+        assertThat(api.findBandMembers(List.of(nora), UUID.randomUUID())).isEmpty();
         assertThat(api.isRepresentedBy(artist, PROMOTER)).isTrue();
         assertThat(api.isRepresentedBy(second, PROMOTER)).isFalse();
     }

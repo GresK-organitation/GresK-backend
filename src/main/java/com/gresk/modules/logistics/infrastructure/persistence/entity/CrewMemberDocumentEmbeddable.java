@@ -7,7 +7,7 @@ import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
-import lombok.Builder;
+import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
@@ -15,21 +15,16 @@ import java.time.LocalDate;
 
 @Embeddable
 @Getter
-@Builder
+@EqualsAndHashCode
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-@AllArgsConstructor(access = AccessLevel.PRIVATE)
+@AllArgsConstructor
 public class CrewMemberDocumentEmbeddable {
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "doc_type", length = 20, nullable = false)
+    @Column(name = "doc_type", nullable = false, length = 20)
     private IdentityDocumentType type;
 
-    @Column(name = "document_number", length = 100, nullable = false)
-    private String documentNumber;
-
-    @Column(name = "issuing_country", length = 100, nullable = false)
-    private String issuingCountry;
-
-    @Column(name = "expiry_date")
-    private LocalDate expiryDate;
+    @Column(name = "document_number", nullable = false, length = 100) private String documentNumber;
+    @Column(name = "issuing_country", nullable = false, length = 100) private String issuingCountry;
+    @Column(name = "expiry_date") private LocalDate expiryDate;
 }

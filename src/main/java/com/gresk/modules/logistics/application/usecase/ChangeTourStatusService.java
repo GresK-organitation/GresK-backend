@@ -1,32 +1,27 @@
 package com.gresk.modules.logistics.application.usecase;
 
-import com.gresk.modules.logistics.application.command.ChangeTourStatusCommand;
 import com.gresk.modules.logistics.application.port.in.ChangeTourStatusUseCase;
-import com.gresk.modules.logistics.domain.exception.InvalidTourException;
 import com.gresk.modules.logistics.domain.model.Tour;
 import com.gresk.modules.logistics.domain.model.TourStatus;
-import com.gresk.modules.logistics.domain.port.out.TourRepositoryPort;
+import com.gresk.modules.logistics.domain.port.out.TourRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
 @Transactional
 public class ChangeTourStatusService implements ChangeTourStatusUseCase {
 
-    private final TourRepositoryPort tourRepository;
+    private final LogisticsLookups lookups;
+    private final TourRepository tours;
 
     @Override
-    public Tour execute(ChangeTourStatusCommand command) {
-        Tour tour = LogisticsLookups.requireTour(tourRepository, command.tourId(), command.promoterId());
-        TourStatus target = TourStatus.valueOf(command.targetStatus());
-        switch (target) {
-            case ACTIVE -> tour.activate();
-            case COMPLETED -> tour.complete();
-            case CANCELLED -> tour.cancel(command.reason());
-            default -> throw new InvalidTourException("Una gira no puede pasar al estado " + target);
-        }
-        return tourRepository.save(tour);
+    public Tour execute(UUID tourId, UUID promoterId, TourStatus target, String reason) {
+        Tour tour = lookups.tour(tourId, promoterId);
+        tour.changeStatus(target, reason);
+        return tours.save(tour);
     }
 }

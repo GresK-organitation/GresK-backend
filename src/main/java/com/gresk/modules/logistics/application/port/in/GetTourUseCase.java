@@ -1,8 +1,10 @@
 package com.gresk.modules.logistics.application.port.in;
 
-import com.gresk.modules.logistics.application.query.GetTourQuery;
 import com.gresk.modules.logistics.domain.model.Tour;
 
+import java.util.UUID;
+
 public interface GetTourUseCase {
-    Tour execute(GetTourQuery query);
+
+    Tour execute(UUID tourId, UUID promoterId);
 }

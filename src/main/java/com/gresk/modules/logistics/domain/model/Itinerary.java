@@ -1,59 +1,55 @@
 package com.gresk.modules.logistics.domain.model;
 
+import com.gresk.modules.logistics.domain.exception.InvalidItineraryException;
 import com.gresk.modules.logistics.domain.model.valueobject.ItinerarySegment;
 import com.gresk.shared.domain.id.PromoterId;
+import lombok.Getter;
 
 import java.time.Instant;
-import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 
-/**
- * Aggregate root de los tramos de transporte (vuelos, trenes, transfers) de un Tour.
- * Modelo inspirado en TripIt: una lista de segmentos tipados que se ordena
- * cronológicamente para construir la línea de tiempo del Tour Book.
- */
+/** Los trayectos de una gira. Cada gira tiene uno. */
+@Getter
 public final class Itinerary {
 
     private final ItineraryId id;
     private final TourId tourId;
     private final PromoterId promoterId;
-    private final Instant createdAt;
-
+    /** Por hora de salida. */
     private List<ItinerarySegment> segments;
+    private final Instant createdAt;
     private Instant updatedAt;
 
-    private Itinerary(ItineraryId id, TourId tourId, PromoterId promoterId, Instant createdAt,
-                       List<ItinerarySegment> segments, Instant updatedAt) {
+    private Itinerary(ItineraryId id, TourId tourId, PromoterId promoterId, List<ItinerarySegment> segments, Instant createdAt,
+                      Instant updatedAt) {
         this.id = id;
         this.tourId = tourId;
         this.promoterId = promoterId;
+        this.segments = inOrder(segments);
         this.createdAt = createdAt;
-        this.segments = segments != null ? new ArrayList<>(segments) : new ArrayList<>();
         this.updatedAt = updatedAt;
     }
 
-    public static Itinerary create(TourId tourId, PromoterId promoterId) {
+    public static Itinerary create(Tour tour) {
         Instant now = Instant.now();
-        return new Itinerary(ItineraryId.generate(), tourId, promoterId, now, List.of(), now);
+        return new Itinerary(ItineraryId.generate(), tour.getId(), tour.getPromoterId(), List.of(), now, now);
     }
 
-    public static Itinerary reconstitute(ItineraryId id, TourId tourId, PromoterId promoterId, Instant createdAt,
-                                          List<ItinerarySegment> segments, Instant updatedAt) {
-        return new Itinerary(id, tourId, promoterId, createdAt, segments, updatedAt);
+    public static Itinerary reconstitute(ItineraryId id, TourId tourId, PromoterId promoterId, List<ItinerarySegment> segments,
+                                         Instant createdAt, Instant updatedAt) {
+        return new Itinerary(id, tourId, promoterId, segments, createdAt, updatedAt);
     }
 
-    /** Reemplaza todos los tramos a la vez (altas, bajas y reasignación de viajeros). */
-    public void replaceSegments(List<ItinerarySegment> newSegments) {
-        this.segments = new ArrayList<>(newSegments == null ? List.of() : newSegments);
-        this.segments.sort(Comparator.comparing(ItinerarySegment::departureAt));
-        this.updatedAt = Instant.now();
+    public void replaceSegments(List<ItinerarySegment> changed) {
+        if (changed.stream().map(ItinerarySegment::id).distinct().count() != changed.size()) {
+            throw new InvalidItineraryException("Hay un trayecto repetido");
+        }
+        segments = inOrder(changed);
+        updatedAt = Instant.now();
     }
 
-    public ItineraryId getId() { return id; }
-    public TourId getTourId() { return tourId; }
-    public PromoterId getPromoterId() { return promoterId; }
-    public Instant getCreatedAt() { return createdAt; }
-    public List<ItinerarySegment> getSegments() { return List.copyOf(segments); }
-    public Instant getUpdatedAt() { return updatedAt; }
+    private static List<ItinerarySegment> inOrder(List<ItinerarySegment> segments) {
+        return segments.stream().sorted(Comparator.comparing(ItinerarySegment::departureAt)).toList();
+    }
 }

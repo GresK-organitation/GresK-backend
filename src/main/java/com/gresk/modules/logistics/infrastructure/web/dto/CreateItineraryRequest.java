@@ -1,6 +1,7 @@
 package com.gresk.modules.logistics.infrastructure.web.dto;
 
-import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 
-public record CreateItineraryRequest(@NotBlank String tourId) {
-}
+import java.util.UUID;
+
+public record CreateItineraryRequest(@NotNull UUID tourId) {}

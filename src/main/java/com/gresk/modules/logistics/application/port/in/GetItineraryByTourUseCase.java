@@ -1,8 +1,10 @@
 package com.gresk.modules.logistics.application.port.in;
 
-import com.gresk.modules.logistics.application.query.GetItineraryByTourQuery;
 import com.gresk.modules.logistics.domain.model.Itinerary;
 
+import java.util.UUID;
+
 public interface GetItineraryByTourUseCase {
-    Itinerary execute(GetItineraryByTourQuery query);
+
+    Itinerary execute(UUID tourId, UUID promoterId);
 }

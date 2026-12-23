@@ -7,6 +7,8 @@ import java.util.Optional;
 import java.util.UUID;
 
 public interface TravelPartyJpaRepository extends JpaRepository<TravelPartyEntity, UUID> {
+
     Optional<TravelPartyEntity> findByIdAndPromoterId(UUID id, UUID promoterId);
-    Optional<TravelPartyEntity> findByTourId(UUID tourId);
+
+    Optional<TravelPartyEntity> findByTourIdAndPromoterId(UUID tourId, UUID promoterId);
 }

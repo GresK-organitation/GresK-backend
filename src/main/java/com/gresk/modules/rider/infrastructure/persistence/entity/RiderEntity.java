@@ -107,10 +107,7 @@ public class RiderEntity {
         additionalNotes = changed.additionalNotes;
         hospitalityNotes = changed.hospitalityNotes;
         updatedAt = changed.updatedAt;
-        if (!List.copyOf(staff).equals(changed.staff)) {
-            staff.clear();
-            staff.addAll(changed.staff);
-        }
+        ChildRows.replaceValues(staff, changed.staff);
         ChildRows.replace(lineItems, changed.lineItems, RiderLineItemEntity::getId, RiderLineItemEntity::update, item -> item.in(this));
     }
 }

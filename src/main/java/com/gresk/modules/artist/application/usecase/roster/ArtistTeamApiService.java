@@ -25,9 +25,10 @@ public class ArtistTeamApiService implements ArtistTeamApi {
     private final RosterMemberRepository rosterMembers;
 
     @Override
-    public List<BandMemberView> findBandMembers(Collection<UUID> bandMemberIds) {
+    public List<BandMemberView> findBandMembers(Collection<UUID> bandMemberIds, UUID promoterId) {
         return bandMemberIds.isEmpty() ? List.of()
                 : bandMembers.findAllById(bandMemberIds.stream().map(BandMemberId::of).toList()).stream()
+                .filter(member -> member.getPromoterId().value().equals(promoterId))
                 .map(ArtistTeamApiService::toView).toList();
     }
 

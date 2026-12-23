@@ -1,35 +1,33 @@
 package com.gresk.modules.logistics.application.usecase;
 
+import com.gresk.modules.artist.api.ArtistTeamApi;
+import com.gresk.modules.artist.api.BandMemberView;
 import com.gresk.modules.booking.api.BookingApi;
 import com.gresk.modules.booking.api.BookingView;
-import com.gresk.modules.logistics.application.dto.TourBookResponse;
 import com.gresk.modules.logistics.application.port.in.GenerateTourBookUseCase;
-import com.gresk.modules.logistics.application.query.GenerateTourBookQuery;
 import com.gresk.modules.logistics.domain.model.CrewMember;
 import com.gresk.modules.logistics.domain.model.CrewMemberId;
 import com.gresk.modules.logistics.domain.model.Itinerary;
-import com.gresk.modules.logistics.domain.model.PersonType;
 import com.gresk.modules.logistics.domain.model.RoomingList;
 import com.gresk.modules.logistics.domain.model.Tour;
-import com.gresk.modules.logistics.domain.model.TourId;
+import com.gresk.modules.logistics.domain.model.TourBook;
 import com.gresk.modules.logistics.domain.model.TravelParty;
-import com.gresk.modules.logistics.domain.model.valueobject.ItinerarySegment;
+import com.gresk.modules.logistics.domain.model.valueobject.HotelStay;
+import com.gresk.modules.logistics.domain.model.valueobject.PersonRef;
+import com.gresk.modules.logistics.domain.model.valueobject.PersonType;
 import com.gresk.modules.logistics.domain.model.valueobject.TourLeg;
 import com.gresk.modules.logistics.domain.model.valueobject.TravelPartyMember;
-import com.gresk.modules.logistics.domain.port.out.BandMemberLogisticsQueryPort;
-import com.gresk.modules.logistics.domain.port.out.BandMemberLogisticsQueryPort.BandMemberLogisticsView;
-import com.gresk.modules.logistics.domain.port.out.CrewMemberRepositoryPort;
-import com.gresk.modules.logistics.domain.port.out.ItineraryRepositoryPort;
-import com.gresk.modules.logistics.domain.port.out.RoomingListRepositoryPort;
-import com.gresk.modules.logistics.domain.port.out.TourRepositoryPort;
-import com.gresk.modules.logistics.domain.port.out.TravelPartyRepositoryPort;
+import com.gresk.modules.logistics.domain.port.out.CrewMemberRepository;
+import com.gresk.modules.logistics.domain.port.out.ItineraryRepository;
+import com.gresk.modules.logistics.domain.port.out.RoomingListRepository;
+import com.gresk.modules.logistics.domain.port.out.TravelPartyRepository;
+import com.gresk.shared.domain.id.PromoterId;
+import com.gresk.shared.domain.valueobject.IdentityDocument;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
-import java.time.ZoneOffset;
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -38,143 +36,61 @@ import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
-/**
- * Compila el Tour Book de un Tour: agenda día a día combinando el day sheet de cada
- * Booking (vía BookingApi), los tramos de transporte del
- * Itinerary, el hotel vigente según el RoomingList y alertas de documentación caducada.
- * No persiste nada: es una vista de solo lectura recompuesta en cada llamada.
- */
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
 public class GenerateTourBookService implements GenerateTourBookUseCase {
 
-    private final TourRepositoryPort tourRepository;
-    private final TravelPartyRepositoryPort travelPartyRepository;
-    private final ItineraryRepositoryPort itineraryRepository;
-    private final RoomingListRepositoryPort roomingListRepository;
-    private final CrewMemberRepositoryPort crewMemberRepository;
+    private final LogisticsLookups lookups;
+    private final TravelPartyRepository travelParties;
+    private final ItineraryRepository itineraries;
+    private final RoomingListRepository roomingLists;
+    private final CrewMemberRepository crew;
     private final BookingApi bookings;
-    private final BandMemberLogisticsQueryPort bandMemberLogisticsQueryPort;
+    private final ArtistTeamApi artistTeams;
 
     @Override
-    public TourBookResponse execute(GenerateTourBookQuery query) {
-        Tour tour = LogisticsLookups.requireTour(tourRepository, query.tourId(), query.promoterId());
-        TourId tourId = tour.getId();
-
-        List<TravelPartyMember> members = travelPartyRepository.findByTourId(tourId)
-                .map(TravelParty::getActiveMembers).orElse(List.of());
-        Map<UUID, String> memberNames = members.stream()
-                .collect(Collectors.toMap(TravelPartyMember::id, TravelPartyMember::displayName));
-
-        List<ItinerarySegment> segments = itineraryRepository.findByTourId(tourId)
-                .map(Itinerary::getSegments).orElse(List.of());
-
-        List<RoomingList> roomingLists = roomingListRepository.findAllByTourId(tourId);
-
-        Set<UUID> bookingIds = tour.getLegs().stream().map(TourLeg::bookingId).collect(Collectors.toSet());
-        Map<UUID, BookingView> bookingViews = bookings.findAll(bookingIds, tour.getPromoterId().value()).stream()
-                .collect(Collectors.toMap(BookingView::id, Function.identity()));
-
-        List<TourBookResponse.DayView> days = tour.getLegs().stream()
-                .map(leg -> toDayView(leg, bookingViews.get(leg.bookingId()), segments, roomingLists, memberNames))
+    public TourBook execute(UUID tourId, UUID promoterId) {
+        Tour tour = lookups.tour(tourId, promoterId);
+        PromoterId promoter = tour.getPromoterId();
+        List<TravelPartyMember> travelers = travelParties.findByTour(tour.getId(), promoter).map(TravelParty::getActiveMembers).orElse(List.of());
+        Map<UUID, String> names = travelers.stream().collect(Collectors.toMap(TravelPartyMember::id, TravelPartyMember::displayName));
+        List<TourBook.Transport> transport = itineraries.findByTour(tour.getId(), promoter).map(Itinerary::getSegments).orElse(List.of()).stream()
+                .map(segment -> new TourBook.Transport(segment, segment.travelerIds().stream()
+                        .map(id -> names.getOrDefault(id, id.toString())).sorted().toList()))
                 .toList();
-
-        return new TourBookResponse(
-                tourId.toString(),
-                tour.getName(),
-                tour.getArtistId().toString(),
-                tour.getStartDate(),
-                tour.getEndDate(),
-                tour.getEmergencyContacts().stream()
-                        .map(c -> new TourBookResponse.EmergencyContactView(c.name(), c.role(), c.phone(), c.notes()))
-                        .toList(),
-                tour.getPointsOfInterest().stream()
-                        .map(p -> new TourBookResponse.PointOfInterestView(p.name(), p.category().name(), p.address(),
-                                p.coordinates() == null ? null : p.coordinates().latitude(),
-                                p.coordinates() == null ? null : p.coordinates().longitude(), p.notes()))
-                        .toList(),
-                buildDocumentAlerts(members, tour.getEndDate()),
-                days);
+        List<HotelStay> stays = roomingLists.findByTour(tour.getId(), promoter).stream().map(RoomingList::getStay).toList();
+        Map<UUID, BookingView> dates = bookings.findAll(tour.getLegs().stream().map(TourLeg::bookingId).collect(Collectors.toSet()), promoterId)
+                .stream().collect(Collectors.toMap(BookingView::id, Function.identity()));
+        List<TourBook.Day> days = tour.getLegs().stream().map(leg -> day(leg, dates.get(leg.bookingId()), transport, stays)).toList();
+        return new TourBook(tour, documentAlerts(travelers, promoter, tour.getDetails().endDate()), days);
     }
 
-    private TourBookResponse.DayView toDayView(TourLeg leg, BookingView bookingView,
-                                                List<ItinerarySegment> segments, List<RoomingList> roomingLists,
-                                                Map<UUID, String> memberNames) {
-        List<TourBookResponse.ScheduleLineView> schedule = bookingView == null ? List.of()
-                : bookingView.daySheet().stream()
-                        .map(l -> new TourBookResponse.ScheduleLineView(l.time(), l.type(), l.label(), l.notes()))
-                        .toList();
-
-        List<TourBookResponse.TransportLineView> transport = segments.stream()
-                .filter(s -> overlapsDay(s, leg.showDate()))
-                .map(s -> toTransportLineView(s, memberNames))
-                .toList();
-
-        TourBookResponse.HotelSummaryView hotel = roomingLists.stream()
-                .filter(r -> !leg.showDate().isBefore(r.getCheckInDate()) && leg.showDate().isBefore(r.getCheckOutDate()))
-                .findFirst()
-                .map(r -> new TourBookResponse.HotelSummaryView(r.getHotelName(), r.getHotelAddress(),
-                        r.getCheckInDate(), r.getCheckOutDate()))
-                .orElse(null);
-
-        String venueName = bookingView != null ? bookingView.venueName() : leg.venueName();
-        String venueCity = bookingView != null ? bookingView.venueCity() : leg.venueCity();
-        return new TourBookResponse.DayView(leg.showDate(), venueName, venueCity, schedule, transport, hotel);
+    /** @param booking {@code null} si no existe o es de otra promotora: entonces vale lo que se escribió en la gira */
+    private static TourBook.Day day(TourLeg leg, BookingView booking, List<TourBook.Transport> transport, List<HotelStay> stays) {
+        List<TourBook.ScheduleLine> schedule = booking == null ? List.of() : booking.daySheet().stream()
+                .map(line -> new TourBook.ScheduleLine(line.time(), line.type(), line.label(), line.notes())).toList();
+        return new TourBook.Day(leg.showDate(), booking == null ? leg.venueName() : booking.venueName(),
+                booking == null ? leg.venueCity() : booking.venueCity(), schedule,
+                transport.stream().filter(trip -> trip.segment().isOn(leg.showDate())).toList(),
+                stays.stream().filter(stay -> stay.coversNightOf(leg.showDate())).findFirst().orElse(null));
     }
 
-    private boolean overlapsDay(ItinerarySegment segment, LocalDate day) {
-        LocalDate departureDate = segment.departureAt().atZone(ZoneOffset.UTC).toLocalDate();
-        if (departureDate.equals(day)) return true;
-        if (segment.arrivalAt() == null) return false;
-        return segment.arrivalAt().atZone(ZoneOffset.UTC).toLocalDate().equals(day);
+    private List<TourBook.DocumentAlert> documentAlerts(List<TravelPartyMember> travelers, PromoterId promoter, LocalDate tourEnd) {
+        Map<PersonRef, List<IdentityDocument>> documents = new HashMap<>();
+        for (BandMemberView musician : artistTeams.findBandMembers(personIds(travelers, PersonType.BAND_MEMBER), promoter.value())) {
+            documents.put(new PersonRef(PersonType.BAND_MEMBER, musician.id()), musician.documents());
+        }
+        for (CrewMember member : crew.findAllById(personIds(travelers, PersonType.CREW).stream().map(CrewMemberId::new).toList(), promoter)) {
+            documents.put(new PersonRef(PersonType.CREW, member.getId().value()), member.getDocuments());
+        }
+        return travelers.stream().flatMap(traveler -> documents.getOrDefault(traveler.person(), List.of()).stream()
+                .filter(document -> document.expiryDate() != null && !document.expiryDate().isAfter(tourEnd))
+                .map(document -> new TourBook.DocumentAlert(traveler.displayName(), document.type(), document.expiryDate()))).toList();
     }
 
-    private TourBookResponse.TransportLineView toTransportLineView(ItinerarySegment s, Map<UUID, String> memberNames) {
-        List<String> travelerNames = s.travelerIds().stream()
-                .map(id -> memberNames.getOrDefault(id, id.toString()))
-                .toList();
-        return new TourBookResponse.TransportLineView(s.type().name(), s.departureAt(), s.departureLocation(),
-                s.arrivalAt(), s.arrivalLocation(), s.carrierOrOperator(), s.segmentCode(),
-                s.confirmationReference(), travelerNames);
-    }
-
-    /** Cruza los documentos de identidad de músicos (artist.BandMember) y crew propio contra el fin de la gira. */
-    private List<TourBookResponse.DocumentAlertView> buildDocumentAlerts(List<TravelPartyMember> members, LocalDate tourEndDate) {
-        Set<UUID> bandMemberIds = members.stream()
-                .filter(m -> m.personRef().type() == PersonType.BAND_MEMBER)
-                .map(m -> m.personRef().personId())
+    private static Set<UUID> personIds(List<TravelPartyMember> travelers, PersonType type) {
+        return travelers.stream().map(TravelPartyMember::person).filter(person -> person.type() == type).map(PersonRef::personId)
                 .collect(Collectors.toSet());
-        Set<UUID> crewIds = members.stream()
-                .filter(m -> m.personRef().type() == PersonType.CREW)
-                .map(m -> m.personRef().personId())
-                .collect(Collectors.toSet());
-
-        Map<UUID, BandMemberLogisticsView> bandViews = bandMemberLogisticsQueryPort.findViews(bandMemberIds);
-        List<CrewMember> crewMembers = crewMemberRepository.findAllByIds(crewIds.stream().map(CrewMemberId::of).toList());
-
-        Map<UUID, String> displayNameByPersonId = new HashMap<>();
-        for (TravelPartyMember m : members) {
-            displayNameByPersonId.put(m.personRef().personId(), m.displayName());
-        }
-
-        List<TourBookResponse.DocumentAlertView> alerts = new ArrayList<>();
-        for (BandMemberLogisticsView view : bandViews.values()) {
-            String name = displayNameByPersonId.getOrDefault(view.bandMemberId(), view.name());
-            for (var doc : view.documents()) {
-                if (doc.expiryDate() != null && !doc.expiryDate().isAfter(tourEndDate)) {
-                    alerts.add(new TourBookResponse.DocumentAlertView(name, doc.type(), doc.expiryDate()));
-                }
-            }
-        }
-        for (CrewMember crew : crewMembers) {
-            String name = displayNameByPersonId.getOrDefault(crew.getId().value(), crew.getName().value());
-            for (var doc : crew.getDocuments()) {
-                if (doc.expiryDate() != null && !doc.expiryDate().isAfter(tourEndDate)) {
-                    alerts.add(new TourBookResponse.DocumentAlertView(name, doc.type().name(), doc.expiryDate()));
-                }
-            }
-        }
-        return alerts;
     }
 }

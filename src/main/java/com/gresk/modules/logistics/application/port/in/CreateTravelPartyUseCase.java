@@ -1,8 +1,11 @@
 package com.gresk.modules.logistics.application.port.in;
 
-import com.gresk.modules.logistics.application.command.CreateTravelPartyCommand;
 import com.gresk.modules.logistics.domain.model.TravelParty;
 
+import java.util.UUID;
+
 public interface CreateTravelPartyUseCase {
-    TravelParty execute(CreateTravelPartyCommand command);
+
+    /** @throws TravelPartyAlreadyExistsException si la gira ya tiene uno */
+    TravelParty execute(UUID tourId, UUID promoterId);
 }

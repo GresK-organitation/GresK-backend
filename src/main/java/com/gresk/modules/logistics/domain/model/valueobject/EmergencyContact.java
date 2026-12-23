@@ -3,11 +3,9 @@ package com.gresk.modules.logistics.domain.model.valueobject;
 public record EmergencyContact(String name, String role, String phone, String notes) {
 
     public EmergencyContact {
-        if (name == null || name.isBlank()) {
-            throw new IllegalArgumentException("EmergencyContact name must not be blank");
-        }
-        if (phone == null || phone.isBlank()) {
-            throw new IllegalArgumentException("EmergencyContact phone must not be blank");
-        }
+        name = Texts.required(name, "Indica el nombre de cada contacto");
+        role = Texts.optional(role);
+        phone = Texts.required(phone, "Indica el teléfono de cada contacto");
+        notes = Texts.optional(notes);
     }
 }

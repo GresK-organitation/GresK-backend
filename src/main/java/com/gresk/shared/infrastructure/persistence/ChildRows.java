@@ -2,6 +2,7 @@ package com.gresk.shared.infrastructure.persistence;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.BiConsumer;
 import java.util.function.Function;
 import java.util.function.UnaryOperator;
@@ -29,5 +30,18 @@ public final class ChildRows {
         }).toList();
         current.clear();
         current.addAll(rows);
+    }
+
+    /** Lo mismo para una lista de valores sin id propio: solo se reescribe si cambia algo. */
+    public static <V> void replaceValues(List<V> current, List<V> wanted) {
+        if (List.copyOf(current).equals(wanted)) return;
+        current.clear();
+        current.addAll(wanted);
+    }
+
+    /** Lo mismo para un conjunto de valores: se quitan los que sobran y se añaden los que faltan. */
+    public static <V> void replaceValues(Set<V> current, Set<V> wanted) {
+        current.retainAll(wanted);
+        current.addAll(wanted);
     }
 }
