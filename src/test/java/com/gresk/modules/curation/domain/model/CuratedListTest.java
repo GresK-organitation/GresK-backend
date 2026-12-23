@@ -6,112 +6,91 @@ import com.gresk.modules.curation.domain.exception.ListItemNotFoundException;
 import com.gresk.shared.domain.id.UserId;
 import org.junit.jupiter.api.Test;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class CuratedListTest {
 
-    private final UserId ownerId = UserId.of(UUID.randomUUID());
+    private static final UserId ANA = UserId.of(UUID.randomUUID());
 
-    private CuratedList newList() {
-        return CuratedList.create(ownerId, "Mejores conciertos de jazz 2025", "BCN", ListVisibility.PRIVATE);
+    private final CuratedList list = CuratedList.create(ANA, " Mejores conciertos de jazz 2025 ", " ", null);
+
+    @Test
+    void naceVaciaYPrivada() {
+        assertThat(list.getTitle()).isEqualTo("Mejores conciertos de jazz 2025");
+        assertThat(list.getDescription()).isNull();
+        assertThat(list.getVisibility()).isEqualTo(ListVisibility.PRIVATE);
+        assertThat(list.isPublic()).isFalse();
+        assertThat(list.getItems()).isEmpty();
+        assertThat(list.belongsTo(ANA)).isTrue();
+        assertThat(list.belongsTo(UserId.of(UUID.randomUUID()))).isFalse();
     }
 
     @Test
-    void creaUnaListaVacia() {
-        CuratedList list = newList();
+    void elTituloEsObligatorioYLosTextosTienenTope() {
+        assertThatThrownBy(() -> list.rename("  ", null)).isInstanceOf(InvalidCuratedListException.class);
+        assertThatThrownBy(() -> list.rename(null, null)).isInstanceOf(InvalidCuratedListException.class);
+        assertThatThrownBy(() -> list.rename("a".repeat(121), null)).isInstanceOf(InvalidCuratedListException.class);
+        assertThatThrownBy(() -> list.rename("Jazz", "a".repeat(501))).isInstanceOf(InvalidCuratedListException.class);
 
-        assertEquals("Mejores conciertos de jazz 2025", list.getTitle());
-        assertTrue(list.getItems().isEmpty());
+        list.rename("a".repeat(120), "a".repeat(500));
+        assertThat(list.getDescription()).hasSize(500);
     }
 
     @Test
-    void rechazaTituloVacio() {
-        assertThrows(InvalidCuratedListException.class, () ->
-                CuratedList.create(ownerId, "  ", null, ListVisibility.PRIVATE));
+    void losElementosVanAlFinalYNoSeRepiten() {
+        UUID entry = UUID.randomUUID();
+        assertThat(list.addItem(ListedEntryType.JOURNAL_ENTRY, entry).position()).isZero();
+        assertThat(list.addItem(ListedEntryType.VERIFIED_REVIEW, entry).position()).isEqualTo(1);
+
+        assertThatThrownBy(() -> list.addItem(ListedEntryType.JOURNAL_ENTRY, entry)).isInstanceOf(DuplicateListItemException.class);
     }
 
     @Test
-    void addItemAsignaPosicionesSecuenciales() {
-        CuratedList list = newList();
-
-        CuratedListItem first  = list.addItem(ListedEntryType.JOURNAL_ENTRY, UUID.randomUUID());
-        CuratedListItem second = list.addItem(ListedEntryType.VERIFIED_REVIEW, UUID.randomUUID());
-
-        assertEquals(0, first.position());
-        assertEquals(1, second.position());
-        assertEquals(2, list.getItems().size());
+    void admiteHastaDoscientosElementos() {
+        for (int i = 0; i < 200; i++) add();
+        assertThatThrownBy(this::add).isInstanceOf(InvalidCuratedListException.class);
     }
 
     @Test
-    void rechazaAnadirElMismoItemDosVeces() {
-        CuratedList list = newList();
-        UUID entryId = UUID.randomUUID();
-        list.addItem(ListedEntryType.JOURNAL_ENTRY, entryId);
+    void alQuitarUnoLosSiguientesSuben() {
+        CuratedListItemId first = add();
+        CuratedListItemId second = add();
+        CuratedListItemId third = add();
 
-        assertThrows(DuplicateListItemException.class, () ->
-                list.addItem(ListedEntryType.JOURNAL_ENTRY, entryId));
+        list.removeItem(first);
+
+        assertThat(list.getItems()).extracting(CuratedListItem::id).containsExactly(second, third);
+        assertThat(list.getItems()).extracting(CuratedListItem::position).containsExactly(0, 1);
+        assertThatThrownBy(() -> list.removeItem(first)).isInstanceOf(ListItemNotFoundException.class);
     }
 
     @Test
-    void permiteElMismoEntryIdConDistintoTipo() {
-        CuratedList list = newList();
-        UUID entryId = UUID.randomUUID();
-        list.addItem(ListedEntryType.JOURNAL_ENTRY, entryId);
+    void ordenarPideTodosLosElementosUnaVez() {
+        CuratedListItemId first = add();
+        CuratedListItemId second = add();
 
-        list.addItem(ListedEntryType.VERIFIED_REVIEW, entryId);
+        list.reorder(List.of(second, first));
 
-        assertEquals(2, list.getItems().size());
+        assertThat(list.getItems()).extracting(CuratedListItem::id).containsExactly(second, first);
+        assertThat(list.getItems()).extracting(CuratedListItem::position).containsExactly(0, 1);
+        assertThatThrownBy(() -> list.reorder(List.of(first))).isInstanceOf(InvalidCuratedListException.class);
+        assertThatThrownBy(() -> list.reorder(List.of(first, first))).isInstanceOf(InvalidCuratedListException.class);
+        assertThatThrownBy(() -> list.reorder(List.of(first, CuratedListItemId.generate()))).isInstanceOf(InvalidCuratedListException.class);
     }
 
     @Test
-    void removeItemCompactaLasPosiciones() {
-        CuratedList list = newList();
-        CuratedListItem a = list.addItem(ListedEntryType.JOURNAL_ENTRY, UUID.randomUUID());
-        CuratedListItem b = list.addItem(ListedEntryType.JOURNAL_ENTRY, UUID.randomUUID());
-        list.addItem(ListedEntryType.JOURNAL_ENTRY, UUID.randomUUID());
-
-        list.removeItem(a.id());
-
-        List<CuratedListItem> remaining = list.getItems();
-        assertEquals(2, remaining.size());
-        assertEquals(b.id(), remaining.get(0).id());
-        assertEquals(0, remaining.get(0).position());
-        assertEquals(1, remaining.get(1).position());
+    void unaPosicionNuncaEsNegativa() {
+        CuratedListItemId id = CuratedListItemId.generate();
+        assertThatThrownBy(() -> new CuratedListItem(id, ListedEntryType.JOURNAL_ENTRY, UUID.randomUUID(), -1, Instant.now()))
+                .isInstanceOf(IllegalArgumentException.class);
     }
 
-    @Test
-    void removeItemInexistenteLanzaExcepcion() {
-        CuratedList list = newList();
-
-        assertThrows(ListItemNotFoundException.class, () ->
-                list.removeItem(CuratedListItemId.generate()));
-    }
-
-    @Test
-    void reorderReasignaLasPosicionesSegunElOrdenDado() {
-        CuratedList list = newList();
-        CuratedListItem a = list.addItem(ListedEntryType.JOURNAL_ENTRY, UUID.randomUUID());
-        CuratedListItem b = list.addItem(ListedEntryType.JOURNAL_ENTRY, UUID.randomUUID());
-
-        list.reorder(List.of(b.id(), a.id()));
-
-        assertEquals(b.id(), list.getItems().get(0).id());
-        assertEquals(0, list.getItems().get(0).position());
-        assertEquals(a.id(), list.getItems().get(1).id());
-        assertEquals(1, list.getItems().get(1).position());
-    }
-
-    @Test
-    void reorderConIdsIncompletosLanzaExcepcion() {
-        CuratedList list = newList();
-        CuratedListItem a = list.addItem(ListedEntryType.JOURNAL_ENTRY, UUID.randomUUID());
-        list.addItem(ListedEntryType.JOURNAL_ENTRY, UUID.randomUUID());
-
-        assertThrows(InvalidCuratedListException.class, () -> list.reorder(List.of(a.id())));
+    private CuratedListItemId add() {
+        return list.addItem(ListedEntryType.JOURNAL_ENTRY, UUID.randomUUID()).id();
     }
 }
