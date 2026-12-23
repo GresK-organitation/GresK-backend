@@ -21,6 +21,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
@@ -215,7 +216,7 @@ class ArtistWorkflowIT extends AbstractIntegrationTest {
     void documentosPorCaducar() throws Exception {
         JsonNode member = expect(sending(post(artist + "/band-members"), "{\"name\": \"Nora\", \"roleInBand\": \"Batería\"}"), 201);
         String documents = artist + "/band-members/" + member.get("id").asText() + "/documents";
-        expect(sending(put(documents), document("PASSPORT", LocalDate.now().plusDays(30))), 200);
+        expect(sending(put(documents), document("PASSPORT", LocalDate.now(ZoneId.of("Europe/Madrid")).plusDays(30))), 200);
         expect(sending(put(documents), document("NATIONAL_ID", LocalDate.now().plusYears(3))), 200);
         assertThat(expect(get(artist + "/band-members"), 200).at("/0/documents")).hasSize(2);
 
