@@ -4,7 +4,7 @@ import com.gresk.shared.domain.id.ArtistId;
 import com.gresk.shared.domain.id.EventId;
 import com.gresk.modules.journal.application.command.CreateJournalEntryCommand;
 import com.gresk.modules.journal.application.command.RatingCriterionInput;
-import com.gresk.modules.journal.application.event.JournalEntryCreatedEvent;
+import com.gresk.modules.journal.api.event.JournalEntryCreatedEvent;
 import com.gresk.modules.journal.application.port.in.CreateJournalEntryPort;
 import com.gresk.modules.journal.domain.exception.InvalidJournalEntryException;
 import com.gresk.modules.journal.domain.model.ApproxDate;

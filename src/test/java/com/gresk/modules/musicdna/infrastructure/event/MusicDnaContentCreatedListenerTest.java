@@ -1,6 +1,6 @@
 package com.gresk.modules.musicdna.infrastructure.event;
 
-import com.gresk.modules.journal.application.event.JournalEntryCreatedEvent;
+import com.gresk.modules.journal.api.event.JournalEntryCreatedEvent;
 import com.gresk.modules.musicdna.application.usecase.CalculateUserMusicDnaUseCase;
 import com.gresk.modules.musicdna.domain.model.UserMusicDna;
 import com.gresk.modules.musicdna.domain.port.out.MusicDnaRepository;
