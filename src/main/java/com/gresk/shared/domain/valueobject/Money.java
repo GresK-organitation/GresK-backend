@@ -1,19 +1,34 @@
 package com.gresk.shared.domain.valueobject;
 
-import java.math.BigDecimal;
-import java.util.Objects;
+import com.gresk.shared.domain.exception.InvalidMoneyException;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.util.regex.Pattern;
+
+/**
+ * Un importe con su moneda ISO 4217. Siempre va en céntimos exactos (escala 2, {@code HALF_EVEN}): cada resultado se redondea al
+ * calcularlo, así que lo que se suma es lo mismo que se guarda y se enseña. Nunca es negativo.
+ */
 public record Money(BigDecimal amount, String currency) {
 
+    public static final int SCALE = 2;
+    public static final RoundingMode ROUNDING = RoundingMode.HALF_EVEN;
+
+    private static final Pattern CURRENCY = Pattern.compile("[A-Z]{3}");
+
     public Money {
-        Objects.requireNonNull(amount, "Money amount must not be null");
-        Objects.requireNonNull(currency, "Money currency must not be null");
-        if (currency.isBlank()) {
-            throw new IllegalArgumentException("Money currency must not be blank");
+        if (amount == null) throw new InvalidMoneyException("Falta el importe.");
+        if (currency == null || !CURRENCY.matcher(currency).matches()) {
+            throw new InvalidMoneyException("La moneda tiene que ser un código como EUR.");
         }
-        if (amount.compareTo(BigDecimal.ZERO) < 0) {
-            throw new IllegalArgumentException("Money amount cannot be negative");
-        }
+        if (amount.signum() < 0) throw new InvalidMoneyException("El importe no puede ser negativo.");
+        amount = round(amount);
+    }
+
+    /** El redondeo de todos los importes de la aplicación. */
+    public static BigDecimal round(BigDecimal amount) {
+        return amount.setScale(SCALE, ROUNDING);
     }
 
     public static Money zero(String currency) {
@@ -30,17 +45,26 @@ public record Money(BigDecimal amount, String currency) {
     }
 
     public Money multiply(int quantity) {
-        return new Money(amount.multiply(BigDecimal.valueOf(quantity)), currency);
+        return multiply(BigDecimal.valueOf(quantity));
     }
 
     public Money multiply(BigDecimal factor) {
         return new Money(amount.multiply(factor), currency);
     }
 
-    /** @throws IllegalArgumentException if the result would be negative — Money never holds a negative amount. */
+    /** @param rate de 0 a 100 */
+    public Money percentage(BigDecimal rate) {
+        return new Money(amount.multiply(rate).movePointLeft(2), currency);
+    }
+
+    /** @throws InvalidMoneyException si el resultado sería negativo */
     public Money subtract(Money other) {
         requireSameCurrency(other);
         return new Money(amount.subtract(other.amount), currency);
+    }
+
+    public boolean isZero() {
+        return amount.signum() == 0;
     }
 
     public boolean isGreaterThan(Money other) {
@@ -54,8 +78,7 @@ public record Money(BigDecimal amount, String currency) {
 
     private void requireSameCurrency(Money other) {
         if (!currency.equals(other.currency)) {
-            throw new IllegalArgumentException(
-                    "Cannot operate on Money with different currencies: " + currency + " vs " + other.currency);
+            throw new InvalidMoneyException("No se pueden mezclar importes en " + currency + " y en " + other.currency + ".");
         }
     }
 }
