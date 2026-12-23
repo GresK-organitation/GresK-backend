@@ -9,4 +9,11 @@ public interface ContractApi {
 
     /** El contrato que manda en cada evento: el último firmado o, si no hay, el último que se tocó. Sin contrato, no aparece. */
     Map<UUID, EventContractView> findMainByEvent(Collection<UUID> eventIds);
+
+    /**
+     * El contrato de una promotora, en cualquier estado.
+     *
+     * @throws com.gresk.shared.domain.exception.NotFoundException {@code CONTRACT_NOT_FOUND} si no existe o es de otra
+     */
+    ContractView getOwned(UUID contractId, UUID promoterId);
 }
