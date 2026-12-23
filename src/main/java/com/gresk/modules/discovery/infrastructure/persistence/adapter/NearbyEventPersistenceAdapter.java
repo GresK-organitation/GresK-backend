@@ -53,20 +53,23 @@ public class NearbyEventPersistenceAdapter implements NearbyEventPort {
                   AND (CAST(:maxPrice AS NUMERIC) IS NULL OR COALESCE(e.discounted_amount, e.amount) <= :maxPrice)
             ) nearby
             WHERE distance <= :radius
-            ORDER BY distance, event_date, event_id, artist_id""";
+            ORDER BY distance, event_date, event_id, artist_id
+            LIMIT 100""";
 
     private final JdbcClient jdbc;
 
     @Override
     public List<NearbyEvent> findNearby(NearbyFilters filters) {
         int radius = filters.radius().meters();
-        double margin = radius * DEGREES_PER_METER;
+        double latMargin = radius * DEGREES_PER_METER;
+        // Un grado de longitud mide menos cuanto más lejos del ecuador. En los polos se busca en todas.
+        double lngMargin = Math.min(180, latMargin / Math.max(Math.cos(Math.toRadians(filters.location().latitude())), 1e-6));
         return jdbc.sql(SQL)
                 .param("lat", filters.location().latitude())
                 .param("lng", filters.location().longitude())
                 .param("radius", radius)
-                .param("latMargin", margin)
-                .param("lngMargin", margin)
+                .param("latMargin", latMargin)
+                .param("lngMargin", lngMargin)
                 .param("from", Timestamp.from(filters.from()))
                 .param("to", Timestamp.from(filters.to()))
                 .param("genres", filters.genres().stream().map(Enum::name).collect(Collectors.joining(",")))

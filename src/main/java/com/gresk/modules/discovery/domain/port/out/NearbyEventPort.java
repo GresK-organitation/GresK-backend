@@ -8,6 +8,6 @@ import java.util.List;
 /** Conciertos a la venta cerca de un punto. */
 public interface NearbyEventPort {
 
-    /** Una fila por artista del cartel, de más cerca a más lejos, sin los que se han ocultado de Explora. */
+    /** Una fila por artista del cartel, de más cerca a más lejos y 100 como mucho, sin los que se han ocultado de Explora. */
     List<NearbyEvent> findNearby(NearbyFilters filters);
 }

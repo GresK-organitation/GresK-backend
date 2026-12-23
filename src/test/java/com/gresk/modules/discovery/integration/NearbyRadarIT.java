@@ -46,6 +46,15 @@ class NearbyRadarIT extends CommunityIntegrationTest {
     }
 
     @Test
+    @DisplayName("Lejos del ecuador también salen los conciertos que quedan al este, dentro del radio")
+    void alEste() throws Exception {
+        event(artist("Banda"), TOMORROW, 60.0, 10.052);
+        JsonNode radar = expect(radar(60, 10), 200);
+        assertThat(radar.get("filtersWereWidened").asBoolean()).isFalse();
+        assertThat(radar.at("/results/0/distanceMeters").asInt()).isBetween(2800, 3000);
+    }
+
+    @Test
     @DisplayName("Sin nada cerca amplía el radio y lo dice")
     void amplia() throws Exception {
         event(artist("Banda"), TOMORROW, 30.05, 30.0);
