@@ -1,0 +1,19 @@
+package com.gresk.modules.finance.application.usecase;
+
+import com.gresk.modules.event.api.EventView;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+
+final class FinanceFixtures {
+
+    private FinanceFixtures() {}
+
+    static EventView event(UUID id, UUID promoter, String price, String currency) {
+        return new EventView(id, promoter, "Bolo", null, EventView.Status.PUBLISHED, Instant.EPOCH, Set.of(), new BigDecimal(price), currency, 100, 0, null, null,
+                List.of(), new EventView.Ratings(0, 0, 0, 0, 0, 0, 0));
+    }
+}
