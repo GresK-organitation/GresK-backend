@@ -2,11 +2,13 @@ package com.gresk.modules.social.integration;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.gresk.support.CommunityIntegrationTest;
+import com.gresk.support.Concurrently;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
+import java.util.List;
 import java.util.UUID;
 
 import static com.gresk.support.Callers.fan;
@@ -106,6 +108,41 @@ class SocialGraphIT extends CommunityIntegrationTest {
         assertThat(found.findValue("isPrivate").asBoolean()).isTrue();
         assertThat(found.findValue("viewerHasPendingRequest").asBoolean()).isTrue();
         assertThat(found.findValue("viewerIsFollowing").asBoolean()).isFalse();
+    }
+
+    @Test
+    @DisplayName("Las listas van por orden, la última persona primero, y con el total")
+    void listasPaginadas() throws Exception {
+        UUID carla = user("Madrid");
+        follow(berta, ana);
+        follow(carla, ana);
+
+        JsonNode first = expect(get(USERS + ana + "/followers").param("size", "1").with(fan(ana)), 200);
+        assertThat(first.get("total").asInt()).isEqualTo(2);
+        assertThat(first.at("/content/0/id").asText()).isEqualTo(carla.toString());
+    }
+
+    @Test
+    @DisplayName("Si la cuenta se hace pública, seguirla cierra la solicitud que quedaba")
+    void solicitudQueYaNoHaceFalta() throws Exception {
+        privacy(berta, true);
+        follow(ana, berta);
+        privacy(berta, false);
+
+        assertThat(follow(ana, berta)).isEqualTo("FOLLOWING");
+        assertThat(requests(berta)).doesNotContain(ana.toString());
+    }
+
+    @Test
+    @DisplayName("Dos toques a la vez en «Seguir» dejan un solo seguidor o una sola solicitud, sin errores")
+    void seguirDosVecesALaVez() throws Exception {
+        for (boolean isPrivate : new boolean[] {false, true}) {
+            UUID target = user("Madrid");
+            privacy(target, isPrivate);
+            assertThat(Concurrently.run(List.of(statusOf(post(USERS + target + "/follow").with(fan(ana))),
+                    statusOf(post(USERS + target + "/follow").with(fan(ana)))))).containsExactly(200, 200);
+            assertThat(stats(ana, target).get("followersCount").asInt()).isEqualTo(isPrivate ? 0 : 1);
+        }
     }
 
     private String follow(UUID who, UUID target) throws Exception {
