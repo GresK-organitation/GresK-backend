@@ -73,6 +73,10 @@ class DemandVotingIT extends CommunityIntegrationTest {
         assertThat(madrid.get("votesToNextThreshold").asInt()).isEqualTo(23);
         assertThat(map.at("/cells/1/latitude").isNull()).isTrue();
 
+        JsonNode onlyBigCities = expect(get(url("heatmap")).param("minVotesPerCell", "2").with(fan(fan)), 200);
+        assertThat(onlyBigCities.get("cells")).hasSize(1);
+        assertThat(onlyBigCities.get("totalActive").asInt()).isEqualTo(3);
+
         JsonNode me = expect(get(url("me")).with(fan(fan)), 200);
         assertThat(me.get("demandedByMe").asBoolean()).isTrue();
         assertThat(me.get("myCitySlug").asText()).isEqualTo("madrid");
