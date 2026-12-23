@@ -74,7 +74,7 @@ Cada endpoint declara su rol con `@PreAuthorize`, y los que tocan datos de algui
 | `GET /tendencias/**` (salvo `admin`) | Clasificaciones y crónicas | Solo datos agregados o ya publicados |
 | `GET /music-dna/cards/{token}`, `POST …/shares` | Tarjeta para redes sociales | Token opaco; ni la respuesta ni la dirección de la imagen identifican a la persona. Límite por IP, y compartir cuenta una vez por canal y día |
 | `GET /contracts/public/{token}` | La otra parte lee el contrato sin cuenta | Token, caducidad y revocación; nunca borradores ni anulados |
-| `GET /riders/{id}/public/{token}` | La sala lee el rider sin cuenta | Token, caducidad y revocación |
+| `GET /riders/{id}/public/{token}` | La sala lee el rider sin cuenta | Token, caducidad y revocación; sin ids de cuentas ni datos internos |
 | `GET /public/epk/{token}` | Dosier de prensa enviado por email | Token, caducidad y revocación |
 | `GET /actuator/health/liveness`, `/readiness` | Comprobaciones del despliegue | Solo dicen si está en marcha |
 | `GET /v3/api-docs/**`, `/swagger-ui/**` | Documentación en local | Desactivados en `prod` |
