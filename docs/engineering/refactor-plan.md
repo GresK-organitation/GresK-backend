@@ -14,7 +14,7 @@ Las normas están en [`conventions.md`](conventions.md). Se actualiza al cerrar 
 | 5 | Seguridad y autenticación | Hecha | 2026-12-22 | Ver «Fase 5» |
 | 6 | Módulos de identidad y perfiles: `account`, `user` y `promoter` | Hecha | 2026-12-22 | Ver «Fase 6» |
 | 7 | Catálogo y asistencia: `venue`, `event`, `ticket`, `review` y `setlist` | Hecha | 2026-12-22 | Ver «Fase 7» |
-| 8 | Fase 8 (por definir) | Pendiente | — | — |
+| 8 | Artistas: `artist` | Hecha | 2026-12-23 | Ver «Fase 8» |
 | 9 | Fase 9 (por definir) | Pendiente | — | — |
 | 10 | Fase 10 (por definir) | Pendiente | — | — |
 | 11 | Fase 11 (por definir) | Pendiente | — | — |
@@ -475,6 +475,89 @@ Técnicos:
 - **`review`:** se puede ocultar una reseña en el dominio, pero no hay caso de uso de moderación.
 - **`social`:** `SocialApi` es mínima, solo a quién sigue una persona.
 
+## Fase 8
+
+Commits principales:
+
+| Repositorio | Commit | Qué hace |
+|---|---|---|
+| backend | `1e74a45` | Recorrido por HTTP del comportamiento que había, antes de tocar nada |
+| backend | `28ab0e6` | Subpaquetes `profile`, `epk`, `roster`, `documents`, `metrics` y `explore`, y nombres estándar |
+| backend | `c935c3f` | `ArtistApi`, `ArtistTeamApi` y `ArtistCatalogApi`; los demás módulos las usan |
+| backend | `9d5bf3d` | `UploadStoragePort`: borra lo subido si no se puede guardar |
+| backend | `f14754b` | Propiedad de los datos, jobs repetibles, paginación y bloqueo optimista; V99 y V100 |
+| backend | `3c2df01` | Tests de dominio, casos de uso, web y clientes externos |
+| backend | `acdcded` | README |
+| frontend | `35a91c3` | El panel de artistas, adaptado a la API nueva |
+
+El commit `fix(artist)` reúne persistencia, web, seguridad y jobs: tocan los mismos ficheros y a medias no compilaban.
+
+Bugs corregidos y cambios que se notan desde fuera:
+
+| Caso | Antes | Ahora |
+|---|---|---|
+| Músicos (con pasaporte o DNI), equipo, EPK, tracción e historial de un artista de otra promotora | Se podían leer con su id, y añadirles músicos, equipo o material | 404 |
+| Aviso o enlace del EPK de otra promotora | 403 | 404 |
+| Añadir un músico desde el panel sin indicar su papel | Error | Se añade; `roleInBand` es opcional |
+| Aviso de caducidad ya leído | Se volvía a crear al día siguiente | Uno por documento y fecha de caducidad |
+| Texto del aviso | Llevaba el número del documento | Solo el tipo, el músico y los días. V100 limpia los antiguos |
+| Repetir la recogida de métricas el mismo día | Fallaba por duplicado | Se salta lo ya medido |
+| Descargas simultáneas de un enlace con máximo | Podían superarlo | Nunca lo superan |
+| Vincular un perfil de Spotify ya vinculado | 409 `DATA_CONFLICT` | 409 `SPOTIFY_PROFILE_ALREADY_LINKED` |
+| `GET /artists/me` y avisos de documentos | Lista completa | Página, 20 por defecto y 100 como máximo |
+| Crear una versión o un enlace del EPK | 200 | 201 con `Location` |
+| Ciudad o etiquetas de Explora demasiado largas | 422 | 400 `VALIDATION_FAILED` |
+| Documento de un músico | Campo `type` | Campo `documentType` |
+| Campos que nadie usaba | `imageUrl` en el alta; `createdAt` y `updatedAt` en músicos y equipo | Eliminados |
+
+**Almacén de ArchUnit:** ninguna violación de `artist`. «Un módulo solo usa la `api` de otro» baja de 411 a 254, y «`domain` no
+depende de `application`» se queda sin ninguna. Las tres líneas que nombran `ArtistApi` son constructores de `rider` y `contract`
+que incumplen la regla por otros parámetros.
+
+**Cobertura de `domain` + `application`** (líneas): `artist` 99,1 % (partía del 19,4 %). El total del backend queda en el 57,8 %.
+
+### Checklist
+
+| Punto | `artist` |
+|---|:-:|
+| **A** Paquetes estándar y ruta igual a `package` | ☑ |
+| **A** Eventos publicados en `api/event` | No publica |
+| **A** `*UseCase` + `*Service` | ☑ |
+| **A** Sin código muerto ni clases duplicadas con otros módulos | ☑ |
+| **B** `domain` y `application` sin infraestructura; controllers solo con puertos de entrada | ☑ |
+| **B** Sin violaciones en `archunit_store` | ☑ |
+| **C** Paquete `api`, y los demás módulos solo usan eso | ☑ |
+| **C** Solo usa la `api` de otros módulos | ☑ (1) |
+| **D** `@Version`, sin `@Data`, `@Setter` ni `EAGER`, `Instant` | ☑ (2) |
+| **D** Sin N+1, con índices y sin listas sin límite | ☑ |
+| **E** Validación, códigos HTTP y Swagger con ejemplos | ☑ |
+| **E** Listados paginados | ☑ (3) |
+| **F** Errores con código estable; sin `@ControllerAdvice` ni `catch` injustificados | ☑ (4) |
+| **G** Rol en cada endpoint, recursos ajenos 404 y públicos en `security.md` | ☑ |
+| **H** Jobs con zona, ShedLock e idempotentes | ☑ |
+| **I** Dominio, casos de uso, controllers e `*IT`; cobertura ≥ 80 % | ☑ |
+| **J** README y Javadoc | ☑ |
+
+1. En código. El resumen de la cartera lee por SQL tablas de `event`, `booking` y `contract`, solo lectura: por `api` serían varias
+   consultas por artista.
+2. Las mediciones de Spotify y Bandsintown no llevan `@Version`: no se modifican nunca.
+3. Músicos, equipo, materiales e historial de un artista van enteros: son pocas filas por artista.
+4. Quedan `catch (RuntimeException)` en los jobs, para que un artista que falla no pare a los demás, y en los clientes externos.
+
+### Pendientes que deja la fase
+
+Decisiones de producto:
+
+- **Perfil de Spotify único en todo Gresk:** si dos promotoras llevan al mismo grupo, la segunda no puede vincularlo.
+- **La ficha de un artista no se puede editar** después del alta, solo su estado y su perfil de Explora.
+- **Historial de giras:** sigue vacío mientras nada pase los eventos a `FINISHED` (ver «Fase 7»).
+
+Técnicos:
+
+- **Cloudinary:** al borrar un artista, su foto y su material se quedan allí.
+- **Contacto repetido:** se comprueba en el código, sin índice único en la base de datos.
+- **Audiencia por ciudad:** siempre vacía; Bandsintown no la da.
+
 ## Módulos
 
 Bloques de la checklist: **A** estructura · **B** arquitectura hexagonal · **C** fronteras · **D** persistencia · **E** API REST ·
@@ -486,7 +569,7 @@ Bloques de la checklist: **A** estructura · **B** arquitectura hexagonal · **C
 |---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
 | `account` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 | `agenda` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ |
-| `artist` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ |
+| `artist` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 | `booking` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ |
 | `contract` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ |
 | `curation` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ |
