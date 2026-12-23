@@ -24,7 +24,8 @@ public class PassportWebMapper {
     private PassportResponse.StampResponse toResponse(Stamp stamp) {
         StampArtwork artwork = stamp.getArtwork();
         return new PassportResponse.StampResponse(stamp.getId(), stamp.getEventId(), artwork.eventTitle(), artwork.posterAssetId(),
-                artwork.posterAssetId() == null ? null : images.resolveOrDefault(AssetId.of(artwork.posterAssetId())), artwork.venueName(), artwork.venueCity(), artwork.eventDate(), stamp.getIssuedAt());
+                artwork.posterAssetId() == null ? null : images.resolveOrDefault(AssetId.of(artwork.posterAssetId())),
+                artwork.venueName(), artwork.venueCity(), artwork.eventDate(), stamp.getIssuedAt());
     }
 
     private PassportResponse.BadgeResponse toResponse(CulturalBadge badge) {
