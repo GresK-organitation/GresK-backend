@@ -4,8 +4,7 @@ import com.gresk.shared.domain.exception.ValidationException;
 import com.gresk.modules.expense.domain.exception.ExpenseRuleException;
 import com.gresk.modules.expense.domain.model.ExpenseStatus;
 import com.gresk.modules.expense.domain.model.ExpenseView;
-import com.gresk.modules.show.application.command.SettleShowCommand;
-import com.gresk.modules.show.application.port.in.SettleShowUseCase;
+import com.gresk.modules.show.api.ShowApi;
 import com.gresk.modules.expense.domain.port.out.ExpenseRepositoryPort;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -27,7 +26,7 @@ public class CloseProductionUseCase {
 
     private final ExpenseRepositoryPort repository;
     private final ExpenseQueryService   query;
-    private final SettleShowUseCase     settleShow;
+    private final ShowApi               shows;
 
     /** @param expenseId gasto que hay que resolver, o null si el problema no es de un gasto. */
     public record Blocker(String message, UUID expenseId) {}
@@ -61,7 +60,6 @@ public class CloseProductionUseCase {
         if (!blockers.isEmpty()) {
             throw new ExpenseRuleException(String.join(". ", blockers.stream().map(Blocker::message).toList()));
         }
-        settleShow.execute(new SettleShowCommand(showId.toString(), promoterId.toString(), attendance, revenue,
-                register.totals().actual()));
+        shows.settle(showId, promoterId, attendance, revenue, register.totals().actual());
     }
 }

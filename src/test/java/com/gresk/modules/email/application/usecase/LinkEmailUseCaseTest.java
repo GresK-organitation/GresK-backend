@@ -2,13 +2,14 @@ package com.gresk.modules.email.application.usecase;
 
 import com.gresk.modules.email.domain.exception.EventNotOwnedException;
 import com.gresk.modules.email.domain.exception.InvalidLinkRequestException;
-import com.gresk.modules.email.domain.exception.ShowNotOwnedException;
 import com.gresk.modules.email.domain.model.EmailMessage;
 import com.gresk.modules.email.domain.port.out.EmailMessageRepositoryPort;
 import com.gresk.shared.domain.id.PromoterId;
 import com.gresk.shared.domain.LinkStatus;
-import com.gresk.shared.domain.port.out.ShowEventLookupPort;
-import com.gresk.shared.domain.port.out.ShowEventLookupPort.ShowRef;
+import com.gresk.modules.event.api.EventApi;
+import com.gresk.modules.show.api.ShowApi;
+import com.gresk.modules.show.api.ShowView;
+import com.gresk.shared.domain.exception.NotFoundException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -29,7 +30,8 @@ class LinkEmailUseCaseTest {
 
     private EmailMessageRepositoryPort repository;
     private GetEmailDetailUseCase getEmailDetail;
-    private ShowEventLookupPort lookup;
+    private EventApi events;
+    private ShowApi shows;
     private EmailMessage email;
     private LinkEmailUseCase useCase;
 
@@ -37,12 +39,13 @@ class LinkEmailUseCaseTest {
     void setUp() {
         repository = mock(EmailMessageRepositoryPort.class);
         getEmailDetail = mock(GetEmailDetailUseCase.class);
-        lookup = mock(ShowEventLookupPort.class);
+        events = mock(EventApi.class);
+        shows = mock(ShowApi.class);
         email = EmailMessage.receive(PromoterId.of(promoter), "ext-1", "thread-1", "a@b.com", "Ana",
                 List.of("me@x.com"), "Asunto", "Cuerpo", null, null, Instant.now());
         when(getEmailDetail.execute(any(), any())).thenReturn(email);
         when(repository.save(any(EmailMessage.class))).thenAnswer(inv -> inv.getArgument(0));
-        useCase = new LinkEmailUseCase(repository, getEmailDetail, lookup);
+        useCase = new LinkEmailUseCase(repository, getEmailDetail, events, shows);
     }
 
     @Test
@@ -52,7 +55,7 @@ class LinkEmailUseCaseTest {
 
     @Test
     void vincularAUnaProduccionGuardaShowYSuEvento() {
-        when(lookup.findShow(showId, promoter)).thenReturn(Optional.of(new ShowRef(showId, "Trap", eventId)));
+        when(shows.get(showId, promoter)).thenReturn(new ShowView(showId, "Trap", eventId));
 
         var result = useCase.execute(UUID.randomUUID(), promoter, null, showId, false);
 
@@ -63,7 +66,7 @@ class LinkEmailUseCaseTest {
 
     @Test
     void vincularAUnaProduccionEnBorradorSinFichaDejaElEventoVacio() {
-        when(lookup.findShow(showId, promoter)).thenReturn(Optional.of(new ShowRef(showId, "Trap", null)));
+        when(shows.get(showId, promoter)).thenReturn(new ShowView(showId, "Trap", null));
 
         var result = useCase.execute(UUID.randomUUID(), promoter, null, showId, false);
 
@@ -74,8 +77,8 @@ class LinkEmailUseCaseTest {
 
     @Test
     void vincularAUnEventoQueCuelgaDeUnaProduccionRellenaLaProduccion() {
-        when(lookup.eventBelongsTo(eventId, promoter)).thenReturn(true);
-        when(lookup.findShowByEvent(eventId, promoter)).thenReturn(Optional.of(new ShowRef(showId, "Trap", eventId)));
+        when(events.isOwnedBy(eventId, promoter)).thenReturn(true);
+        when(shows.findByEvent(eventId, promoter)).thenReturn(Optional.of(new ShowView(showId, "Trap", eventId)));
 
         var result = useCase.execute(UUID.randomUUID(), promoter, eventId, null, false);
 
@@ -105,15 +108,15 @@ class LinkEmailUseCaseTest {
 
     @Test
     void produccionAjenaSeRechazaSinGuardar() {
-        when(lookup.findShow(showId, promoter)).thenReturn(Optional.empty());
+        when(shows.get(showId, promoter)).thenThrow(new NotFoundException("SHOW_NOT_FOUND", "No existe"));
 
-        assertThrows(ShowNotOwnedException.class, () -> useCase.execute(UUID.randomUUID(), promoter, null, showId, false));
+        assertThrows(NotFoundException.class, () -> useCase.execute(UUID.randomUUID(), promoter, null, showId, false));
         verify(repository, never()).save(any());
     }
 
     @Test
     void eventoAjenoSeRechazaSinGuardar() {
-        when(lookup.eventBelongsTo(eventId, promoter)).thenReturn(false);
+        when(events.isOwnedBy(eventId, promoter)).thenReturn(false);
 
         assertThrows(EventNotOwnedException.class, () -> useCase.execute(UUID.randomUUID(), promoter, eventId, null, false));
         verify(repository, never()).save(any());
@@ -129,7 +132,7 @@ class LinkEmailUseCaseTest {
     void vincularPropagaAlRestoDelHiloSinAsignar() {
         EmailMessage mate = EmailMessage.receive(PromoterId.of(promoter), "ext-2", "thread-1", "a@b.com", "Ana",
                 List.of(), "Re: Asunto", "Otra", null, null, Instant.now());
-        when(lookup.findShow(showId, promoter)).thenReturn(Optional.of(new ShowRef(showId, "Trap", eventId)));
+        when(shows.get(showId, promoter)).thenReturn(new ShowView(showId, "Trap", eventId));
         when(repository.findByThread(PromoterId.of(promoter), "thread-1")).thenReturn(List.of(email, mate));
 
         useCase.execute(UUID.randomUUID(), promoter, null, showId, false);
@@ -145,7 +148,7 @@ class LinkEmailUseCaseTest {
         EmailMessage mate = EmailMessage.receive(PromoterId.of(promoter), "ext-2", "thread-1", "a@b.com", "Ana",
                 List.of(), "Re: Asunto", "Otra", null, null, Instant.now());
         mate.linkToShow(otherShow, null);
-        when(lookup.findShow(showId, promoter)).thenReturn(Optional.of(new ShowRef(showId, "Trap", eventId)));
+        when(shows.get(showId, promoter)).thenReturn(new ShowView(showId, "Trap", eventId));
         when(repository.findByThread(PromoterId.of(promoter), "thread-1")).thenReturn(List.of(email, mate));
 
         useCase.execute(UUID.randomUUID(), promoter, null, showId, false);

@@ -1,27 +1,17 @@
 package com.gresk.modules.show.application.command;
 
-import com.gresk.shared.domain.MusicGenre;
 import com.gresk.shared.domain.FileUpload;
+import com.gresk.shared.domain.MusicGenre;
 
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 
 /**
- * La ficha de venta pública del formulario único de creación -- ver {@code SetListingDraftUseCase}.
- * El recinto del listado es siempre el del {@code VenueBooking} del show (si ya tiene uno elegido
- * vía {@code SelectVenueUseCase}) -- no se puede sobreescribir aquí con una dirección distinta,
- * porque el listado público representa el mismo recinto físico que el show confirmado.
+ * La ficha de venta. El recinto no va aquí: es siempre el de la producción.
+ *
+ * @param coverImage {@code null} para no cambiar la que haya
  */
-public record SetListingDraftCommand(
-        String showId,
-        String promoterId,
-        Set<MusicGenre> genres,
-        BigDecimal ticketPrice,
-        String currency,
-        Integer totalCapacity,
-        String description,
-        FileUpload coverImageFile,
-        List<String> artistIds
-) {
-}
+public record SetListingDraftCommand(UUID showId, UUID promoterId, Set<MusicGenre> genres, BigDecimal ticketPrice, String currency,
+                                     Integer totalCapacity, String description, FileUpload coverImage, List<UUID> artistIds) {}

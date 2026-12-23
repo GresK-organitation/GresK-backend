@@ -11,7 +11,8 @@ import com.gresk.modules.contract.domain.exception.ContractNotFoundException;
 import com.gresk.modules.contract.domain.exception.ContractNotOwnedException;
 import com.gresk.modules.contract.domain.port.out.ContractRepositoryPort;
 import com.gresk.shared.domain.id.PromoterId;
-import com.gresk.shared.domain.port.out.ShowEventLookupPort;
+import com.gresk.modules.event.api.EventApi;
+import com.gresk.modules.show.api.ShowApi;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -25,7 +26,8 @@ import java.util.UUID;
 public class UpdateContractUseCase {
 
     private final ContractRepositoryPort contractRepository;
-    private final ShowEventLookupPort lookup;
+    private final EventApi events;
+    private final ShowApi shows;
     private final ContractLinkGuard linkGuard;
 
     public Contract execute(UpdateContractCommand cmd) {
@@ -56,11 +58,11 @@ public class UpdateContractUseCase {
             // Un vínculo ya existente (aunque sea antiguo) se respeta; solo se valida el que cambia.
             boolean changed = !cmd.linkedEventId().equals(contract.getLinkedEventId());
             UUID promoterUuid = contract.getPromoterId().value();
-            if (changed && !lookup.eventBelongsTo(cmd.linkedEventId(), promoterUuid)) {
+            if (changed && !events.isOwnedBy(cmd.linkedEventId(), promoterUuid)) {
                 throw new ContractEventNotOwnedException(cmd.linkedEventId());
             }
-            lookup.findShowByEvent(cmd.linkedEventId(), promoterUuid)
-                    .ifPresentOrElse(s -> contract.linkToShow(s.showId(), cmd.linkedEventId()),
+            shows.findByEvent(cmd.linkedEventId(), promoterUuid)
+                    .ifPresentOrElse(s -> contract.linkToShow(s.id(), cmd.linkedEventId()),
                                      () -> contract.withLinkedEventId(cmd.linkedEventId()));
         }
         // Solo se valida lo que cambia: un vínculo antiguo no impide guardar el resto.

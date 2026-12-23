@@ -2,11 +2,11 @@ package com.gresk.modules.email.application.usecase;
 
 import com.gresk.modules.email.domain.exception.EventNotOwnedException;
 import com.gresk.modules.email.domain.exception.InvalidLinkRequestException;
-import com.gresk.modules.email.domain.exception.ShowNotOwnedException;
 import com.gresk.modules.email.domain.model.EmailMessage;
 import com.gresk.modules.email.domain.port.out.EmailMessageRepositoryPort;
 import com.gresk.shared.domain.LinkStatus;
-import com.gresk.shared.domain.port.out.ShowEventLookupPort;
+import com.gresk.modules.event.api.EventApi;
+import com.gresk.modules.show.api.ShowApi;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -29,7 +29,8 @@ public class LinkEmailUseCase {
 
     private final EmailMessageRepositoryPort repository;
     private final GetEmailDetailUseCase      getEmailDetail;
-    private final ShowEventLookupPort        lookup;
+    private final EventApi events;
+    private final ShowApi shows;
 
     public EmailMessage execute(UUID emailId, UUID promoterId, UUID eventId, UUID showId, boolean general) {
         int options = (eventId != null ? 1 : 0) + (showId != null ? 1 : 0) + (general ? 1 : 0);
@@ -41,12 +42,12 @@ public class LinkEmailUseCase {
         if (general) {
             email.markGeneral();
         } else if (showId != null) {
-            var show = lookup.findShow(showId, promoterId).orElseThrow(() -> new ShowNotOwnedException(showId));
-            email.linkToShow(show.showId(), show.linkedEventId());
+            var show = shows.get(showId, promoterId);
+            email.linkToShow(show.id(), show.eventId());
         } else {
-            if (!lookup.eventBelongsTo(eventId, promoterId)) throw new EventNotOwnedException(eventId);
-            lookup.findShowByEvent(eventId, promoterId)
-                    .ifPresentOrElse(s -> email.linkToShow(s.showId(), eventId), () -> email.linkToEvent(eventId));
+            if (!events.isOwnedBy(eventId, promoterId)) throw new EventNotOwnedException(eventId);
+            shows.findByEvent(eventId, promoterId)
+                    .ifPresentOrElse(s -> email.linkToShow(s.id(), eventId), () -> email.linkToEvent(eventId));
         }
         EmailMessage saved = repository.save(email);
         propagateToThread(saved, previous);

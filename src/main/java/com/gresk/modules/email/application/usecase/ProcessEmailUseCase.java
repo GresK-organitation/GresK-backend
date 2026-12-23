@@ -8,7 +8,8 @@ import com.gresk.modules.email.domain.model.EmailProcessingResult;
 import com.gresk.modules.email.domain.model.EventContext;
 import com.gresk.modules.email.domain.model.ThreadLink;
 import com.gresk.shared.domain.LinkStatus;
-import com.gresk.shared.domain.port.out.ShowEventLookupPort;
+import com.gresk.modules.show.api.ShowApi;
+import com.gresk.modules.show.api.ShowView;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.gresk.modules.email.domain.model.EmailRiderVersion;
@@ -51,7 +52,7 @@ public class ProcessEmailUseCase {
     private final EmailDraftReplyRepositoryPort   draftRepository;
     private final EmailRiderVersionRepositoryPort riderVersionRepository;
     private final EventLinkerPort                 eventLinker;
-    private final com.gresk.shared.domain.port.out.ShowEventLookupPort showEventLookup;
+    private final ShowApi shows;
     private final EmailClassificationPipeline     pipeline;
     private final DraftGenerationService          draftGenerationService;
     private final RiderVersioningService          riderVersioningService;
@@ -119,12 +120,12 @@ public class ProcessEmailUseCase {
         UUID promoter = email.getPromoterId().value();
         if (link.showId() != null) {
             UUID eventId = link.eventId() != null ? link.eventId()
-                    : showEventLookup.findShow(link.showId(), promoter)
-                            .map(ShowEventLookupPort.ShowRef::linkedEventId).orElse(null);
+                    : shows.find(link.showId(), promoter)
+                            .map(ShowView::eventId).orElse(null);
             email.linkToShow(link.showId(), eventId);
         } else if (link.eventId() != null) {
-            showEventLookup.findShowByEvent(link.eventId(), promoter)
-                    .ifPresentOrElse(show -> email.linkToShow(show.showId(), link.eventId()),
+            shows.findByEvent(link.eventId(), promoter)
+                    .ifPresentOrElse(show -> email.linkToShow(show.id(), link.eventId()),
                                      () -> email.linkToEvent(link.eventId()));
         }
     }

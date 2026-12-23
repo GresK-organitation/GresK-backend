@@ -9,7 +9,9 @@ import com.gresk.modules.contract.domain.exception.ContractNotOwnedException;
 import com.gresk.modules.contract.domain.model.Contract;
 import com.gresk.modules.contract.domain.model.ContractType;
 import com.gresk.modules.contract.domain.model.valueobject.ContractParty;
-import com.gresk.shared.domain.port.out.ShowEventLookupPort;
+import com.gresk.modules.event.api.EventApi;
+import com.gresk.modules.show.api.ShowApi;
+import com.gresk.modules.show.api.ShowView;
 import com.gresk.modules.contract.domain.port.out.ContractRepositoryPort;
 import com.gresk.modules.contract.domain.service.ContractTemplateFactory;
 import com.gresk.shared.domain.id.PromoterId;
@@ -29,13 +31,15 @@ class ContractEventLinkUseCasesTest {
     private final PromoterId promoterId = PromoterId.of(promoterUuid);
 
     private ContractRepositoryPort repository;
-    private ShowEventLookupPort lookup;
+    private EventApi events;
+    private ShowApi shows;
     private Contract contract;
 
     @BeforeEach
     void setUp() {
         repository = mock(ContractRepositoryPort.class);
-        lookup = mock(ShowEventLookupPort.class);
+        events = mock(EventApi.class);
+        shows = mock(ShowApi.class);
         contract = Contract.create(ContractType.PERFORMANCE, promoterId,
                 new ContractParty("Barcelona Live", "B12345678", "Carrer Fake 1", "Ana Test", "Manager", "ana@test.com"),
                 "GRK-2026-001");
@@ -75,8 +79,8 @@ class ContractEventLinkUseCasesTest {
     @Test
     void crearContratoConEventoAjenoSeRechazaSinGuardar() {
         UUID eventId = UUID.randomUUID();
-        when(lookup.eventBelongsTo(eventId, promoterUuid)).thenReturn(false);
-        var useCase = new CreateContractFromTemplateUseCase(repository, mock(ContractTemplateFactory.class), lookup, mock(ContractLinkGuard.class));
+        when(events.isOwnedBy(eventId, promoterUuid)).thenReturn(false);
+        var useCase = new CreateContractFromTemplateUseCase(repository, mock(ContractTemplateFactory.class), events, shows, mock(ContractLinkGuard.class));
 
         assertThrows(ContractEventNotOwnedException.class, () -> useCase.execute(createCommand(eventId)));
         verify(repository, never()).save(any());
@@ -85,11 +89,11 @@ class ContractEventLinkUseCasesTest {
     @Test
     void crearContratoConEventoPropioLoVincula() {
         UUID eventId = UUID.randomUUID();
-        when(lookup.eventBelongsTo(eventId, promoterUuid)).thenReturn(true);
-        when(lookup.findShowByEvent(eventId, promoterUuid)).thenReturn(Optional.empty());
+        when(events.isOwnedBy(eventId, promoterUuid)).thenReturn(true);
+        when(shows.findByEvent(eventId, promoterUuid)).thenReturn(Optional.empty());
         var factory = mock(ContractTemplateFactory.class);
         when(factory.createFromTemplate(any(), any(), any(), any())).thenReturn(contract);
-        var useCase = new CreateContractFromTemplateUseCase(repository, factory, lookup, mock(ContractLinkGuard.class));
+        var useCase = new CreateContractFromTemplateUseCase(repository, factory, events, shows, mock(ContractLinkGuard.class));
 
         Contract result = useCase.execute(createCommand(eventId));
 
@@ -100,9 +104,9 @@ class ContractEventLinkUseCasesTest {
     void vincularAProduccionGuardaShowYEstadoVinculado() {
         UUID showId = UUID.randomUUID();
         UUID eventId = UUID.randomUUID();
-        when(lookup.findShow(showId, promoterUuid)).thenReturn(Optional.of(new ShowEventLookupPort.ShowRef(showId, "Trap", eventId)));
+        when(shows.find(showId, promoterUuid)).thenReturn(Optional.of(new ShowView(showId, "Trap", eventId)));
 
-        Contract result = new LinkContractToShowUseCase(repository, lookup)
+        Contract result = new LinkContractToShowUseCase(repository, shows)
                 .execute(contract.getId().value().toString(), promoterUuid.toString(), showId, false);
 
         assertEquals(showId, result.getLinkedShowId());
@@ -113,8 +117,8 @@ class ContractEventLinkUseCasesTest {
     @Test
     void vincularAProduccionAjenaSeRechaza() {
         UUID showId = UUID.randomUUID();
-        when(lookup.findShow(showId, promoterUuid)).thenReturn(Optional.empty());
-        var useCase = new LinkContractToShowUseCase(repository, lookup);
+        when(shows.find(showId, promoterUuid)).thenReturn(Optional.empty());
+        var useCase = new LinkContractToShowUseCase(repository, shows);
         String contractId = contract.getId().value().toString();
 
         assertThrows(ContractShowNotOwnedException.class,
@@ -124,7 +128,7 @@ class ContractEventLinkUseCasesTest {
 
     @Test
     void marcarGeneralYDesvincularCambianElEstado() {
-        var link = new LinkContractToShowUseCase(repository, lookup);
+        var link = new LinkContractToShowUseCase(repository, shows);
         String contractId = contract.getId().value().toString();
 
         assertEquals(LinkStatus.GENERAL, link.execute(contractId, promoterUuid.toString(), null, true).getLinkStatus());

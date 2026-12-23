@@ -1,30 +1,15 @@
 package com.gresk.modules.show.domain.model.valueobject;
 
+import com.gresk.modules.show.domain.exception.InvalidShowDataException;
 import com.gresk.shared.domain.id.VenueId;
 
-/**
- * Snapshot inmutable del recinto y aforo modular elegidos para el show. Se congela en el
- * momento de la selección (mismo motivo que {@code booking.VenueRef}): si más adelante el
- * promotor edita la ficha técnica del venue, un show ya confirmado no debe cambiar de aforo
- * bajo sus pies.
- */
-public record VenueBooking(VenueId venueId, String venueName, String capacityConfigCode,
-                            String capacityConfigLabel, int confirmedCapacity,
-                            String street, String city, String country,
-                            Double latitude, Double longitude) {
+/** El recinto y el aforo elegidos, tal como estaban entonces: si después cambia la ficha de la sala, la producción no cambia. */
+public record VenueBooking(VenueId venueId, String venueName, String capacityConfigCode, String capacityConfigLabel,
+                           int confirmedCapacity, String street, String city, String country, Double latitude, Double longitude) {
 
     public VenueBooking {
-        if (venueId == null) {
-            throw new IllegalArgumentException("VenueBooking venueId must not be null");
-        }
-        if (venueName == null || venueName.isBlank()) {
-            throw new IllegalArgumentException("VenueBooking venueName must not be blank");
-        }
-        if (capacityConfigCode == null || capacityConfigCode.isBlank()) {
-            throw new IllegalArgumentException("VenueBooking capacityConfigCode must not be blank");
-        }
-        if (confirmedCapacity < 1) {
-            throw new IllegalArgumentException("VenueBooking confirmedCapacity must be at least 1");
-        }
+        if (venueId == null || venueName == null || venueName.isBlank()) throw new InvalidShowDataException("Falta el recinto.");
+        if (capacityConfigCode == null || capacityConfigCode.isBlank()) throw new InvalidShowDataException("Falta el aforo del recinto.");
+        if (confirmedCapacity < 1) throw new InvalidShowDataException("El aforo tiene que ser de al menos una persona.");
     }
 }

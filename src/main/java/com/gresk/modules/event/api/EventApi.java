@@ -23,6 +23,11 @@ public interface EventApi {
      */
     EventView getOwned(UUID eventId, UUID promoterId);
 
+    /** Si el evento existe y es de esa promotora. */
+    default boolean isOwnedBy(UUID eventId, UUID promoterId) {
+        return find(eventId).filter(event -> event.promoterId().equals(promoterId)).isPresent();
+    }
+
     /** Los que existan de esos, por id. */
     Map<UUID, EventView> findAll(Collection<UUID> eventIds);
 

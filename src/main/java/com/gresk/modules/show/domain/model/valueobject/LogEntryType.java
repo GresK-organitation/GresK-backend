@@ -5,7 +5,7 @@ public enum LogEntryType {
     DECISION,
     AGREEMENT,
     INCIDENT,
-    /** Generado automáticamente por el agregado en cada transición de {@code ShowStatus}. */
+    /** Se apunta sola con cada cambio de estado. */
     STATUS_CHANGE,
     NOTE
 }

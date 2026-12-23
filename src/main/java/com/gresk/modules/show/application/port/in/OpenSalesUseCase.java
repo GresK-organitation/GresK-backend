@@ -1,9 +1,10 @@
 package com.gresk.modules.show.application.port.in;
 
-import com.gresk.modules.show.application.command.OpenSalesCommand;
 import com.gresk.modules.show.domain.model.Show;
 
-/** Invoca {@code MarketplaceListingPort} para publicar el listado público y enlaza su id. */
+import java.util.UUID;
+
+/** Abre la venta: publica el evento de la ficha de venta. */
 public interface OpenSalesUseCase {
-    Show execute(OpenSalesCommand command);
+    Show execute(UUID showId, UUID promoterId);
 }

@@ -1,4 +1,5 @@
 package com.gresk.modules.show.application.command;
 
-public record SelectVenueCommand(String showId, String promoterId, String venueId, String capacityConfigCode) {
-}
+import java.util.UUID;
+
+public record SelectVenueCommand(UUID showId, UUID promoterId, UUID venueId, String capacityConfigCode) {}

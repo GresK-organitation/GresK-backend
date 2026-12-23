@@ -8,7 +8,7 @@ import com.gresk.modules.contract.domain.model.Contract;
 import com.gresk.shared.domain.id.ContractId;
 import com.gresk.modules.contract.domain.port.out.ContractRepositoryPort;
 import com.gresk.shared.domain.id.PromoterId;
-import com.gresk.shared.domain.port.out.ShowEventLookupPort;
+import com.gresk.modules.show.api.ShowApi;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -22,7 +22,7 @@ import java.util.UUID;
 public class LinkContractToShowUseCase {
 
     private final ContractRepositoryPort contractRepository;
-    private final ShowEventLookupPort    lookup;
+    private final ShowApi shows;
 
     public Contract execute(String contractId, String promoterId, UUID showId, boolean general) {
         if ((showId != null) == general) {
@@ -37,9 +37,9 @@ public class LinkContractToShowUseCase {
         if (general) {
             contract.markGeneral();
         } else {
-            var show = lookup.findShow(showId, UUID.fromString(promoterId))
+            var show = shows.find(showId, UUID.fromString(promoterId))
                     .orElseThrow(() -> new ContractShowNotOwnedException(showId));
-            contract.linkToShow(show.showId(), show.linkedEventId());
+            contract.linkToShow(show.id(), show.eventId());
         }
         return contractRepository.save(contract);
     }

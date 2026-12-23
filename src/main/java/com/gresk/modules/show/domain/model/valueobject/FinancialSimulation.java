@@ -1,102 +1,56 @@
 package com.gresk.modules.show.domain.model.valueobject;
 
+import com.gresk.modules.show.domain.exception.InvalidShowDataException;
+
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.List;
 
-/**
- * Input inmutable del simulador de viabilidad: la lista de costes estimados y los supuestos
- * de ingreso. {@link #calculateBreakEven(int)} es pura -- sin dependencias de infraestructura --
- * de forma que puede recalcularse en caliente cada vez que el usuario ajusta un coste en el
- * formulario, tal y como pide el "P&amp;L Borrador".
- */
+/** Los costes e ingresos previstos de una producción, y las cuentas que salen de ellos. */
 public record FinancialSimulation(List<CostLineItem> costLineItems, RevenueAssumptions revenueAssumptions) {
 
-    private static final int SCALE = 2;
+    private static final BigDecimal HUNDRED = BigDecimal.valueOf(100);
 
     public FinancialSimulation {
         costLineItems = costLineItems == null ? List.of() : List.copyOf(costLineItems);
-        if (revenueAssumptions == null) {
-            throw new IllegalArgumentException("FinancialSimulation revenueAssumptions must not be null");
-        }
+        if (revenueAssumptions == null) throw new InvalidShowDataException("Faltan los ingresos previstos.");
     }
 
-    public BigDecimal totalFixedCosts() {
-        return sumWhere(CostNature.FIXED);
+    /** Cuántas entradas cubren los costes y qué queda si se vende lo previsto de ese aforo. */
+    public FinancialViabilityReport calculateBreakEven(int capacity) {
+        BigDecimal fixedCosts = sum(CostNature.FIXED);
+        BigDecimal variableCost = sum(CostNature.VARIABLE_PER_ATTENDEE);
+        BigDecimal price = revenueAssumptions.avgTicketPrice();
+        BigDecimal margin = price.subtract(variableCost);
+
+        int attendance = BigDecimal.valueOf(capacity).multiply(revenueAssumptions.expectedSelloutPercent().asFraction())
+                .setScale(0, RoundingMode.HALF_UP).intValue();
+        BigDecimal revenue = price.multiply(BigDecimal.valueOf(attendance));
+        BigDecimal profit = revenue.subtract(fixedCosts).subtract(variableCost.multiply(BigDecimal.valueOf(attendance)));
+
+        Integer breakEven = margin.signum() > 0 ? toInt(fixedCosts.divide(margin, 0, RoundingMode.CEILING)) : null;
+        return new FinancialViabilityReport(money(fixedCosts), money(variableCost), money(margin),
+                breakEven, breakEven == null ? null : percent(breakEven, capacity),
+                attendance, money(revenue), money(profit),
+                breakEven == null || attendance == 0 ? null : percent((long) attendance - breakEven, attendance),
+                breakEven != null && breakEven <= capacity);
     }
 
-    public BigDecimal variableCostPerAttendee() {
-        return sumWhere(CostNature.VARIABLE_PER_ATTENDEE);
-    }
-
-    private BigDecimal sumWhere(CostNature nature) {
-        return costLineItems.stream()
-                .filter(item -> item.nature() == nature)
-                .map(CostLineItem::amount)
+    private BigDecimal sum(CostNature nature) {
+        return costLineItems.stream().filter(item -> item.nature() == nature).map(CostLineItem::amount)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
-    /**
-     * Calcula el break-even (nº de entradas necesarias para cubrir costes) y la proyección de
-     * beneficio para el aforo elegido, dado el supuesto de venta media configurado.
-     *
-     * @param venueCapacity aforo total confirmado para el show
-     */
-    public FinancialViabilityReport calculateBreakEven(int venueCapacity) {
-        BigDecimal fixedCosts    = totalFixedCosts();
-        BigDecimal variableCost  = variableCostPerAttendee();
-        BigDecimal ticketPrice   = revenueAssumptions.avgTicketPrice();
-        BigDecimal contribution  = ticketPrice.subtract(variableCost);
-
-        Integer breakEvenAttendees = null;
-        BigDecimal breakEvenPercent = null;
-        boolean viable = false;
-
-        if (contribution.signum() > 0) {
-            breakEvenAttendees = fixedCosts
-                    .divide(contribution, 0, RoundingMode.CEILING)
-                    .intValue();
-            breakEvenPercent = percentOf(breakEvenAttendees, venueCapacity);
-            viable = breakEvenAttendees <= venueCapacity;
-        }
-
-        int projectedAttendance = BigDecimal.valueOf(venueCapacity)
-                .multiply(revenueAssumptions.expectedSelloutPercent().asFraction())
-                .setScale(0, RoundingMode.HALF_UP)
-                .intValue();
-
-        BigDecimal projectedRevenue = ticketPrice.multiply(BigDecimal.valueOf(projectedAttendance));
-        BigDecimal projectedVariableCosts = variableCost.multiply(BigDecimal.valueOf(projectedAttendance));
-        BigDecimal projectedProfit = projectedRevenue.subtract(fixedCosts).subtract(projectedVariableCosts)
-                .setScale(SCALE, RoundingMode.HALF_UP);
-
-        BigDecimal marginOfSafetyPercent = null;
-        if (projectedAttendance > 0 && breakEvenAttendees != null) {
-            marginOfSafetyPercent = BigDecimal.valueOf(projectedAttendance - breakEvenAttendees)
-                    .divide(BigDecimal.valueOf(projectedAttendance), 4, RoundingMode.HALF_UP)
-                    .multiply(BigDecimal.valueOf(100))
-                    .setScale(SCALE, RoundingMode.HALF_UP);
-        }
-
-        return new FinancialViabilityReport(
-                fixedCosts.setScale(SCALE, RoundingMode.HALF_UP),
-                variableCost.setScale(SCALE, RoundingMode.HALF_UP),
-                contribution.setScale(SCALE, RoundingMode.HALF_UP),
-                breakEvenAttendees,
-                breakEvenPercent,
-                projectedAttendance,
-                projectedRevenue.setScale(SCALE, RoundingMode.HALF_UP),
-                projectedProfit,
-                marginOfSafetyPercent,
-                viable
-        );
+    /** Con un margen de céntimos, las entradas necesarias pueden no caber en un entero. */
+    private static int toInt(BigDecimal value) {
+        return value.min(BigDecimal.valueOf(Integer.MAX_VALUE)).intValue();
     }
 
-    private static BigDecimal percentOf(int part, int total) {
-        if (total <= 0) return null;
-        return BigDecimal.valueOf(part)
-                .divide(BigDecimal.valueOf(total), 4, RoundingMode.HALF_UP)
-                .multiply(BigDecimal.valueOf(100))
-                .setScale(SCALE, RoundingMode.HALF_UP);
+    private static BigDecimal money(BigDecimal amount) {
+        return amount.setScale(2, RoundingMode.HALF_EVEN);
+    }
+
+    private static BigDecimal percent(long part, int total) {
+        return BigDecimal.valueOf(part).multiply(HUNDRED).divide(BigDecimal.valueOf(total), 2, RoundingMode.HALF_UP);
     }
 }

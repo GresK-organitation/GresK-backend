@@ -1,12 +1,20 @@
 package com.gresk.modules.show.integration;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.gresk.modules.show.application.port.in.ExpireShowHoldsUseCase;
+import com.gresk.modules.show.domain.model.ShowId;
+import com.gresk.modules.show.domain.port.out.ShowRepository;
 import com.gresk.support.CommunityIntegrationTest;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.util.UUID;
 
@@ -15,6 +23,7 @@ import static com.gresk.support.Callers.image;
 import static com.gresk.support.Callers.json;
 import static com.gresk.support.Callers.promoter;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -27,6 +36,11 @@ class ShowLifecycleIT extends CommunityIntegrationTest {
     private static final String SHOWS = "/api/v1/shows";
     private static final String LISTING = """
             {"genres":["INDIE"],"ticketPrice":20,"currency":"EUR","totalCapacity":%d,"description":"Gira","artistIds":["%s"]}""";
+
+    @Autowired private ExpireShowHoldsUseCase expireHolds;
+    @Autowired private ShowRepository shows;
+    @Autowired private TransactionTemplate transaction;
+    @Autowired private PlatformTransactionManager transactionManager;
 
     @Test
     @DisplayName("Borrador, opción, confirmación, venta, ejecución, fin y liquidación")
@@ -126,17 +140,60 @@ class ShowLifecycleIT extends CommunityIntegrationTest {
         assertThat(problem(send(post(url + "/simulate"), "{\"avgTicketPrice\":0,\"currency\":\"EUR\"}"), 400)).isEqualTo("VALIDATION_FAILED");
         assertThat(problem(send(post(url + "/simulate"), SIMULATION), 422)).isEqualTo("INCOMPLETE_SHOW");
         expect(get(SHOWS + "/" + UUID.randomUUID()).with(promoter(PROMOTER)), 404);
-        expect(get(SHOWS + "/" + create("Mío")).with(promoter(OTHER)), 403);
+        assertThat(expect(get(SHOWS + "/" + create("Mío")).with(promoter(OTHER)), 404).get("code").asText()).isEqualTo("SHOW_NOT_FOUND");
     }
 
     @Test
     @DisplayName("El listado filtra por estado y solo enseña las producciones propias")
     void listado() throws Exception {
         String mine = create("Listada");
-        JsonNode all = expect(get(SHOWS).with(promoter(PROMOTER)), 200);
-        assertThat(all.findValuesAsText("id")).contains(mine);
+        JsonNode first = expect(get(SHOWS).param("size", "1").with(promoter(PROMOTER)), 200);
+        assertThat(first.at("/content/0/id").asText()).isEqualTo(mine);
+        assertThat(first.get("size").asInt()).isEqualTo(1);
+        assertThat(first.get("total").asInt()).isPositive();
         assertThat(expect(get(SHOWS).param("status", "LIQUIDADO").with(promoter(PROMOTER)), 200).findValuesAsText("id")).doesNotContain(mine);
         assertThat(expect(get(SHOWS).with(promoter(OTHER)), 200).findValuesAsText("id")).doesNotContain(mine);
+    }
+
+    @Test
+    @DisplayName("Una opción caducada vuelve a borrador sin recinto y queda en la bitácora")
+    void opcionCaducada() throws Exception {
+        String show = create("Caduca");
+        String url = SHOWS + "/" + show;
+        expect(send(put(url + "/venue"), selectVenue(venue(100))), 200);
+        expect(send(post(url + "/hold"), "{\"holdDurationHours\":1}"), 200);
+        expireHolds.execute();
+        assertThat(expect(get(url).with(promoter(PROMOTER)), 200).get("status").asText()).isEqualTo("OPCION_HOLD");
+
+        jdbc.update("UPDATE shows SET hold_placed_at = now() - interval '2 hours', hold_expires_at = now() - interval '1 hour' WHERE id = ?",
+                UUID.fromString(show));
+        expireHolds.execute();
+        expireHolds.execute();
+
+        JsonNode expired = expect(get(url).with(promoter(PROMOTER)), 200);
+        assertThat(expired.get("status").asText()).isEqualTo("BORRADOR");
+        assertThat(expired.get("venueBooking").isNull()).isTrue();
+        assertThat(timeline(show).findValuesAsText("actor")).containsExactly(PROMOTER.toString(), "system");
+    }
+
+    @Test
+    @DisplayName("Si dos personas cambian la misma producción a la vez, la segunda recibe un error y no pisa a la primera")
+    void cambiosSimultaneos() throws Exception {
+        UUID id = UUID.fromString(create("Disputada"));
+        assertThatThrownBy(() -> transaction.executeWithoutResult(status -> {
+            var show = shows.findById(new ShowId(id)).orElseThrow();
+            jdbcInOtherTransaction(id);
+            show.updateDetails("La segunda", null);
+            shows.save(show);
+        })).isInstanceOf(OptimisticLockingFailureException.class);
+        assertThat(jdbc.queryForObject("SELECT name FROM shows WHERE id = ?", String.class, id)).isEqualTo("La primera");
+    }
+
+    private void jdbcInOtherTransaction(UUID id) {
+        var other = new TransactionTemplate(transactionManager);
+        other.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+        other.executeWithoutResult(status ->
+                jdbc.update("UPDATE shows SET name = 'La primera', version = version + 1 WHERE id = ?", id));
     }
 
     private static final String DETAILS = "{\"name\":\"Otra\",\"scheduledDate\":\"2030-05-01T20:00:00Z\"}";
@@ -181,6 +238,6 @@ class ShowLifecycleIT extends CommunityIntegrationTest {
     }
 
     private JsonNode timeline(String show) throws Exception {
-        return expect(get(SHOWS + "/" + show + "/timeline").with(promoter(PROMOTER)), 200);
+        return expect(get(SHOWS + "/" + show + "/timeline").with(promoter(PROMOTER)), 200).get("content");
     }
 }

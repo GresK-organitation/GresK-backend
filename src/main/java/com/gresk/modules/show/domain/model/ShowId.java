@@ -13,14 +13,6 @@ public record ShowId(UUID value) {
         return new ShowId(UUID.randomUUID());
     }
 
-    public static ShowId of(String value) {
-        try {
-            return new ShowId(UUID.fromString(value));
-        } catch (IllegalArgumentException e) {
-            throw new IllegalArgumentException("Invalid ShowId format: " + value, e);
-        }
-    }
-
     @Override
     public String toString() {
         return value.toString();

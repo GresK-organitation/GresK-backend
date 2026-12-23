@@ -1,10 +1,9 @@
 package com.gresk.modules.email.application.usecase;
 
-import com.gresk.modules.email.domain.exception.ShowNotOwnedException;
 import com.gresk.modules.email.domain.model.ThreadNegotiation;
 import com.gresk.modules.email.domain.port.out.NegotiationRepositoryPort;
 import com.gresk.shared.domain.id.PromoterId;
-import com.gresk.shared.domain.port.out.ShowEventLookupPort;
+import com.gresk.modules.show.api.ShowApi;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -19,10 +18,10 @@ import java.util.UUID;
 public class ListShowNegotiationsUseCase {
 
     private final NegotiationRepositoryPort repository;
-    private final ShowEventLookupPort       lookup;
+    private final ShowApi shows;
 
     public List<ThreadNegotiation> execute(UUID showId, UUID promoterId) {
-        lookup.findShow(showId, promoterId).orElseThrow(() -> new ShowNotOwnedException(showId));
+        shows.get(showId, promoterId);   // 404 si no existe o es de otra promotora
         return repository.findByShowId(showId, PromoterId.of(promoterId));
     }
 }

@@ -1,14 +1,7 @@
 package com.gresk.modules.show.application.command;
 
-import java.math.BigDecimal;
-import java.util.List;
+import com.gresk.modules.show.domain.model.valueobject.FinancialSimulation;
 
-public record RunViabilitySimulationCommand(
-        String showId,
-        String promoterId,
-        List<CostLineItemInput> costLineItems,
-        BigDecimal avgTicketPrice,
-        int expectedSelloutPercent,
-        String currency
-) {
-}
+import java.util.UUID;
+
+public record RunViabilitySimulationCommand(UUID showId, UUID promoterId, FinancialSimulation simulation) {}
