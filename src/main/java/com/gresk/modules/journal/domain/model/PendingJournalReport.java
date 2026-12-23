@@ -1,6 +1,7 @@
 package com.gresk.modules.journal.domain.model;
 
 import com.gresk.shared.domain.id.JournalEntryId;
+
 import java.time.Instant;
 
 /** Una entrada con reportes sin revisar. */

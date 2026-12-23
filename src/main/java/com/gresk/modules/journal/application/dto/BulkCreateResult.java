@@ -4,4 +4,9 @@ import com.gresk.modules.journal.domain.model.JournalEntry;
 
 import java.util.List;
 
-public record BulkCreateResult(List<JournalEntry> created, List<BulkCreateFailure> failures) {}
+/** Qué entradas se han importado y cuáles no. */
+public record BulkCreateResult(List<JournalEntry> created, List<Failure> failures) {
+
+    /** @param index posición en la petición, desde 0 */
+    public record Failure(int index, String reason) {}
+}

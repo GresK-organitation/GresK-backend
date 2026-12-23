@@ -1,223 +1,167 @@
 package com.gresk.modules.journal.infrastructure.web;
 
-import com.gresk.shared.domain.FileUpload;
-import com.gresk.shared.infrastructure.web.FileUploads;
-import com.gresk.modules.journal.application.command.CreateJournalEntryCommand;
-import com.gresk.modules.journal.application.command.RatingCriterionInput;
-import com.gresk.modules.journal.application.command.UpdateJournalEntryCommand;
-import com.gresk.modules.journal.application.dto.BulkCreateResult;
-import com.gresk.modules.journal.application.port.in.CreateJournalEntryPort;
-import com.gresk.modules.journal.application.port.in.DeleteJournalEntryPort;
-import com.gresk.modules.journal.application.port.in.UpdateJournalEntryPort;
+import com.gresk.modules.journal.application.command.AddJournalMediaCommand;
+import com.gresk.modules.journal.application.port.in.AddJournalMediaUseCase;
+import com.gresk.modules.journal.application.port.in.CreateJournalEntryUseCase;
+import com.gresk.modules.journal.application.port.in.DeleteJournalEntryUseCase;
+import com.gresk.modules.journal.application.port.in.GetJournalEntryUseCase;
+import com.gresk.modules.journal.application.port.in.GetSuggestedRatingCriteriaUseCase;
+import com.gresk.modules.journal.application.port.in.ImportJournalEntriesUseCase;
+import com.gresk.modules.journal.application.port.in.ListMyJournalEntriesUseCase;
+import com.gresk.modules.journal.application.port.in.RemoveJournalMediaUseCase;
+import com.gresk.modules.journal.application.port.in.UpdateJournalEntryUseCase;
 import com.gresk.modules.journal.application.query.ListMyJournalEntriesQuery;
-import com.gresk.modules.journal.application.usecase.AddJournalMediaUseCase;
-import com.gresk.modules.journal.application.usecase.BulkCreateJournalEntriesUseCase;
-import com.gresk.modules.journal.application.usecase.GetJournalEntryUseCase;
-import com.gresk.modules.journal.application.usecase.GetSuggestedRatingCriteriaUseCase;
-import com.gresk.modules.journal.application.usecase.ListMyJournalEntriesUseCase;
-import com.gresk.modules.journal.application.usecase.RemoveJournalMediaUseCase;
 import com.gresk.modules.journal.domain.model.JournalEntry;
 import com.gresk.modules.journal.domain.model.JournalEntrySource;
 import com.gresk.modules.journal.domain.model.JournalMediaType;
-import com.gresk.modules.journal.domain.model.JournalVisibility;
-import com.gresk.modules.journal.infrastructure.web.request.BulkCreateJournalEntriesRequest;
-import com.gresk.modules.journal.infrastructure.web.request.CreateJournalEntryRequest;
-import com.gresk.modules.journal.infrastructure.web.request.RatingCriterionRequest;
-import com.gresk.modules.journal.infrastructure.web.request.UpdateJournalEntryRequest;
-import com.gresk.shared.infrastructure.web.PageResponse;
+import com.gresk.modules.journal.infrastructure.web.dto.BulkCreateJournalEntriesRequest;
+import com.gresk.modules.journal.infrastructure.web.dto.BulkCreateResultResponse;
+import com.gresk.modules.journal.infrastructure.web.dto.CreateJournalEntryRequest;
+import com.gresk.modules.journal.infrastructure.web.dto.JournalEntryResponse;
+import com.gresk.modules.journal.infrastructure.web.dto.SuggestedCriteriaResponse;
+import com.gresk.modules.journal.infrastructure.web.dto.UpdateJournalEntryRequest;
+import com.gresk.modules.journal.infrastructure.web.mapper.JournalWebMapper;
+import com.gresk.shared.domain.FileUpload;
 import com.gresk.shared.domain.MusicGenre;
+import com.gresk.shared.domain.PageQuery;
+import com.gresk.shared.infrastructure.security.SecurityContextService;
+import com.gresk.shared.infrastructure.web.FileUploads;
+import com.gresk.shared.infrastructure.web.PageResponse;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.net.URI;
 import java.time.LocalDate;
-import java.util.List;
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/v1/journal")
+@Tag(name = "Diario", description = "Mi diario de conciertos, con o sin entrada comprada")
+@PreAuthorize("isAuthenticated()")
 @RequiredArgsConstructor
-@Tag(name = "Journal", description = "Free-form music diary entries — no ticket or catalog event required")
 public class JournalEntryController {
 
-    private final CreateJournalEntryPort              createJournalEntryPort;
-    private final UpdateJournalEntryPort              updateJournalEntryPort;
-    private final DeleteJournalEntryPort              deleteJournalEntryPort;
-    private final GetJournalEntryUseCase              getJournalEntryUseCase;
-    private final ListMyJournalEntriesUseCase         listMyJournalEntriesUseCase;
-    private final BulkCreateJournalEntriesUseCase     bulkCreateJournalEntriesUseCase;
-    private final AddJournalMediaUseCase              addJournalMediaUseCase;
-    private final RemoveJournalMediaUseCase           removeJournalMediaUseCase;
-    private final GetSuggestedRatingCriteriaUseCase   getSuggestedRatingCriteriaUseCase;
-    private final JournalEntryResponseMapper          mapper;
+    private static final String ENTRIES = "/api/v1/journal/entries/";
 
-    // ── POST /api/v1/journal/entries ─────────────────────────────────────────
+    private final CreateJournalEntryUseCase createEntry;
+    private final ImportJournalEntriesUseCase importEntries;
+    private final UpdateJournalEntryUseCase updateEntry;
+    private final DeleteJournalEntryUseCase deleteEntry;
+    private final GetJournalEntryUseCase getEntry;
+    private final ListMyJournalEntriesUseCase listMine;
+    private final AddJournalMediaUseCase addMedia;
+    private final RemoveJournalMediaUseCase removeMedia;
+    private final GetSuggestedRatingCriteriaUseCase suggestCriteria;
+    private final JournalWebMapper mapper;
+    private final SecurityContextService security;
 
     @PostMapping("/entries")
-    @PreAuthorize("isAuthenticated()")
-    @Operation(summary = "Log a free-form music experience — no ticket or catalog event required")
-    public ResponseEntity<JournalEntryResponse> create(
-            @Valid @RequestBody CreateJournalEntryRequest request,
-            @AuthenticationPrincipal String userId) {
-
-        JournalEntry entry = createJournalEntryPort.execute(
-                toCommand(request, userId, JournalEntrySource.MANUAL));
-
-        return ResponseEntity.status(201).body(mapper.toResponse(entry));
+    @Operation(summary = "Escribir una entrada", description = "Solo hacen falta el artista y la fecha, aunque sea aproximada.")
+    @ApiResponse(responseCode = "201", description = "Guardada; `Location` apunta a ella")
+    @ApiResponse(responseCode = "400", description = "Datos no válidos")
+    @ApiResponse(responseCode = "422", description = "Falta el artista, la fecha es futura o no existe el artista o el evento enlazado")
+    public ResponseEntity<JournalEntryResponse> create(@Valid @RequestBody CreateJournalEntryRequest request) {
+        return created(createEntry.execute(request.toCommand(security.currentUserId(), JournalEntrySource.MANUAL)));
     }
-
-    // ── POST /api/v1/journal/entries/bulk ────────────────────────────────────
 
     @PostMapping("/entries/bulk")
-    @PreAuthorize("isAuthenticated()")
-    @Operation(summary = "Retroactively import past experiences in one request (partial success)")
-    public ResponseEntity<BulkCreateResultResponse> bulkCreate(
-            @Valid @RequestBody BulkCreateJournalEntriesRequest request,
-            @AuthenticationPrincipal String userId) {
-
-        List<CreateJournalEntryCommand> commands = request.entries().stream()
-                .map(r -> toCommand(r, userId, JournalEntrySource.BULK_IMPORT))
-                .toList();
-
-        BulkCreateResult result = bulkCreateJournalEntriesUseCase.execute(commands);
-
-        List<JournalEntryResponse> created = result.created().stream().map(mapper::toResponse).toList();
-        List<BulkCreateResultResponse.BulkCreateFailureResponse> failures = result.failures().stream()
-                .map(f -> new BulkCreateResultResponse.BulkCreateFailureResponse(f.index(), f.reason()))
-                .toList();
-
-        return ResponseEntity.status(201).body(new BulkCreateResultResponse(created, failures));
+    @ResponseStatus(HttpStatus.CREATED)
+    @Operation(summary = "Importar conciertos antiguos", description = "Hasta 100. Las que fallan no impiden guardar las demás.")
+    @ApiResponse(responseCode = "201", description = "Las guardadas y las que han fallado, con el motivo")
+    @ApiResponse(responseCode = "400", description = "Datos no válidos: no se guarda ninguna")
+    public BulkCreateResultResponse importAll(@Valid @RequestBody BulkCreateJournalEntriesRequest request) {
+        UUID me = security.currentUserId();
+        return mapper.toResponse(importEntries.execute(
+                request.entries().stream().map(entry -> entry.toCommand(me, JournalEntrySource.BULK_IMPORT)).toList()));
     }
-
-    // ── PUT /api/v1/journal/entries/{id} ─────────────────────────────────────
 
     @PutMapping("/entries/{id}")
-    @PreAuthorize("isAuthenticated()")
-    @Operation(summary = "Edit an existing journal entry")
-    public ResponseEntity<JournalEntryResponse> update(
-            @PathVariable String id,
-            @Valid @RequestBody UpdateJournalEntryRequest request,
-            @AuthenticationPrincipal String userId) {
-
-        UpdateJournalEntryCommand command = new UpdateJournalEntryCommand(
-                id, userId, request.artistName(), request.artistId(),
-                request.date(), request.datePrecision(), request.venueName(), request.city(),
-                request.eventId(), request.notes(), toCriteriaInputs(request.criteria()),
-                request.genre() != null ? MusicGenre.valueOf(request.genre()) : null,
-                JournalVisibility.valueOf(request.visibility())
-        );
-
-        return ResponseEntity.ok(mapper.toResponse(updateJournalEntryPort.execute(command)));
+    @Operation(summary = "Corregir una entrada mía", description = "Sustituye todo el contenido. Las fotos y los vídeos no cambian.")
+    @ApiResponse(responseCode = "200", description = "La entrada corregida")
+    @ApiResponse(responseCode = "400", description = "Datos no válidos")
+    @ApiResponse(responseCode = "404", description = "No existe o no es mía")
+    @ApiResponse(responseCode = "409", description = "Se ha cambiado a la vez desde otro sitio")
+    @ApiResponse(responseCode = "422", description = "Falta el artista, la fecha es futura o no existe el artista o el evento enlazado")
+    public JournalEntryResponse update(@PathVariable UUID id, @Valid @RequestBody UpdateJournalEntryRequest request) {
+        return mapper.toResponse(updateEntry.execute(request.toCommand(id, security.currentUserId())));
     }
-
-    // ── DELETE /api/v1/journal/entries/{id} ──────────────────────────────────
 
     @DeleteMapping("/entries/{id}")
-    @PreAuthorize("isAuthenticated()")
-    @Operation(summary = "Delete a journal entry")
-    public ResponseEntity<Void> delete(@PathVariable String id, @AuthenticationPrincipal String userId) {
-        deleteJournalEntryPort.execute(id, userId);
-        return ResponseEntity.noContent().build();
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "Borrar una entrada mía, con sus fotos y vídeos")
+    @ApiResponse(responseCode = "204", description = "Borrada")
+    @ApiResponse(responseCode = "404", description = "No existe o no es mía")
+    public void delete(@PathVariable UUID id) {
+        deleteEntry.execute(id, security.currentUserId());
     }
-
-    // ── GET /api/v1/journal/entries/{id} ─────────────────────────────────────
 
     @GetMapping("/entries/{id}")
-    @PreAuthorize("isAuthenticated()")
-    @Operation(summary = "Get a journal entry (owner, or public entries)")
-    public ResponseEntity<JournalEntryResponse> getById(
-            @PathVariable String id, @AuthenticationPrincipal String userId) {
-
-        return ResponseEntity.ok(mapper.toResponse(getJournalEntryUseCase.execute(id, userId)));
+    @Operation(summary = "Leer una entrada", description = "Mía, o pública de otra persona. Las de una cuenta privada, solo si la sigo.")
+    @ApiResponse(responseCode = "200", description = "La entrada")
+    @ApiResponse(responseCode = "404", description = "No existe o no la puedo ver")
+    public JournalEntryResponse get(@PathVariable UUID id) {
+        return mapper.toResponse(getEntry.execute(id, security.currentUserId()));
     }
-
-    // ── GET /api/v1/journal/entries/mine ─────────────────────────────────────
 
     @GetMapping("/entries/mine")
-    @PreAuthorize("isAuthenticated()")
-    @Operation(summary = "List the authenticated user's journal entries")
-    public ResponseEntity<PageResponse<JournalEntryResponse>> listMine(
-            @RequestParam(required = false) String    artistId,
-            @RequestParam(required = false) String    genre,
-            @RequestParam(required = false) LocalDate dateFrom,
-            @RequestParam(required = false) LocalDate dateTo,
-            @RequestParam(defaultValue = "0")  int     page,
-            @RequestParam(defaultValue = "20") int     size,
-            @AuthenticationPrincipal String userId) {
-
-        ListMyJournalEntriesQuery query = new ListMyJournalEntriesQuery(
-                userId, artistId, genre != null ? MusicGenre.valueOf(genre) : null,
-                dateFrom, dateTo, page, size);
-
-        return ResponseEntity.ok(PageResponse.of(listMyJournalEntriesUseCase.execute(query).map(mapper::toResponse)));
+    @Operation(summary = "Mi diario", description = "Por la fecha del concierto, el más reciente primero.")
+    @ApiResponse(responseCode = "200", description = "Una página de entradas")
+    public PageResponse<JournalEntryResponse> mine(@RequestParam(required = false) UUID artistId, @RequestParam(required = false) MusicGenre genre,
+                                                   @RequestParam(required = false) LocalDate dateFrom,
+                                                   @RequestParam(required = false) LocalDate dateTo,
+                                                   @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
+        return PageResponse.of(listMine.execute(new ListMyJournalEntriesQuery(security.currentUserId(), artistId, genre, dateFrom, dateTo,
+                PageQuery.of(page, size))).map(mapper::toResponse));
     }
-
-    // ── POST /api/v1/journal/entries/{id}/media ──────────────────────────────
 
     @PostMapping(value = "/entries/{id}/media", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    @PreAuthorize("isAuthenticated()")
-    @Operation(summary = "Attach a photo or a short video clip (max 15s) to an entry")
-    public ResponseEntity<JournalEntryResponse> addMedia(
-            @PathVariable String id,
-            @RequestParam("mediaType") JournalMediaType mediaType,
-            @RequestParam("file") MultipartFile file,
-            @AuthenticationPrincipal String userId) {
-
-        FileUpload media = switch (mediaType) {
-            case PHOTO -> FileUploads.photo(file);
-            case VIDEO -> FileUploads.video(file);
-        };
-        JournalEntry entry = addJournalMediaUseCase.execute(id, userId, mediaType, media);
-        return ResponseEntity.ok(mapper.toResponse(entry));
+    @Operation(summary = "Añadir una foto o un vídeo", description = "Hasta 10 fotos y 5 vídeos de 15 segundos por entrada.")
+    @ApiResponse(responseCode = "200", description = "La entrada con lo que se ha añadido")
+    @ApiResponse(responseCode = "404", description = "No existe o no es mía")
+    @ApiResponse(responseCode = "413", description = "El archivo es demasiado grande")
+    @ApiResponse(responseCode = "422", description = "No es una foto o un vídeo, dura demasiado o ya no caben más")
+    @ApiResponse(responseCode = "502", description = "El almacén de archivos no responde")
+    public ResponseEntity<JournalEntryResponse> addMedia(@PathVariable UUID id, @RequestParam JournalMediaType mediaType,
+                                                         @RequestParam MultipartFile file) {
+        FileUpload upload = mediaType == JournalMediaType.PHOTO ? FileUploads.photo(file) : FileUploads.video(file);
+        return ResponseEntity.ok(mapper.toResponse(addMedia.execute(new AddJournalMediaCommand(id, security.currentUserId(), mediaType, upload))));
     }
-
-    // ── DELETE /api/v1/journal/entries/{id}/media/{mediaId} ──────────────────
 
     @DeleteMapping("/entries/{id}/media/{mediaId}")
-    @PreAuthorize("isAuthenticated()")
-    @Operation(summary = "Remove a media attachment from an entry")
-    public ResponseEntity<JournalEntryResponse> removeMedia(
-            @PathVariable String id,
-            @PathVariable String mediaId,
-            @AuthenticationPrincipal String userId) {
-
-        JournalEntry entry = removeJournalMediaUseCase.execute(id, userId, mediaId);
-        return ResponseEntity.ok(mapper.toResponse(entry));
+    @Operation(summary = "Quitar una foto o un vídeo", description = "No falla si ya no estaba.")
+    @ApiResponse(responseCode = "200", description = "La entrada sin ella")
+    @ApiResponse(responseCode = "404", description = "La entrada no existe o no es mía")
+    public JournalEntryResponse removeMedia(@PathVariable UUID id, @PathVariable UUID mediaId) {
+        removeMedia.execute(id, security.currentUserId(), mediaId);
+        return get(id);
     }
-
-    // ── GET /api/v1/journal/rating-templates ─────────────────────────────────
 
     @GetMapping("/rating-templates")
-    @PreAuthorize("isAuthenticated()")
-    @Operation(summary = "Suggested rating criteria for a genre, used to prefill the client form")
-    public ResponseEntity<SuggestedCriteriaResponse> suggestedCriteria(
-            @RequestParam(required = false) String genre) {
-
-        MusicGenre parsedGenre = genre != null ? MusicGenre.valueOf(genre) : null;
-        return ResponseEntity.ok(new SuggestedCriteriaResponse(getSuggestedRatingCriteriaUseCase.execute(parsedGenre)));
+    @Operation(summary = "Criterios sugeridos para valorar", description = "Dependen del género. Solo rellenan el formulario.")
+    @ApiResponse(responseCode = "200", description = "Las sugerencias")
+    public SuggestedCriteriaResponse ratingTemplates(@RequestParam(required = false) MusicGenre genre) {
+        return new SuggestedCriteriaResponse(suggestCriteria.execute(genre));
     }
 
-    // ── Helpers ───────────────────────────────────────────────────────────────
-
-    private CreateJournalEntryCommand toCommand(CreateJournalEntryRequest request, String userId, JournalEntrySource source) {
-        return new CreateJournalEntryCommand(
-                userId, request.artistName(), request.artistId(),
-                request.date(), request.datePrecision(), request.venueName(), request.city(),
-                request.eventId(), request.notes(), toCriteriaInputs(request.criteria()),
-                request.genre() != null ? MusicGenre.valueOf(request.genre()) : null,
-                request.visibility() != null ? JournalVisibility.valueOf(request.visibility()) : JournalVisibility.PRIVATE,
-                source
-        );
-    }
-
-    private List<RatingCriterionInput> toCriteriaInputs(List<RatingCriterionRequest> criteria) {
-        if (criteria == null) return List.of();
-        return criteria.stream().map(c -> new RatingCriterionInput(c.label(), c.value())).toList();
+    private ResponseEntity<JournalEntryResponse> created(JournalEntry entry) {
+        return ResponseEntity.created(URI.create(ENTRIES + entry.getId().value())).body(mapper.toResponse(entry));
     }
 }
