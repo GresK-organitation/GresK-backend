@@ -17,23 +17,17 @@ class DemandVotePolicyTest {
     private final DemandVotePolicy policy = new DemandVotePolicy(List.of(25, 50, 100, 250), 10, 28);
 
     @Test
-    void crossedThreshold_exactamenteEnElUmbral() {
-        assertEquals(Optional.of(25), policy.crossedThreshold(24, 25));
+    void reachedThreshold_esElMayorQueYaSeHaAlcanzado() {
+        assertEquals(Optional.empty(), policy.reachedThreshold(24));
+        assertEquals(Optional.of(25), policy.reachedThreshold(25));
+        assertEquals(Optional.of(100), policy.reachedThreshold(120));
     }
 
     @Test
-    void crossedThreshold_saltaVariosUmbralesDeGolpeDevuelveElMayor() {
-        assertEquals(Optional.of(100), policy.crossedThreshold(40, 120));
-    }
-
-    @Test
-    void crossedThreshold_sinCruceDevuelveVacio() {
-        assertEquals(Optional.empty(), policy.crossedThreshold(30, 35));
-    }
-
-    @Test
-    void crossedThreshold_yaPorEncimaAntesNoVuelveADispararse() {
-        assertEquals(Optional.empty(), policy.crossedThreshold(30, 31));
+    void nextThreshold_esElPrimeroQueFalta() {
+        assertEquals(Optional.of(25), policy.nextThreshold(24));
+        assertEquals(Optional.of(50), policy.nextThreshold(25));
+        assertEquals(Optional.empty(), policy.nextThreshold(250));
     }
 
     @Test

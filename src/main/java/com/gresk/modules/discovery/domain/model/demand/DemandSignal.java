@@ -21,11 +21,12 @@ public final class DemandSignal {
     private DemandCity city;
     private DemandSource source;
     private DemandSignalStatus status;
+    private Instant raisedAt;
     private Instant withdrawnAt;
     private int reactivationCount;
 
     private DemandSignal(DemandSignalId id, ArtistId artistId, UserId userId, DemandCity city, DemandSource source,
-                          DemandSignalStatus status, Instant createdAt, Instant firstRaisedAt, Instant withdrawnAt,
+                          DemandSignalStatus status, Instant createdAt, Instant firstRaisedAt, Instant raisedAt, Instant withdrawnAt,
                           int reactivationCount) {
         this.id = Objects.requireNonNull(id);
         this.artistId = Objects.requireNonNull(artistId);
@@ -35,6 +36,7 @@ public final class DemandSignal {
         this.status = Objects.requireNonNull(status);
         this.createdAt = Objects.requireNonNull(createdAt);
         this.firstRaisedAt = Objects.requireNonNull(firstRaisedAt);
+        this.raisedAt = Objects.requireNonNull(raisedAt);
         this.withdrawnAt = withdrawnAt;
         this.reactivationCount = reactivationCount;
     }
@@ -42,14 +44,15 @@ public final class DemandSignal {
     public static DemandSignal raise(ArtistId artistId, UserId userId, DemandCity city, DemandSource source) {
         Instant now = Instant.now();
         return new DemandSignal(DemandSignalId.generate(), artistId, userId, city, source,
-                DemandSignalStatus.ACTIVE, now, now, null, 0);
+                DemandSignalStatus.ACTIVE, now, now, now, null, 0);
     }
 
     public static DemandSignal reconstitute(DemandSignalId id, ArtistId artistId, UserId userId, DemandCity city,
                                              DemandSource source, DemandSignalStatus status, Instant createdAt,
-                                             Instant firstRaisedAt, Instant withdrawnAt, int reactivationCount) {
-        return new DemandSignal(id, artistId, userId, city, source, status, createdAt, firstRaisedAt, withdrawnAt,
-                reactivationCount);
+                                             Instant firstRaisedAt, Instant raisedAt, Instant withdrawnAt,
+                                             int reactivationCount) {
+        return new DemandSignal(id, artistId, userId, city, source, status, createdAt, firstRaisedAt, raisedAt,
+                withdrawnAt, reactivationCount);
     }
 
     /** @return {@code false} si ya estaba retirado */
@@ -71,6 +74,7 @@ public final class DemandSignal {
         this.city = Objects.requireNonNull(city);
         this.source = Objects.requireNonNull(source);
         this.reactivationCount++;
+        this.raisedAt = Instant.now();
         this.withdrawnAt = null;
         return true;
     }
@@ -87,6 +91,8 @@ public final class DemandSignal {
     public DemandSignalStatus getStatus() { return status; }
     public Instant getCreatedAt() { return createdAt; }
     public Instant getFirstRaisedAt() { return firstRaisedAt; }
+    /** Cuándo se dio por última vez, aunque después se haya retirado. */
+    public Instant getRaisedAt() { return raisedAt; }
     public Instant getWithdrawnAt() { return withdrawnAt; }
     public int getReactivationCount() { return reactivationCount; }
 }

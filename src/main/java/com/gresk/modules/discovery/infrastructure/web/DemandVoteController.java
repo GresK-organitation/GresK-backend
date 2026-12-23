@@ -56,7 +56,9 @@ public class DemandVoteController {
     @PostMapping("/votes")
     @Operation(summary = "Pedir que un artista venga a mi ciudad", description = "Vale para la ciudad del perfil. Repetirlo no hace nada.")
     @ApiResponse(responseCode = "200", description = "Cómo quedan los votos")
+    @ApiResponse(responseCode = "404", description = "No existe el artista")
     @ApiResponse(responseCode = "409", description = "El artista ya es demasiado conocido")
+    @ApiResponse(responseCode = "422", description = "No tengo ciudad en el perfil")
     @ApiResponse(responseCode = "429", description = "Ha llegado al máximo de votos del día")
     public RaiseDemandResponse raise(@PathVariable UUID artistId, @Valid @RequestBody(required = false) RaiseDemandRequest request) {
         DemandSource source = request == null || request.source() == null ? DemandSource.ARTIST_PROFILE : request.source();

@@ -22,7 +22,7 @@ public class DemandSignalEntityMapper {
         DemandCity city = new DemandCity(e.getCity(), new CitySlug(e.getCitySlug()), e.getGeoCityId(), e.getCountryCode(), coordinates);
         return DemandSignal.reconstitute(new DemandSignalId(e.getId()), ArtistId.of(e.getArtistId()), UserId.of(e.getUserId()), city,
                 DemandSource.valueOf(e.getSource()), DemandSignalStatus.valueOf(e.getStatus()), e.getCreatedAt(), e.getFirstRaisedAt(),
-                e.getWithdrawnAt(), e.getReactivationCount());
+                e.getRaisedAt(), e.getWithdrawnAt(), e.getReactivationCount());
     }
 
     public DemandSignalEntity toEntity(DemandSignal signal) {
@@ -42,6 +42,7 @@ public class DemandSignalEntityMapper {
                 .withdrawnAt(signal.getWithdrawnAt())
                 .reactivationCount(signal.getReactivationCount())
                 .firstRaisedAt(signal.getFirstRaisedAt())
+                .raisedAt(signal.getRaisedAt())
                 .createdAt(signal.getCreatedAt())
                 .updatedAt(Instant.now())
                 .build();

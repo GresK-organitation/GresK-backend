@@ -1,13 +1,18 @@
 package com.gresk.modules.discovery.integration;
 
 import com.gresk.support.CommunityIntegrationTest;
+import com.gresk.support.Concurrently;
 import com.fasterxml.jackson.databind.JsonNode;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.Callable;
 
 import static com.gresk.support.Callers.fan;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -82,14 +87,42 @@ class DemandVotingIT extends CommunityIntegrationTest {
     }
 
     @Test
+    @DisplayName("Diez votos al día: retirarlos no da más, y repetir uno que sigue activo no cuenta")
     void masDeDiezVotosEnUnDia_429() throws Exception {
         UUID fan = user("Madrid");
         for (int i = 0; i < 10; i++) {
             artist = artist("Banda " + i);
             expect(vote(fan), 200);
         }
+        expect(vote(fan), 200);
+        expect(delete(votes()).with(fan(fan)), 204);
         artist = artist("Banda 11");
         assertThat(expect(vote(fan), 429).get("code").asText()).isEqualTo("DEMAND_VOTE_RATE_LIMIT_EXCEEDED");
+    }
+
+    @Test
+    void unArtistaQueNoExiste_404_yUnaPersonaSinCiudad_422() throws Exception {
+        assertThat(expect(vote(user("·")), 422).get("code").asText()).isEqualTo("CITY_REQUIRED_TO_VOTE");
+        artist = UUID.randomUUID();
+        assertThat(expect(vote(user("Madrid")), 404).get("code").asText()).isEqualTo("ARTIST_NOT_FOUND");
+    }
+
+    @Test
+    @DisplayName("Varios toques a la vez de la misma persona son un solo voto y ninguno falla")
+    void votosSimultaneosDeUnaPersona() throws Exception {
+        UUID fan = user("Madrid");
+        assertThat(Concurrently.run(Collections.nCopies(5, statusOf(vote(fan))))).containsOnly(200);
+        assertThat(expect(get(url("summary")).with(fan(fan)), 200).get("totalActive").asInt()).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Si varias personas alcanzan el umbral a la vez, se apunta una vez y ningún voto falla")
+    void umbralSimultaneo() throws Exception {
+        for (int i = 0; i < 24; i++) seedVote("madrid");
+        List<Callable<Integer>> votes = new ArrayList<>();
+        for (int i = 0; i < 5; i++) votes.add(statusOf(vote(user("Madrid"))));
+        assertThat(Concurrently.run(votes)).containsOnly(200);
+        assertThat(thresholds()).isEqualTo(1);
     }
 
     @Test

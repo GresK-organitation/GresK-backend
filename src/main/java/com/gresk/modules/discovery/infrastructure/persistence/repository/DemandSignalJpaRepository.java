@@ -17,7 +17,7 @@ public interface DemandSignalJpaRepository extends JpaRepository<DemandSignalEnt
 
     long countByArtistIdAndCitySlugAndStatus(UUID artistId, String citySlug, String status);
 
-    long countByUserIdAndStatusAndUpdatedAtAfter(UUID userId, String status, Instant since);
+    long countByUserIdAndRaisedAtAfter(UUID userId, Instant since);
 
     boolean existsByArtistIdAndUserIdAndStatus(UUID artistId, UUID userId, String status);
 }

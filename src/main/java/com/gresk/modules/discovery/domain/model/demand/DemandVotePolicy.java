@@ -31,15 +31,9 @@ public record DemandVotePolicy(List<Integer> cityThresholds, int dailyVoteCapPer
         }
     }
 
-    /** El mayor umbral que se pasa al ir de un número de votos al otro. */
-    public Optional<Integer> crossedThreshold(long countBefore, long countAfter) {
-        Integer crossed = null;
-        for (int threshold : cityThresholds) {
-            if (countBefore < threshold && countAfter >= threshold) {
-                crossed = threshold;
-            }
-        }
-        return Optional.ofNullable(crossed);
+    /** El mayor umbral que alcanza una ciudad con esos votos. */
+    public Optional<Integer> reachedThreshold(long votes) {
+        return cityThresholds.stream().filter(threshold -> threshold <= votes).reduce((lower, higher) -> higher);
     }
 
     public boolean isWithinDailyCap(long votesRaisedToday) {

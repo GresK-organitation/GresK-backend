@@ -1,12 +1,10 @@
 package com.gresk.modules.discovery.domain.port.out;
 
 import com.gresk.modules.discovery.domain.model.demand.CityDemandThreshold;
-import com.gresk.shared.domain.id.ArtistId;
-import com.gresk.shared.domain.valueobject.CitySlug;
 
+/** Los hitos de votos que ha alcanzado cada artista en cada ciudad. */
 public interface CityDemandThresholdRepository {
 
-    boolean exists(ArtistId artistId, CitySlug citySlug, int threshold);
-
-    void save(CityDemandThreshold threshold);
+    /** @return {@code false} si ese hito ya estaba apuntado, aunque lo acabe de apuntar otra persona a la vez */
+    boolean recordIfNew(CityDemandThreshold threshold);
 }

@@ -23,6 +23,7 @@ public interface DemandSignalRepository {
     /** Votos que siguen activos y se dieron por primera vez en ese periodo. */
     long countActiveFirstRaisedBetween(ArtistId artistId, Instant from, Instant to);
 
+    /** Los votos que ha dado esa persona desde entonces, también los que ha retirado. */
     long countRaisedByUserSince(UserId userId, Instant since);
 
     boolean existsActive(ArtistId artistId, UserId userId);

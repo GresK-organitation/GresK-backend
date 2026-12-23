@@ -55,7 +55,7 @@ public class DemandSignalPersistenceAdapter implements DemandSignalRepository {
 
     @Override
     public long countRaisedByUserSince(UserId userId, Instant since) {
-        return jpa.countByUserIdAndStatusAndUpdatedAtAfter(userId.value(), ACTIVE, since);
+        return jpa.countByUserIdAndRaisedAtAfter(userId.value(), since);
     }
 
     @Override

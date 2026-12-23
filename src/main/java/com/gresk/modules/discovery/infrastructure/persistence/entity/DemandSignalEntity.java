@@ -64,6 +64,9 @@ public class DemandSignalEntity {
     @Column(name = "first_raised_at", nullable = false)
     private Instant firstRaisedAt;
 
+    @Column(name = "raised_at", nullable = false)
+    private Instant raisedAt;
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
@@ -85,6 +88,7 @@ public class DemandSignalEntity {
         status = changed.status;
         withdrawnAt = changed.withdrawnAt;
         reactivationCount = changed.reactivationCount;
+        raisedAt = changed.raisedAt;
         updatedAt = changed.updatedAt;
     }
 }
