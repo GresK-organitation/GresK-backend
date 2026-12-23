@@ -6,6 +6,7 @@ import com.gresk.modules.journal.infrastructure.web.dto.ReportedJournalEntryResp
 import com.gresk.modules.journal.infrastructure.web.mapper.JournalWebMapper;
 import com.gresk.shared.domain.PageQuery;
 import com.gresk.shared.infrastructure.security.SecurityContextService;
+import com.gresk.shared.infrastructure.web.PageResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -20,7 +21,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.List;
 import java.util.UUID;
 
 @RestController
@@ -38,9 +38,9 @@ public class JournalReportAdminController {
     @GetMapping
     @Operation(summary = "Entradas con reportes sin revisar", description = "La que lleva más tiempo esperando, primero.")
     @ApiResponse(responseCode = "200", description = "Una página de entradas")
-    public List<ReportedJournalEntryResponse> pending(@RequestParam(defaultValue = "0") int page,
+    public PageResponse<ReportedJournalEntryResponse> pending(@RequestParam(defaultValue = "0") int page,
                                                               @RequestParam(defaultValue = "20") int size) {
-        return listReports.execute(PageQuery.of(page, size)).map(mapper::toResponse).content();
+        return PageResponse.of(listReports.execute(PageQuery.of(page, size)).map(mapper::toResponse));
     }
 
     @PostMapping("/{entryId}/remove")

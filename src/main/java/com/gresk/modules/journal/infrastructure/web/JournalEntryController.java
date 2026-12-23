@@ -134,7 +134,7 @@ public class JournalEntryController {
 
     @PostMapping(value = "/entries/{id}/media", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @Operation(summary = "Añadir una foto o un vídeo", description = "Hasta 10 fotos y 5 vídeos de 15 segundos por entrada.")
-    @ApiResponse(responseCode = "200", description = "La entrada con lo que se ha añadido")
+    @ApiResponse(responseCode = "201", description = "La entrada con lo que se ha añadido; `Location` apunta a la entrada")
     @ApiResponse(responseCode = "404", description = "No existe o no es mía")
     @ApiResponse(responseCode = "413", description = "El archivo es demasiado grande")
     @ApiResponse(responseCode = "422", description = "No es una foto o un vídeo, dura demasiado o ya no caben más")
@@ -142,16 +142,16 @@ public class JournalEntryController {
     public ResponseEntity<JournalEntryResponse> addMedia(@PathVariable UUID id, @RequestParam JournalMediaType mediaType,
                                                          @RequestParam MultipartFile file) {
         FileUpload upload = mediaType == JournalMediaType.PHOTO ? FileUploads.photo(file) : FileUploads.video(file);
-        return ResponseEntity.ok(mapper.toResponse(addMedia.execute(new AddJournalMediaCommand(id, security.currentUserId(), mediaType, upload))));
+        return created(addMedia.execute(new AddJournalMediaCommand(id, security.currentUserId(), mediaType, upload)));
     }
 
     @DeleteMapping("/entries/{id}/media/{mediaId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
     @Operation(summary = "Quitar una foto o un vídeo", description = "No falla si ya no estaba.")
-    @ApiResponse(responseCode = "200", description = "La entrada sin ella")
+    @ApiResponse(responseCode = "204", description = "Quitado")
     @ApiResponse(responseCode = "404", description = "La entrada no existe o no es mía")
-    public JournalEntryResponse removeMedia(@PathVariable UUID id, @PathVariable UUID mediaId) {
+    public void removeMedia(@PathVariable UUID id, @PathVariable UUID mediaId) {
         removeMedia.execute(id, security.currentUserId(), mediaId);
-        return get(id);
     }
 
     @GetMapping("/rating-templates")
