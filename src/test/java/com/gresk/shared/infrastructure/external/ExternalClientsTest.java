@@ -3,7 +3,7 @@ package com.gresk.shared.infrastructure.external;
 import com.github.tomakehurst.wiremock.WireMockServer;
 import com.github.tomakehurst.wiremock.http.Fault;
 import com.github.tomakehurst.wiremock.stubbing.Scenario;
-import com.gresk.modules.tendencias.stats.infrastructure.config.TendenciasCacheConfig;
+import com.gresk.modules.trends.infrastructure.config.TrendsConfig;
 import com.gresk.shared.infrastructure.bandsintown.BandsintownApiClient;
 import com.gresk.shared.infrastructure.bandsintown.BandsintownClient;
 import com.gresk.shared.infrastructure.bandsintown.BandsintownConfig;
@@ -74,7 +74,7 @@ class ExternalClientsTest {
     @ImportAutoConfiguration({FeignAutoConfiguration.class, HttpMessageConvertersAutoConfiguration.class,
             JacksonAutoConfiguration.class, AopAutoConfiguration.class, CircuitBreakerAutoConfiguration.class,
             RetryAutoConfiguration.class, RateLimiterAutoConfiguration.class})
-    @Import({CacheConfig.class, TendenciasCacheConfig.class, SpotifyConfig.class, SpotifyTokenService.class,
+    @Import({CacheConfig.class, TrendsConfig.class, SpotifyConfig.class, SpotifyTokenService.class,
             SpotifyClient.class, BandsintownConfig.class, BandsintownClient.class, MusicBrainzConfig.class,
             MusicBrainzClient.class})
     static class Clients {}

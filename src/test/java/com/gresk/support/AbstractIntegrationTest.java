@@ -1,7 +1,7 @@
 package com.gresk.support;
 
 import com.gresk.modules.email.domain.port.out.EmailSenderPort;
-import com.gresk.modules.tendencias.chronicle.application.port.out.FeedFetcherPort;
+import com.gresk.modules.trends.domain.port.out.FeedReaderPort;
 import com.gresk.modules.venue.domain.port.out.PlaceSearchPort;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -33,7 +33,7 @@ import org.testcontainers.containers.PostgreSQLContainer;
 @MockitoBean(types = {
         EmailSenderPort.class,
         PlaceSearchPort.class,
-        FeedFetcherPort.class
+        FeedReaderPort.class
 })
 public abstract class AbstractIntegrationTest {
 

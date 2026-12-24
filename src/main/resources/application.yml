@@ -235,10 +235,14 @@ gresk:
     google-places:
       api-key: ${GRESK_VENUE_GOOGLE_PLACES_API_KEY:}   # sin clave, el alta de salas no sugiere sitios
       api-url: https://places.googleapis.com/v1
-  tendencias:
-    chronicle:
+  trends:
+    feeds:
       polling-interval-ms: 1800000   # 30 min
-      max-entries-per-fetch: 30
+      max-entries: 30
+      connect-timeout: 3s
+      read-timeout: 5s
+      total-timeout: 15s
+      max-size: 5MB
   agenda:
     google-calendar:
       client-id: ${GOOGLE_CALENDAR_CLIENT_ID:}
@@ -266,11 +270,6 @@ resilience4j:
         limit-for-period: 50
         limit-refresh-period: 60s
         timeout-duration: 5s
-      # Módulo Tendencias: fetch de feeds RSS de medios externos
-      rssFeed:
-        limit-for-period: 10
-        limit-refresh-period: 60s
-        timeout-duration: 5s
       # Módulo Discovery: MusicBrainz exige 1 req/s como máximo
       musicbrainz:
         limit-for-period: 1
@@ -287,12 +286,6 @@ resilience4j:
         sliding-window-size: 10
         wait-duration-in-open-state: 30s
         permitted-number-of-calls-in-half-open-state: 3
-      rssFeed:
-        failure-rate-threshold: 50
-        minimum-number-of-calls: 3
-        sliding-window-size: 6
-        wait-duration-in-open-state: 5m
-        permitted-number-of-calls-in-half-open-state: 2
       spotify:
         base-config: external
       bandsintown:
