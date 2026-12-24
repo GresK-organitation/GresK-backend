@@ -27,7 +27,7 @@ Las normas están en [`conventions.md`](conventions.md). Se actualiza al cerrar 
 | 18 | Consolidación de migraciones Flyway | Hecha | 2026-12-24 | Ver «Fase 18» |
 | 19 | Frontend: limpieza y arquitectura | Hecha | 2026-12-24 | Ver «Fase 19» |
 | 20 | Frontend: tests, accesibilidad, rendimiento y landing | Hecha | 2026-12-24 | Ver «Fase 20» |
-| 21 | Fase 21 (por definir) | Pendiente | — | — |
+| 21 | Documentación técnica global y por funcionalidad | Hecha | 2026-12-24 | Ver «Fase 21» |
 | 22 | Fase 22 (por definir) | Pendiente | — | — |
 | 23 | Fase 23 (por definir) | Pendiente | — | — |
 
@@ -1457,6 +1457,42 @@ El backend no cambia. Cómo se lanzan los recorridos está en `e2e/README.md` de
 - **Borrar la cuenta:** no hay endpoint. La política de privacidad remite al correo.
 - **El límite de la encuesta por IP** vive en memoria: con varias instancias, cada una cuenta por su lado.
 - **La viabilidad figura como «opcional»** al crear un show, pero sin ella el backend no deja abrir la venta.
+
+## Fase 21
+
+Commits principales:
+
+| Repositorio | Commit | Qué hace |
+|---|---|---|
+| backend | `905322a1` | Swagger con portada, versión, contacto, cuatro grupos por área y ejemplos en 20 peticiones. Cada esquema tiene un nombre único |
+| backend | `cba7ea34` | `architecture.md`, `modules.md`, 25 páginas en `features/` e índice de las ADR. Se borra `legacy-context.md` |
+| backend | `7f8804e2` | `testing.md`, `deployment.md` ampliado y `CONTRIBUTING.md` |
+| backend | `d8ee3127` | `README.md` de portada, `LICENSE` y `CHANGELOG.md` |
+| backend | `08be38f7` | `DocumentationTest` |
+| frontend | `9966098` | `ARCHITECTURE`, `DESIGN_SYSTEM`, `AUTH` y `TYPES` según el código, y `SCREENS.md` nuevo |
+| frontend | `2d121d1` | `README.md`, `LICENSE`, `CHANGELOG.md` y versión `0.1.0-mvp` |
+
+Ninguna ruta, campo ni código de estado cambia. En el contrato OpenAPI cambian los nombres de cinco esquemas que se pisaban entre módulos.
+
+### Cómo queda
+
+- **La documentación se comprueba sola:** `DocumentationTest` falla si una ruta o un código de error de `docs/features` no existe, si falta un módulo en `modules.md` o si un enlace entre documentos
+  está roto. `OpenApiIT` falla si un endpoint no está documentado, un ejemplo no pasa la validación o dos esquemas se llaman igual.
+- **Un sitio para cada cosa:** el flujo de negocio, en `docs/features`; el detalle técnico, en el README del módulo; el aspecto de la web, en `DESIGN_SYSTEM.md`, y qué enseña cada pantalla, en `SCREENS.md`.
+
+### Decisiones
+
+- **29 módulos, no 28:** se cuenta `expense`.
+- **Licencia propietaria,** la opción por defecto. Los repositorios son públicos: el código se puede leer, pero no usar.
+- **Insignia de cobertura fija** («≥ 70 %»), porque es lo que exige la CI. Enseñar la cifra real necesita un servicio externo, como Codecov.
+- **Swagger sigue apagado en producción** ([`security.md`](../security.md)).
+
+### Pendientes que deja la fase
+
+- **Marcadores `[COMPLETAR]`:** titular en los dos `LICENSE`, GIF o vídeo en los dos `README.md`, y los de la fase 20 en `lib/legal.ts` y las páginas legales.
+- **Descripción, web y temas** de los dos repositorios de GitHub: están vacíos y hay que ponerlos a mano.
+- **Ningún caso de uso pasa un evento a `FINISHED`.** Por eso el historial de conciertos de un artista en su ficha del CRM sale vacío. Encontrado al documentar; no se ha tocado.
+- **`main` no se actualiza desde marzo de 2026.** Hasta la primera publicación, la versión buena es `dev`, y no hay etiqueta `0.1.0-mvp`.
 
 ## Módulos
 
