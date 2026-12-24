@@ -25,7 +25,7 @@ import java.util.List;
 @Transactional(readOnly = true)
 public class TrendsQueryAdapter implements TrendsQueryPort {
 
-    private static final String ANNOUNCED = "e.status IN ('PUBLISHED', 'FINISHED')";
+    private static final String ANNOUNCED = "e.status IN ('PUBLISHED', 'SOLD_OUT', 'FINISHED')";
     private static final String VISIBLE_ARTIST = """
             NOT EXISTS (SELECT 1 FROM artist_explore_profile ep WHERE ep.artist_id = a.id AND ep.visible = false)""";
 
@@ -37,7 +37,7 @@ public class TrendsQueryAdapter implements TrendsQueryPort {
         return jdbc.sql("""
                         SELECT a.id AS artist_id, a.name AS artist_name, AVG(r.overall_rating) AS avg_rating, COUNT(*) AS review_count
                         FROM reviews r JOIN event_artists ea ON ea.event_id = r.event_id JOIN artists a ON a.id = ea.artist_id
-                        WHERE\s""" + VISIBLE_ARTIST + """
+                        WHERE r.status = 'PUBLISHED' AND\s""" + VISIBLE_ARTIST + """
 
                         GROUP BY a.id, a.name HAVING COUNT(*) >= :minReviews
                         ORDER BY avg_rating DESC, review_count DESC, a.name, a.id LIMIT :limit""")
@@ -51,7 +51,7 @@ public class TrendsQueryAdapter implements TrendsQueryPort {
         return in(period, """
                 SELECT a.id AS artist_id, a.name AS artist_name, COUNT(*) AS review_count
                 FROM reviews r JOIN event_artists ea ON ea.event_id = r.event_id JOIN artists a ON a.id = ea.artist_id
-                WHERE r.created_at >= :from AND r.created_at < :to AND\s""" + VISIBLE_ARTIST + """
+                WHERE r.status = 'PUBLISHED' AND r.created_at >= :from AND r.created_at < :to AND\s""" + VISIBLE_ARTIST + """
 
                 GROUP BY a.id, a.name
                 ORDER BY review_count DESC, a.name, a.id LIMIT :limit""")
@@ -63,7 +63,7 @@ public class TrendsQueryAdapter implements TrendsQueryPort {
     public List<VisitedVenue> findMostVisitedVenues(Period period, int limit) {
         return in(period, """
                 SELECT MIN(TRIM(e.venue_name_snapshot)) AS venue_name, COUNT(*) AS attendee_count, COUNT(DISTINCT e.id) AS event_count
-                FROM events e JOIN tickets t ON t.event_id = e.id AND t.status = 'PURCHASED'
+                FROM events e JOIN tickets t ON t.event_id = e.id AND t.status IN ('PURCHASED', 'USED')
                 WHERE TRIM(e.venue_name_snapshot) <> '' AND e.event_date >= :from AND e.event_date < :to AND\s""" + ANNOUNCED + """
 
                 GROUP BY LOWER(TRIM(e.venue_name_snapshot))
@@ -76,7 +76,7 @@ public class TrendsQueryAdapter implements TrendsQueryPort {
         return in(period, """
                 SELECT e.id AS event_id, e.title AS event_title, COUNT(*) AS review_count
                 FROM reviews r JOIN events e ON e.id = r.event_id
-                WHERE r.created_at >= :from AND r.created_at < :to
+                WHERE r.status = 'PUBLISHED' AND r.created_at >= :from AND r.created_at < :to
                 GROUP BY e.id, e.title
                 ORDER BY review_count DESC, e.title, e.id LIMIT :limit""")
                 .param("limit", limit).query(DiscussedEvent.class).list();
