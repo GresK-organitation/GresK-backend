@@ -1,6 +1,7 @@
 package com.gresk.modules.finance.infrastructure.web.dto;
 
 import com.gresk.modules.finance.domain.model.InvoiceStatus;
+import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -19,6 +20,7 @@ public record InvoiceResponse(UUID id, UUID linkedEventId, String invoiceNumber,
                               LocalDate issueDate, LocalDate dueDate, RectificationResponse rectification) {
 
     /** @param lineTotal con IVA */
+    @Schema(name = "InvoiceLineResponse")
     public record Line(String description, int quantity, BigDecimal unitPriceAmount, BigDecimal taxRatePercentage, BigDecimal lineTotal) {}
 
     public record Tax(BigDecimal ratePercentage, BigDecimal base, BigDecimal amount) {}

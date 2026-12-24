@@ -16,6 +16,9 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
+@Schema(example = """
+        {"genres": ["INDIE"], "ticketPrice": 20, "currency": "EUR", "totalCapacity": 300,
+         "description": "Presentan disco", "artistIds": ["3fa85f64-5717-4562-b3fc-2c963f66afa6"]}""")
 public record SetListingDraftRequest(
         @NotEmpty Set<@NotNull MusicGenre> genres,
         @Schema(example = "20") @NotNull @DecimalMin("0.01") @DecimalMax("99999999.99") BigDecimal ticketPrice,

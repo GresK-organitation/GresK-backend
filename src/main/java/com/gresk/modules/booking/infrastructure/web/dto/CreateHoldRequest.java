@@ -20,6 +20,12 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
+@Schema(example = """
+        {"artistId": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+         "venue": {"venueName": "Sala Ejemplo", "country": "España", "region": "Cataluña", "city": "Barcelona"},
+         "eventDate": "2027-05-01T20:00:00Z", "holdLevel": "HOLD_1", "holdExpiresAt": "2027-02-01T12:00:00Z",
+         "milestoneBlueprints": [{"type": "PAYMENT", "title": "Pagar el anticipo", "offsetDays": -30}],
+         "exclusivity": {"country": "España", "city": "Barcelona", "daysBefore": 30, "daysAfter": 30}, "forceIgnoreConflicts": false}""")
 public record CreateHoldRequest(
         @NotNull UUID artistId,
         @NotNull @Valid VenueRefRequest venue,

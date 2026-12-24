@@ -19,6 +19,9 @@ import java.time.Instant;
 import java.util.Set;
 import java.util.UUID;
 
+@Schema(example = """
+        {"type": "APPOINTMENT", "title": "Reunión con la sala", "startAt": "2027-02-01T09:00:00Z", "endAt": "2027-02-01T10:00:00Z",
+         "allDay": false, "recurrenceFrequency": "WEEKLY", "recurrenceInterval": 1, "recurrenceCount": 4, "reminderMinutesBefore": 60}""")
 public record CreateAgendaEntryRequest(
         @NotNull EntryType type,
         @NotBlank @Size(max = 255) String title,

@@ -11,6 +11,10 @@ import jakarta.validation.constraints.Size;
 import java.util.Map;
 import java.util.UUID;
 
+@Schema(example = """
+        {"ticketId": "3fa85f64-5717-4562-b3fc-2c963f66afa6", "eventId": "7c9e6679-7425-40de-944b-e07fc1f90ae7",
+         "artistRating": 5, "soundRating": 4, "ambienceRating": 5, "venueRating": 4, "setlistRating": 5,
+         "comment": "Sonaron mejor que en el disco"}""")
 public record SubmitReviewRequest(
         @NotNull UUID ticketId,
         @NotNull UUID eventId,

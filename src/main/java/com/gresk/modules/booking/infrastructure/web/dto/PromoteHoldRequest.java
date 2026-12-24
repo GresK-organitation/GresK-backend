@@ -6,6 +6,8 @@ import jakarta.validation.constraints.NotNull;
 
 import java.time.Instant;
 
+@Schema(example = """
+        {"targetStatus": "CONFIRMED"}""")
 public record PromoteHoldRequest(
         @Schema(description = "`HOLD_2` o `CONFIRMED`") @NotNull BookingStatus targetStatus,
         @Schema(description = "Obligatoria para pasar a `HOLD_2`") Instant newHoldExpiresAt) {}

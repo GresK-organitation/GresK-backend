@@ -12,7 +12,7 @@
 
 	<groupId>com.gresk</groupId>
 	<artifactId>gresk-backend</artifactId>
-	<version>0.0.1-SNAPSHOT</version>
+	<version>0.1.0-mvp</version>
 	<name>gresk-backend</name>
 	<description>Proyecto Spring Boot MVC - GresK</description>
 

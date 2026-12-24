@@ -37,6 +37,7 @@ public record ShowResponse(
     public record FinancialSimulationResponse(List<CostLineItemResponse> costLineItems, BigDecimal avgTicketPrice,
                                               int expectedSelloutPercent, String currency) {}
 
+    @Schema(name = "ShowSettlementResponse")
     public record SettlementResponse(int actualAttendance, BigDecimal actualRevenue, BigDecimal actualCosts, BigDecimal netResult,
                                      Instant settledAt) {}
 }

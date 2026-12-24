@@ -161,6 +161,8 @@ cloudinary:
   api-secret: ${CLOUDINARY_API_SECRET}
 
 gresk:
+  api:
+    version: "@project.version@"   # la del pom.xml; sale en Swagger
   i18n:
     locales: [es]             # idiomas de los errores de la API; ca y en, cuando estén traducidos
   cors:

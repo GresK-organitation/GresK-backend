@@ -34,6 +34,7 @@ public record IssueInvoiceRequest(
         @Schema(description = "No puede ser futura ni anterior a la última factura emitida ese año") @NotNull LocalDate issueDate,
         @NotNull LocalDate dueDate) {
 
+    @Schema(name = "InvoiceLineRequest")
     public record Line(
             @Schema(example = "Patrocinio del escenario") @NotBlank @Size(max = 500) String description,
             @Schema(example = "1") @Positive int quantity,

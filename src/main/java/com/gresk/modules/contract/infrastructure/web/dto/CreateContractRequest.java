@@ -11,6 +11,9 @@ import jakarta.validation.constraints.Size;
 import java.util.UUID;
 
 /** Un contrato en blanco. Los datos de la parte A son los de la promotora. */
+@Schema(example = """
+        {"type": "PERFORMANCE", "partyAName": "Promotora Ejemplo SL", "partyATaxId": "B12345678",
+         "partyAAddress": "Carrer Nou 1, 08001 Barcelona", "partyACountry": "ES", "partyATaxResident": true}""")
 public record CreateContractRequest(
         @NotNull ContractType type,
         @Size(max = 255) String partyAName,
