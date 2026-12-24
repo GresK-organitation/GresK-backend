@@ -100,9 +100,11 @@ Todas las rutas son para el rol `PROMOTER`, salvo la pública. Lo de otra promot
 ## Integración con otros módulos
 
 - **Ofrece** `ContractApi`: el contrato principal de cada evento (`artist`), uno propio para liquidarlo y pagarlo (`finance`) y la descarga del
-  PDF firmado (`expense`). `CompanyProfileApi`: los datos fiscales de la promotora (`finance`). `PromoterBrandingApi`: su logo (`rider`).
+  PDF firmado (`expense`). `CompanyProfileApi`: los datos fiscales de la promotora (`finance`). `PerformanceFeeApi`: el caché de los artistas
+  de unas producciones (`expense`).
   `ContractDirectoryApi`: los contratos en una línea, de una producción, sin asignar o por texto (`overview`).
 - **Publica** `ContractSignedEvent` y él mismo lo escucha, después del commit y en segundo plano, para apuntar la firma en la agenda.
+- **Implementa** `PromoterLogoProvider`, de `rider`: el logo de la promotora para sus PDF.
 - **Usa** `ArtistApi`, `RiderApi`, `EventApi` y `ShowApi` para comprobar de quién es lo que se vincula, `AgendaApi`, `PromoterMailboxApi` para
   el correo y `AttachmentScreeningApi` para el antivirus.
 - Los enlaces son los de `shared.domain.share`, los mismos que usan los riders.

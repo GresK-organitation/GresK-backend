@@ -2,8 +2,8 @@ package com.gresk.modules.finance.application.usecase;
 
 import com.gresk.modules.event.api.EventApi;
 import com.gresk.modules.event.api.EventView;
-import com.gresk.modules.expense.api.ExpenseApi;
-import com.gresk.modules.expense.api.ProductionCostView;
+import com.gresk.modules.finance.api.ProductionCostProvider;
+import com.gresk.modules.finance.api.ProductionCost;
 import com.gresk.modules.finance.api.CostSubcategory;
 import com.gresk.modules.finance.application.command.CostLineCommand;
 import com.gresk.modules.finance.application.command.RegisterSupplierInvoiceCommand;
@@ -49,7 +49,7 @@ class BudgetServicesTest {
     private final InMemoryFinance db = new InMemoryFinance();
     private final EventApi events = mock(EventApi.class);
     private final TicketApi tickets = mock(TicketApi.class);
-    private final ExpenseApi expenses = mock(ExpenseApi.class);
+    private final ProductionCostProvider expenses = mock(ProductionCostProvider.class);
     private final CreateEventFinancialPlanService create = new CreateEventFinancialPlanService(db.plans, events);
     private final AddCostLineService add = new AddCostLineService(db.lookup, db.plans, events);
     private final RemoveCostLineService remove = new RemoveCostLineService(db.lookup, db.plans, db.supplierInvoices);
@@ -62,7 +62,7 @@ class BudgetServicesTest {
         when(events.getOwned(EVENT, PROMOTER)).thenReturn(event);
         when(events.get(EVENT)).thenReturn(event);
         when(events.getOwned(EVENT, STRANGER)).thenThrow(new NotFoundException("EVENT_NOT_FOUND", "No existe"));
-        when(tickets.getSales(List.of(EVENT))).thenReturn(Map.of(EVENT, new TicketSalesView(12, new BigDecimal("210.00"), 2)));
+        when(tickets.getSales(List.of(EVENT))).thenReturn(Map.of(EVENT, new TicketSalesView(12, new BigDecimal("210.00"), 2, 0)));
         when(expenses.findCosts(EVENT, PROMOTER)).thenReturn(Optional.empty());
     }
 
@@ -146,7 +146,7 @@ class BudgetServicesTest {
     void resultado_mandanLosGastosDeLaProduccion() {
         create.execute(EVENT, PROMOTER, null);
         when(expenses.findCosts(EVENT, PROMOTER)).thenReturn(Optional.of(List.of(
-                new ProductionCostView(CostSubcategory.PRODUCTION, new BigDecimal("50"), false), new ProductionCostView(CostSubcategory.OTHER, BigDecimal.TEN, true))));
+                new ProductionCost(CostSubcategory.PRODUCTION, new BigDecimal("50"), false), new ProductionCost(CostSubcategory.OTHER, BigDecimal.TEN, true))));
         ProfitAndLoss result = profitAndLoss.execute(EVENT, PROMOTER);
         assertThat(result.fixedCosts()).isEqualTo(euros("50"));
         assertThat(result.variableCosts()).isEqualTo(euros("10"));

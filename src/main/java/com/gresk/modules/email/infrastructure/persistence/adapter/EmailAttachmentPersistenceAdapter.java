@@ -53,6 +53,11 @@ public class EmailAttachmentPersistenceAdapter implements EmailAttachmentReposit
     }
 
     @Override
+    public Optional<String> findNameInShow(EmailAttachmentId id, UUID showId, PromoterId promoterId) {
+        return jpa.findNameInShow(id.value(), showId, promoterId.value());
+    }
+
+    @Override
     public PageResult<ShowDocument> findPageByShow(UUID showId, PromoterId promoterId, PageQuery page) {
         return Pages.toResult(jpa.findByShow(showId, promoterId.value(), Pages.toPageable(page)), page,
                 row -> new ShowDocument(mapper.toDomain(row.getAttachment()), row.getSubject(), row.getSender()));

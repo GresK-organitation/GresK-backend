@@ -201,7 +201,7 @@ class TicketPurchaseAndScanIT extends AbstractIntegrationTest {
         jdbc.update("UPDATE tickets SET status = 'CANCELLED' WHERE id = ?::uuid", json(buy(attendee, empty), 201).get("id").asText());
 
         assertThat(tickets.getSales(List.of(event, empty)).get(event))
-                .isEqualTo(new TicketSalesView(2, new BigDecimal("20.00"), 1));
+                .isEqualTo(new TicketSalesView(2, new BigDecimal("20.00"), 1, 1));
         assertThat(tickets.getSales(List.of(empty)).get(empty)).isEqualTo(TicketSalesView.NONE);
         assertThat(tickets.findAttendees(event)).containsExactly(attendee);
         assertThat(tickets.findSoldTo(attendee)).extracting(TicketView::eventId).containsExactly(event);

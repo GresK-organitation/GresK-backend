@@ -3,8 +3,8 @@ package com.gresk.modules.finance.application.usecase;
 import com.gresk.modules.contract.api.ContractApi;
 import com.gresk.modules.contract.api.ContractView;
 import com.gresk.modules.event.api.EventApi;
-import com.gresk.modules.expense.api.ExpenseApi;
-import com.gresk.modules.expense.api.ProductionCostView;
+import com.gresk.modules.finance.api.ProductionCostProvider;
+import com.gresk.modules.finance.api.ProductionCost;
 import com.gresk.modules.finance.api.ArtistPayment;
 import com.gresk.modules.finance.api.CostSubcategory;
 import com.gresk.modules.finance.api.WithholdingKind;
@@ -58,7 +58,7 @@ class SettlementServicesTest {
     private final InMemoryFinance db = new InMemoryFinance();
     private final EventApi events = mock(EventApi.class);
     private final TicketApi tickets = mock(TicketApi.class);
-    private final ExpenseApi expenses = mock(ExpenseApi.class);
+    private final ProductionCostProvider expenses = mock(ProductionCostProvider.class);
     private final ContractApi contracts = mock(ContractApi.class);
     private final SettlementBalance balance = new SettlementBalance(db.settlements, db.agreements, db.installments);
     private final CreateSettlementAgreementService createAgreement = new CreateSettlementAgreementService(db.agreements, contracts, events);
@@ -100,8 +100,8 @@ class SettlementServicesTest {
     @Test
     void calcular_descuentaLaComisionDeVentaYRecalculaElBorrador() {
         when(expenses.findCosts(EVENT, PROMOTER)).thenReturn(Optional.of(List.of(
-                new ProductionCostView(CostSubcategory.TICKETING_COMMISSION, new BigDecimal("50"), true),
-                new ProductionCostView(CostSubcategory.PRODUCTION, new BigDecimal("300"), false))));
+                new ProductionCost(CostSubcategory.TICKETING_COMMISSION, new BigDecimal("50"), true),
+                new ProductionCost(CostSubcategory.PRODUCTION, new BigDecimal("300"), false))));
         UUID agreement = createAgreement.execute(versus()).getId().value();
         Settlement draft = calculate.execute(agreement, PROMOTER).settlement();
         assertThat(draft.getBreakdown().netBoxOffice()).isEqualTo(euros("950"));
@@ -232,7 +232,7 @@ class SettlementServicesTest {
     }
 
     private void boxOffice(String gross) {
-        when(tickets.getSales(List.of(EVENT))).thenReturn(Map.of(EVENT, new TicketSalesView(50, new BigDecimal(gross), 0)));
+        when(tickets.getSales(List.of(EVENT))).thenReturn(Map.of(EVENT, new TicketSalesView(50, new BigDecimal(gross), 0, 0)));
     }
 
     /** Lo que sea mayor: 500 € o el 70 % de la taquilla neta. */

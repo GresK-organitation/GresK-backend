@@ -60,7 +60,7 @@ Una entrada o un evento ajenos responden 404, igual que si no existieran.
 ## Integración con otros módulos
 
 - Ofrece `TicketApi`: una entrada vendida y las de una persona (`review`), quién entró de verdad (`musicdna`) y lo vendido por
-  evento (`finance` y `artist`).
+  evento, con cuántas se han usado (`finance`, `expense` y `overview`).
 - Usa `EventTicketingApi` para ocupar y liberar plazas, y `EventApi` para las estadísticas de la promotora.
 - Publica `TicketPurchasedEvent` (lo escucha `tastemaker`) y `TicketUsedEvent` (lo escucha `passport`): ver
   [`docs/domain-events.md`](../../../../../../../docs/domain-events.md). No escucha ninguno.

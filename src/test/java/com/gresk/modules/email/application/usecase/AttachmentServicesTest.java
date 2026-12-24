@@ -69,7 +69,7 @@ class AttachmentServicesTest {
     }
 
     private GetAttachmentDownloadUrlService downloads() {
-        return new GetAttachmentDownloadUrlService(module.ownedAttachments, mock(FileStoragePort.class));
+        return new GetAttachmentDownloadUrlService(module.ownedAttachments, module.attachments, mock(FileStoragePort.class));
     }
 
     private void store(String partId, String filename, byte[] content) {

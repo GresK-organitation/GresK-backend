@@ -120,12 +120,12 @@ Todas las rutas son para el rol `PROMOTER`, salvo las dos públicas. Lo de otra 
 
 ## Integración con otros módulos
 
-- **Ofrece** `PromoterMailboxApi`: enviar desde el Gmail de la promotora (`contract`, `rider`). `SystemEmailApi`: avisos desde la cuenta de GresK
-  (`artist`). `AttachmentScreeningApi`: antivirus y formato (`contract`, `expense`). `EmailAttachmentApi`: descarga de un fichero (`expense`).
+- **Ofrece** `PromoterMailboxApi`: enviar desde el Gmail de la promotora (`contract`, `rider`).
+  `AttachmentScreeningApi`: antivirus y formato (`contract`, `expense`). `EmailAttachmentApi`: nombre y descarga de un fichero (`expense`).
   `EmailDirectoryApi`: los correos en una línea, sin su contenido, y el texto de uno (`overview`).
 - **Publica** `EmailReceivedEvent` y `ThreadActivityEvent`, y él mismo los escucha después del commit y en segundo plano.
 - **Usa** `EventApi` y `ShowApi` para comprobar de quién es lo que se vincula.
-- `expense` todavía lee sus tablas con SQL. Se cambia al refactorizar ese módulo.
+- Los avisos desde la cuenta de GresK (`artist`) no son de este módulo: los envía `shared`, con `SystemEmailPort`.
 
 ## Persistencia
 
@@ -146,7 +146,6 @@ Todas las rutas son para el rol `PROMOTER`, salvo las dos públicas. Lo de otra 
 | Claude | `ANTHROPIC_API_KEY`, `CLAUDE_MODEL`, `AI_DAILY_TOKENS_PER_PROMOTER` | El correo se ve con lo que digan las reglas y Ollama, y se vuelve a intentar. Al tercer fallo espera a la promotora |
 | ClamAV | `MALWARE_SCAN_PROVIDER`, `CLAMAV_HOST`, `CLAMAV_PORT` | El fichero no se da por bueno |
 | S3 | `S3_*` | El fichero se pide otra vez en la siguiente lectura |
-| SMTP | `MAIL_*` | `SystemEmailApi` lanza el error a quien lo usa |
 
 Ninguna llamada va dentro de una transacción. Tiempos, reintentos y circuit breakers:
 [`external-clients.md`](../../../../../../../docs/engineering/external-clients.md).

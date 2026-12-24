@@ -81,6 +81,7 @@ Todas las rutas son para el rol `PROMOTER`. Una producción de otra promotora re
 
 - **Ofrece** `ShowApi`: buscar una producción, por su id o por su evento, y liquidarla. La usan `expense` (al cerrar, en su misma
   transacción), `contract` y `email` (para enlazar documentos).
+- **Ofrece** `ShowFinancesApi`: los datos, las cifras de cierre y los costes previstos de las producciones (`expense`).
 - **Ofrece** `ShowDirectoryApi`: las producciones en una línea, para listarlas y buscarlas. La usa `overview`.
 - **Usa** `VenueApi` (sala, aforo y si está verificada), `EventListingApi` (crear, cambiar y publicar la ficha de venta) y `EventApi`
   (leerla al duplicar).

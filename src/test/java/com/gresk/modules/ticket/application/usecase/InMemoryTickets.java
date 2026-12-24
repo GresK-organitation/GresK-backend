@@ -80,7 +80,8 @@ class InMemoryTickets implements TicketRepository {
             List<Ticket> sold = findSold(id);
             List<BigDecimal> prices = sold.stream().map(Ticket::getPricePaid).filter(Objects::nonNull).toList();
             if (!sold.isEmpty()) {
-                sales.put(id, new TicketSales(sold.size(), prices.stream().reduce(BigDecimal.ZERO, BigDecimal::add), sold.size() - prices.size()));
+                sales.put(id, new TicketSales(sold.size(), prices.stream().reduce(BigDecimal.ZERO, BigDecimal::add), sold.size() - prices.size(),
+                        (int) sold.stream().filter(ticket -> ticket.getStatus() == TicketStatus.USED).count()));
             }
         }
         return sales;

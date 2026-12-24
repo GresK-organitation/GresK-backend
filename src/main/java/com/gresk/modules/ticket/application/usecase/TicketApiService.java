@@ -57,6 +57,6 @@ public class TicketApiService implements TicketApi {
     }
 
     private static TicketSalesView toView(TicketSales sales) {
-        return sales == null ? TicketSalesView.NONE : new TicketSalesView(sales.sold(), sales.paid(), sales.unpriced());
+        return sales == null ? TicketSalesView.NONE : new TicketSalesView(sales.sold(), sales.paid(), sales.unpriced(), sales.used());
     }
 }

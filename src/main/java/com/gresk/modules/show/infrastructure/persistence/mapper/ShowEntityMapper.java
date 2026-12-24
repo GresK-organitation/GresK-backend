@@ -1,8 +1,10 @@
 package com.gresk.modules.show.infrastructure.persistence.mapper;
 
 import com.fasterxml.jackson.core.type.TypeReference;
+import com.gresk.modules.show.api.PlannedCostView;
 import com.gresk.modules.show.domain.model.Show;
 import com.gresk.modules.show.domain.model.ShowId;
+import com.gresk.modules.show.domain.model.valueobject.CostLineItem;
 import com.gresk.modules.show.domain.model.valueobject.FinancialSimulation;
 import com.gresk.modules.show.domain.model.valueobject.HoldWindow;
 import com.gresk.modules.show.domain.model.valueobject.RevenueAssumptions;
@@ -14,6 +16,9 @@ import com.gresk.shared.domain.id.VenueId;
 import com.gresk.shared.domain.valueobject.Percentage;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
+
+import java.math.BigDecimal;
+import java.util.List;
 
 @Component
 @RequiredArgsConstructor
@@ -35,6 +40,14 @@ public class ShowEntityMapper {
         return Show.reconstitute(new ShowId(e.getId()), PromoterId.of(e.getPromoterId()), e.getCreatedAt(), e.getName(),
                 e.getScheduledDate(), venue, hold, simulation, e.getStatus(), settlement, e.getLinkedMarketplaceEventId(),
                 e.getCancellationReason(), e.getUpdatedAt());
+    }
+
+    /** Los costes del simulador con su total. Sin aforo o sin ocupación prevista, los que van por asistente suman cero. */
+    public List<PlannedCostView> toPlannedCosts(ShowEntity e) {
+        List<CostLineItem> costs = json.readList(e.getCostLineItemsJson(), new TypeReference<>() {});
+        BigDecimal attendance = e.getConfirmedCapacity() == null || e.getExpectedSelloutPercent() == null ? BigDecimal.ZERO
+                : BigDecimal.valueOf(e.getConfirmedCapacity()).multiply(Percentage.of(e.getExpectedSelloutPercent()).asFraction());
+        return costs.stream().map(cost -> new PlannedCostView(cost.category().name(), cost.label(), cost.total(attendance))).toList();
     }
 
     public ShowEntity toEntity(Show show) {

@@ -23,6 +23,9 @@ public interface EmailAttachmentRepository {
     /** ¿Está ya en el correo, por su sitio o por su contenido? Lo que se envía desde GresK vuelve después al sincronizar. */
     boolean exists(EmailMessageId emailId, String partId, String sha256);
 
+    /** El nombre de uno que llegó en un correo de esa producción y no está bloqueado. */
+    Optional<String> findNameInShow(EmailAttachmentId id, UUID showId, PromoterId promoterId);
+
     /** Los de los correos de una producción, el más reciente primero. */
     PageResult<ShowDocument> findPageByShow(UUID showId, PromoterId promoterId, PageQuery page);
 }

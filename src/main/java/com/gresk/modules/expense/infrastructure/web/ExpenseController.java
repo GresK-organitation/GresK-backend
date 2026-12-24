@@ -1,138 +1,147 @@
 package com.gresk.modules.expense.infrastructure.web;
 
-import com.gresk.modules.expense.application.CloseProductionUseCase;
-import com.gresk.modules.expense.application.ExpenseQueryService;
-import com.gresk.modules.expense.application.ExpenseRegister;
-import com.gresk.modules.expense.application.ExpenseService;
-import com.gresk.modules.expense.domain.model.ExpenseStatus;
-import com.gresk.modules.expense.domain.model.ExpenseView;
-import com.gresk.modules.expense.domain.port.out.ExpenseRepositoryPort.Production;
+import com.gresk.modules.expense.application.port.in.ApproveExpenseUseCase;
+import com.gresk.modules.expense.application.port.in.CreateExpenseUseCase;
+import com.gresk.modules.expense.application.port.in.DeleteExpenseUseCase;
+import com.gresk.modules.expense.application.port.in.GetExpenseRegisterUseCase;
+import com.gresk.modules.expense.application.port.in.ImportPlannedCostsUseCase;
+import com.gresk.modules.expense.application.port.in.ListExpenseRegistersUseCase;
+import com.gresk.modules.expense.application.port.in.PayExpensesUseCase;
+import com.gresk.modules.expense.application.port.in.ReopenExpenseUseCase;
+import com.gresk.modules.expense.application.port.in.UpdateExpenseUseCase;
+import com.gresk.modules.expense.infrastructure.web.dto.CreatedExpenseResponse;
+import com.gresk.modules.expense.infrastructure.web.dto.ExpenseRegisterResponse;
+import com.gresk.modules.expense.infrastructure.web.dto.ExpenseRequest;
+import com.gresk.modules.expense.infrastructure.web.dto.ExpenseSummaryResponse;
+import com.gresk.modules.expense.infrastructure.web.dto.PayExpensesRequest;
+import com.gresk.modules.expense.infrastructure.web.mapper.ExpenseWebMapper;
+import com.gresk.shared.infrastructure.security.SecurityContextService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.web.bind.annotation.*;
-import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
 
-import java.io.IOException;
-import java.math.BigDecimal;
-import java.time.LocalDate;
+import java.net.URI;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 
-/** Cada cambio devuelve el registro completo ya recalculado. */
-@Tag(name = "Expenses", description = "Gastos, pagos y cierre de una producción")
+/** Cada cambio devuelve el registro completo, ya recalculado. */
 @RestController
 @RequestMapping("/api/v1")
 @PreAuthorize("hasRole('PROMOTER')")
+@Tag(name = "Gastos", description = "Los gastos y pagos de una producción")
 @RequiredArgsConstructor
 public class ExpenseController {
 
-    private final ExpenseQueryService    query;
-    private final ExpenseService         service;
-    private final CloseProductionUseCase closing;
+    private final GetExpenseRegisterUseCase getRegister;
+    private final ListExpenseRegistersUseCase listRegisters;
+    private final CreateExpenseUseCase createExpense;
+    private final UpdateExpenseUseCase updateExpense;
+    private final DeleteExpenseUseCase deleteExpense;
+    private final ApproveExpenseUseCase approveExpense;
+    private final ReopenExpenseUseCase reopenExpense;
+    private final PayExpensesUseCase payExpenses;
+    private final ImportPlannedCostsUseCase importPlannedCosts;
+    private final ExpenseWebMapper mapper;
+    private final SecurityContextService security;
 
-    public record Register(Production production, ExpenseView.Totals totals, List<ExpenseView> expenses,
-                           List<CloseProductionUseCase.Blocker> closingBlockers) {
-        static Register of(ExpenseRegister r) {
-            return new Register(r.production(), r.totals(), r.expenses(), CloseProductionUseCase.blockers(r));
-        }
-    }
-
-    /** @param open gastos que aún no están pagados del todo. */
-    public record Summary(Production production, ExpenseView.Totals totals, List<ExpenseView> open) {}
-    public record Created(UUID id, Register register) {}
-    public record PayRequest(List<UUID> ids, LocalDate paidDate, String method) {}
-    public record CloseRequest(int attendance, BigDecimal revenue) {}
-
-    @Operation(summary = "Totales de gastos de todas las producciones")
     @GetMapping("/expenses/summary")
-    public List<Summary> summary(@AuthenticationPrincipal String promoterId) {
-        return query.all(UUID.fromString(promoterId)).stream().map(r -> new Summary(r.production(), r.totals(),
-                r.expenses().stream().filter(e -> e.status() != ExpenseStatus.PAID).toList())).toList();
+    @Operation(summary = "Los gastos de todas mis producciones", description = "Los totales de cada una y lo que queda por pagar.")
+    @ApiResponse(responseCode = "200", description = "Una entrada por producción, la fecha más lejana primero")
+    public List<ExpenseSummaryResponse> summary() {
+        return listRegisters.execute(security.currentUserId()).stream().map(mapper::toSummary).toList();
     }
 
-    @Operation(summary = "Gastos de una producción")
     @GetMapping("/shows/{showId}/expenses")
-    public Register register(@PathVariable UUID showId, @AuthenticationPrincipal String promoterId) {
-        return Register.of(query.register(showId, UUID.fromString(promoterId)));
+    @Operation(summary = "Los gastos de una producción")
+    @ApiResponse(responseCode = "200", description = "Los gastos con sus totales y lo que impide cerrarla")
+    @ApiResponse(responseCode = "404", description = "No existe o es de otra promotora")
+    public ExpenseRegisterResponse get(@PathVariable UUID showId) {
+        return mapper.toResponse(getRegister.execute(showId, security.currentUserId()));
     }
 
-    @Operation(summary = "Añadir un gasto")
     @PostMapping("/shows/{showId}/expenses")
-    @ResponseStatus(HttpStatus.CREATED)
-    public Created create(@PathVariable UUID showId, @RequestBody ExpenseService.Draft draft,
-                          @AuthenticationPrincipal String promoterId) {
-        UUID id = service.create(showId, UUID.fromString(promoterId), draft);
-        return new Created(id, register(showId, promoterId));
+    @Operation(summary = "Añadir un gasto")
+    @ApiResponse(responseCode = "201", description = "El gasto, con la dirección del registro en `Location`")
+    @ApiResponse(responseCode = "400", description = "Datos no válidos")
+    @ApiResponse(responseCode = "404", description = "No existe o es de otra promotora")
+    @ApiResponse(responseCode = "422", description = "La producción ya está cerrada")
+    public ResponseEntity<CreatedExpenseResponse> create(@PathVariable UUID showId, @Valid @RequestBody ExpenseRequest request) {
+        UUID id = createExpense.execute(showId, security.currentUserId(), request.toCommand()).value();
+        return ResponseEntity.created(URI.create("/api/v1/shows/" + showId + "/expenses")).body(new CreatedExpenseResponse(id, get(showId)));
     }
 
-    @Operation(summary = "Copiar los costes del simulador como gastos previstos")
-    @PostMapping("/shows/{showId}/expenses/import-simulator")
-    public Register importSimulator(@PathVariable UUID showId, @AuthenticationPrincipal String promoterId) {
-        service.importSimulator(showId, UUID.fromString(promoterId));
-        return register(showId, promoterId);
+    @PutMapping("/shows/{showId}/expenses/{expenseId}")
+    @Operation(summary = "Cambiar un gasto", description = "Si cambia la factura, hay que volver a aprobarlo. Del caché de un artista solo cambian "
+            + "el IVA, la retención, el IBAN y la nota.")
+    @ApiResponse(responseCode = "200", description = "Los gastos de la producción, ya recalculados")
+    @ApiResponse(responseCode = "400", description = "Datos no válidos")
+    @ApiResponse(responseCode = "404", description = "El gasto o la producción no existen o son de otra promotora")
+    @ApiResponse(responseCode = "422", description = "Ya está pagado o la producción está cerrada")
+    public ExpenseRegisterResponse update(@PathVariable UUID showId, @PathVariable UUID expenseId, @Valid @RequestBody ExpenseRequest request) {
+        updateExpense.execute(showId, expenseId, security.currentUserId(), request.toCommand());
+        return get(showId);
     }
 
-    @Operation(summary = "Anotar gastos como pagados")
-    @PostMapping("/shows/{showId}/expenses/pay")
-    public Register pay(@PathVariable UUID showId, @RequestBody PayRequest body, @AuthenticationPrincipal String promoterId) {
-        service.pay(showId, UUID.fromString(promoterId), body.ids(), body.paidDate(), body.method());
-        return register(showId, promoterId);
-    }
-
-    @Operation(summary = "Editar un gasto")
-    @PutMapping("/shows/{showId}/expenses/{id}")
-    public Register update(@PathVariable UUID showId, @PathVariable UUID id, @RequestBody ExpenseService.Draft draft,
-                           @AuthenticationPrincipal String promoterId) {
-        service.update(showId, id, UUID.fromString(promoterId), draft);
-        return register(showId, promoterId);
-    }
-
+    @DeleteMapping("/shows/{showId}/expenses/{expenseId}")
     @Operation(summary = "Borrar un gasto")
-    @DeleteMapping("/shows/{showId}/expenses/{id}")
-    public Register delete(@PathVariable UUID showId, @PathVariable UUID id, @AuthenticationPrincipal String promoterId) {
-        service.delete(showId, id, UUID.fromString(promoterId));
-        return register(showId, promoterId);
+    @ApiResponse(responseCode = "200", description = "Los gastos de la producción, ya recalculados")
+    @ApiResponse(responseCode = "404", description = "El gasto o la producción no existen o son de otra promotora")
+    @ApiResponse(responseCode = "422", description = "Está pagado, viene de un contrato o la producción está cerrada")
+    public ExpenseRegisterResponse delete(@PathVariable UUID showId, @PathVariable UUID expenseId) {
+        deleteExpense.execute(showId, expenseId, security.currentUserId());
+        return get(showId);
     }
 
+    @PostMapping("/shows/{showId}/expenses/{expenseId}/approve")
     @Operation(summary = "Aprobar un gasto revisado")
-    @PostMapping("/shows/{showId}/expenses/{id}/approve")
-    public Register approve(@PathVariable UUID showId, @PathVariable UUID id, @AuthenticationPrincipal String promoterId) {
-        service.approve(showId, id, UUID.fromString(promoterId));
-        return register(showId, promoterId);
+    @ApiResponse(responseCode = "200", description = "Los gastos de la producción, ya recalculados")
+    @ApiResponse(responseCode = "404", description = "El gasto o la producción no existen o son de otra promotora")
+    @ApiResponse(responseCode = "422", description = "No está por revisar o es el caché de un artista")
+    public ExpenseRegisterResponse approve(@PathVariable UUID showId, @PathVariable UUID expenseId) {
+        approveExpense.execute(showId, expenseId, security.currentUserId());
+        return get(showId);
     }
 
-    @Operation(summary = "Deshacer el último paso", description = "Pagado → aprobado; aprobado → por revisar.")
-    @PostMapping("/shows/{showId}/expenses/{id}/reopen")
-    public Register reopen(@PathVariable UUID showId, @PathVariable UUID id, @AuthenticationPrincipal String promoterId) {
-        service.reopen(showId, id, UUID.fromString(promoterId));
-        return register(showId, promoterId);
+    @PostMapping("/shows/{showId}/expenses/{expenseId}/reopen")
+    @Operation(summary = "Deshacer el último paso", description = "De pagado a aprobado, o de aprobado a por revisar.")
+    @ApiResponse(responseCode = "200", description = "Los gastos de la producción, ya recalculados")
+    @ApiResponse(responseCode = "404", description = "El gasto o la producción no existen o son de otra promotora")
+    @ApiResponse(responseCode = "422", description = "No está aprobado, es el caché de un artista o la producción está cerrada")
+    public ExpenseRegisterResponse reopen(@PathVariable UUID showId, @PathVariable UUID expenseId) {
+        reopenExpense.execute(showId, expenseId, security.currentUserId());
+        return get(showId);
     }
 
-    @Operation(summary = "Subir la factura de un gasto")
-    @PostMapping("/shows/{showId}/expenses/{id}/document")
-    public Register attach(@PathVariable UUID showId, @PathVariable UUID id, @RequestParam("file") MultipartFile file,
-                           @AuthenticationPrincipal String promoterId) throws IOException {
-        service.attachDocument(showId, id, UUID.fromString(promoterId), file.getOriginalFilename(),
-                file.getContentType(), file.getBytes());
-        return register(showId, promoterId);
+    @PostMapping("/shows/{showId}/expenses/pay")
+    @Operation(summary = "Anotar gastos como pagados", description = "O se anotan todos o ninguno. De un artista se paga su siguiente plazo.")
+    @ApiResponse(responseCode = "200", description = "Los gastos de la producción, ya recalculados")
+    @ApiResponse(responseCode = "400", description = "Datos no válidos")
+    @ApiResponse(responseCode = "404", description = "El gasto o la producción no existen o son de otra promotora")
+    @ApiResponse(responseCode = "422", description = "Alguno no está aprobado, ya está pagado o le falta el IBAN")
+    public ExpenseRegisterResponse pay(@PathVariable UUID showId, @Valid @RequestBody PayExpensesRequest request) {
+        payExpenses.execute(showId, security.currentUserId(), request.toCommand());
+        return get(showId);
     }
 
-    @Operation(summary = "Enlace temporal a la factura o al contrato firmado")
-    @GetMapping("/shows/{showId}/expenses/{id}/document")
-    public Map<String, String> document(@PathVariable UUID showId, @PathVariable UUID id,
-                                        @AuthenticationPrincipal String promoterId) {
-        return Map.of("url", service.documentUrl(showId, id, UUID.fromString(promoterId)));
-    }
-
-    @Operation(summary = "Cerrar la producción", description = "Los costes salen del registro de gastos.")
-    @PostMapping("/shows/{showId}/close")
-    public Register close(@PathVariable UUID showId, @RequestBody CloseRequest body, @AuthenticationPrincipal String promoterId) {
-        closing.close(showId, UUID.fromString(promoterId), body.attendance(), body.revenue());
-        return register(showId, promoterId);
+    @PostMapping("/shows/{showId}/expenses/import-simulator")
+    @Operation(summary = "Copiar los costes del simulador como gastos previstos")
+    @ApiResponse(responseCode = "200", description = "Los gastos de la producción, ya recalculados")
+    @ApiResponse(responseCode = "404", description = "No existe o es de otra promotora")
+    @ApiResponse(responseCode = "422", description = "Ya hay gastos apuntados o la producción está cerrada")
+    public ExpenseRegisterResponse importSimulator(@PathVariable UUID showId) {
+        importPlannedCosts.execute(showId, security.currentUserId());
+        return get(showId);
     }
 }

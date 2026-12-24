@@ -322,6 +322,11 @@ class InMemoryEmail {
         }
 
         @Override
+        public Optional<String> findNameInShow(EmailAttachmentId id, UUID showId, PromoterId promoterId) {
+            return Optional.empty();
+        }
+
+        @Override
         public PageResult<ShowDocument> findPageByShow(UUID showId, PromoterId promoterId, PageQuery page) {
             return page(List.of(), page);
         }

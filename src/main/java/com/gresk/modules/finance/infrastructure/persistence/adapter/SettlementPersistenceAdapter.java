@@ -10,6 +10,7 @@ import com.gresk.modules.finance.infrastructure.persistence.mapper.SettlementEnt
 import com.gresk.modules.finance.infrastructure.persistence.repository.SettlementJpaRepository;
 import com.gresk.shared.domain.PageQuery;
 import com.gresk.shared.domain.PageResult;
+import com.gresk.shared.domain.id.ContractId;
 import com.gresk.shared.domain.id.PromoterId;
 import com.gresk.shared.infrastructure.persistence.Pages;
 import jakarta.persistence.EntityManager;
@@ -19,7 +20,10 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Collection;
+import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 @Repository
 @RequiredArgsConstructor
@@ -57,6 +61,13 @@ public class SettlementPersistenceAdapter implements SettlementRepository {
     @Override
     public Optional<Settlement> findCurrent(SettlementAgreementId agreementId) {
         return jpa.findFirstByAgreementIdAndStatusNotOrderByCalculatedAtDesc(agreementId.value(), SettlementStatus.VOIDED).map(mapper::toDomain);
+    }
+
+    @Override
+    public Map<ContractId, Settlement> findCurrentByContracts(Collection<ContractId> contractIds, PromoterId promoterId) {
+        return jpa.findCurrentByContracts(contractIds.stream().map(ContractId::value).toList(), promoterId.value()).stream()
+                .collect(Collectors.toMap(row -> ContractId.of(row.getContractId()), row -> mapper.toDomain(row.getSettlement()),
+                        (latest, older) -> latest));
     }
 
     @Override

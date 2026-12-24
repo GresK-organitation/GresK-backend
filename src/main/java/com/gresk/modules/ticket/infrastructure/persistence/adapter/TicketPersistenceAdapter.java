@@ -104,7 +104,7 @@ public class TicketPersistenceAdapter implements TicketRepository {
     public Map<EventId, TicketSales> sumSales(Set<EventId> eventIds) {
         return jpa.sumSales(eventIds.stream().map(EventId::value).toList(), SOLD).stream().collect(Collectors.toMap(
                 row -> new EventId(row.getEventId()),
-                row -> new TicketSales((int) row.getSold(), row.getPaid(), (int) row.getUnpriced())));
+                row -> new TicketSales((int) row.getSold(), row.getPaid(), (int) row.getUnpriced(), (int) row.getUsed())));
     }
 
     private List<Ticket> toDomain(List<TicketEntity> entities) {

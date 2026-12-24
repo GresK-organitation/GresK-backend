@@ -39,7 +39,8 @@ public interface TicketJpaRepository extends JpaRepository<TicketEntity, UUID> {
     boolean existsByUserIdAndEventIdAndStatusNot(UUID userId, UUID eventId, TicketStatus status);
 
     @Query("""
-            SELECT t.eventId AS eventId, COUNT(t) AS sold, COALESCE(SUM(t.pricePaid), 0) AS paid, COUNT(t) - COUNT(t.pricePaid) AS unpriced
+            SELECT t.eventId AS eventId, COUNT(t) AS sold, COALESCE(SUM(t.pricePaid), 0) AS paid, COUNT(t) - COUNT(t.pricePaid) AS unpriced,
+                   COUNT(t) FILTER (WHERE t.status = TicketStatus.USED) AS used
             FROM TicketEntity t WHERE t.eventId IN :eventIds AND t.status IN :statuses GROUP BY t.eventId""")
     List<SalesRow> sumSales(@Param("eventIds") Collection<UUID> eventIds, @Param("statuses") Collection<TicketStatus> statuses);
 
@@ -48,5 +49,6 @@ public interface TicketJpaRepository extends JpaRepository<TicketEntity, UUID> {
         long getSold();
         BigDecimal getPaid();
         long getUnpriced();
+        long getUsed();
     }
 }

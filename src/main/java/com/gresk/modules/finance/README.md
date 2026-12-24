@@ -92,11 +92,12 @@ Todo es para el rol `PROMOTER` y cuelga de `/api/v1/finance`. Lo de otra promoto
 
 ## Integración con otros módulos
 
-- **Usa** `EventApi`, `TicketApi` (la taquilla), `ExpenseApi` (los gastos reales), `ContractApi` y `CompanyProfileApi` (los datos fiscales).
+- **Usa** `EventApi`, `TicketApi` (la taquilla), `ContractApi` y `CompanyProfileApi` (los datos fiscales).
 - **Ofrece** `ArtistPaymentApi`, con la que `expense` paga al artista, y los tipos `CostSubcategory` y `WithholdingKind`.
 - **Ofrece** `InstallmentApi`: los plazos de unos contratos (`overview`).
+- **Ofrece** `ContractPaymentsApi`: lo liquidado y lo pagado de unos contratos (`expense`).
+- **Necesita** `ProductionCostProvider`, los gastos reales. Lo declara aquí y lo implementa `expense`, que ya usa este módulo.
 - No publica ni escucha eventos.
-- `expense` lee por SQL `payment_installments`, `settlements` y `settlement_agreements` para su registro y su resumen.
 
 ## Persistencia
 

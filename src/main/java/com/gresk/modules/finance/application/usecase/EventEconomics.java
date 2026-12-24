@@ -1,7 +1,7 @@
 package com.gresk.modules.finance.application.usecase;
 
 import com.gresk.modules.event.api.EventView;
-import com.gresk.modules.expense.api.ExpenseApi;
+import com.gresk.modules.finance.api.ProductionCostProvider;
 import com.gresk.modules.finance.application.command.Currencies;
 import com.gresk.modules.finance.domain.model.valueobject.EventCost;
 import com.gresk.modules.finance.domain.model.valueobject.EventRevenue;
@@ -23,7 +23,7 @@ import java.util.Optional;
 class EventEconomics {
 
     private final TicketApi tickets;
-    private final ExpenseApi expenses;
+    private final ProductionCostProvider expenses;
     private final EventFinancialPlanRepository plans;
 
     EventRevenue revenue(EventView event) {

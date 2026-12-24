@@ -186,6 +186,14 @@ class InMemoryFinance {
         }
 
         @Override
+        public Map<ContractId, Settlement> findCurrentByContracts(Collection<ContractId> contractIds, PromoterId promoterId) {
+            Map<ContractId, Settlement> current = new HashMap<>();
+            contractIds.forEach(id -> agreements.findActiveByContract(id).flatMap(agreement -> findCurrent(agreement.getId()))
+                    .filter(settlement -> settlement.getPromoterId().equals(promoterId)).ifPresent(settlement -> current.put(id, settlement)));
+            return current;
+        }
+
+        @Override
         public PageResult<Settlement> findByPromoter(PromoterId promoterId, PageQuery page) {
             return page(settlementRows.values().stream().filter(settlement -> settlement.getPromoterId().equals(promoterId)).toList(), page);
         }
