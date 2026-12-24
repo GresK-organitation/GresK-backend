@@ -13,7 +13,7 @@ sequenceDiagram
     P->>API: POST /auth/register/promoter (datos y logo)
     API->>API: email libre y contraseña válida
     API->>IMG: subir el logo
-    rect rgb(240, 240, 240)
+    rect rgba(128, 128, 128, 0.15)
         Note over API,DB: Una sola transacción
         API->>DB: cuenta en PENDING
         API->>PR: PromoterRegisteredEvent (síncrono)

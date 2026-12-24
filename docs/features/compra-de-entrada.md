@@ -12,7 +12,7 @@ sequenceDiagram
     participant DB as PostgreSQL
     participant TM as tastemaker
     F->>T: POST /tickets
-    rect rgb(240, 240, 240)
+    rect rgba(128, 128, 128, 0.15)
         Note over T,DB: Transacción 1: reservar
         T->>E: EventTicketingApi.reserveSeat
         E->>DB: resta una plaza si queda (UPDATE atómico)
@@ -20,7 +20,7 @@ sequenceDiagram
     end
     T->>PG: charge, fuera de toda transacción
     alt pago correcto
-        rect rgb(240, 240, 240)
+        rect rgba(128, 128, 128, 0.15)
             Note over T,DB: Transacción 2: confirmar
             T->>DB: entrada en PURCHASED con su QR
         end

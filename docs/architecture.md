@@ -12,29 +12,30 @@ GresK es un **monolito modular**: un solo servicio Spring Boot con una base de d
 Quién usa GresK y con qué servicios habla.
 
 ```mermaid
-C4Context
-    title GresK y su entorno
-    Person(fan, "Fan", "Descubre artistas, compra entradas y valora conciertos")
-    Person(promoter, "Promotora", "Produce conciertos: fechas, papeles, venta y cuentas")
-    Person(admin, "Admin", "Aprueba promotoras, recintos y medios")
-    System(gresk, "GresK", "App para fans y CRM para promotoras")
-    System_Ext(gmail, "Gmail y Pub/Sub", "Correo de la promotora")
-    System_Ext(cal, "Google Calendar y Outlook", "Calendario de la promotora")
-    System_Ext(ai, "Anthropic y Ollama", "Clasifican correos y redactan borradores")
-    System_Ext(music, "Spotify, Bandsintown y MusicBrainz", "Datos de artistas")
-    System_Ext(media, "Cloudinary y S3", "Imágenes, vídeos y documentos")
-    System_Ext(smtp, "SMTP", "Avisos y recordatorios")
-    System_Ext(pay, "Pasarela de pago", "Hoy simulada, dentro de GresK")
-    Rel(fan, gresk, "Usa", "HTTPS")
-    Rel(promoter, gresk, "Usa", "HTTPS")
-    Rel(admin, gresk, "Administra", "HTTPS")
-    Rel(gresk, gmail, "Lee y envía")
-    Rel(gresk, cal, "Sincroniza")
-    Rel(gresk, ai, "Consulta")
-    Rel(gresk, music, "Consulta")
-    Rel(gresk, media, "Guarda")
-    Rel(gresk, smtp, "Envía")
-    Rel(gresk, pay, "Cobra")
+flowchart LR
+    fan(["<b>Fan</b><br/>descubre, compra y valora"])
+    promoter(["<b>Promotora</b><br/>produce conciertos"])
+    admin(["<b>Admin</b><br/>aprueba y modera"])
+    gresk["<b>GresK</b><br/>app para fans y CRM para promotoras"]
+    subgraph ext["Servicios externos"]
+        gmail["Gmail y Pub/Sub"]
+        cal["Google Calendar y Outlook"]
+        ai["Anthropic y Ollama"]
+        music["Spotify, Bandsintown<br/>y MusicBrainz"]
+        media["Cloudinary y S3"]
+        smtp["SMTP"]
+        pay["Pasarela de pago<br/><i>hoy simulada, dentro de GresK</i>"]
+    end
+    fan --> gresk
+    promoter --> gresk
+    admin --> gresk
+    gresk -- "lee y envía correo" --> gmail
+    gresk -- "sincroniza la agenda" --> cal
+    gresk -- "clasifica y redacta" --> ai
+    gresk -- "datos de artistas" --> music
+    gresk -- "guarda ficheros" --> media
+    gresk -- "envía avisos" --> smtp
+    gresk -. "cobra" .-> pay
 ```
 
 | Servicio | Lo usa | Para qué | Si falla o no está configurado |
@@ -59,21 +60,20 @@ Tiempos límite, reintentos y circuit breakers: [`external-clients.md`](engineer
 ## Contenedores (C4, nivel 2)
 
 ```mermaid
-C4Container
-    title Contenedores de GresK
-    Person(user, "Fan, promotora o admin")
-    System_Boundary(gresk, "GresK") {
-        Container(web, "Frontend", "Next.js 16, React 19", "Landing, app de fans y CRM")
-        Container(api, "Backend", "Java 21, Spring Boot 3.4", "API REST, jobs y eventos. 29 módulos")
-        ContainerDb(db, "Base de datos", "PostgreSQL 15", "127 tablas, creadas por Flyway")
-    }
-    System_Ext(ext, "Servicios externos", "Los de la tabla anterior")
-    Rel(user, web, "Navega", "HTTPS")
-    Rel(user, api, "El navegador llama a la API", "JSON, JWT")
-    Rel(web, api, "Páginas públicas pintadas en el servidor", "JSON")
-    Rel(api, db, "Lee y escribe", "JDBC")
-    Rel(api, ext, "Llama", "HTTPS, SMTP")
-    Rel(ext, api, "Avisos de Gmail y calendarios", "Webhooks")
+flowchart TB
+    user(["<b>Fan, promotora o admin</b><br/>navegador"])
+    subgraph gresk["GresK"]
+        web["<b>Frontend</b><br/>Next.js 16, React 19<br/>landing, app de fans y CRM"]
+        api["<b>Backend</b><br/>Java 21, Spring Boot 3.4<br/>API REST, jobs y eventos"]
+        db[("<b>Base de datos</b><br/>PostgreSQL 15<br/>127 tablas, con Flyway")]
+    end
+    ext["<b>Servicios externos</b><br/>los de la tabla anterior"]
+    user -- "páginas, HTTPS" --> web
+    user -- "datos, JSON con JWT" --> api
+    web -- "páginas públicas, JSON" --> api
+    api -- "JDBC" --> db
+    api -- "HTTPS y SMTP" --> ext
+    ext -- "avisos de Gmail y calendarios" --> api
 ```
 
 - **El navegador llama directamente a la API.** El servidor de Next solo la llama para las páginas públicas (landing, tendencias y enlaces compartidos).
