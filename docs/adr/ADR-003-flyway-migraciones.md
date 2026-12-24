@@ -6,7 +6,7 @@
 | **Fecha**    | 2026-12-21 (documenta una decisión tomada al inicio del proyecto) |
 | **Afecta a** | Esquema de PostgreSQL de todos los entornos |
 
-> Escrito a posteriori: el contexto se ha deducido del código y de `docs/engineering/legacy-context.md`.
+> Escrito a posteriori: el contexto se ha deducido del código y de la documentación que había entonces.
 
 ## Contexto
 

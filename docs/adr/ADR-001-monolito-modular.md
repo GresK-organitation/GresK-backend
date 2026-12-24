@@ -6,7 +6,7 @@
 | **Fecha**    | 2026-12-21 (documenta una decisión tomada al inicio del proyecto) |
 | **Afecta a** | Todo el backend |
 
-> Escrito a posteriori: el contexto se ha deducido del código y de `docs/engineering/legacy-context.md`.
+> Escrito a posteriori: el contexto se ha deducido del código y de la documentación que había entonces.
 
 ## Contexto
 

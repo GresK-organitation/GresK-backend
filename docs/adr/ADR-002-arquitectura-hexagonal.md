@@ -6,7 +6,7 @@
 | **Fecha**    | 2026-12-21 (documenta una decisión tomada al inicio del proyecto) |
 | **Afecta a** | Todos los módulos |
 
-> Escrito a posteriori: el contexto se ha deducido del código y de `docs/engineering/legacy-context.md`.
+> Escrito a posteriori: el contexto se ha deducido del código y de la documentación que había entonces.
 
 ## Contexto
 
@@ -33,4 +33,4 @@ La pila es Spring MVC + Spring Data JPA + Flyway. La pila reactiva descrita en A
 - El dominio y los casos de uso se prueban sin levantar Spring.
 - Un proveedor se cambia escribiendo otro adaptador (almacenamiento S3 o en memoria para tests, por ejemplo).
 - Hay más clases y mapeos entre entidad JPA y dominio.
-- La estructura actual no es uniforme entre módulos; ADR-006 fija la forma objetivo.
+- Todos los módulos tienen la misma forma, la que fija [ADR-006](ADR-006-convenciones-de-codigo.md). Un ejemplo de punta a punta está en [`architecture.md`](../architecture.md).
