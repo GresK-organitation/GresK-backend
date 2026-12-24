@@ -26,7 +26,7 @@ Las normas están en [`conventions.md`](conventions.md). Se actualiza al cerrar 
 | 17 | Fronteras entre módulos, eventos y jobs (verificación final) | Hecha | 2026-12-24 | Ver «Fase 17» |
 | 18 | Consolidación de migraciones Flyway | Hecha | 2026-12-24 | Ver «Fase 18» |
 | 19 | Frontend: limpieza y arquitectura | Hecha | 2026-12-24 | Ver «Fase 19» |
-| 20 | Fase 20 (por definir) | Pendiente | — | — |
+| 20 | Frontend: tests, accesibilidad, rendimiento y landing | Hecha | 2026-12-24 | Ver «Fase 20» |
 | 21 | Fase 21 (por definir) | Pendiente | — | — |
 | 22 | Fase 22 (por definir) | Pendiente | — | — |
 | 23 | Fase 23 (por definir) | Pendiente | — | — |
@@ -1410,6 +1410,53 @@ El backend no cambia. El mapa del frontend está en su README y las decisiones e
 - **Dependencias:** Next pasa a la 16.5.3 el mismo día y corrige la vulnerabilidad crítica. Quedan tres avisos (dos altos) de otras
   dependencias (`npm audit`). `eslint-config-next` sigue en la 16.2.2: la nueva trae reglas de React que señalan 42 sitios.
 - **La imagen Docker del frontend usa Node 20** y el resto del proyecto, la 24.
+
+## Fase 20
+
+Commits principales, todos en el frontend:
+
+| Commit | Qué hace |
+|---|---|
+| `3a6a3fe`, `448d60c`, `2868117` | Vitest y Testing Library en vez de `node --test`; tests de `lib/` y de los formularios |
+| `77fa41b`, `215f8ce` | Recorridos con Playwright y axe contra el backend en Docker, con su propio workflow |
+| `ce2ff50`, `6237648`, `9821e50` | Etiquetas, contraste AA, foco de teclado y repaso a 375 px |
+| `c53ada8`, `7c74df3`, `e76fb4b` | Páginas legales, encuesta con antispam, metadatos, iconos, sitemap y PWA |
+| `0b36693`, `479279b`, `9325a05`, `1f19a26` | Rendimiento de la landing y de Descubre |
+
+El backend no cambia. Cómo se lanzan los recorridos está en `e2e/README.md` del frontend.
+
+### Cómo queda
+
+| | Resultado |
+|---|---|
+| Tests unitarios | 886. `lib/` al 98 % de líneas; la CI exige el 70 % |
+| Recorridos e2e | Registro, compra, show, contrato y rider, y encuesta, más las pantallas de fan a 375 px |
+| axe (WCAG 2.1 AA) | Sin faltas críticas ni serias en esas pantallas |
+| Lighthouse móvil, landing | Rendimiento 98-99, accesibilidad 100, SEO 100 |
+| Lighthouse móvil, `/descubre` con sesión | Rendimiento 89-91, accesibilidad 100, SEO 100 |
+
+### Cambios que se notan
+
+- **Encuesta:** pide aceptar la política de privacidad, limita los envíos por IP y, en producción sin `LANDING_SURVEY_WEBHOOK_URL`, avisa del fallo en vez de perder la respuesta.
+- **Importes:** «1.500,50 €» se leía mal en el caché del artista. Corregido.
+- **`/descubre` sin sesión** invita a entrar en vez de enseñar un error.
+- **La app se puede instalar.** Sin conexión solo enseña un aviso: no guarda datos.
+- **La imagen Docker del frontend usa Node 24**, como el resto del proyecto.
+
+### Decisiones
+
+- **Backend real en los e2e**, con una base de usar y tirar, en vez de red interceptada.
+- **`next analyze` en vez de `@next/bundle-analyzer`:** el segundo solo funciona con webpack y el proyecto compila con Turbopack. Leaflet ya no estaba: el único mapa es Mapbox.
+- **Plausible** para la analítica, porque el despliegue es Docker y no Vercel. Apagada sin `NEXT_PUBLIC_PLAUSIBLE_DOMAIN`.
+
+### Pendientes que deja la fase
+
+- **Datos `[COMPLETAR]`** en `lib/legal.ts` y en las tres páginas legales, y revisión de un abogado.
+- **Vídeo y enlace de reserva** de la landing: `LANDING_CONFIG.videoSrc` y `callUrl`.
+- **Columna nueva en la hoja de la encuesta** (`docs/LANDING_SURVEY_SHEETS.md`).
+- **Borrar la cuenta:** no hay endpoint. La política de privacidad remite al correo.
+- **El límite de la encuesta por IP** vive en memoria: con varias instancias, cada una cuenta por su lado.
+- **La viabilidad figura como «opcional»** al crear un show, pero sin ella el backend no deja abrir la venta.
 
 ## Módulos
 
