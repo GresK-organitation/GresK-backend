@@ -18,7 +18,7 @@
 #   - Riders: clone/from-template (redundantes con create para efectos de smoke test)
 #
 # Requisitos:
-#   - Backend en marcha con el perfil dev y los datos de V9__createSeed.sql.
+#   - Backend en marcha con el perfil dev y los datos de db/seed-dev/R__demo_data.sql.
 #   - .env en la raíz del repo con JWT_SECRET (y ADMIN_EMAIL/ADMIN_PASSWORD para el bloque ADMIN).
 #   - Úsalo solo contra una base de datos local: crea usuarios, entradas, contratos y riders de prueba.
 #
@@ -166,7 +166,7 @@ iso_offset() {
 }
 
 # ─────────────────────────────────────────────────────────────────────────────
-# Identidades demo (del seed V9__createSeed.sql)
+# Identidades demo (del seed db/seed-dev/R__demo_data.sql)
 # ─────────────────────────────────────────────────────────────────────────────
 
 NOW_TS=$(date +%s)

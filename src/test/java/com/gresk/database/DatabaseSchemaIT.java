@@ -10,8 +10,10 @@ import org.hibernate.metamodel.mapping.ModelPart;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
+import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
 
 import java.util.Arrays;
 import java.util.List;
@@ -110,6 +112,18 @@ class DatabaseSchemaIT extends AbstractIntegrationTest {
         for (String table : List.of("clause_templates", "contract_blueprints", "geo_cities")) {
             assertThat(production.queryForObject("SELECT count(*) FROM " + table, Long.class)).as(table).isPositive();
         }
+    }
+
+    @Test
+    @DisplayName("Los datos de ejemplo cumplen el esquema y se pueden volver a cargar")
+    void datosDeEjemplo() {
+        JdbcTemplate development = migrated("schema_development", "classpath:db/migration", "classpath:db/seed-dev");
+        String count = "SELECT (SELECT count(*) FROM promoters) + (SELECT count(*) FROM event_artists)";
+        assertThat(development.queryForObject(count, Long.class)).isEqualTo(7);
+
+        new ResourceDatabasePopulator(new ClassPathResource("db/seed-dev/R__demo_data.sql")).execute(development.getDataSource());
+
+        assertThat(development.queryForObject(count, Long.class)).isEqualTo(7);
     }
 
     private static JdbcTemplate migrated(String database, String... locations) {

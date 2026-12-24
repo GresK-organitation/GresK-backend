@@ -29,9 +29,7 @@ spring:
   # Al usar MVC/JDBC, Flyway detecta automáticamente el datasource de arriba.
   # Solo necesitas definir la URL si quieres usar un usuario distinto para migraciones.
   flyway:
-    enabled: true
-    baseline-on-migrate: true
-    clean-disabled: true
+    locations: classpath:db/migration, classpath:db/seed-dev   # con los datos de ejemplo (docs/database.md)
 
 gresk:
   images:
