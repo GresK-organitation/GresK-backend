@@ -21,7 +21,7 @@ import java.util.UUID;
 /** En desarrollo, crea la cuenta de administración con las credenciales del entorno si no hay ninguna. */
 @Slf4j
 @Component
-@Profile("dev")
+@Profile("dev & !demo")
 @RequiredArgsConstructor
 public class AdminAccountSeeder {
 

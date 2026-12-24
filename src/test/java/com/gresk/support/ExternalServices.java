@@ -43,7 +43,7 @@ public class ExternalServices {
         }
     }
 
-    static void registerUrls(DynamicPropertyRegistry registry) {
+    public static void registerUrls(DynamicPropertyRegistry registry) {
         registry.add("spotify.auth-url", () -> HTTP.baseUrl() + "/spotify/token");
         registry.add("spotify.api-url", () -> HTTP.baseUrl() + "/spotify");
         registry.add("musicbrainz.api-url", () -> HTTP.baseUrl() + "/musicbrainz");
