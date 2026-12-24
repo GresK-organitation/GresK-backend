@@ -18,32 +18,32 @@
 
 	<properties>
 		<java.version>21</java.version>
-		<lombok.version>1.18.36</lombok.version>
-		<jjwt.version>0.12.6</jjwt.version>
+		<lombok.version>1.18.48</lombok.version>
+		<jjwt.version>0.13.0</jjwt.version>
 		<springdoc.version>2.8.5</springdoc.version>
-		<zxing.version>3.5.3</zxing.version>
+		<zxing.version>3.6.0</zxing.version>
 		<spring-cloud.version>2024.0.0</spring-cloud.version>
 		<spring-ai.version>1.0.0</spring-ai.version>
-		<archunit.version>1.4.1</archunit.version>
+		<archunit.version>1.5.1</archunit.version>
 		<!-- La 1.3.x es la que corresponde a Spring Boot 3.4 -->
 		<spring-modulith.version>1.3.12</spring-modulith.version>
-		<google-api-client.version>2.8.0</google-api-client.version>
+		<google-api-client.version>2.9.4</google-api-client.version>
 		<google-api-gmail.version>v1-rev20260525-2.0.0</google-api-gmail.version>
-		<google-auth.version>1.47.0</google-auth.version>
+		<google-auth.version>1.61.0</google-auth.version>
 		<!-- 2.3.0 falla al arrancar sin RxJava3 en el classpath (introspección de
 		     FallbackConfigurationOnMissingBean); 2.2.0 no tiene ese problema -->
-		<resilience4j.version>2.2.0</resilience4j.version>
+		<resilience4j.version>2.4.0</resilience4j.version>
 		<!-- La 7.x exige Spring 7 -->
 		<shedlock.version>6.12.0</shedlock.version>
-		<wiremock.version>3.13.0</wiremock.version>
-		<greenmail.version>2.1.3</greenmail.version>
-		<jacoco.version>0.8.12</jacoco.version>
+		<wiremock.version>3.13.3</wiremock.version>
+		<greenmail.version>2.1.18</greenmail.version>
+		<jacoco.version>0.8.16</jacoco.version>
 		<!-- Override del BOM de Boot 3.4: el docker-java de Testcontainers 1.20.x
 		     devuelve 400 contra los Docker Desktop recientes -->
 		<testcontainers.version>1.21.3</testcontainers.version>
-		<docker-java.version>3.5.1</docker-java.version>
+		<docker-java.version>3.7.1</docker-java.version>
 		<!-- Módulo trends: lectura de feeds RSS/Atom para el agregador de crónicas -->
-		<rome.version>2.1.0</rome.version>
+		<rome.version>2.1.2</rome.version>
 		<sentry.version>8.69.1</sentry.version>
 	</properties>
 
@@ -184,7 +184,7 @@
 		<dependency>
 			<groupId>software.amazon.awssdk</groupId>
 			<artifactId>s3</artifactId>
-			<version>2.25.60</version>
+			<version>2.61.4</version>
 			<exclusions>
 				<!-- Solo se usa el cliente síncrono (apache-client); evita arrastrar netty -->
 				<exclusion>
@@ -197,7 +197,7 @@
 		<dependency>
 			<groupId>com.cloudinary</groupId>
 			<artifactId>cloudinary-http5</artifactId>
-			<version>2.0.0</version>
+			<version>2.8.0</version>
 		</dependency>
 
 		<dependency>
@@ -217,21 +217,21 @@
 		<dependency>
 			<groupId>org.commonmark</groupId>
 			<artifactId>commonmark</artifactId>
-			<version>0.24.0</version>
+			<version>0.33.0</version>
 		</dependency>
 
 		<!-- Contract templates: coerce commonmark's HTML into well-formed XHTML before Flying Saucer -->
 		<dependency>
 			<groupId>org.jsoup</groupId>
 			<artifactId>jsoup</artifactId>
-			<version>1.18.1</version>
+			<version>1.24.1</version>
 		</dependency>
 
 		<!-- Contract templates: XHTML/CSS -> PDF, backed by the same openpdf pinned above -->
 		<dependency>
 			<groupId>org.xhtmlrenderer</groupId>
 			<artifactId>flying-saucer-pdf-openpdf</artifactId>
-			<version>9.3.0</version>
+			<version>9.4.0</version>
 			<exclusions>
 				<exclusion>
 					<groupId>com.github.librepdf</groupId>
