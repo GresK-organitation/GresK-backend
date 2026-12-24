@@ -7,8 +7,8 @@ import com.gresk.modules.email.domain.exception.ForbiddenEmailOperationException
 import com.gresk.modules.email.domain.model.EmailDraftReply;
 import com.gresk.modules.email.domain.model.EmailDraftReplyId;
 import com.gresk.modules.email.domain.model.EmailMessage;
-import com.gresk.modules.email.domain.port.out.EmailDraftReplyRepositoryPort;
-import com.gresk.modules.email.domain.port.out.EmailMessageRepositoryPort;
+import com.gresk.modules.email.domain.port.out.EmailDraftReplyRepository;
+import com.gresk.modules.email.domain.port.out.EmailMessageRepository;
 import com.gresk.shared.domain.id.PromoterId;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -22,8 +22,8 @@ import java.util.UUID;
 @Transactional(readOnly = true)
 public class GetDraftDetailUseCase {
 
-    private final EmailDraftReplyRepositoryPort draftRepository;
-    private final EmailMessageRepositoryPort    emailRepository;
+    private final EmailDraftReplyRepository draftRepository;
+    private final EmailMessageRepository    emailRepository;
 
     public DraftDetail execute(UUID draftId, UUID promoterId) {
         EmailDraftReply draft = loadOwnedDraft(draftId, promoterId, draftRepository);
@@ -36,7 +36,7 @@ public class GetDraftDetailUseCase {
 
     /** Carga + verificación de propiedad, compartida por los use cases de borradores. */
     static EmailDraftReply loadOwnedDraft(UUID draftId, UUID promoterId,
-                                          EmailDraftReplyRepositoryPort repository) {
+                                          EmailDraftReplyRepository repository) {
         EmailDraftReplyId id = EmailDraftReplyId.of(draftId);
         EmailDraftReply draft = repository.findById(id)
                 .orElseThrow(() -> new DraftReplyNotFoundException(id));

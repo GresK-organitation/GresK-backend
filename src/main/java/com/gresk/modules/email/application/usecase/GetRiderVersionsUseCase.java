@@ -1,7 +1,7 @@
 package com.gresk.modules.email.application.usecase;
 
 import com.gresk.modules.email.domain.model.EmailRiderVersion;
-import com.gresk.modules.email.domain.port.out.EmailRiderVersionRepositoryPort;
+import com.gresk.modules.email.domain.port.out.EmailRiderVersionRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -15,7 +15,7 @@ import java.util.UUID;
 @Transactional(readOnly = true)
 public class GetRiderVersionsUseCase {
 
-    private final EmailRiderVersionRepositoryPort repository;
+    private final EmailRiderVersionRepository repository;
 
     public List<EmailRiderVersion> execute(UUID eventId) {
         return repository.findByEventId(eventId);

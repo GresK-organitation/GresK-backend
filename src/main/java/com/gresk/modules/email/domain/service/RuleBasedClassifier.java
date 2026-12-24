@@ -4,7 +4,6 @@ import com.gresk.modules.email.domain.model.ClassificationResult;
 import com.gresk.modules.email.domain.model.EmailClassification;
 import com.gresk.modules.email.domain.model.EmailMessage;
 import com.gresk.modules.email.domain.model.EventContext;
-import org.springframework.stereotype.Component;
 
 import java.text.Normalizer;
 import java.util.Locale;
@@ -19,7 +18,6 @@ import java.util.Locale;
  * sirve aunque el cuerpo esté vacío); si solo aparecen en el cuerpo la confianza queda por debajo del
  * umbral y deciden las capas siguientes, porque en el cuerpo la palabra puede ser incidental.
  */
-@Component
 public class RuleBasedClassifier {
 
     /** Confianza de una pista fuerte (asunto o nombre de adjunto) y de una débil (solo el cuerpo). */

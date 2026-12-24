@@ -15,10 +15,10 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.gresk.modules.email.domain.model.EmailRiderVersion;
 import com.gresk.modules.email.domain.model.RiderDiff;
 import com.gresk.modules.email.domain.model.RiderVersionSource;
-import com.gresk.modules.email.domain.port.out.EmailDraftReplyRepositoryPort;
-import com.gresk.modules.email.domain.port.out.EmailEntityRecordRepositoryPort;
-import com.gresk.modules.email.domain.port.out.EmailMessageRepositoryPort;
-import com.gresk.modules.email.domain.port.out.EmailRiderVersionRepositoryPort;
+import com.gresk.modules.email.domain.port.out.EmailDraftReplyRepository;
+import com.gresk.modules.email.domain.port.out.EmailEntityRecordRepository;
+import com.gresk.modules.email.domain.port.out.EmailMessageRepository;
+import com.gresk.modules.email.domain.port.out.EmailRiderVersionRepository;
 import com.gresk.modules.email.domain.port.out.EventLinkerPort;
 import com.gresk.modules.email.domain.service.DraftGenerationService;
 import com.gresk.modules.email.domain.service.EmailClassificationPipeline;
@@ -47,10 +47,10 @@ import java.util.UUID;
 @Transactional
 public class ProcessEmailUseCase {
 
-    private final EmailMessageRepositoryPort      emailRepository;
-    private final EmailEntityRecordRepositoryPort entityRepository;
-    private final EmailDraftReplyRepositoryPort   draftRepository;
-    private final EmailRiderVersionRepositoryPort riderVersionRepository;
+    private final EmailMessageRepository      emailRepository;
+    private final EmailEntityRecordRepository entityRepository;
+    private final EmailDraftReplyRepository   draftRepository;
+    private final EmailRiderVersionRepository riderVersionRepository;
     private final EventLinkerPort                 eventLinker;
     private final ShowApi shows;
     private final EmailClassificationPipeline     pipeline;
@@ -111,7 +111,7 @@ public class ProcessEmailUseCase {
     /** Un mensaje nuevo ya procesado puede cambiar la negociación de su hilo. */
     private void publishThreadActivity(EmailMessage email) {
         if (email.getExternalThreadId() != null && !email.getExternalThreadId().isBlank()) {
-            eventPublisher.publishEvent(new com.gresk.modules.email.application.event.ThreadActivityEvent(
+            eventPublisher.publishEvent(new com.gresk.modules.email.api.event.ThreadActivityEvent(
                     email.getPromoterId().value(), email.getExternalThreadId()));
         }
     }

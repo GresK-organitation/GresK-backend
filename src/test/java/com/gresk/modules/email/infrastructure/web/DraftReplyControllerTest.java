@@ -1,5 +1,6 @@
 package com.gresk.modules.email.infrastructure.web;
 
+import com.gresk.modules.email.infrastructure.web.mapper.EmailWebMapper;
 import com.gresk.support.ErrorHandling;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.gresk.modules.email.application.usecase.*;
@@ -52,7 +53,7 @@ class DraftReplyControllerTest {
     void setUp() {
         mvc = MockMvcBuilders.standaloneSetup(new DraftReplyController(
                         pendingDrafts, draftDetail, editDraft, approveDraft, discardDraft,
-                        new EmailResponseMapper(new ObjectMapper())))
+                        new EmailWebMapper(new ObjectMapper())))
                 .setControllerAdvice(ErrorHandling.advice())
                 .setCustomArgumentResolvers(new AuthenticationPrincipalArgumentResolver())
                 .build();

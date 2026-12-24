@@ -7,8 +7,8 @@ import com.gresk.modules.email.domain.exception.ForbiddenEmailOperationException
 import com.gresk.modules.email.domain.model.EmailDraftReply;
 import com.gresk.modules.email.domain.model.EmailDraftReplyId;
 import com.gresk.modules.email.domain.model.EmailMessage;
-import com.gresk.modules.email.domain.port.out.EmailDraftReplyRepositoryPort;
-import com.gresk.modules.email.domain.port.out.EmailMessageRepositoryPort;
+import com.gresk.modules.email.domain.port.out.EmailDraftReplyRepository;
+import com.gresk.modules.email.domain.port.out.EmailMessageRepository;
 import com.gresk.shared.domain.id.PromoterId;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -25,8 +25,8 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional
 public class ApproveDraftReplyUseCase {
 
-    private final EmailDraftReplyRepositoryPort draftRepository;
-    private final EmailMessageRepositoryPort    emailRepository;
+    private final EmailDraftReplyRepository draftRepository;
+    private final EmailMessageRepository    emailRepository;
     private final ReplyToEmailUseCase           replyToEmail;
 
     public EmailDraftReply execute(ApproveDraftReplyCommand cmd) {

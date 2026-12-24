@@ -1,5 +1,6 @@
 package com.gresk.modules.email.infrastructure.web;
 
+import com.gresk.modules.email.infrastructure.web.mapper.EmailWebMapper;
 import com.gresk.modules.email.application.command.ApproveDraftReplyCommand;
 import com.gresk.modules.email.application.dto.DraftDetail;
 import com.gresk.modules.email.application.usecase.*;
@@ -30,7 +31,7 @@ public class DraftReplyController {
     private final EditDraftUseCase         editDraft;
     private final ApproveDraftReplyUseCase approveDraft;
     private final DiscardDraftUseCase      discardDraft;
-    private final EmailResponseMapper      mapper;
+    private final EmailWebMapper      mapper;
 
     @Operation(summary = "Borradores pendientes de revisión")
     @GetMapping

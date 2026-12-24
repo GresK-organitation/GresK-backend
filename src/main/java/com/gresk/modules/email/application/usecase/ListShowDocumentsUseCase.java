@@ -3,8 +3,8 @@ package com.gresk.modules.email.application.usecase;
 import com.gresk.modules.email.application.dto.ShowDocument;
 import com.gresk.modules.email.domain.model.EmailAttachment;
 import com.gresk.modules.email.domain.model.EmailMessage;
-import com.gresk.modules.email.domain.port.out.EmailAttachmentRepositoryPort;
-import com.gresk.modules.email.domain.port.out.EmailMessageRepositoryPort;
+import com.gresk.modules.email.domain.port.out.EmailAttachmentRepository;
+import com.gresk.modules.email.domain.port.out.EmailMessageRepository;
 import com.gresk.shared.domain.id.PromoterId;
 import com.gresk.modules.show.api.ShowApi;
 import lombok.RequiredArgsConstructor;
@@ -22,8 +22,8 @@ import java.util.UUID;
 @Transactional(readOnly = true)
 public class ListShowDocumentsUseCase {
 
-    private final EmailAttachmentRepositoryPort attachmentRepository;
-    private final EmailMessageRepositoryPort    emailRepository;
+    private final EmailAttachmentRepository attachmentRepository;
+    private final EmailMessageRepository    emailRepository;
     private final ShowApi shows;
 
     public List<ShowDocument> execute(UUID showId, UUID promoterId) {

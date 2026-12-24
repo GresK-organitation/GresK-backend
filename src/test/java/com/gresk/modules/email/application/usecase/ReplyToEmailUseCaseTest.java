@@ -2,14 +2,14 @@ package com.gresk.modules.email.application.usecase;
 
 import com.gresk.shared.domain.exception.ValidationException;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.gresk.modules.email.application.service.AttachmentScreeningService;
+import com.gresk.modules.email.application.usecase.AttachmentScreeningService;
 import com.gresk.modules.email.domain.exception.AttachmentRejectedException;
 import com.gresk.modules.email.domain.exception.GmailNotConnectedException;
 import com.gresk.modules.email.domain.port.out.MalwareScannerPort;
 import com.gresk.modules.email.domain.service.AttachmentPolicy;
 import com.gresk.modules.email.domain.model.EmailDirection;
 import com.gresk.modules.email.domain.model.EmailMessage;
-import com.gresk.modules.email.domain.port.out.EmailMessageRepositoryPort;
+import com.gresk.modules.email.domain.port.out.EmailMessageRepository;
 import com.gresk.modules.email.domain.port.out.EmailSenderPort;
 import com.gresk.modules.email.domain.port.out.EmailSenderPort.OutgoingEmail;
 import com.gresk.modules.email.domain.port.out.EmailSenderPort.SentEmail;
@@ -32,7 +32,7 @@ class ReplyToEmailUseCaseTest {
     private final UUID promoter = UUID.randomUUID();
     private final UUID showId   = UUID.randomUUID();
 
-    private EmailMessageRepositoryPort repository;
+    private EmailMessageRepository repository;
     private GetEmailDetailUseCase      getEmailDetail;
     private EmailSenderPort            sender;
     private StoreEmailAttachmentUseCase   storeAttachment;
@@ -42,7 +42,7 @@ class ReplyToEmailUseCaseTest {
 
     @BeforeEach
     void setUp() {
-        repository     = mock(EmailMessageRepositoryPort.class);
+        repository     = mock(EmailMessageRepository.class);
         getEmailDetail = mock(GetEmailDetailUseCase.class);
         sender         = mock(EmailSenderPort.class);
         storeAttachment = mock(StoreEmailAttachmentUseCase.class);

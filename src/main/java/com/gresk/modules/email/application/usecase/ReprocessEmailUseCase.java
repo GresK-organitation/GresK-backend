@@ -1,10 +1,10 @@
 package com.gresk.modules.email.application.usecase;
 
-import com.gresk.modules.email.application.event.EmailReceivedEvent;
+import com.gresk.modules.email.api.event.EmailReceivedEvent;
 import com.gresk.modules.email.domain.exception.InvalidEmailStateException;
 import com.gresk.modules.email.domain.model.EmailMessage;
 import com.gresk.modules.email.domain.model.ProcessingStatus;
-import com.gresk.modules.email.domain.port.out.EmailMessageRepositoryPort;
+import com.gresk.modules.email.domain.port.out.EmailMessageRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
@@ -21,7 +21,7 @@ import java.util.UUID;
 @Transactional
 public class ReprocessEmailUseCase {
 
-    private final EmailMessageRepositoryPort repository;
+    private final EmailMessageRepository repository;
     private final GetEmailDetailUseCase      getEmailDetail;
     private final ApplicationEventPublisher  eventPublisher;
 

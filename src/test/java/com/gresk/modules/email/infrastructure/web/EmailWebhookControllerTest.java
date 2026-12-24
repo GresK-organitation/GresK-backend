@@ -1,9 +1,9 @@
 package com.gresk.modules.email.infrastructure.web;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.gresk.modules.email.infrastructure.gmail.GmailProperties;
-import com.gresk.modules.email.infrastructure.gmail.GmailSyncService;
-import com.gresk.modules.email.infrastructure.gmail.PubSubPushVerifier;
+import com.gresk.modules.email.infrastructure.adapter.gmail.GmailProperties;
+import com.gresk.modules.email.infrastructure.adapter.gmail.GmailSyncService;
+import com.gresk.modules.email.infrastructure.adapter.gmail.PubSubPushVerifier;
 import com.gresk.support.ErrorHandling;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

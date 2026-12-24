@@ -1,5 +1,0 @@
-Class <com.gresk.modules.email.domain.service.AttachmentClassifier> is annotated with <org.springframework.stereotype.Component> in (AttachmentClassifier.java:0)
-Class <com.gresk.modules.email.domain.service.AttachmentPolicy> is annotated with <org.springframework.stereotype.Component> in (AttachmentPolicy.java:0)
-Class <com.gresk.modules.email.domain.service.DraftGenerationService> is annotated with <org.springframework.stereotype.Component> in (DraftGenerationService.java:0)
-Class <com.gresk.modules.email.domain.service.RiderVersioningService> is annotated with <org.springframework.stereotype.Component> in (RiderVersioningService.java:0)
-Class <com.gresk.modules.email.domain.service.RuleBasedClassifier> is annotated with <org.springframework.stereotype.Component> in (RuleBasedClassifier.java:0)

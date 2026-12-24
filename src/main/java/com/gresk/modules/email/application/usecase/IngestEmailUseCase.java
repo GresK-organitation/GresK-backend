@@ -1,9 +1,9 @@
 package com.gresk.modules.email.application.usecase;
 
 import com.gresk.modules.email.application.command.IngestEmailCommand;
-import com.gresk.modules.email.application.event.EmailReceivedEvent;
+import com.gresk.modules.email.api.event.EmailReceivedEvent;
 import com.gresk.modules.email.domain.model.EmailMessage;
-import com.gresk.modules.email.domain.port.out.EmailMessageRepositoryPort;
+import com.gresk.modules.email.domain.port.out.EmailMessageRepository;
 import com.gresk.shared.domain.id.PromoterId;
 import com.gresk.shared.domain.LinkStatus;
 import lombok.RequiredArgsConstructor;
@@ -23,7 +23,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional
 public class IngestEmailUseCase {
 
-    private final EmailMessageRepositoryPort repository;
+    private final EmailMessageRepository repository;
     private final ApplicationEventPublisher  eventPublisher;
 
     public EmailMessage execute(IngestEmailCommand cmd) {
@@ -79,7 +79,7 @@ public class IngestEmailUseCase {
                 });
         EmailMessage saved = repository.save(sent);
         if (saved.getExternalThreadId() != null && !saved.getExternalThreadId().isBlank()) {
-            eventPublisher.publishEvent(new com.gresk.modules.email.application.event.ThreadActivityEvent(
+            eventPublisher.publishEvent(new com.gresk.modules.email.api.event.ThreadActivityEvent(
                     promoter.value(), saved.getExternalThreadId()));
         }
         return saved;

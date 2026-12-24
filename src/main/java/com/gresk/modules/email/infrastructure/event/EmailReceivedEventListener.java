@@ -1,6 +1,6 @@
 package com.gresk.modules.email.infrastructure.event;
 
-import com.gresk.modules.email.application.event.EmailReceivedEvent;
+import com.gresk.modules.email.api.event.EmailReceivedEvent;
 import com.gresk.modules.email.application.usecase.ProcessEmailUseCase;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

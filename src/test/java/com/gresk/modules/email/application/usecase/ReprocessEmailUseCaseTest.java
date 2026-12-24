@@ -1,10 +1,10 @@
 package com.gresk.modules.email.application.usecase;
 
-import com.gresk.modules.email.application.event.EmailReceivedEvent;
+import com.gresk.modules.email.api.event.EmailReceivedEvent;
 import com.gresk.modules.email.domain.exception.InvalidEmailStateException;
 import com.gresk.modules.email.domain.model.EmailMessage;
 import com.gresk.modules.email.domain.model.ProcessingStatus;
-import com.gresk.modules.email.domain.port.out.EmailMessageRepositoryPort;
+import com.gresk.modules.email.domain.port.out.EmailMessageRepository;
 import com.gresk.shared.domain.id.PromoterId;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -21,7 +21,7 @@ import static org.mockito.Mockito.*;
 class ReprocessEmailUseCaseTest {
 
     private final UUID promoter = UUID.randomUUID();
-    private EmailMessageRepositoryPort repository;
+    private EmailMessageRepository repository;
     private GetEmailDetailUseCase getEmailDetail;
     private ApplicationEventPublisher publisher;
     private ReprocessEmailUseCase useCase;
@@ -29,7 +29,7 @@ class ReprocessEmailUseCaseTest {
 
     @BeforeEach
     void setUp() {
-        repository = mock(EmailMessageRepositoryPort.class);
+        repository = mock(EmailMessageRepository.class);
         getEmailDetail = mock(GetEmailDetailUseCase.class);
         publisher = mock(ApplicationEventPublisher.class);
         useCase = new ReprocessEmailUseCase(repository, getEmailDetail, publisher);

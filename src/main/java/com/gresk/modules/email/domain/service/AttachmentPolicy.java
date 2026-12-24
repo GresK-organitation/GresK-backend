@@ -1,6 +1,5 @@
 package com.gresk.modules.email.domain.service;
 
-import org.springframework.stereotype.Component;
 
 import java.util.Locale;
 import java.util.Set;
@@ -10,7 +9,6 @@ import java.util.UUID;
  * Qué adjuntos se aceptan y con qué nombre se guardan. Lista cerrada de formatos documentales:
  * ejecutables, scripts y comprimidos se descartan (no se guardan ni se pueden descargar).
  */
-@Component
 public class AttachmentPolicy {
 
     public static final long MAX_BYTES = 25L * 1024 * 1024;

@@ -1,8 +1,8 @@
 package com.gresk.modules.email.infrastructure.web;
 
-import com.gresk.modules.email.domain.model.PromoterGmailToken;
-import com.gresk.modules.email.infrastructure.gmail.GmailOAuthService;
-import com.gresk.modules.email.infrastructure.gmail.GmailSyncService;
+import com.gresk.modules.email.domain.model.GmailAccount;
+import com.gresk.modules.email.infrastructure.adapter.gmail.GmailOAuthService;
+import com.gresk.modules.email.infrastructure.adapter.gmail.GmailSyncService;
 import com.gresk.shared.domain.id.PromoterId;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -35,7 +35,7 @@ public class GmailOAuthController {
     @GetMapping("/callback")
     public ResponseEntity<Map<String, String>> callback(@RequestParam("code") String code,
                                                         @RequestParam("state") String state) {
-        PromoterGmailToken token = oauthService.handleCallback(code, state);
+        GmailAccount token = oauthService.handleCallback(code, state);
         return ResponseEntity.ok(Map.of(
                 "status", "connected",
                 "gmailAddress", token.getGmailAddress() != null ? token.getGmailAddress() : ""));

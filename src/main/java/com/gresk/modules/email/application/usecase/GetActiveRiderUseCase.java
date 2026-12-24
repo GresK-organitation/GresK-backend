@@ -2,7 +2,7 @@ package com.gresk.modules.email.application.usecase;
 
 import com.gresk.modules.email.domain.exception.EventNotOwnedException;
 import com.gresk.modules.email.domain.model.EmailRiderVersion;
-import com.gresk.modules.email.domain.port.out.EmailRiderVersionRepositoryPort;
+import com.gresk.modules.email.domain.port.out.EmailRiderVersionRepository;
 import com.gresk.modules.email.domain.port.out.EventInfoPort;
 import com.gresk.shared.domain.id.PromoterId;
 import lombok.RequiredArgsConstructor;
@@ -18,7 +18,7 @@ import java.util.UUID;
 @Transactional(readOnly = true)
 public class GetActiveRiderUseCase {
 
-    private final EmailRiderVersionRepositoryPort repository;
+    private final EmailRiderVersionRepository repository;
     private final EventInfoPort                   eventInfo;
 
     public Optional<EmailRiderVersion> execute(UUID eventId, UUID promoterId) {

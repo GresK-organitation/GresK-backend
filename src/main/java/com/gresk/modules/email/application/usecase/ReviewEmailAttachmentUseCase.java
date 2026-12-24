@@ -5,8 +5,8 @@ import com.gresk.modules.email.domain.exception.InvalidEmailStateException;
 import com.gresk.modules.email.domain.model.AttachmentKind;
 import com.gresk.modules.email.domain.model.EmailAttachment;
 import com.gresk.modules.email.domain.model.EmailMessage;
-import com.gresk.modules.email.domain.port.out.EmailAttachmentRepositoryPort;
-import com.gresk.modules.email.domain.port.out.EmailMessageRepositoryPort;
+import com.gresk.modules.email.domain.port.out.EmailAttachmentRepository;
+import com.gresk.modules.email.domain.port.out.EmailMessageRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -23,8 +23,8 @@ import java.util.UUID;
 public class ReviewEmailAttachmentUseCase {
 
     private final GetEmailAttachmentUseCase     getAttachment;
-    private final EmailAttachmentRepositoryPort repository;
-    private final EmailMessageRepositoryPort    emailRepository;
+    private final EmailAttachmentRepository repository;
+    private final EmailMessageRepository    emailRepository;
 
     public EmailAttachment accept(UUID attachmentId, UUID promoterId, AttachmentKind correctedKind) {
         EmailAttachment attachment = getAttachment.execute(attachmentId, promoterId);

@@ -2,7 +2,7 @@ package com.gresk.modules.email.application.usecase;
 
 import com.gresk.modules.email.domain.model.DraftReplyStatus;
 import com.gresk.modules.email.domain.model.EmailDraftReply;
-import com.gresk.modules.email.domain.port.out.EmailDraftReplyRepositoryPort;
+import com.gresk.modules.email.domain.port.out.EmailDraftReplyRepository;
 import com.gresk.shared.domain.id.PromoterId;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -17,7 +17,7 @@ import java.util.UUID;
 @Transactional(readOnly = true)
 public class GetPendingDraftsUseCase {
 
-    private final EmailDraftReplyRepositoryPort repository;
+    private final EmailDraftReplyRepository repository;
 
     public List<EmailDraftReply> execute(UUID promoterId) {
         return repository.findByPromoterIdAndStatus(

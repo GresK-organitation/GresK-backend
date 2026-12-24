@@ -3,7 +3,7 @@ package com.gresk.modules.email.application.usecase;
 import com.gresk.modules.email.domain.exception.EventNotOwnedException;
 import com.gresk.modules.email.domain.exception.InvalidLinkRequestException;
 import com.gresk.modules.email.domain.model.EmailMessage;
-import com.gresk.modules.email.domain.port.out.EmailMessageRepositoryPort;
+import com.gresk.modules.email.domain.port.out.EmailMessageRepository;
 import com.gresk.shared.domain.id.PromoterId;
 import com.gresk.shared.domain.LinkStatus;
 import com.gresk.modules.event.api.EventApi;
@@ -28,7 +28,7 @@ class LinkEmailUseCaseTest {
     private final UUID showId = UUID.randomUUID();
     private final UUID eventId = UUID.randomUUID();
 
-    private EmailMessageRepositoryPort repository;
+    private EmailMessageRepository repository;
     private GetEmailDetailUseCase getEmailDetail;
     private EventApi events;
     private ShowApi shows;
@@ -37,7 +37,7 @@ class LinkEmailUseCaseTest {
 
     @BeforeEach
     void setUp() {
-        repository = mock(EmailMessageRepositoryPort.class);
+        repository = mock(EmailMessageRepository.class);
         getEmailDetail = mock(GetEmailDetailUseCase.class);
         events = mock(EventApi.class);
         shows = mock(ShowApi.class);

@@ -1,5 +1,6 @@
 package com.gresk.modules.email.infrastructure.web;
 
+import com.gresk.modules.email.infrastructure.web.mapper.EmailWebMapper;
 import com.gresk.modules.email.application.dto.EventEmailSummary;
 import com.gresk.modules.email.application.usecase.*;
 import com.gresk.modules.email.infrastructure.web.dto.EmailDetailResponse;
@@ -37,7 +38,7 @@ public class EmailPanelController {
     private final ReplyToEmailUseCase          replyToEmail;
     private final ReprocessEmailUseCase        reprocessEmail;
     private final GetEmailThreadUseCase        emailThread;
-    private final EmailResponseMapper          mapper;
+    private final EmailWebMapper          mapper;
 
     @Operation(summary = "Timeline paginado de emails de un evento",
             description = "Correos vinculados al evento en orden cronológico inverso.")

@@ -1,7 +1,7 @@
 package com.gresk.modules.email.application.usecase;
 
 import com.gresk.modules.email.domain.model.EmailDraftReply;
-import com.gresk.modules.email.domain.port.out.EmailDraftReplyRepositoryPort;
+import com.gresk.modules.email.domain.port.out.EmailDraftReplyRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -14,7 +14,7 @@ import java.util.UUID;
 @Transactional
 public class DiscardDraftUseCase {
 
-    private final EmailDraftReplyRepositoryPort repository;
+    private final EmailDraftReplyRepository repository;
 
     public void execute(UUID draftId, UUID promoterId) {
         EmailDraftReply draft = GetDraftDetailUseCase.loadOwnedDraft(draftId, promoterId, repository);

@@ -1,9 +1,9 @@
 package com.gresk.modules.email.application.usecase;
 
 import com.gresk.modules.email.application.command.IngestEmailCommand;
-import com.gresk.modules.email.application.event.EmailReceivedEvent;
+import com.gresk.modules.email.api.event.EmailReceivedEvent;
 import com.gresk.modules.email.domain.model.EmailMessage;
-import com.gresk.modules.email.domain.port.out.EmailMessageRepositoryPort;
+import com.gresk.modules.email.domain.port.out.EmailMessageRepository;
 import com.gresk.shared.domain.id.PromoterId;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -25,7 +25,7 @@ import static org.mockito.Mockito.*;
 @ExtendWith(MockitoExtension.class)
 class IngestEmailUseCaseTest {
 
-    @Mock private EmailMessageRepositoryPort repository;
+    @Mock private EmailMessageRepository repository;
     @Mock private ApplicationEventPublisher  eventPublisher;
 
     @InjectMocks

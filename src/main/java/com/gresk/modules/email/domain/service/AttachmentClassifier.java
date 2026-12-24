@@ -1,7 +1,6 @@
 package com.gresk.modules.email.domain.service;
 
 import com.gresk.modules.email.domain.model.AttachmentKind;
-import org.springframework.stereotype.Component;
 
 import java.text.Normalizer;
 import java.util.Locale;
@@ -10,7 +9,6 @@ import java.util.Locale;
  * Propone el tipo documental de un adjunto por reglas deterministas (coste cero): primero el
  * nombre del fichero y, si no basta, el asunto del email. La promotora lo corrige al validar.
  */
-@Component
 public class AttachmentClassifier {
 
     public AttachmentKind classify(String filename, String emailSubject) {

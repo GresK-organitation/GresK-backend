@@ -3,7 +3,6 @@ package com.gresk.modules.email.domain.service;
 import com.gresk.modules.email.domain.model.EmailRiderVersion;
 import com.gresk.modules.email.domain.model.RiderDiff;
 import com.gresk.modules.email.domain.model.RiderDiff.FieldChange;
-import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -15,7 +14,6 @@ import java.util.Optional;
  * Versionado de riders detectados por email: calcula el diff campo a campo
  * entre la versión anterior y la entrante, y el siguiente número de versión.
  */
-@Component
 public class RiderVersioningService {
 
     public RiderDiff computeDiff(Map<String, Object> previous, Map<String, Object> incoming) {

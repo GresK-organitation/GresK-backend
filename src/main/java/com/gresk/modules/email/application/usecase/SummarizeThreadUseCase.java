@@ -2,8 +2,8 @@ package com.gresk.modules.email.application.usecase;
 
 import com.gresk.modules.email.domain.exception.NegotiationFailedException;
 import com.gresk.modules.email.domain.model.*;
-import com.gresk.modules.email.domain.port.out.EmailMessageRepositoryPort;
-import com.gresk.modules.email.domain.port.out.NegotiationRepositoryPort;
+import com.gresk.modules.email.domain.port.out.EmailMessageRepository;
+import com.gresk.modules.email.domain.port.out.ThreadNegotiationRepository;
 import com.gresk.modules.email.domain.port.out.NegotiationSummarizerPort;
 import com.gresk.modules.email.domain.port.out.NegotiationSummarizerPort.Analysis;
 import com.gresk.shared.domain.id.PromoterId;
@@ -36,8 +36,8 @@ public class SummarizeThreadUseCase {
     static final int MAX_MESSAGES      = 15;
     static final int MAX_BODY_CHARS    = 3000;
 
-    private final EmailMessageRepositoryPort emailRepository;
-    private final NegotiationRepositoryPort  negotiationRepository;
+    private final EmailMessageRepository emailRepository;
+    private final ThreadNegotiationRepository  negotiationRepository;
     private final NegotiationSummarizerPort  summarizer;
 
     public Optional<ThreadNegotiation> execute(UUID promoterId, String threadId, boolean force) {

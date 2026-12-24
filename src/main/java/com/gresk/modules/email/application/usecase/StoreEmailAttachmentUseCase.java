@@ -1,14 +1,14 @@
 package com.gresk.modules.email.application.usecase;
 
 import com.gresk.modules.email.application.command.StoreAttachmentCommand;
-import com.gresk.modules.email.application.service.AttachmentScreeningService;
+import com.gresk.modules.email.application.usecase.AttachmentScreeningService;
 import com.gresk.modules.email.domain.exception.EmailMessageNotFoundException;
 import com.gresk.modules.email.domain.model.EmailAttachment;
 import com.gresk.modules.email.domain.model.EmailAttachmentId;
 import com.gresk.modules.email.domain.model.EmailMessage;
 import com.gresk.modules.email.domain.model.EmailMessageId;
-import com.gresk.modules.email.domain.port.out.EmailAttachmentRepositoryPort;
-import com.gresk.modules.email.domain.port.out.EmailMessageRepositoryPort;
+import com.gresk.modules.email.domain.port.out.EmailAttachmentRepository;
+import com.gresk.modules.email.domain.port.out.EmailMessageRepository;
 import com.gresk.modules.email.domain.service.AttachmentClassifier;
 import com.gresk.modules.email.domain.service.AttachmentPolicy;
 import com.gresk.shared.domain.port.out.FileStoragePort;
@@ -39,8 +39,8 @@ import java.util.Optional;
 @Transactional
 public class StoreEmailAttachmentUseCase {
 
-    private final EmailMessageRepositoryPort    emailRepository;
-    private final EmailAttachmentRepositoryPort attachmentRepository;
+    private final EmailMessageRepository    emailRepository;
+    private final EmailAttachmentRepository attachmentRepository;
     private final FileStoragePort               storage;
     private final AttachmentPolicy              policy;
     private final AttachmentClassifier          classifier;

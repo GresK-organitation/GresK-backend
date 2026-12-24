@@ -5,9 +5,9 @@ import com.gresk.modules.email.domain.model.AttachmentKind;
 import com.gresk.modules.email.domain.model.AttachmentReviewStatus;
 import com.gresk.modules.email.domain.model.EmailAttachment;
 import com.gresk.modules.email.domain.model.EmailMessage;
-import com.gresk.modules.email.domain.port.out.EmailAttachmentRepositoryPort;
-import com.gresk.modules.email.domain.port.out.EmailMessageRepositoryPort;
-import com.gresk.modules.email.application.service.AttachmentScreeningService;
+import com.gresk.modules.email.domain.port.out.EmailAttachmentRepository;
+import com.gresk.modules.email.domain.port.out.EmailMessageRepository;
+import com.gresk.modules.email.application.usecase.AttachmentScreeningService;
 import com.gresk.modules.email.domain.exception.ScannerUnavailableException;
 import com.gresk.modules.email.domain.port.out.MalwareScannerPort;
 import com.gresk.modules.email.domain.service.AttachmentClassifier;
@@ -29,8 +29,8 @@ import static org.mockito.Mockito.*;
 
 class StoreEmailAttachmentUseCaseTest {
 
-    private EmailMessageRepositoryPort emails;
-    private EmailAttachmentRepositoryPort attachments;
+    private EmailMessageRepository emails;
+    private EmailAttachmentRepository attachments;
     private FileStoragePort storage;
     private MalwareScannerPort scanner;
     private StoreEmailAttachmentUseCase useCase;
@@ -38,8 +38,8 @@ class StoreEmailAttachmentUseCaseTest {
 
     @BeforeEach
     void setUp() {
-        emails = mock(EmailMessageRepositoryPort.class);
-        attachments = mock(EmailAttachmentRepositoryPort.class);
+        emails = mock(EmailMessageRepository.class);
+        attachments = mock(EmailAttachmentRepository.class);
         storage = mock(FileStoragePort.class);
         scanner = mock(MalwareScannerPort.class);
         when(scanner.scan(any())).thenReturn(MalwareScannerPort.ScanResult.ok());

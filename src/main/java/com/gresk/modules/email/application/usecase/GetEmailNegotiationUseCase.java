@@ -2,7 +2,7 @@ package com.gresk.modules.email.application.usecase;
 
 import com.gresk.modules.email.domain.model.EmailMessage;
 import com.gresk.modules.email.domain.model.ThreadNegotiation;
-import com.gresk.modules.email.domain.port.out.NegotiationRepositoryPort;
+import com.gresk.modules.email.domain.port.out.ThreadNegotiationRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -17,7 +17,7 @@ import java.util.UUID;
 public class GetEmailNegotiationUseCase {
 
     private final GetEmailDetailUseCase     getEmailDetail;
-    private final NegotiationRepositoryPort repository;
+    private final ThreadNegotiationRepository repository;
 
     public Optional<ThreadNegotiation> execute(UUID emailId, UUID promoterId) {
         EmailMessage email = getEmailDetail.execute(emailId, promoterId);

@@ -1,6 +1,6 @@
 package com.gresk.modules.email.infrastructure.event;
 
-import com.gresk.modules.email.application.event.ThreadActivityEvent;
+import com.gresk.modules.email.api.event.ThreadActivityEvent;
 import com.gresk.modules.email.application.usecase.SummarizeThreadUseCase;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

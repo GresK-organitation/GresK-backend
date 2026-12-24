@@ -2,8 +2,8 @@ package com.gresk.modules.email.infrastructure.web;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.gresk.modules.email.infrastructure.gmail.GmailSyncService;
-import com.gresk.modules.email.infrastructure.gmail.PubSubPushVerifier;
+import com.gresk.modules.email.infrastructure.adapter.gmail.GmailSyncService;
+import com.gresk.modules.email.infrastructure.adapter.gmail.PubSubPushVerifier;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;

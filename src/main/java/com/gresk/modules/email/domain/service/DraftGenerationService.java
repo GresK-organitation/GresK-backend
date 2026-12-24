@@ -3,7 +3,6 @@ package com.gresk.modules.email.domain.service;
 import com.gresk.modules.email.domain.model.EmailDraftReply;
 import com.gresk.modules.email.domain.model.EmailMessage;
 import com.gresk.modules.email.domain.model.EmailProcessingResult;
-import org.springframework.stereotype.Component;
 
 import java.util.Optional;
 
@@ -11,7 +10,6 @@ import java.util.Optional;
  * Crea borradores de respuesta a partir del resultado del procesamiento IA.
  * El borrador queda en PENDING_REVIEW hasta que la promotora lo apruebe.
  */
-@Component
 public class DraftGenerationService {
 
     public Optional<EmailDraftReply> generateFrom(EmailMessage email, EmailProcessingResult result) {

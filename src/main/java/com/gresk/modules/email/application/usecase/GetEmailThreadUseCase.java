@@ -1,7 +1,7 @@
 package com.gresk.modules.email.application.usecase;
 
 import com.gresk.modules.email.domain.model.EmailMessage;
-import com.gresk.modules.email.domain.port.out.EmailMessageRepositoryPort;
+import com.gresk.modules.email.domain.port.out.EmailMessageRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -15,7 +15,7 @@ import java.util.UUID;
 @Transactional(readOnly = true)
 public class GetEmailThreadUseCase {
 
-    private final EmailMessageRepositoryPort repository;
+    private final EmailMessageRepository repository;
     private final GetEmailDetailUseCase      getEmailDetail;
 
     public List<EmailMessage> execute(UUID emailId, UUID promoterId) {

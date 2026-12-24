@@ -4,10 +4,10 @@ import com.gresk.shared.domain.exception.ValidationException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.gresk.modules.email.application.command.StoreAttachmentCommand;
-import com.gresk.modules.email.application.service.AttachmentScreeningService;
+import com.gresk.modules.email.application.usecase.AttachmentScreeningService;
 import com.gresk.modules.email.domain.exception.AttachmentRejectedException;
 import com.gresk.modules.email.domain.model.EmailMessage;
-import com.gresk.modules.email.domain.port.out.EmailMessageRepositoryPort;
+import com.gresk.modules.email.domain.port.out.EmailMessageRepository;
 import com.gresk.modules.email.domain.port.out.EmailSenderPort;
 import com.gresk.modules.email.domain.port.out.EmailSenderPort.OutgoingAttachment;
 import com.gresk.modules.email.domain.port.out.EmailSenderPort.OutgoingEmail;
@@ -33,7 +33,7 @@ import java.util.UUID;
 @Transactional
 public class ReplyToEmailUseCase {
 
-    private final EmailMessageRepositoryPort repository;
+    private final EmailMessageRepository repository;
     private final GetEmailDetailUseCase      getEmailDetail;
     private final EmailSenderPort            sender;
     private final ObjectMapper               objectMapper;
@@ -101,7 +101,7 @@ public class ReplyToEmailUseCase {
         inheritLink(original, outbound);
         EmailMessage saved = repository.save(outbound);
         if (saved.getExternalThreadId() != null && !saved.getExternalThreadId().isBlank()) {
-            eventPublisher.publishEvent(new com.gresk.modules.email.application.event.ThreadActivityEvent(
+            eventPublisher.publishEvent(new com.gresk.modules.email.api.event.ThreadActivityEvent(
                     saved.getPromoterId().value(), saved.getExternalThreadId()));
         }
 

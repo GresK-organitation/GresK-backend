@@ -27,10 +27,10 @@ public class GetEventEmailSummaryUseCase {
             ExtractedEntityType.ARTIST_NAME, ExtractedEntityType.VENUE_NAME,
             ExtractedEntityType.CONTACT_NAME);
 
-    private final EmailMessageRepositoryPort      emailRepository;
-    private final EmailEntityRecordRepositoryPort entityRepository;
-    private final EmailRiderVersionRepositoryPort riderVersionRepository;
-    private final EmailDraftReplyRepositoryPort   draftRepository;
+    private final EmailMessageRepository      emailRepository;
+    private final EmailEntityRecordRepository entityRepository;
+    private final EmailRiderVersionRepository riderVersionRepository;
+    private final EmailDraftReplyRepository   draftRepository;
     private final EventInfoPort                   eventInfo;
 
     public EventEmailSummary execute(UUID eventId, UUID promoterId) {

@@ -3,7 +3,7 @@ package com.gresk.modules.email.application.usecase;
 import com.gresk.modules.email.domain.exception.EventNotOwnedException;
 import com.gresk.modules.email.domain.exception.InvalidLinkRequestException;
 import com.gresk.modules.email.domain.model.EmailMessage;
-import com.gresk.modules.email.domain.port.out.EmailMessageRepositoryPort;
+import com.gresk.modules.email.domain.port.out.EmailMessageRepository;
 import com.gresk.shared.domain.LinkStatus;
 import com.gresk.modules.event.api.EventApi;
 import com.gresk.modules.show.api.ShowApi;
@@ -27,7 +27,7 @@ import java.util.UUID;
 @Transactional
 public class LinkEmailUseCase {
 
-    private final EmailMessageRepositoryPort repository;
+    private final EmailMessageRepository repository;
     private final GetEmailDetailUseCase      getEmailDetail;
     private final EventApi events;
     private final ShowApi shows;

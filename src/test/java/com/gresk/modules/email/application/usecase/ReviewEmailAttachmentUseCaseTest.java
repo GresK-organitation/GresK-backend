@@ -2,8 +2,8 @@ package com.gresk.modules.email.application.usecase;
 
 import com.gresk.modules.email.domain.exception.InvalidEmailStateException;
 import com.gresk.modules.email.domain.model.*;
-import com.gresk.modules.email.domain.port.out.EmailAttachmentRepositoryPort;
-import com.gresk.modules.email.domain.port.out.EmailMessageRepositoryPort;
+import com.gresk.modules.email.domain.port.out.EmailAttachmentRepository;
+import com.gresk.modules.email.domain.port.out.EmailMessageRepository;
 import com.gresk.shared.domain.id.PromoterId;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -20,8 +20,8 @@ import static org.mockito.Mockito.*;
 class ReviewEmailAttachmentUseCaseTest {
 
     private final UUID promoter = UUID.randomUUID();
-    private EmailAttachmentRepositoryPort repository;
-    private EmailMessageRepositoryPort emails;
+    private EmailAttachmentRepository repository;
+    private EmailMessageRepository emails;
     private GetEmailAttachmentUseCase getAttachment;
     private ReviewEmailAttachmentUseCase useCase;
     private EmailMessage email;
@@ -29,8 +29,8 @@ class ReviewEmailAttachmentUseCaseTest {
 
     @BeforeEach
     void setUp() {
-        repository = mock(EmailAttachmentRepositoryPort.class);
-        emails = mock(EmailMessageRepositoryPort.class);
+        repository = mock(EmailAttachmentRepository.class);
+        emails = mock(EmailMessageRepository.class);
         getAttachment = mock(GetEmailAttachmentUseCase.class);
         useCase = new ReviewEmailAttachmentUseCase(getAttachment, repository, emails);
 

@@ -1,7 +1,7 @@
 package com.gresk.modules.email.application.usecase;
 
 import com.gresk.modules.email.domain.model.ThreadNegotiation;
-import com.gresk.modules.email.domain.port.out.NegotiationRepositoryPort;
+import com.gresk.modules.email.domain.port.out.ThreadNegotiationRepository;
 import com.gresk.shared.domain.id.PromoterId;
 import com.gresk.modules.show.api.ShowApi;
 import lombok.RequiredArgsConstructor;
@@ -17,7 +17,7 @@ import java.util.UUID;
 @Transactional(readOnly = true)
 public class ListShowNegotiationsUseCase {
 
-    private final NegotiationRepositoryPort repository;
+    private final ThreadNegotiationRepository repository;
     private final ShowApi shows;
 
     public List<ThreadNegotiation> execute(UUID showId, UUID promoterId) {

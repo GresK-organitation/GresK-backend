@@ -2,8 +2,8 @@ package com.gresk.modules.email.application.usecase;
 
 import com.gresk.modules.email.domain.exception.NegotiationFailedException;
 import com.gresk.modules.email.domain.model.*;
-import com.gresk.modules.email.domain.port.out.EmailMessageRepositoryPort;
-import com.gresk.modules.email.domain.port.out.NegotiationRepositoryPort;
+import com.gresk.modules.email.domain.port.out.EmailMessageRepository;
+import com.gresk.modules.email.domain.port.out.ThreadNegotiationRepository;
 import com.gresk.modules.email.domain.port.out.NegotiationSummarizerPort;
 import com.gresk.modules.email.domain.port.out.NegotiationSummarizerPort.Analysis;
 import com.gresk.shared.domain.id.PromoterId;
@@ -23,8 +23,8 @@ import static org.mockito.Mockito.*;
 class SummarizeThreadUseCaseTest {
 
     private final UUID promoter = UUID.randomUUID();
-    private EmailMessageRepositoryPort emails;
-    private NegotiationRepositoryPort repository;
+    private EmailMessageRepository emails;
+    private ThreadNegotiationRepository repository;
     private NegotiationSummarizerPort summarizer;
     private SummarizeThreadUseCase useCase;
     private EmailMessage first;
@@ -32,8 +32,8 @@ class SummarizeThreadUseCaseTest {
 
     @BeforeEach
     void setUp() {
-        emails = mock(EmailMessageRepositoryPort.class);
-        repository = mock(NegotiationRepositoryPort.class);
+        emails = mock(EmailMessageRepository.class);
+        repository = mock(ThreadNegotiationRepository.class);
         summarizer = mock(NegotiationSummarizerPort.class);
         useCase = new SummarizeThreadUseCase(emails, repository, summarizer);
 

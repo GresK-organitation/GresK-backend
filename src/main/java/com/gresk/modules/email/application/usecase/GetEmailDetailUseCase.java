@@ -4,7 +4,7 @@ import com.gresk.modules.email.domain.exception.EmailMessageNotFoundException;
 import com.gresk.modules.email.domain.exception.ForbiddenEmailOperationException;
 import com.gresk.modules.email.domain.model.EmailMessage;
 import com.gresk.modules.email.domain.model.EmailMessageId;
-import com.gresk.modules.email.domain.port.out.EmailMessageRepositoryPort;
+import com.gresk.modules.email.domain.port.out.EmailMessageRepository;
 import com.gresk.shared.domain.id.PromoterId;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -17,7 +17,7 @@ import java.util.UUID;
 @Transactional(readOnly = true)
 public class GetEmailDetailUseCase {
 
-    private final EmailMessageRepositoryPort repository;
+    private final EmailMessageRepository repository;
 
     public EmailMessage execute(UUID emailId, UUID promoterId) {
         EmailMessageId id = EmailMessageId.of(emailId);

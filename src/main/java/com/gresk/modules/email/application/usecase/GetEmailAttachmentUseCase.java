@@ -4,7 +4,7 @@ import com.gresk.modules.email.domain.exception.EmailAttachmentNotFoundException
 import com.gresk.modules.email.domain.exception.ForbiddenEmailOperationException;
 import com.gresk.modules.email.domain.model.EmailAttachment;
 import com.gresk.modules.email.domain.model.EmailAttachmentId;
-import com.gresk.modules.email.domain.port.out.EmailAttachmentRepositoryPort;
+import com.gresk.modules.email.domain.port.out.EmailAttachmentRepository;
 import com.gresk.shared.domain.id.PromoterId;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -18,7 +18,7 @@ import java.util.UUID;
 @Transactional(readOnly = true)
 public class GetEmailAttachmentUseCase {
 
-    private final EmailAttachmentRepositoryPort repository;
+    private final EmailAttachmentRepository repository;
 
     public EmailAttachment execute(UUID attachmentId, UUID promoterId) {
         EmailAttachmentId id = EmailAttachmentId.of(attachmentId);

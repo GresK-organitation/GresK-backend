@@ -56,10 +56,10 @@ class EmailIngestionIT extends AbstractIntegrationTest {
 
     @Autowired private IngestEmailUseCase             ingest;
     @Autowired private GetEventEmailSummaryUseCase    summaryUseCase;
-    @Autowired private EmailMessageRepositoryPort     emailRepo;
-    @Autowired private EmailEntityRecordRepositoryPort entityRepo;
-    @Autowired private EmailRiderVersionRepositoryPort riderRepo;
-    @Autowired private EmailDraftReplyRepositoryPort   draftRepo;
+    @Autowired private EmailMessageRepository     emailRepo;
+    @Autowired private EmailEntityRecordRepository entityRepo;
+    @Autowired private EmailRiderVersionRepository riderRepo;
+    @Autowired private EmailDraftReplyRepository   draftRepo;
     @Autowired private com.gresk.modules.email.application.usecase.StoreEmailAttachmentUseCase storeAttachment;
     @Autowired private JdbcTemplate jdbc;
     @Autowired private MockMvc      mvc;

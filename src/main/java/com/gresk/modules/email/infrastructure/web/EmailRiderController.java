@@ -1,5 +1,6 @@
 package com.gresk.modules.email.infrastructure.web;
 
+import com.gresk.modules.email.infrastructure.web.mapper.EmailWebMapper;
 import com.gresk.modules.email.application.usecase.CreateManualRiderVersionUseCase;
 import com.gresk.modules.email.application.usecase.GetActiveRiderUseCase;
 import com.gresk.modules.email.application.usecase.GetRiderVersionDiffUseCase;
@@ -34,7 +35,7 @@ public class EmailRiderController {
     private final GetRiderVersionsUseCase         versions;
     private final GetRiderVersionDiffUseCase      versionDiff;
     private final CreateManualRiderVersionUseCase manualVersion;
-    private final EmailResponseMapper             mapper;
+    private final EmailWebMapper             mapper;
 
     @Operation(summary = "Rider activo del evento (última versión)")
     @ApiResponse(responseCode = "200", description = "Última versión del rider")

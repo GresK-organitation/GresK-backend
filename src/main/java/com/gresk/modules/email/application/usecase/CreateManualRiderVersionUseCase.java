@@ -6,7 +6,7 @@ import com.gresk.modules.email.domain.exception.EventNotOwnedException;
 import com.gresk.modules.email.domain.model.EmailRiderVersion;
 import com.gresk.modules.email.domain.model.RiderDiff;
 import com.gresk.modules.email.domain.model.RiderVersionSource;
-import com.gresk.modules.email.domain.port.out.EmailRiderVersionRepositoryPort;
+import com.gresk.modules.email.domain.port.out.EmailRiderVersionRepository;
 import com.gresk.modules.email.domain.port.out.EventInfoPort;
 import com.gresk.modules.email.domain.service.RiderVersioningService;
 import com.gresk.shared.domain.id.PromoterId;
@@ -24,7 +24,7 @@ import java.util.UUID;
 @Transactional
 public class CreateManualRiderVersionUseCase {
 
-    private final EmailRiderVersionRepositoryPort repository;
+    private final EmailRiderVersionRepository repository;
     private final RiderVersioningService          versioningService;
     private final EventInfoPort                   eventInfo;
     private final ObjectMapper                    objectMapper;
