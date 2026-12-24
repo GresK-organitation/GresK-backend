@@ -1407,7 +1407,8 @@ El backend no cambia. El mapa del frontend está en su README y las decisiones e
 
 - **La privacidad del perfil no se ve bien:** `GET /users/me/dashboard` no manda `isPrivate`, así que Ajustes enseña siempre «pública». Falta el campo en el backend.
 - **La portada por defecto da 404:** `arde-bogota_98.jpg_bmbxtw.png` (`application.yml`) no existe en Cloudinary.
-- **Dependencias:** `npm audit` avisa de 8 vulnerabilidades en producción, una crítica en Next 16.2.2. Se arregla pasando a la 16.5.
+- **Dependencias:** Next pasa a la 16.5.3 el mismo día y corrige la vulnerabilidad crítica. Quedan tres avisos (dos altos) de otras
+  dependencias (`npm audit`). `eslint-config-next` sigue en la 16.2.2: la nueva trae reglas de React que señalan 42 sitios.
 - **La imagen Docker del frontend usa Node 20** y el resto del proyecto, la 24.
 
 ## Módulos
