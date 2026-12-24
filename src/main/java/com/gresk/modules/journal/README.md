@@ -80,8 +80,8 @@ Una entrada que no se puede ver responde 404, igual que si no existiera. La regl
 
 ## Persistencia
 
-`journal_entries` y `journal_entry_media` (V13) y `journal_entry_reports` (V85). Versión e índices de las listas: V105. Las fotos y
-los vídeos no llevan versión: se añaden y se quitan, no cambian. `uq_journal_report_per_user` garantiza un reporte por persona.
+`journal_entries`, `journal_entry_media` y `journal_entry_reports` (V5). Las fotos y
+los vídeos no llevan versión: se añaden y se quitan, no cambian. `uq_journal_entry_reports_entry_reporter` garantiza un reporte por persona.
 
 `musicdna` y `discovery` leen `journal_entries` con SQL de solo lectura.
 

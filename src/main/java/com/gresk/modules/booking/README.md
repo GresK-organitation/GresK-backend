@@ -79,7 +79,7 @@ El gantt y la gira de un artista no van por páginas: se dibujan enteros y los a
 
 ## Persistencia
 
-`bookings`, `booking_milestones` y `booking_day_sheet_entries` (V19). `bookings` tiene `version` (V111), que protege también a sus
+`bookings`, `booking_milestones` y `booking_day_sheet_entries` (V7). `bookings` tiene `version`, que protege también a sus
 hitos y a su hoja de ruta porque solo cambian a través de ella. Índices por promotora y fecha, por artista y promotora, por sala y,
 solo para las opciones, por caducidad.
 

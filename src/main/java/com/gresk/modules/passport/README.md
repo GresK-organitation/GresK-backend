@@ -53,14 +53,13 @@ el acceso anticipado que las promotoras dan a los niveles altos.
 
 ## Persistencia
 
-`digital_passports`, `passport_stamps`, `cultural_badges`, `early_access_configs` y `early_access_redemptions` (V62). Versión e índice
-de los sellos: V109.
+`digital_passports`, `passport_stamps`, `cultural_badges`, `early_access_configs` y `early_access_redemptions` (V5).
 
 | Garantía | Cómo |
 |---|---|
 | Un sello por entrada | `passport_stamps.ticket_id` único; repetir el evento no hace nada |
-| Una insignia de cada tipo | `uq_badge_per_user` |
-| Un canje por persona y evento | `uq_redemption_per_user_event`; el segundo responde 409 |
+| Una insignia de cada tipo | `uq_cultural_badges_user_badge_type` |
+| Un canje por persona y evento | `uq_early_access_redemptions_user_event`; el segundo responde 409 |
 | No pasarse del cupo | Los canjes de un evento van de uno en uno (se bloquea su configuración) |
 | El nivel cuenta todos los sellos | Los sellos de una persona van de uno en uno (`UserTurnPort`) |
 

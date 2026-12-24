@@ -86,10 +86,10 @@ que no caben en una vista por evento.
 
 ## Persistencia
 
-`events`, `event_genres` (V52) y `event_artists` (V53). La sala va copiada en columnas `venue_*_snapshot` (V57).
+`events`, `event_genres` y `event_artists` (V4). La sala va copiada en columnas `venue_*_snapshot`.
 
 - Las plazas se ocupan con un `UPDATE` condicionado en la base de datos: dos compras de la última plaza no pueden ganar las dos.
-- Leer para cambiar siempre bloquea la fila (`findByIdForUpdate`), y `version` (V90) detecta lo que se escape.
+- Leer para cambiar siempre bloquea la fila (`findByIdForUpdate`), y `version` detecta lo que se escape.
 - Géneros y cartel se cargan por lotes, no uno a uno.
 
 ## Adaptadores externos

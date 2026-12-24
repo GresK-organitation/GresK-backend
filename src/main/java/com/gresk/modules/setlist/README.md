@@ -54,7 +54,6 @@ Confirmar el de un evento ajeno responde 404, igual que si no existiera.
 - Proponer, votar y confirmar bloquean el setlist: al acabar un concierto vota mucha gente a la vez y no se pierde ningún voto. Si
   dos personas proponen a la vez la primera canción, se abre un solo setlist con las dos.
 - Las canciones se leen con el setlist y los votos en una consulta más.
-- `version` e índices: V98.
 
 ## Adaptadores externos
 

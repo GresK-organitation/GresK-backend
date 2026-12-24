@@ -79,7 +79,7 @@ La vista no va por páginas: se dibuja entera y la acota el rango, de 400 días 
 
 ## Persistencia
 
-`agenda_entries` (V9_1), `calendar_sync_accounts` y `calendar_event_mappings` (V20). Las dos primeras tienen `version` (V112). La
+`agenda_entries`, `calendar_sync_accounts` y `calendar_event_mappings` (V7). Las dos primeras tienen `version`. La
 correspondencia no la necesita: solo la toca la sincronización de su cuenta, que va de una en una (`syncing_until`). Solo puede haber
 una cuenta conectada por promotora y proveedor.
 

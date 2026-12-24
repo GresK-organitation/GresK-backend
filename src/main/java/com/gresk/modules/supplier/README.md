@@ -50,8 +50,8 @@ Todo es para el rol `PROMOTER`. Lo de otra promotora responde 404.
 
 ## Persistencia
 
-`suppliers`, `supplier_specialties` y `supplier_catalog_items` (V35). V115 añade `version`, el orden de los precios, la comprobación de la
-moneda y el índice del directorio.
+`suppliers`, `supplier_specialties` y `supplier_catalog_items` (V7). El proveedor tiene `version` y sus precios
+guardan el orden.
 
 ## Adaptadores externos
 

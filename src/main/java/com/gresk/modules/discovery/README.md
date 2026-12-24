@@ -78,12 +78,12 @@ Errores propios: 409 `ARTIST_NOT_ELIGIBLE_FOR_DEMAND`, 422 `CITY_REQUIRED_TO_VOT
 ## Persistencia
 
 `artist_discovery_profile`, `artist_demand_signals`, `city_demand_thresholds`, `user_artist_discovery`,
-`user_artist_discovery_sources` y `geo_cities`.
+`user_artist_discovery_sources` y `geo_cities` (V6; las ciudades, en V12).
 
 - Votar, retirar y apuntar un descubrimiento van en fila por persona (`UserTurnPort`): dos toques seguidos no chocan ni se
   saltan el tope.
 - Un umbral de ciudad se guarda con `ON CONFLICT DO NOTHING`: lo anuncia solo quien llega primero.
-- `geo_cities` es un catálogo fijo y los umbrales solo se añaden, así que no llevan `version`. El resto e índices: V101.
+- `geo_cities` es un catálogo fijo y los umbrales solo se añaden, así que no llevan `version`.
 
 ## Adaptadores externos
 
@@ -119,4 +119,3 @@ Los tres usan ShedLock, se pueden repetir y siguen aunque un artista falle.
 - **El tope diario cuenta los votos dados, no los activos.** Retirar uno no deja votar a otro ese día.
 - **Se puede votar desde una ciudad que no está en el catálogo**, pero no sale en el mapa.
 - **`user_artist_discovery` no tiene claves foráneas**: al borrar un artista o una cuenta quedan filas sin dueño.
-- **`top_demand_city` y `top_demand_city_votes`** no se rellenan nunca; se pueden borrar en la fase de consolidación.

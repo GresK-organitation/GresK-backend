@@ -129,12 +129,12 @@ Todas las rutas son para el rol `PROMOTER`, salvo las dos públicas. Lo de otra 
 
 ## Persistencia
 
-`email_messages`, `email_entities`, `email_rider_versions`, `email_draft_replies` y `promoter_gmail_tokens` (V11), `email_attachments` (V76),
-`thread_negotiations` (V78) y `ai_usage` (V119). Desde la V119 todos los agregados tienen `version`.
+`email_messages`, `email_entities`, `email_rider_versions`, `email_draft_replies` y `promoter_gmail_tokens`, `email_attachments`,
+`thread_negotiations` y `ai_usage` (V9). Todos los agregados tienen `version`.
 
 - Un mensaje de Gmail es único por promotora: dos pueden recibir el mismo.
 - `last_error` es un código: `AI_UNAVAILABLE`, `AI_BAD_RESPONSE`, `AI_LIMIT_REACHED` o `UNEXPECTED`.
-- `idx_email_to_process` es parcial: solo tiene los correos por clasificar.
+- `idx_email_messages_to_process` es parcial: solo tiene los correos por clasificar.
 
 ## Adaptadores externos
 

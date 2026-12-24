@@ -59,8 +59,7 @@ Lo que es de otro creador responde 404, igual que si no existiera.
 
 ## Persistencia
 
-`tastemaker_profiles`, `tastemaker_followers`, `recommendations` y `recommendation_attributions` (V63). Versión e índices de las
-listas: V108.
+`tastemaker_profiles`, `tastemaker_followers`, `recommendations` y `recommendation_attributions` (V5).
 
 ## Adaptadores externos
 

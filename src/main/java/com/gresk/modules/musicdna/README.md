@@ -56,11 +56,11 @@ Errores propios: 404 `MUSIC_DNA_NOT_FOUND` y 409 `MUSIC_DNA_NOT_SHAREABLE`.
 
 ## Persistencia
 
-`user_music_dna`, `user_music_dna_history`, `music_dna_card` y `music_dna_card_share_event`.
+`user_music_dna`, `user_music_dna_history`, `music_dna_card` y `music_dna_card_share_event` (V6).
 
 - Los cálculos de una misma persona van en fila (`UserTurnPort`): dos reseñas seguidas no lo calculan dos veces.
-- Solo `user_music_dna` lleva `version` (V102): en las otras tres tablas solo se añaden filas.
-- Una carta compartida cuenta una vez por canal y día, con una restricción única (V103).
+- Solo `user_music_dna` lleva `version`: en las otras tres tablas solo se añaden filas.
+- Una carta compartida cuenta una vez por canal y día, con una restricción única.
 
 ## Adaptadores externos
 
@@ -88,5 +88,5 @@ Errores propios: 404 `MUSIC_DNA_NOT_FOUND` y 409 `MUSIC_DNA_NOT_SHAREABLE`.
 
 - **Cualquier persona con sesión ve el ADN de cualquiera**, aunque su cuenta sea privada.
 - **El mínimo de asistentes** para dar medias es `gresk.musicdna.b2b-min-sample-size`, 5 por defecto.
-- **Las cartas anteriores a V103** conservan su imagen con el id de la persona en la dirección. Se sustituyen al generar otra.
+- **Las cartas generadas antes del 2026-12-23** conservan su imagen con el id de la persona en la dirección. Se sustituyen al generar otra.
 - **De lo importado en bloque al diario** solo se creen los últimos cinco años.

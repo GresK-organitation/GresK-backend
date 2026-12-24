@@ -37,7 +37,7 @@ public final class Invoice {
     private final PromoterId promoterId;
     private final EventId eventId;
     private final String number;
-    /** Sin NIF ni domicilio en las facturas anteriores a la V117, que no los guardaban. */
+    /** Sin NIF ni domicilio en las facturas emitidas antes del 2026-12-24, que no los guardaban. */
     private final InvoiceParty issuer;
     private final InvoiceParty recipient;
     private final String currency;

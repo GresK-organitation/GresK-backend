@@ -52,7 +52,7 @@ Todo es para el rol `PROMOTER`. Lo de otra promotora responde 404.
 
 ## Persistencia
 
-`event_quotes` y `quote_lines` (V36). V116 añade `version`, el orden de las líneas y las comprobaciones de moneda.
+`event_quotes`, con `version`, y `quote_lines`, que guardan su orden (V7).
 
 ## Adaptadores externos
 

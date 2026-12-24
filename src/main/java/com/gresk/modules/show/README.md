@@ -89,8 +89,8 @@ Todas las rutas son para el rol `PROMOTER`. Una producción de otra promotora re
 
 ## Persistencia
 
-`shows` (V38, V51) y `show_log_entries` (V38). Los costes previstos y los adjuntos son columnas `jsonb`. `shows` tiene `version`
-(V110): si dos cambios coinciden, el segundo recibe un 409. La bitácora solo se añade y no la necesita. Índices por promotora y
+`shows` y `show_log_entries` (V7). Los costes previstos y los adjuntos son columnas `jsonb`. `shows` tiene `version`:
+si dos cambios coinciden, el segundo recibe un 409. La bitácora solo se añade y no la necesita. Índices por promotora y
 fecha de creación, por evento y, solo para las que están en opción, por caducidad.
 
 ## Adaptadores externos

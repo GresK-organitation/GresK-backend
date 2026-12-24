@@ -20,7 +20,7 @@ con una dependencia sin declarar o con un ciclo, y mantiene al día los diagrama
 
 **Eventos.** Se adopta el registro de Spring Modulith (`spring-modulith-starter-jpa`):
 
-- Cada entrega a un `@TransactionalEventListener` se guarda en `event_publication` (V122) en la transacción que publica el evento.
+- Cada entrega a un `@TransactionalEventListener` se guarda en `event_publication` en la transacción que publica el evento.
 - Al terminar bien se **borra** (`completion-mode: delete`). Algunos eventos llevan datos de contratos y no hace falta un histórico.
 - Un job propio, `event-retry-incomplete`, vuelve a entregar cada hora los que tienen entre 10 minutos y dos días. Usa ShedLock, como los demás.
   No se usa la opción de Modulith de reenviar al arrancar: con varias instancias, cada arranque reenviaría lo que otra está procesando.

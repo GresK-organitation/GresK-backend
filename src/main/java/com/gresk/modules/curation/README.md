@@ -50,9 +50,9 @@ sigue). Las demás responden 404, igual que si no existieran. La regla está en 
 
 ## Persistencia
 
-`curated_lists`, `curated_list_items` y `list_followers` (V14). La versión protege la lista entera; los elementos no llevan la suya.
+`curated_lists`, `curated_list_items` y `list_followers` (V5). La versión protege la lista entera; los elementos no llevan la suya.
 
-`uq_curated_list_items_pos` impide dos elementos en la misma posición y se comprueba al confirmar la transacción (V106), porque al
+`uq_curated_list_items_pos` impide dos elementos en la misma posición y se comprueba al confirmar la transacción, porque al
 ordenar coinciden por el camino. `uq_curated_list_items_entry` impide repetirlos.
 
 ## Adaptadores externos

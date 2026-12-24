@@ -65,7 +65,7 @@ Todo es para el rol `PROMOTER`, bajo `/api/v1`. Lo de otra promotora responde 40
 
 ## Persistencia
 
-`production_expenses` (V88), con `version` desde la V121. Índices por producción y por promotora y estado.
+`production_expenses` (V10), con `version`. Índices por producción y por promotora y estado.
 
 ## Adaptadores externos
 

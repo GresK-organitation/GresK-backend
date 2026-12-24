@@ -111,14 +111,12 @@ Todas las rutas son para el rol `PROMOTER`, salvo la pública. Lo de otra promot
 
 ## Persistencia
 
-`contracts`, `contract_versions` (V29), `contract_audit_trail` (V28), `clause_templates` (V30 a V33 y V48), `contract_blueprints`,
-`contract_logos` y `promoter_company_profiles`. Los agregados tienen `version` desde la V118; en `clause_templates` se llama `lock_version`,
+`contracts`, `contract_versions`, `contract_audit_trail`, `clause_templates`, `contract_blueprints`, `contract_logos` y
+`promoter_company_profiles` (V8). Las cláusulas y los modelos de fábrica están en V12. Los agregados tienen `version`; en `clause_templates` se llama `lock_version`,
 porque `version` ya era la revisión del texto.
 
 El registro es de solo inserción también en la base de datos: un trigger rechaza `UPDATE`, `DELETE` y `TRUNCATE`. Sus filas solo desaparecen si
 se borra el contrato entero, que la aplicación no hace nunca.
-
-Las tablas `signature_envelopes` (V27) y `contract_templates` no las usa ningún código.
 
 ## Adaptadores externos
 
@@ -149,5 +147,5 @@ Ninguno.
 - **El correo se envía fuera de la transacción.** Si falla, el contrato sigue en borrador. El enlace creado se queda, pero no enseña nada
   hasta que el contrato se envía.
 - **La retención la calcula quien redacta**: el módulo guarda los importes y no los comprueba.
-- **Las versiones anteriores a la V118** no tienen jurisdicción, ciudad ni fecha.
+- **Las versiones guardadas antes del 2026-12-24** no tienen jurisdicción, ciudad ni fecha.
 - `ContractLinkGuard` está en `application` y no en el dominio porque pregunta a otros módulos.

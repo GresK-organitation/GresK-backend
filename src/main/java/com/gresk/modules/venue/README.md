@@ -76,8 +76,8 @@ Las notas de otra promotora sí responden 404.
 
 ## Persistencia
 
-`venues` (V37, V50, V54 y V73) y `promoter_venue_profiles` (V55). Aforos, licencias, días y etiquetas son columnas `jsonb`. Las
-dos tablas tienen `version` (V95): si dos cambios coinciden, el segundo recibe un 409. Un índice único impide dos salas con el
+`venues` y `promoter_venue_profiles` (V3). Aforos, licencias, días y etiquetas son columnas `jsonb`. Las
+dos tablas tienen `version`: si dos cambios coinciden, el segundo recibe un 409. Un índice único impide dos salas con el
 mismo id de Google.
 
 ## Adaptadores externos

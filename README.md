@@ -44,7 +44,8 @@ Los puertos se cambian con `POSTGRES_PORT` y `PGADMIN_PORT`. pgAdmin espera a qu
 SPRING_PROFILES_ACTIVE=dev ./mvnw spring-boot:run
 ```
 
-La aplicación lee el `.env` sola y Flyway crea el esquema en el primer arranque. Swagger UI está en
+La aplicación lee el `.env` sola y Flyway crea el esquema en el primer arranque. Si tu base es anterior al 2026-12-24, no arrancará: sigue
+[`docs/database.md`](docs/database.md#bases-creadas-antes-de-la-consolidación). Swagger UI está en
 http://localhost:8080/swagger-ui.html.
 
 ---
@@ -53,11 +54,11 @@ http://localhost:8080/swagger-ui.html.
 
 | Perfil | Uso | Particularidades |
 |--------|-----|------------------|
-| `dev`  | Local | Crea el administrador de `ADMIN_EMAIL`/`ADMIN_PASSWORD`; Actuator expone `health,info,metrics,flyway` |
+| `dev`  | Local | Crea el administrador de `ADMIN_EMAIL`/`ADMIN_PASSWORD` y carga datos de ejemplo; Actuator expone `health,info,metrics,flyway` |
 | `prod` | Producción | Swagger UI y `/v3/api-docs` desactivados; Actuator solo expone `health` |
 | `test` | Tests de integración | PostgreSQL con Testcontainers |
 
-En todos, Hibernate no toca el esquema: `ddl-auto: validate` en los tres perfiles y cambios solo con migraciones Flyway.
+En todos, Hibernate no toca el esquema: `ddl-auto: validate` en los tres perfiles y cambios solo con migraciones Flyway ([`docs/database.md`](docs/database.md)).
 
 ---
 
@@ -106,6 +107,7 @@ docker compose down -v     # Para los contenedores Y borra los datos
 - `docs/engineering/conventions.md`: normas de código.
 - `docs/engineering/module-checklist.md`: cuándo un módulo está terminado.
 - `docs/engineering/refactor-plan.md`: estado del refactor.
+- `docs/database.md`: esquema, migraciones, datos de ejemplo y cómo recrear la base.
 - `docs/security.md`: sesiones, roles, endpoints públicos, límites e incidentes.
 - `docs/deployment.md`: dominios, variables y proxy en producción.
 - `docs/adr/`: decisiones de arquitectura.

@@ -55,8 +55,7 @@ Las clasificaciones no van por páginas: son los primeros `limit`, de 1 a 100.
 
 ## Persistencia
 
-`feed_sources` y `chronicles` (V15). V120 les añade `version`, oculta las crónicas cuyo enlace no era una web, corrige las fechas futuras y crea
-`idx_events_event_date`, por la que buscan las clasificaciones.
+`feed_sources` y `chronicles` (V11), con `version`. Las clasificaciones buscan por `idx_events_event_date`, de `event`.
 
 ## Adaptadores externos
 

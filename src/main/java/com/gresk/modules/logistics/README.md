@@ -78,9 +78,9 @@ Todo cuelga de `/api/v1/logistics` y es para el rol `PROMOTER`. Lo de otra promo
 ## Persistencia
 
 `tours`, `tour_legs`, `tour_emergency_contacts`, `tour_points_of_interest`, `travel_parties`, `travel_party_members`,
-`travel_party_member_needs`, `travel_party_member_do_not_share`, `crew_members` y `crew_member_document` (V34); `itineraries`,
+`travel_party_member_needs`, `travel_party_member_do_not_share`, `crew_members` y `crew_member_document`; `itineraries`,
 `itinerary_segments`, `itinerary_segment_travelers`, `rooming_lists`, `rooming_list_allotments`, `room_assignments` y
-`room_assignment_occupants` (V40). V114 añade `version` a los cinco agregados, el orden de las filas hijas y los índices de los listados.
+`room_assignment_occupants` (V7). Los cinco agregados tienen `version` y las filas hijas guardan su orden.
 
 ## Adaptadores externos
 

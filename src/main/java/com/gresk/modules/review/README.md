@@ -65,12 +65,11 @@ Una reseña o una entrada ajenas responden 404, igual que si no existieran.
 
 ## Persistencia
 
-`reviews` y `review_likes`. `uq_reviews_ticket` garantiza una reseña por entrada aunque se envíe dos veces a la vez.
+`reviews` y `review_likes` (V4). `uq_reviews_ticket` garantiza una reseña por entrada aunque se envíe dos veces a la vez.
 
 - La media del evento se actualiza sumando o corrigiendo una nota, con el evento bloqueado. La del artista se recalcula entera, con
   el artista bloqueado. Las dos aguantan valoraciones simultáneas.
 - Los «me gusta» se insertan y se borran sin leer ni guardar la reseña: no chocan entre sí.
-- `version` e índices de las listas: V97.
 
 ## Adaptadores externos
 

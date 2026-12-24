@@ -102,7 +102,7 @@ Todo es para el rol `PROMOTER` y cuelga de `/api/v1/finance`. Lo de otra promoto
 ## Persistencia
 
 `event_financial_plans`, `cost_lines`, `settlement_agreements`, `settlements`, `payment_installments`, `invoices`, `supplier_invoices`
-(V41 a V47) e `invoice_counters` (V117). V117 añade también `version`, las comprobaciones de moneda y el disparador que protege las facturas.
+e `invoice_counters` (V10). Un disparador impide cambiar o borrar una factura emitida.
 
 ## Adaptadores externos
 
@@ -117,7 +117,7 @@ Ninguno.
 - Dominio: `InvoiceTest`, `SettlementCalculatorTest`, `ProfitAndLossCalculatorTest`, `WithholdingTest` y `EventFinancialPlanTest`, con los
   redondeos y los casos límite.
 - Casos de uso: `BudgetServicesTest`, `InvoiceServicesTest` y `SettlementServicesTest`. Web y PDF: `FinanceControllersTest` e `InvoicePdfRendererTest`.
-- Integración con PostgreSQL: `FinanceLifecycleIT`, con facturas y pagos a la vez, y `FinanceMigrationIT`, con datos anteriores a V117.
+- Integración con PostgreSQL: `FinanceLifecycleIT`, con facturas y pagos a la vez.
 
 ```bash
 ./mvnw test -Dtest='com.gresk.modules.finance.**'
@@ -125,7 +125,7 @@ Ninguno.
 
 ## Decisiones y limitaciones conocidas
 
-- **Las facturas anteriores a V117 se quedan como estaban:** sin datos del emisor, y las anuladas sin rectificativa. Conviene que las revise la gestoría.
+- **Las facturas emitidas antes del 2026-12-24 se quedan como estaban:** sin datos del emisor, y las anuladas sin rectificativa. Conviene que las revise la gestoría.
 - **La rectificación es total.** No se puede corregir solo una parte: se anula y se emite otra.
 - **No se envía nada a la AEAT.** VeriFactu no está implementado.
 - **Los tipos de retención por defecto son orientativos** (15 % de IRPF y 24 % de IRNR). La promotora puede cambiarlos en cada pago.

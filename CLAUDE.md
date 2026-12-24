@@ -7,4 +7,4 @@ Spring Boot 3.4 (MVC + JPA), Java 21, PostgreSQL 15 y Flyway. Monolito modular c
 - Estado del refactor por fases y módulos: `docs/engineering/refactor-plan.md`.
 - Decisiones de arquitectura: `docs/adr/`. Resto de la documentación: `docs/`.
 - Verificación antes de cada push: `./mvnw -B verify` (Java 21 y Docker en marcha para Testcontainers).
-- Nunca edites una migración Flyway existente: crea otra. Nunca subas secretos: `.env` está fuera de git.
+- Nunca edites una migración Flyway existente: crea otra (`docs/database.md`). Nunca subas secretos: `.env` está fuera de git.

@@ -259,7 +259,7 @@ public enum EventStatus {
 
 El campo `revealAt` (fecha a partir de la cual el evento es visible públicamente)
 es una funcionalidad del Sprint 4, no del Sprint 3. Sin embargo, la columna
-`reveal_at TIMESTAMPTZ` ya existe en la migración `V5__create_events.sql`.
+`reveal_at TIMESTAMPTZ` ya existe en la tabla `events`.
 
 ### Decisión: incluir `revealAt` en la migración desde el Sprint 3
 

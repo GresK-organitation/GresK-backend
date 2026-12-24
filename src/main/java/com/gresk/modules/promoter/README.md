@@ -58,8 +58,7 @@ Que la cuenta esté aprobada lo decide `account`. Sin aprobar, o suspendida, el 
 
 ## Persistencia
 
-`promoters` y `promoter_genres` (V3). `promoters` tiene `version`: si dos cambios coinciden, el segundo recibe un 409. La V94
-añade el índice con el que se busca la demanda de una ciudad.
+`promoters` y `promoter_genres` (V2). `promoters` tiene `version`: si dos cambios coinciden, el segundo recibe un 409.
 
 ## Adaptadores externos
 
@@ -86,7 +85,7 @@ No tiene.
   columna, `PromoterProfileIT` falla.
 - **Los conciertos salen sin paginar**: producciones y finanzas suman sobre la lista completa. Paginar exige antes mover esos
   totales al backend.
-- **Los datos fiscales y la imagen de los contratos** (`promoter_company_profiles`, V82) son del módulo `contract`, que es
+- **Los datos fiscales y la imagen de los contratos** (`promoter_company_profiles`) son del módulo `contract`, que es
   quien los edita y los usa.
 - **El teléfono y la web no se pueden editar** ni salen en el perfil: se guardan al registrarse.
 - **El logo anterior no se borra** de Cloudinary al cambiarlo.

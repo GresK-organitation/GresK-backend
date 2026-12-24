@@ -67,10 +67,10 @@ Una entrada o un evento ajenos responden 404, igual que si no existieran.
 
 ## Persistencia
 
-`tickets`. Un índice único parcial impide dos entradas sin cancelar de la misma persona para el mismo evento.
+`tickets` (V4). Un índice único parcial impide dos entradas sin cancelar de la misma persona para el mismo evento.
 
 - La compra son dos transacciones cortas, reservar y confirmar, con el cobro en medio y sin conexión abierta.
-- Todo cambio de estado bloquea antes la fila (`findByIdForUpdate`), y `version` (V96) detecta lo que se escape.
+- Todo cambio de estado bloquea antes la fila (`findByIdForUpdate`), y `version` detecta lo que se escape.
 - Los totales de ventas se suman en la base de datos, con una consulta para todos los eventos que se pidan.
 
 ## Adaptadores externos

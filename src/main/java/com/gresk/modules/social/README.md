@@ -69,7 +69,7 @@ La regla está en un solo sitio: `AccountVisibility`.
 
 ## Persistencia
 
-`user_follows`, `follow_requests` y `user_privacy_settings` (V66). Versión e índices de las listas: V104. Sin fila en
+`user_follows`, `follow_requests` y `user_privacy_settings` (V5). Sin fila en
 `user_privacy_settings`, la cuenta es pública. `user_follows` no lleva versión: sus filas se crean y se borran, no cambian.
 
 Seguir pone en fila los toques de una misma persona (`UserTurnPort`), así que dos a la vez no chocan.

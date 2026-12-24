@@ -13,7 +13,7 @@
 El esquema evoluciona a la vez que el código y tiene que ser idéntico en local, en los tests y en producción.
 Hibernate puede crear tablas por su cuenta (`ddl-auto: update`), pero eso no deja historial, no migra datos y
 esconde diferencias entre entornos: en desarrollo llegó a crear columnas que no estaban en ninguna migración
-(las retira `V86__drop_stray_json_columns.sql`).
+(se retiraron con otra migración).
 
 ## Decisión
 
@@ -27,5 +27,10 @@ esconde diferencias entre entornos: en desarrollo llegó a crear columnas que no
 
 - Una entidad que no cuadra con el esquema impide arrancar, en lugar de alterar la base de datos en silencio.
 - Cada cambio de entidad exige su migración.
-- `V9__createSeed.sql` inserta datos de ejemplo en todos los entornos. No se puede editar; si producción no debe
-  tenerlos, hay que retirarlos con una migración nueva.
+- Las normas para escribir migraciones y las instrucciones para crear una base nueva están en [`database.md`](../database.md).
+
+## Consolidación (2026-12-24)
+
+Las 123 primeras migraciones se sustituyeron por doce, una por área y otra con los datos de referencia. Fue una excepción a la regla de no
+editar lo publicado, que solo vale mientras no haya datos reales que conservar. Los datos de ejemplo, que se insertaban en todos los entornos, están
+ahora en `db/seed-dev` y solo los carga el perfil `dev`. Las bases anteriores hay que crearlas de nuevo o trasladarlas.

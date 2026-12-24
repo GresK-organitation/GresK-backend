@@ -24,7 +24,7 @@ Las normas están en [`conventions.md`](conventions.md). Se actualiza al cerrar 
 | 15 | CRM: email inteligente, `email` | Hecha | 2026-12-24 | Ver «Fase 15» |
 | 16 | Tendencias y resumen: `trends` y `overview` | Hecha | 2026-12-24 | Ver «Fase 16» |
 | 17 | Fronteras entre módulos, eventos y jobs (verificación final) | Hecha | 2026-12-24 | Ver «Fase 17» |
-| 18 | Fase 18 (por definir) | Pendiente | — | — |
+| 18 | Consolidación de migraciones Flyway | Hecha | 2026-12-24 | Ver «Fase 18» |
 | 19 | Fase 19 (por definir) | Pendiente | — | — |
 | 20 | Fase 20 (por definir) | Pendiente | — | — |
 | 21 | Fase 21 (por definir) | Pendiente | — | — |
@@ -46,7 +46,7 @@ Commits principales:
 
 Pendientes que deja la fase (sin fase asignada todavía):
 
-- **Datos de ejemplo:** `V9__createSeed.sql` los inserta en todos los entornos, producción incluida.
+- **Datos de ejemplo:** resuelto en la Fase 18: solo los carga el perfil `dev`.
 - **CORS:** resuelto en la Fase 5: solo valen los orígenes de `GRESK_CORS_ALLOWED_ORIGINS`.
 - **Esquema de desarrollo:** `ddl-auto: update` amplió longitudes de texto y precisiones numéricas en bases de datos
   locales ya existentes. Hibernate no lo comprueba; se iguala recreando la base local.
@@ -641,7 +641,7 @@ Técnicos:
 
 - **Cartas antiguas:** su imagen conserva el id de la persona en la dirección hasta que genere otra.
 - **`user_artist_discovery` sin claves foráneas:** al borrar un artista o una cuenta quedan filas sin dueño.
-- **`top_demand_city` y `top_demand_city_votes`** no se usan; se pueden borrar en la Fase 18.
+- **`top_demand_city` y `top_demand_city_votes`:** resuelto en la Fase 18: ya no existen.
 
 ## Fase 10
 
@@ -887,8 +887,7 @@ Bugs corregidos y cambios que se notan desde fuera:
 2. La `version` está en los agregados. Sus filas hijas solo cambian a través de ellos.
 3. Queda el `catch` del bucle de avisos: que falle uno no puede parar a los demás.
 
-Las tablas `hospitality_*` que V80 dejó como respaldo no las usa ningún código, solo las migraciones y el test de la propia V80. Se
-pueden eliminar en la fase de migraciones.
+Las tablas `hospitality_*` que quedaron como respaldo se eliminaron en la Fase 18.
 
 ### Pendientes que deja la fase
 
@@ -1083,8 +1082,7 @@ Decisiones de producto:
 
 Técnicos:
 
-- **Tablas sin código:** `signature_envelopes` (V27), la columna `active_signature_envelope_id` y `contract_templates` (V32). Se quitan al
-  consolidar las migraciones.
+- **Tablas sin código:** resuelto en la Fase 18: `signature_envelopes`, `active_signature_envelope_id` y `contract_templates` ya no existen.
 - **Las versiones anteriores a la V118** no tienen jurisdicción, ciudad ni fecha, y no se pueden recuperar.
 - **El smoke test** se ha puesto al día en contratos, pero no se ha vuelto a ejecutar entero.
 
@@ -1328,6 +1326,42 @@ error, y redondea con `HALF_UP` para no mover céntimos de gastos ya apuntados.
 - **Eventos sin quien los escuche:** 7 (`social`, `passport`, `setlist` y `discovery`). Se quedan para las notificaciones.
 - **Al desplegar un cambio en un evento**, comprobar antes que `event_publication` está vacía.
 - **Entregas abandonadas:** el job avisa en el log a los dos días. No hay una alerta que llegue a nadie.
+
+## Fase 18
+
+Commits principales:
+
+| Repositorio | Commit | Qué hace |
+|---|---|---|
+| backend | `a0ffbd02` | 123 migraciones pasan a 12; `DatabaseSchemaIT` y datos de prueba propios |
+| backend | `7e5e1fa0` | Datos de ejemplo solo en el perfil `dev` |
+| backend | `docs: guía de la base de datos` | `database.md`, `trasladar-base.sh` y documentación al día |
+
+El frontend no cambia. Los números de migración que citan las fases anteriores son los antiguos: están en el historial de git, hasta `306c212f`.
+
+### Diferencias de esquema a propósito
+
+Se comparó el catálogo de PostgreSQL antes y después: tablas, columnas, tipos, valores por defecto, restricciones, índices y disparadores.
+
+| Qué | Detalle |
+|---|---|
+| Tablas eliminadas | `hospitality_riders`, `hospitality_rider_line_items`, `signature_envelopes` y `contract_templates` |
+| Columnas eliminadas | `contracts.active_signature_envelope_id`; `artist_discovery_profile.top_demand_city` y `top_demand_city_votes`; `contract_audit_trail.ip_address`, `user_agent` y `document_hash`; `email_entities.entity_value_normalized` |
+| Nombres | 315 restricciones e índices siguen ahora la norma. Ninguna tabla ni columna cambia de nombre |
+| Índices | 10 nuevos en claves foráneas y 9 repetidos menos |
+| `CHECK` | 129 nuevos: valores de los enums, importes y cantidades no negativos, porcentajes y notas |
+| `contract_versions.status` | Ya no admite `DRAFT_REVISION`, que no existe en el código |
+| Descripciones | Todas las tablas tienen `COMMENT` |
+
+Se quitaron seis tests de migraciones que ya no existen. Los disparadores que probaban siguen cubiertos en `ContractLifecycleIT` y `FinanceLifecycleIT`.
+
+### Pendientes que deja la fase
+
+- **Las bases anteriores no arrancan** hasta crearlas de nuevo o trasladarlas: pasos en [`database.md`](../database.md).
+- **El administrador solo se crea solo en `dev`.** En producción hay que darle el rol a mano.
+- **Ids sin clave foránea** (`bookings`, `tours`, `digital_passports`, `passport_stamps`, `user_artist_discovery`…): se dejan como estaban, porque
+  añadirla cambia lo que pasa al borrar.
+- **La siguiente migración es la V13.**
 
 ## Módulos
 

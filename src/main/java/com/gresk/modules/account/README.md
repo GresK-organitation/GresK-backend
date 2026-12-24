@@ -68,7 +68,7 @@ stateDiagram-v2
 
 ## Persistencia
 
-`accounts` y `account_roles` (V1, con `version`) y `refresh_tokens` (V93). El email es único en la base de datos: si dos
+`accounts` y `account_roles` (con `version`) y `refresh_tokens` (V2). El email es único en la base de datos: si dos
 registros con el mismo llegan a la vez, el segundo recibe el mismo 409 que si llegara después.
 
 ## Adaptadores externos

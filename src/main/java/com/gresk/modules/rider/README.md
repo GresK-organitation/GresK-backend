@@ -82,10 +82,8 @@ Todas las rutas son para el rol `PROMOTER`, salvo la pública. Lo de otra promot
 ## Persistencia
 
 `technical_riders`, `technical_rider_line_items`, `rider_staff`, `event_rider_checklists`, `checklist_entries` y `rider_alerts`.
-El nombre `technical_*` es anterior a que un rider reuniera técnica y hospitalidad (V80). Los tres agregados tienen `version` y sus
-filas hijas guardan el orden (V113). El plano del escenario y los atributos de cada ítem son JSON.
-
-Las tablas `hospitality_*` que V80 dejó como respaldo no las usa ningún código.
+El nombre `technical_*` es anterior a que un rider reuniera técnica y hospitalidad. Los tres agregados tienen `version` y sus
+filas hijas guardan el orden (V7). El plano del escenario y los atributos de cada ítem son JSON.
 
 ## Adaptadores externos
 

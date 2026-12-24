@@ -91,18 +91,10 @@ Lo que es de otra promotora responde 404. El enlace público está justificado e
 
 ## Persistencia
 
-| Tabla | Migración |
-|---|---|
-| `artists`, `artist_metrics_snapshot` | V4 |
-| `epk_asset`, `epk_share_link` | V21 |
-| `roster_member` | V22 |
-| `band_member` | V23 |
-| `document_expiry_alert` | V24 |
-| `artist_traction_snapshot` | V25 |
-| `artist_explore_profile` | V81 |
+`artists`, `artist_metrics_snapshot`, `artist_traction_snapshot`, `artist_explore_profile`, `epk_asset`, `epk_share_link`, `roster_member`,
+`band_member` y `document_expiry_alert` (V3).
 
-V99 añade `version` a las tablas que se modifican y no la tenían, y los índices que faltaban. V100 impide dos avisos del mismo
-documento y fecha. Las mediciones no llevan `version` porque no se modifican: son únicas por artista y día.
+No puede haber dos avisos del mismo documento y fecha. Las mediciones no llevan `version` porque no se modifican: son únicas por artista y día.
 
 El resumen de la cartera (`ArtistSummaryPersistenceAdapter`) lee con una sola consulta SQL tablas de `event`, `booking` y
 `contract`. Es de solo lectura y evita varias llamadas por artista en cada página.
