@@ -127,6 +127,11 @@ class SessionServicesTest {
     }
 
     @Test
+    void sesion_noEnsenaSusTokensEnElLog() {
+        assertThat(new Session(new AuthToken("acceso", 1000), "renovacion")).hasToString("Session[***]");
+    }
+
+    @Test
     void laLimpiezaSoloBorraLasCaducadas() {
         Account account = accounts.given("fan@example.com", "hash:clave", AccountStatus.ACTIVE);
         login("fan@example.com", "clave");

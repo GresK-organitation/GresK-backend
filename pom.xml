@@ -38,7 +38,6 @@
 		<wiremock.version>3.13.0</wiremock.version>
 		<greenmail.version>2.1.3</greenmail.version>
 		<jacoco.version>0.8.12</jacoco.version>
-		<jacoco.check.skip>true</jacoco.check.skip>
 		<!-- Override del BOM de Boot 3.4: el docker-java de Testcontainers 1.20.x
 		     devuelve 400 contra los Docker Desktop recientes -->
 		<testcontainers.version>1.21.3</testcontainers.version>
@@ -455,7 +454,7 @@
 							<goal>report</goal>
 						</goals>
 					</execution>
-					<!-- Desactivado (jacoco.check.skip) hasta la última fase del refactor -->
+					<!-- Mínimos: 70 % de líneas en total y 80 % en cada paquete de domain y application -->
 					<execution>
 						<id>check</id>
 						<phase>verify</phase>
@@ -463,10 +462,24 @@
 							<goal>check</goal>
 						</goals>
 						<configuration>
-							<skip>${jacoco.check.skip}</skip>
 							<rules>
 								<rule>
 									<element>BUNDLE</element>
+									<limits>
+										<limit>
+											<counter>LINE</counter>
+											<minimum>0.70</minimum>
+										</limit>
+									</limits>
+								</rule>
+								<rule>
+									<element>PACKAGE</element>
+									<includes>
+										<include>com.gresk.**.domain</include>
+										<include>com.gresk.**.domain.**</include>
+										<include>com.gresk.**.application</include>
+										<include>com.gresk.**.application.**</include>
+									</includes>
 									<limits>
 										<limit>
 											<counter>LINE</counter>

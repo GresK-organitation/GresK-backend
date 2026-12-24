@@ -15,14 +15,6 @@ public record UserId(UUID value) {
         return new UserId(value);
     }
 
-    public static UserId from(String value) {
-        try {
-            return new UserId(UUID.fromString(value));
-        } catch (IllegalArgumentException e) {
-            throw new InvalidIdException("Invalid UUID format for UserId: " + value);
-        }
-    }
-
     @Override
     public String toString() {
         return value.toString();

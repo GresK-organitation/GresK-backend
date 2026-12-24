@@ -13,15 +13,4 @@ public record TicketId(UUID value) {
     public static TicketId generate() {
         return new TicketId(UUID.randomUUID());
     }
-
-    public static TicketId from(String value) {
-        if (value == null || value.isBlank()) {
-            throw new IllegalArgumentException("TicketId string must not be null or blank");
-        }
-        try {
-            return new TicketId(UUID.fromString(value));
-        } catch (IllegalArgumentException e) {
-            throw new IllegalArgumentException("Invalid TicketId format: " + value);
-        }
-    }
 }
