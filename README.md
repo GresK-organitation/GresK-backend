@@ -1,113 +1,115 @@
-# Gresk Backend
+# GresK · Backend
 
 [![CI](https://github.com/GresK-organitation/GresK-backend/actions/workflows/ci.yml/badge.svg?branch=dev)](https://github.com/GresK-organitation/GresK-backend/actions/workflows/ci.yml)
+[![Seguridad](https://github.com/GresK-organitation/GresK-backend/actions/workflows/security.yml/badge.svg?branch=dev)](https://github.com/GresK-organitation/GresK-backend/actions/workflows/security.yml)
+[![Cobertura mínima: 70 %](https://img.shields.io/badge/cobertura-%E2%89%A5%2070%20%25%20(la%20exige%20la%20CI)-black)](docs/testing.md#cobertura)
+[![Licencia: propietaria](https://img.shields.io/badge/licencia-propietaria-black)](LICENSE)
 
-API REST del proyecto Gresk, construida con Spring Boot 3, Java 21 y PostgreSQL 15.
+**GresK es la plataforma de la música en directo de Barcelona.** La promotora lleva cada concierto de principio a fin en un solo sitio: fechas, artistas, contratos,
+riders, correos, venta y cuentas. El público descubre artistas, compra su entrada, valora lo que ha visto y guarda su historia en directo.
 
----
+Este repositorio es la API. La web está en [GresK-frontend](https://github.com/GresK-organitation/GresK-frontend).
 
-## Requisitos
+| Producciones | Ficha de una producción |
+|---|---|
+| ![Lista de producciones con su etapa, ventas y lo que requiere atención](docs/images/producciones.webp) | ![Ficha de una producción en venta con sus etapas y el siguiente paso](docs/images/produccion.webp) |
+| **Correo clasificado** | **Explora, para el público** |
+| ![Bandeja de entrada con cada correo clasificado y vinculado a su producción](docs/images/emails.webp) | <img src="docs/images/explora.webp" alt="Pantalla Explora de la app con el artista del día" height="330"> |
 
-- [Docker](https://www.docker.com/products/docker-desktop) (incluye Docker Compose)
-- Java 21
-- Maven 3.9+
+<!-- [COMPLETAR] GIF o vídeo de un minuto: crear una producción, abrir la venta y validar una entrada. -->
 
----
+## Arranque
 
-## Levantar el entorno local
-
-### 1. Configurar variables de entorno
+Con [Docker](https://www.docker.com/products/docker-desktop) y Java 21:
 
 ```bash
 cp .env.example .env
 ```
 
-Rellena los valores. `.env.example` explica para qué sirve cada variable y cuáles son obligatorias.
-El `.env` **nunca** se sube al repositorio.
-
-### 2. Levantar la base de datos
-
 ```bash
 docker compose up -d
 ```
-
-| Servicio   | URL                   | Descripción             |
-|------------|-----------------------|-------------------------|
-| PostgreSQL | `localhost:5432`      | Base de datos principal |
-| pgAdmin    | http://localhost:5050 | Interfaz web de la BD   |
-
-Los puertos se cambian con `POSTGRES_PORT` y `PGADMIN_PORT`. pgAdmin espera a que PostgreSQL esté listo.
-
-### 3. Arrancar la aplicación
 
 ```bash
 SPRING_PROFILES_ACTIVE=dev ./mvnw spring-boot:run
 ```
 
-La aplicación lee el `.env` sola y Flyway crea el esquema en el primer arranque. Si tu base es anterior al 2026-12-24, no arrancará: sigue
-[`docs/database.md`](docs/database.md#bases-creadas-antes-de-la-consolidación). Swagger UI está en
-http://localhost:8080/swagger-ui.html.
+Los valores de ejemplo sirven para empezar. Flyway crea el esquema y carga unos datos de muestra.
 
----
+- **Swagger:** http://localhost:8080/swagger-ui.html, con la API separada en público, fan, promotora y admin.
+- **pgAdmin:** http://localhost:5050.
+- **Un administrador:** rellena `ADMIN_EMAIL` y `ADMIN_PASSWORD` en `.env` antes de arrancar. Hace falta para aprobar promotoras.
+- **Si el puerto 5432 está ocupado:** cambia `POSTGRES_PORT`.
+- **Si tu base es anterior al 2026-12-24,** no arrancará: [qué hacer](docs/database.md#bases-creadas-antes-de-la-consolidación).
 
-## Perfiles
+`docker compose down` para la base de datos; con `-v`, además, **borra los datos**.
 
-| Perfil | Uso | Particularidades |
-|--------|-----|------------------|
-| `dev`  | Local | Crea el administrador de `ADMIN_EMAIL`/`ADMIN_PASSWORD` y carga datos de ejemplo; Actuator expone `health,info,metrics,flyway` |
-| `prod` | Producción | Swagger UI y `/v3/api-docs` desactivados; Actuator solo expone `health` |
-| `test` | Tests de integración | PostgreSQL con Testcontainers |
+## Stack
 
-En todos, Hibernate no toca el esquema: `ddl-auto: validate` en los tres perfiles y cambios solo con migraciones Flyway ([`docs/database.md`](docs/database.md)).
+| | |
+|---|---|
+| Lenguaje y framework | Java 21, Spring Boot 3.4 (MVC, Security, Data JPA) |
+| Datos | PostgreSQL 15, Flyway |
+| Arquitectura | Monolito modular con Spring Modulith, hexagonal en cada módulo |
+| Integraciones | OpenFeign, Resilience4j, Spring AI (Claude y Ollama) |
+| Tests | JUnit 5, Testcontainers, WireMock, ArchUnit, JaCoCo |
+| API | OpenAPI con springdoc |
 
----
+## Documentación
 
-## Verificar los cambios
+**Para entenderlo en diez minutos:** [arquitectura](docs/architecture.md), [los 29 módulos](docs/modules.md) y [una funcionalidad de principio a fin](docs/features/compra-de-entrada.md).
+
+| Documento | Qué cuenta |
+|---|---|
+| [`docs/architecture.md`](docs/architecture.md) | Contexto, contenedores, capas y un ejemplo real |
+| [`docs/modules.md`](docs/modules.md) | Qué hace cada módulo, qué ofrece y a quién usa |
+| [`docs/features/`](docs/features/README.md) | 25 funcionalidades con su diagrama, endpoints, reglas y errores |
+| [`docs/domain-events.md`](docs/domain-events.md) | Eventos entre módulos y qué pasa si fallan |
+| [`docs/scheduled-jobs.md`](docs/scheduled-jobs.md) | Lo que se ejecuta solo |
+| [`docs/database.md`](docs/database.md) | Esquema, migraciones y datos de ejemplo |
+| [`docs/security.md`](docs/security.md) | Sesiones, roles, endpoints públicos, límites e IA |
+| [`docs/engineering/external-clients.md`](docs/engineering/external-clients.md) | Servicios externos: tiempos límite, reintentos y qué pasa si caen |
+| [`docs/testing.md`](docs/testing.md) | Tipos de test, cómo ejecutarlos y cobertura |
+| [`docs/deployment.md`](docs/deployment.md) | Entornos, variables, publicar y volver atrás |
+| [`docs/adr/`](docs/adr/README.md) | Decisiones de arquitectura y su porqué |
+| [`docs/engineering/`](docs/engineering/conventions.md) | Convenciones, [checklist de módulo](docs/engineering/module-checklist.md) y [plan de refactorización](docs/engineering/refactor-plan.md) |
+| [`CHANGELOG.md`](CHANGELOG.md) | Qué ha cambiado en cada versión |
+
+## Estructura
+
+```
+src/main/java/com/gresk/
+├── modules/        29 módulos de negocio, cada uno con su README
+│   └── ticket/     por ejemplo: api, domain, application, infrastructure
+└── shared/         lo común: seguridad, errores, almacenamiento, clientes externos
+src/main/resources/
+├── application*.yml   configuración por perfil: dev y prod
+└── db/                migraciones de Flyway y datos de ejemplo
+src/test/java/com/gresk/
+├── architecture/   reglas que vigilan el código y la documentación
+├── modules/        tests de cada módulo
+└── support/        base de los tests de integración y dobles
+docs/               la documentación de arriba
+scripts/            trasladar una base antigua y smoke test
+```
+
+## Qué es de verdad y qué no, todavía
+
+- **El pago es simulado:** no se cobra a nadie. Conectar una pasarela es escribir un adaptador.
+- **La firma de contratos** es subir el PDF firmado o marcarla a mano. No hay proveedor de firma electrónica.
+- **La logística de gira** solo tiene API: aún no hay pantallas.
+- **No existen** recuperar la contraseña, verificar el email ni borrar la cuenta.
+
+Lo que falta en cada módulo está al final de su README.
+
+## Contribuir
+
+[`CONTRIBUTING.md`](CONTRIBUTING.md) explica ramas, commits, cómo crear un módulo o una migración y qué se revisa. Antes de subir nada:
 
 ```bash
 ./mvnw -B verify
 ```
 
-Necesita Docker en marcha (Testcontainers), pero no un `.env`. Ejecuta:
+## Licencia
 
-- **Unitarios y de arquitectura** (`*Test`, Surefire). Solo estos: `./mvnw test`.
-- **Integración** (`*IT`, Failsafe): extienden `AbstractIntegrationTest`, con un PostgreSQL compartido y dobles de los
-  servicios externos.
-- **Cobertura** de ambos en `target/site/jacoco/index.html`.
-
-El build falla si se rompe una regla de arquitectura, si un módulo usa a otro sin declararlo ([`docs/modules`](docs/modules/README.md)) o si la
-cobertura baja del 70 % en total o del 80 % en algún paquete de `domain` o `application`.
-
-Para probar los flujos principales contra un servidor local hay un
-smoke test en `scripts/smoke_test.sh`.
-
----
-
-## Docker
-
-```bash
-docker build -t gresk-backend .
-```
-
-La imagen se ejecuta con un usuario sin privilegios y comprueba su estado en `/actuator/health/liveness`.
-
----
-
-## Parar el entorno
-
-```bash
-docker compose down        # Para los contenedores (los datos se conservan)
-docker compose down -v     # Para los contenedores Y borra los datos
-```
-
----
-
-## Documentación
-
-- `docs/engineering/conventions.md`: normas de código.
-- `docs/engineering/module-checklist.md`: cuándo un módulo está terminado.
-- `docs/engineering/refactor-plan.md`: estado del refactor.
-- `docs/database.md`: esquema, migraciones, datos de ejemplo y cómo recrear la base.
-- `docs/security.md`: sesiones, roles, endpoints públicos, límites e incidentes.
-- `docs/deployment.md`: dominios, variables y proxy en producción.
-- `docs/adr/`: decisiones de arquitectura.
+Propietaria. Todos los derechos reservados: ver [`LICENSE`](LICENSE).
