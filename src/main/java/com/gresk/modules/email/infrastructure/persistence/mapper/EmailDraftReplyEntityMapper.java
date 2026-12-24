@@ -10,35 +10,35 @@ import org.springframework.stereotype.Component;
 @Component
 public class EmailDraftReplyEntityMapper {
 
-    public EmailDraftReply toDomain(EmailDraftReplyEntity e) {
-        return EmailDraftReply.reconstitute(
-                EmailDraftReplyId.of(e.getId()),
-                EmailMessageId.of(e.getEmailId()),
-                PromoterId.of(e.getPromoterId()),
-                e.getDraftType(),
-                e.getSubject(),
-                e.getBody(),
-                e.getEditedBody(),
-                e.getStatus(),
-                e.getApprovedAt(),
-                e.getSentAt(),
-                e.getCreatedAt()
-        );
+    public EmailDraftReplyEntity toEntity(EmailDraftReply source) {
+        return EmailDraftReplyEntity.builder()
+                .id(source.getId().value())
+                .emailId(source.getEmailId().value())
+                .promoterId(source.getPromoterId().value())
+                .draftType(source.getDraftType())
+                .subject(source.getSubject())
+                .body(source.getBody())
+                .editedBody(source.getEditedBody())
+                .status(source.getStatus())
+                .approvedAt(source.getApprovedAt())
+                .sentAt(source.getSentAt())
+                .createdAt(source.getCreatedAt())
+                .build();
     }
 
-    public EmailDraftReplyEntity toEntity(EmailDraftReply d) {
-        return EmailDraftReplyEntity.builder()
-                .id(d.getId().value())
-                .emailId(d.getEmailId().value())
-                .promoterId(d.getPromoterId().value())
-                .draftType(d.getDraftType())
-                .subject(d.getSubject())
-                .body(d.getBody())
-                .editedBody(d.getEditedBody())
-                .status(d.getStatus())
-                .approvedAt(d.getApprovedAt())
-                .sentAt(d.getSentAt())
-                .createdAt(d.getCreatedAt())
+    public EmailDraftReply toDomain(EmailDraftReplyEntity entity) {
+        return EmailDraftReply.reconstitute()
+                .id(new EmailDraftReplyId(entity.getId()))
+                .emailId(new EmailMessageId(entity.getEmailId()))
+                .promoterId(PromoterId.of(entity.getPromoterId()))
+                .draftType(entity.getDraftType())
+                .subject(entity.getSubject())
+                .body(entity.getBody())
+                .editedBody(entity.getEditedBody())
+                .status(entity.getStatus())
+                .approvedAt(entity.getApprovedAt())
+                .sentAt(entity.getSentAt())
+                .createdAt(entity.getCreatedAt())
                 .build();
     }
 }

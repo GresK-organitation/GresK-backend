@@ -1,128 +1,70 @@
 package com.gresk.modules.email.domain.service;
 
-import com.gresk.modules.email.domain.model.ClassificationResult;
-import com.gresk.modules.email.domain.model.EmailClassification;
+import com.gresk.modules.email.EmailFixtures;
 import com.gresk.modules.email.domain.model.EmailMessage;
-import com.gresk.modules.email.domain.model.EventContext;
-import com.gresk.shared.domain.id.PromoterId;
+import com.gresk.modules.email.domain.model.valueobject.ClassificationResult;
+import com.gresk.modules.email.domain.model.valueobject.ClassificationSource;
+import com.gresk.modules.email.domain.model.valueobject.EmailClassification;
+import com.gresk.modules.email.domain.model.valueobject.EmailLink;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
-import java.time.Instant;
-import java.util.List;
 import java.util.UUID;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.assertj.core.api.Assertions.assertThat;
 
 class RuleBasedClassifierTest {
 
+    private static final double ENOUGH = 0.85;
+
     private final RuleBasedClassifier classifier = new RuleBasedClassifier();
 
-    @Test
-    void emailDeRider_seClasificaComoRiderConAltaConfianza() {
-        EmailMessage email = email("Rider técnico actualizado",
-                "Os adjunto el backline que necesitamos y la configuración de monitores.");
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "Rider técnico actualizado | Os adjunto el backline y los monitores.                | RIDER",
+            "Condiciones               | Os confirmo que el pago del honorario será por banco.  | CACHE",
+            "Propuesta                 | El caché sería de 1.800 EUR.                           | CACHE",
+            "Llegada                   | A las seis en la puerta                                | HORARIO",
+            "Para firmar               | Os paso el contrato                                    | CONTRATO",
+            "LIQUIDACION FINAL         | Adjunto                                                | LIQUIDACION",
+            "Factura 2026-014          | Pendiente de pago, vence el día 30.                    | FACTURA"})
+    void reconoceLosTiposHabitualesConSeguridad(String subject, String body, EmailClassification expected) {
+        ClassificationResult result = classifier.classify(EmailFixtures.received(subject, body));
 
-        ClassificationResult result = classifier.classify(email, EventContext.empty());
+        assertThat(result.classification()).isEqualTo(expected);
+        assertThat(result.source()).isEqualTo(ClassificationSource.RULES);
+        assertThat(result.meetsThreshold(ENOUGH)).isTrue();
+    }
 
-        assertEquals(EmailClassification.RIDER, result.classification());
-        assertTrue(result.confidence() >= 0.85);
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "Novedades | Os enviaré la factura de la producción | FACTURA",
+            "Novedades | Mañana os paso la liquidación          | LIQUIDACION"})
+    void loQueSoloSaleEnElCuerpoLoTieneQueConfirmarOtraCapa(String subject, String body, EmailClassification expected) {
+        ClassificationResult result = classifier.classify(EmailFixtures.received(subject, body));
+
+        assertThat(result.classification()).isEqualTo(expected);
+        assertThat(result.meetsThreshold(ENOUGH)).isFalse();
     }
 
     @Test
-    void emailDeCache_seClasificaComoCacheConAltaConfianza() {
-        EmailMessage email = email("Condiciones económicas",
-                "Os confirmo que el pago del honorario se hará por transferencia.");
-
-        ClassificationResult result = classifier.classify(email, EventContext.empty());
-
-        assertEquals(EmailClassification.CACHE, result.classification());
-        assertTrue(result.confidence() >= 0.85);
+    void sinTextoValeElNombreDelFichero() {
+        assertThat(classifier.classify(EmailFixtures.withFiles("(sin asunto)", "Liquidación_bar.xlsx")).classification()).isEqualTo(EmailClassification.LIQUIDACION);
     }
 
     @Test
-    void emailAmbiguo_devuelveBajaConfianzaParaDelegarEnLaSiguienteCapa() {
-        EmailMessage email = email("Hola",
-                "¿Qué tal todo? Nos vemos pronto por Madrid.");
-
-        ClassificationResult result = classifier.classify(email, EventContext.empty());
-
-        assertEquals(0.0, result.confidence());
+    void siNoSabeQueEsNoSeLoInventa() {
+        assertThat(classifier.classify(EmailFixtures.received("Hola", "Nos vemos pronto por Madrid")).confidence()).isZero();
+        assertThat(classifier.classify(EmailFixtures.received(null, null)).confidence()).isZero();
     }
 
     @Test
-    void hiloYaVinculadoAEvento_seClasificaComoContinuacionConConfianzaTotal() {
-        EmailMessage email = email("Cualquier asunto", "Cualquier cuerpo.");
-        EventContext ctx = EventContext.forThread(UUID.randomUUID(), "thread-1");
+    void unaConversacionYaAsignadaContinua() {
+        EmailMessage email = EmailFixtures.received("Cualquiera", "Cualquiera");
+        email.assignTo(EmailLink.toEvent(UUID.randomUUID()));
 
-        ClassificationResult result = classifier.classify(email, ctx);
-
-        assertEquals(EmailClassification.CONTINUATION, result.classification());
-        assertEquals(1.0, result.confidence());
-    }
-
-    @Test
-    void liquidacionEnElAsunto_seClasificaConAltaConfianzaAunqueElCuerpoSeaMinimo() {
-        EmailMessage email = email("Liquidación Rock en la Rambla", "Adjunto liquidación final del bar y taquilla.");
-
-        ClassificationResult result = classifier.classify(email, EventContext.empty());
-
-        assertEquals(EmailClassification.LIQUIDACION, result.classification());
-        assertTrue(result.confidence() >= 0.85);
-    }
-
-    @Test
-    void sinTildesNiMayusculasTambienReconoce() {
-        assertEquals(EmailClassification.LIQUIDACION,
-                classifier.classify(email("LIQUIDACION FINAL", ""), EventContext.empty()).classification());
-        assertEquals(EmailClassification.FACTURA,
-                classifier.classify(email("Factura 0042", "Os la paso"), EventContext.empty()).classification());
-        assertEquals(EmailClassification.FACTURA,
-                classifier.classify(email("Material backstage", "Adjunto albarán"), EventContext.empty()).classification());
-    }
-
-    @Test
-    void unEmailSinCuerpoSeClasificaPorElNombreDelAdjunto() {
-        EmailMessage email = email("(sin asunto)", "");
-        email.declareAttachmentNames(List.of("Liquidacion_bar_sala.xlsx"));
-
-        ClassificationResult result = classifier.classify(email, EventContext.empty());
-
-        assertEquals(EmailClassification.LIQUIDACION, result.classification());
-        assertTrue(result.confidence() >= 0.85);
-    }
-
-    @Test
-    void facturaSoloEnElCuerpoEsProbablePeroNoDefinitiva() {
-        EmailMessage email = email("Novedades", "Cuando podáis os enviaré la factura de la producción.");
-
-        ClassificationResult result = classifier.classify(email, EventContext.empty());
-
-        assertEquals(EmailClassification.FACTURA, result.classification());
-        assertTrue(result.confidence() < 0.85, "debe confirmarla otra capa");
-    }
-
-    @Test
-    void unaFacturaQueMencionaElPagoSigueSiendoFactura() {
-        EmailMessage email = email("Factura 2026-014", "Pendiente de pago, vence el día 30.");
-
-        assertEquals(EmailClassification.FACTURA, classifier.classify(email, EventContext.empty()).classification());
-    }
-
-    @Test
-    void laCachéConTildeSigueReconociendose() {
-        EmailMessage email = email("Propuesta", "El caché sería de 1.800 EUR.");
-
-        assertEquals(EmailClassification.CACHE, classifier.classify(email, EventContext.empty()).classification());
-    }
-
-    private EmailMessage email(String subject, String body) {
-        return EmailMessage.receive(
-                PromoterId.of(UUID.randomUUID()),
-                "msg-" + UUID.randomUUID(), "thread-1",
-                "promotor@sala.com", "Sala Apolo",
-                List.of("promotora@gresk.com"),
-                subject, body, null, null,
-                Instant.now());
+        assertThat(classifier.classify(email).classification()).isEqualTo(EmailClassification.CONTINUATION);
+        assertThat(classifier.classify(email).confidence()).isEqualTo(1.0);
     }
 }

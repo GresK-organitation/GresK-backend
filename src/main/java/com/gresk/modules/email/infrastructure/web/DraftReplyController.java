@@ -1,87 +1,98 @@
 package com.gresk.modules.email.infrastructure.web;
 
-import com.gresk.modules.email.infrastructure.web.mapper.EmailWebMapper;
 import com.gresk.modules.email.application.command.ApproveDraftReplyCommand;
-import com.gresk.modules.email.application.dto.DraftDetail;
-import com.gresk.modules.email.application.usecase.*;
-import com.gresk.modules.email.infrastructure.web.dto.*;
+import com.gresk.modules.email.application.port.in.ApproveDraftReplyUseCase;
+import com.gresk.modules.email.application.port.in.DiscardDraftUseCase;
+import com.gresk.modules.email.application.port.in.EditDraftUseCase;
+import com.gresk.modules.email.application.port.in.GetDraftUseCase;
+import com.gresk.modules.email.application.port.in.ListPendingDraftsUseCase;
+import com.gresk.modules.email.infrastructure.web.dto.ApproveDraftRequest;
+import com.gresk.modules.email.infrastructure.web.dto.DraftDetailResponse;
+import com.gresk.modules.email.infrastructure.web.dto.DraftReplyResponse;
+import com.gresk.modules.email.infrastructure.web.dto.EditDraftRequest;
+import com.gresk.modules.email.infrastructure.web.mapper.EmailWebMapper;
+import com.gresk.shared.domain.PageQuery;
+import com.gresk.shared.infrastructure.security.SecurityContextService;
+import com.gresk.shared.infrastructure.web.PageResponse;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.ResponseEntity;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
 
-import java.util.List;
 import java.util.UUID;
 
-/** Borradores de respuesta generados por IA, pendientes de revisión humana. */
-@Tag(name = "Draft Replies", description = "Revisión, edición, aprobación y envío de borradores")
 @RestController
 @RequestMapping("/api/v1/promoters/me/drafts")
 @RequiredArgsConstructor
 @PreAuthorize("hasRole('PROMOTER')")
+@Tag(name = "Borradores", description = "Respuestas que propone la IA. Ninguna se envía sin que la promotora la apruebe")
 public class DraftReplyController {
 
-    private final GetPendingDraftsUseCase  pendingDrafts;
-    private final GetDraftDetailUseCase    draftDetail;
-    private final EditDraftUseCase         editDraft;
+    private final ListPendingDraftsUseCase listPending;
+    private final GetDraftUseCase getDraft;
+    private final EditDraftUseCase editDraft;
     private final ApproveDraftReplyUseCase approveDraft;
-    private final DiscardDraftUseCase      discardDraft;
-    private final EmailWebMapper      mapper;
+    private final DiscardDraftUseCase discardDraft;
+    private final EmailWebMapper mapper;
+    private final SecurityContextService security;
 
-    @Operation(summary = "Borradores pendientes de revisión")
     @GetMapping
-    public ResponseEntity<List<DraftReplyResponse>> pending(@AuthenticationPrincipal String promoterId) {
-        return ResponseEntity.ok(pendingDrafts.execute(UUID.fromString(promoterId))
-                .stream().map(mapper::toResponse).toList());
+    @Operation(summary = "Los borradores por revisar", description = "El más reciente primero.")
+    @ApiResponse(responseCode = "200", description = "Una página de borradores")
+    public PageResponse<DraftReplyResponse> pending(@RequestParam(defaultValue = "0") int page,
+                                                    @Parameter(description = "Hasta 100") @RequestParam(defaultValue = "20") int size) {
+        return PageResponse.of(listPending.execute(security.currentUserId(), PageQuery.of(page, size)).map(mapper::toResponse));
     }
 
-    @Operation(summary = "Detalle de un borrador con el email original al que responde")
-    @ApiResponse(responseCode = "404", description = "Borrador no encontrado")
-    @ApiResponse(responseCode = "403", description = "El borrador pertenece a otro promotor")
     @GetMapping("/{draftId}")
-    public ResponseEntity<DraftDetailResponse> detail(@PathVariable UUID draftId,
-                                                      @AuthenticationPrincipal String promoterId) {
-        DraftDetail detail = draftDetail.execute(draftId, UUID.fromString(promoterId));
-        return ResponseEntity.ok(new DraftDetailResponse(
-                mapper.toResponse(detail.draft()),
-                mapper.toDetailResponse(detail.originalEmail())));
+    @Operation(summary = "Un borrador y el correo al que contesta")
+    @ApiResponse(responseCode = "200", description = "El borrador")
+    @ApiResponse(responseCode = "404", description = "No existe o es de otra promotora")
+    public DraftDetailResponse detail(@PathVariable UUID draftId) {
+        return mapper.toResponse(getDraft.execute(draftId, security.currentUserId()));
     }
 
-    @Operation(summary = "Editar el cuerpo de un borrador antes de aprobarlo")
-    @ApiResponse(responseCode = "409", description = "El borrador ya no está en PENDING_REVIEW")
     @PutMapping("/{draftId}")
-    public ResponseEntity<DraftReplyResponse> edit(@PathVariable UUID draftId,
-                                                   @RequestBody @Valid EditDraftRequest request,
-                                                   @AuthenticationPrincipal String promoterId) {
-        return ResponseEntity.ok(mapper.toResponse(
-                editDraft.execute(draftId, UUID.fromString(promoterId), request.body())));
+    @Operation(summary = "Cambiar el texto de un borrador")
+    @ApiResponse(responseCode = "200", description = "El borrador, cambiado")
+    @ApiResponse(responseCode = "404", description = "No existe o es de otra promotora")
+    @ApiResponse(responseCode = "409", description = "Ya se ha enviado o descartado")
+    public DraftReplyResponse edit(@PathVariable UUID draftId, @Valid @RequestBody EditDraftRequest request) {
+        return mapper.toResponse(editDraft.execute(draftId, security.currentUserId(), request.body()));
     }
 
-    @Operation(summary = "Aprobar un borrador y enviarlo al remitente original",
-            description = "Si el envío SMTP falla, la aprobación revierte y el "
-                    + "borrador permanece en PENDING_REVIEW.")
-    @ApiResponse(responseCode = "200", description = "Borrador aprobado y enviado")
-    @ApiResponse(responseCode = "409", description = "El borrador ya fue enviado o descartado")
     @PostMapping("/{draftId}/approve")
-    public ResponseEntity<DraftReplyResponse> approve(@PathVariable UUID draftId,
-                                                      @RequestBody(required = false) ApproveDraftRequest request,
-                                                      @AuthenticationPrincipal String promoterId) {
-        return ResponseEntity.ok(mapper.toResponse(approveDraft.execute(new ApproveDraftReplyCommand(
-                draftId, UUID.fromString(promoterId),
-                request != null ? request.editedBody() : null))));
+    @Operation(summary = "Aprobar un borrador y enviarlo", description = "Sale del Gmail de la promotora. Si Gmail no lo envía, el borrador sigue por revisar.")
+    @ApiResponse(responseCode = "200", description = "Enviado")
+    @ApiResponse(responseCode = "404", description = "No existe o es de otra promotora")
+    @ApiResponse(responseCode = "409", description = "Ya se ha enviado o descartado, o Gmail no está conectado")
+    @ApiResponse(responseCode = "502", description = "Gmail no lo ha enviado")
+    public DraftReplyResponse approve(@PathVariable UUID draftId, @Valid @RequestBody(required = false) ApproveDraftRequest request) {
+        return mapper.toResponse(approveDraft.execute(
+                new ApproveDraftReplyCommand(draftId, security.currentUserId(), request == null ? null : request.editedBody())));
     }
 
-    @Operation(summary = "Descartar un borrador pendiente")
-    @ApiResponse(responseCode = "409", description = "El borrador ya no está en PENDING_REVIEW")
     @DeleteMapping("/{draftId}")
-    public ResponseEntity<Void> discard(@PathVariable UUID draftId,
-                                        @AuthenticationPrincipal String promoterId) {
-        discardDraft.execute(draftId, UUID.fromString(promoterId));
-        return ResponseEntity.noContent().build();
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "Descartar un borrador")
+    @ApiResponse(responseCode = "204", description = "Descartado")
+    @ApiResponse(responseCode = "404", description = "No existe o es de otra promotora")
+    @ApiResponse(responseCode = "409", description = "Ya se ha enviado o descartado")
+    public void discard(@PathVariable UUID draftId) {
+        discardDraft.execute(draftId, security.currentUserId());
     }
 }

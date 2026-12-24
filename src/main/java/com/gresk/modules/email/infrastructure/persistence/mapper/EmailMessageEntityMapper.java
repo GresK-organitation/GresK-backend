@@ -1,99 +1,67 @@
 package com.gresk.modules.email.infrastructure.persistence.mapper;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.gresk.modules.email.domain.model.EmailMessage;
 import com.gresk.modules.email.domain.model.EmailMessageId;
+import com.gresk.modules.email.domain.model.valueobject.EmailContent;
+import com.gresk.modules.email.domain.model.valueobject.EmailLink;
 import com.gresk.modules.email.infrastructure.persistence.entity.EmailMessageEntity;
 import com.gresk.shared.domain.id.PromoterId;
-import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
-import java.util.List;
-
 @Component
-@RequiredArgsConstructor
 public class EmailMessageEntityMapper {
 
-    private final ObjectMapper objectMapper;
-
-    public EmailMessage toDomain(EmailMessageEntity e) {
-        EmailMessage message = EmailMessage.reconstitute(
-                EmailMessageId.of(e.getId()),
-                PromoterId.of(e.getPromoterId()),
-                e.getEventId(),
-                e.getExternalMessageId(),
-                e.getExternalThreadId(),
-                e.getFromAddress(),
-                e.getFromName(),
-                deserializeAddresses(e.getToAddressesJson()),
-                e.getSubject(),
-                e.getBodyText(),
-                e.getBodyHtml(),
-                e.getRawHeadersJson(),
-                e.getClassification(),
-                e.getClassificationConfidence(),
-                e.getProcessingStatus(),
-                e.getProcessingAttempts(),
-                e.getLastAttemptAt(),
-                e.getProcessedAt(),
-                e.getReceivedAt(),
-                e.getCreatedAt()
-        );
-        message.restoreLink(e.getShowId(), e.getLinkStatus());
-        message.restoreMeta(e.getDirection(), e.getLastError());
-        message.declareAttachmentNames(deserializeAddresses(e.getAttachmentNamesJson()));
-        return message;
-    }
-
-    public EmailMessageEntity toEntity(EmailMessage m) {
+    public EmailMessageEntity toEntity(EmailMessage source) {
         return EmailMessageEntity.builder()
-                .id(m.getId().value())
-                .promoterId(m.getPromoterId().value())
-                .eventId(m.getEventId())
-                .showId(m.getShowId())
-                .linkStatus(m.getLinkStatus())
-                .externalMessageId(m.getExternalMessageId())
-                .externalThreadId(m.getExternalThreadId())
-                .fromAddress(m.getFromAddress())
-                .fromName(m.getFromName())
-                .toAddressesJson(serializeAddresses(m.getToAddresses()))
-                .subject(m.getSubject())
-                .bodyText(m.getBodyText())
-                .bodyHtml(m.getBodyHtml())
-                .rawHeadersJson(m.getRawHeadersJson())
-                .classification(m.getClassification())
-                .classificationConfidence(m.getClassificationConfidence())
-                .processingStatus(m.getProcessingStatus())
-                .processingAttempts(m.getProcessingAttempts())
-                .lastAttemptAt(m.getLastAttemptAt())
-                .processedAt(m.getProcessedAt())
-                .direction(m.getDirection())
-                .lastError(m.getLastError())
-                .attachmentNamesJson(serializeAddresses(m.getAttachmentNames()))
-                .receivedAt(m.getReceivedAt())
-                .createdAt(m.getCreatedAt())
+                .id(source.getId().value())
+                .promoterId(source.getPromoterId().value())
+                .eventId(source.getLink().eventId())
+                .showId(source.getLink().showId())
+                .linkStatus(source.getLink().status())
+                .externalMessageId(source.getExternalMessageId())
+                .externalThreadId(source.getExternalThreadId())
+                .direction(source.getDirection())
+                .fromAddress(source.getContent().fromAddress())
+                .fromName(source.getContent().fromName())
+                .toAddresses(source.getContent().toAddresses())
+                .subject(source.getContent().subject())
+                .bodyText(source.getContent().bodyText())
+                .bodyHtml(source.getContent().bodyHtml())
+                .headers(source.getContent().headers())
+                .attachmentNames(source.getContent().attachmentNames())
+                .classification(source.getClassification())
+                .classificationConfidence(source.getClassificationConfidence())
+                .processingStatus(source.getProcessingStatus())
+                .processingAttempts(source.getProcessingAttempts())
+                .lastAttemptAt(source.getLastAttemptAt())
+                .nextAttemptAt(source.getNextAttemptAt())
+                .processedAt(source.getProcessedAt())
+                .lastError(source.getLastError())
+                .receivedAt(source.getReceivedAt())
+                .createdAt(source.getCreatedAt())
                 .build();
     }
 
-    // ── JSON helpers ──────────────────────────────────────────────────────────
-
-    private String serializeAddresses(List<String> addresses) {
-        if (addresses == null || addresses.isEmpty()) return null;
-        try {
-            return objectMapper.writeValueAsString(addresses);
-        } catch (JsonProcessingException e) {
-            return null;
-        }
-    }
-
-    private List<String> deserializeAddresses(String json) {
-        if (json == null || json.isBlank()) return List.of();
-        try {
-            return objectMapper.readValue(json, new TypeReference<>() {});
-        } catch (JsonProcessingException e) {
-            return List.of();
-        }
+    public EmailMessage toDomain(EmailMessageEntity entity) {
+        return EmailMessage.reconstitute()
+                .id(new EmailMessageId(entity.getId()))
+                .promoterId(PromoterId.of(entity.getPromoterId()))
+                .link(new EmailLink(entity.getLinkStatus(), entity.getShowId(), entity.getEventId()))
+                .content(new EmailContent(entity.getFromAddress(), entity.getFromName(), entity.getToAddresses(), entity.getSubject(),
+                        entity.getBodyText(), entity.getBodyHtml(), entity.getHeaders(), entity.getAttachmentNames()))
+                .externalMessageId(entity.getExternalMessageId())
+                .externalThreadId(entity.getExternalThreadId())
+                .direction(entity.getDirection())
+                .classification(entity.getClassification())
+                .classificationConfidence(entity.getClassificationConfidence())
+                .processingStatus(entity.getProcessingStatus())
+                .processingAttempts(entity.getProcessingAttempts())
+                .lastAttemptAt(entity.getLastAttemptAt())
+                .nextAttemptAt(entity.getNextAttemptAt())
+                .processedAt(entity.getProcessedAt())
+                .lastError(entity.getLastError())
+                .receivedAt(entity.getReceivedAt())
+                .createdAt(entity.getCreatedAt())
+                .build();
     }
 }

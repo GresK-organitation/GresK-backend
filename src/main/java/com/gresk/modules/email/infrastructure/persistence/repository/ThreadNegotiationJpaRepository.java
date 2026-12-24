@@ -1,25 +1,23 @@
 package com.gresk.modules.email.infrastructure.persistence.repository;
 
 import com.gresk.modules.email.infrastructure.persistence.entity.ThreadNegotiationEntity;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
 public interface ThreadNegotiationJpaRepository extends JpaRepository<ThreadNegotiationEntity, UUID> {
 
-    Optional<ThreadNegotiationEntity> findByPromoterIdAndThreadIdExternal(UUID promoterId, String threadIdExternal);
+    Optional<ThreadNegotiationEntity> findByPromoterIdAndThreadId(UUID promoterId, String threadId);
 
     @Query("""
-            select n from ThreadNegotiationEntity n
-             where n.promoterId = :promoterId
-               and n.threadIdExternal in (select m.externalThreadId from EmailMessageEntity m
-                                           where m.showId = :showId and m.promoterId = :promoterId
-                                             and m.externalThreadId is not null)
-             order by n.updatedAt desc
+            SELECT n FROM ThreadNegotiationEntity n
+            WHERE n.promoterId = :promoterId
+              AND n.threadId IN (SELECT m.externalThreadId FROM EmailMessageEntity m WHERE m.showId = :showId AND m.promoterId = :promoterId)
             """)
-    List<ThreadNegotiationEntity> findByShow(@Param("showId") UUID showId, @Param("promoterId") UUID promoterId);
+    Page<ThreadNegotiationEntity> findByShow(@Param("showId") UUID showId, @Param("promoterId") UUID promoterId, Pageable page);
 }

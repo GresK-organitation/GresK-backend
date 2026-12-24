@@ -1,39 +1,25 @@
 package com.gresk.modules.email.infrastructure.adapter.ai;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import com.gresk.modules.email.domain.model.ClassificationResult;
-import com.gresk.modules.email.domain.model.ClassificationSource;
 import com.gresk.modules.email.domain.model.EmailMessage;
-import com.gresk.modules.email.domain.model.EmailProcessingResult;
-import com.gresk.modules.email.domain.model.EmailProcessingResult.ExtractedEntity;
-import com.gresk.modules.email.domain.model.EventContext;
-import com.gresk.modules.email.domain.model.ExtractedEntityType;
+import com.gresk.modules.email.domain.model.valueobject.AiAnswer;
+import com.gresk.modules.email.domain.model.valueobject.ClassificationSource;
+import com.gresk.modules.email.domain.model.valueobject.EmailProcessingResult.ExtractedEntity;
+import com.gresk.modules.email.domain.model.valueobject.EmailProcessingResult;
+import com.gresk.modules.email.domain.model.valueobject.ExtractedEntityType;
 import com.gresk.modules.email.domain.port.out.AiEmailProcessorPort;
-import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
-import io.github.resilience4j.ratelimiter.annotation.RateLimiter;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.ai.anthropic.AnthropicChatModel;
-import org.springframework.ai.anthropic.AnthropicChatOptions;
-import org.springframework.ai.chat.messages.SystemMessage;
-import org.springframework.ai.chat.messages.UserMessage;
-import org.springframework.ai.chat.prompt.Prompt;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
-/**
- * Capa 3 del pipeline: procesamiento completo con Claude. Además de
- * clasificar, extrae entidades estructuradas y puede sugerir un borrador
- * de respuesta. Solo recibe los emails que las capas baratas no resolvieron.
- */
-@Slf4j
 @Component
 @RequiredArgsConstructor
 public class ClaudeEmailProcessorAdapter implements AiEmailProcessorPort {
 
-    private static final String SYSTEM_PROMPT = """
+    private static final String INSTRUCTIONS = """
             Eres el Email Intelligence Engine de GresK, una plataforma de gestión de eventos musicales.
             Tu función es analizar emails de producción de conciertos y extraer información estructurada.
 
@@ -91,70 +77,27 @@ public class ClaudeEmailProcessorAdapter implements AiEmailProcessorPort {
                Nunca para LIQUIDACION ni FACTURA: los importes los revisa siempre una persona.
             7. En LIQUIDACION y FACTURA marca requires_action: true en los importes y en las fechas de vencimiento.
             8. Si el email lista adjuntos, úsalos como pista de la clasificación aunque el cuerpo sea breve.
-            """;
 
-    private final AnthropicChatModel chatModel;
-    private final AiResponseParser   parser;
-    private final EmailAiProperties  properties;
+            """ + EmailPrompt.SAFETY;
 
-    /**
-     * Protegido con rate limiter y circuit breaker (instancia "claudeApi",
-     * configurada en application.yml) para acotar coste y fallos en cascada.
-     */
+    private final ClaudeAssistant claude;
+    private final AiJson json;
+
     @Override
-    @RateLimiter(name = "claudeApi")
-    @CircuitBreaker(name = "claudeApi")
-    public EmailProcessingResult process(EmailMessage message, EventContext context) {
-        try {
-            Prompt prompt = new Prompt(
-                    List.of(new SystemMessage(SYSTEM_PROMPT),
-                            new UserMessage(EmailPromptFormatter.format(message))),
-                    AnthropicChatOptions.builder()
-                            .model(properties.claudeModel())
-                            .maxTokens(2048)
-                            .temperature(0.0)
-                            .build()
-            );
-            String response = chatModel.call(prompt).getResult().getOutput().getText();
-            return toResult(parser.parse(response));
-
-        } catch (Exception e) {
-            // La capa 3 es la última: el fallo debe propagarse para que el
-            // email quede FAILED y se reintente
-            throw new IllegalStateException(
-                    "Claude processing failed for email " + message.getId(), e);
-        }
+    public AiAnswer<EmailProcessingResult> process(EmailMessage email) {
+        return claude.ask(INSTRUCTIONS, EmailPrompt.describe(email.getContent()), this::toResult);
     }
 
-    // Package-private para el test golden-file (parseo sin llamar a la API)
-    EmailProcessingResult toResult(JsonNode node) {
-        ClassificationResult classification = new ClassificationResult(
-                parser.classification(node),
-                parser.confidence(node),
-                ClassificationSource.CLAUDE
-        );
-
+    private EmailProcessingResult toResult(JsonNode answer) {
         List<ExtractedEntity> entities = new ArrayList<>();
-        for (JsonNode entity : node.path("entities")) {
-            ExtractedEntityType type = parser.entityType(entity.path("type").asText(""));
-            if (type == null) continue;
-            entities.add(new ExtractedEntity(
-                    type,
-                    entity.path("key").asText(null),
-                    entity.path("value").asText(""),
-                    null,
-                    Math.clamp(entity.path("confidence").asDouble(0.0), 0.0, 1.0),
-                    entity.path("source_snippet").asText(null),
-                    entity.path("requires_action").asBoolean(false)
-            ));
+        for (JsonNode entity : answer.path("entities")) {
+            String value = AiJson.text(entity, "value");
+            Optional<ExtractedEntityType> type = AiJson.oneOf(ExtractedEntityType.class, entity, "type");
+            if (value == null || type.isEmpty()) continue;
+            entities.add(new ExtractedEntity(type.get(), AiJson.text(entity, "key"), value, Math.clamp(entity.path("confidence").asDouble(0), 0.0, 1.0),
+                    AiJson.text(entity, "source_snippet"), entity.path("requires_action").asBoolean(false)));
         }
-
-        return new EmailProcessingResult(
-                classification,
-                entities,
-                parser.riderData(node),
-                node.path("suggested_reply_subject").asText(null),
-                node.path("suggested_reply_body").asText(null)
-        );
+        return new EmailProcessingResult(json.classification(answer, ClassificationSource.CLAUDE), entities, json.object(answer, "rider_data"),
+                AiJson.text(answer, "suggested_reply_subject"), AiJson.text(answer, "suggested_reply_body"));
     }
 }

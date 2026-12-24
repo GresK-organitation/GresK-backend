@@ -100,7 +100,21 @@ spring:
       api-key: ${ANTHROPIC_API_KEY:not-configured}
       chat:
         options:
-          model: claude-haiku-4-5-20251001
+          model: ${CLAUDE_MODEL:claude-haiku-4-5-20251001}
+    # Por defecto Spring AI insiste hasta 10 veces, durante minutos
+    retry:
+      max-attempts: 2
+      on-http-codes: 429
+      backoff:
+        initial-interval: 1s
+        multiplier: 2
+        max-interval: 5s
+
+  # Los modelos son lo único que usa este cliente HTTP. Redactar una respuesta larga puede llevar medio minuto.
+  http:
+    client:
+      connect-timeout: 3s
+      read-timeout: 60s
 
 # --- SECCIONES FUERA DE 'SPRING' ---
 
@@ -159,12 +173,16 @@ gresk:
   email:
     ai:
       confidence-threshold: 0.85
-      claude-model: claude-haiku-4-5-20251001
       max-attempts: 3
+      daily-tokens-per-promoter: ${AI_DAILY_TOKENS_PER_PROMOTER:300000}   # unos 100 correos con Claude
     gmail:
       client-id: ${GMAIL_CLIENT_ID:}
       client-secret: ${GMAIL_CLIENT_SECRET:}
       redirect-uri: ${APP_BASE_URL:http://localhost:8080}/api/v1/email/gmail/callback
+      api-url: https://gmail.googleapis.com/
+      token-url: https://oauth2.googleapis.com/token
+      connect-timeout: 3s
+      read-timeout: 20s
       pubsub-topic: ${GMAIL_PUBSUB_TOPIC:}
       pubsub-verification-token: ${GMAIL_PUBSUB_TOKEN:}
       # Con audiencia, el webhook exige el JWT que firma Google y el token compartido deja de valer
@@ -285,6 +303,17 @@ resilience4j:
         base-config: external
       outlook:
         base-config: external
+      gmail:
+        failure-rate-threshold: 50
+        minimum-number-of-calls: 5
+        sliding-window-size: 10
+        wait-duration-in-open-state: 60s
+        permitted-number-of-calls-in-half-open-state: 2
+        # Que una promotora retire el permiso no dice nada de la salud de Gmail
+        record-exceptions:
+          - com.gresk.modules.email.domain.exception.GmailUnavailableException
+        ignore-exceptions:
+          - com.gresk.modules.email.domain.exception.GmailHistoryExpiredException
       musicbrainz:
         base-config: external
         minimum-number-of-calls: 3
@@ -322,6 +351,15 @@ resilience4j:
         base-config: external
       outlook:
         base-config: external
+      gmail:
+        max-attempts: 3
+        wait-duration: 500ms
+        enable-exponential-backoff: true
+        exponential-backoff-multiplier: 2
+        retry-exceptions:
+          - com.gresk.modules.email.domain.exception.GmailUnavailableException
+        ignore-exceptions:
+          - com.gresk.modules.email.domain.exception.GmailHistoryExpiredException
       musicbrainz:
         base-config: external
         wait-duration: 1s

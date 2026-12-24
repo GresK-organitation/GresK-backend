@@ -52,6 +52,8 @@ gresk:
   agenda:
     google-calendar: { client-id: test, client-secret: test, webhook-url: "https://api.example.com/google" }
     outlook:         { client-id: test, client-secret: test, webhook-url: "https://api.example.com/outlook" }
+  email:
+    gmail: { client-id: test, client-secret: test, pubsub-topic: projects/test/topics/gmail, pubsub-verification-token: test-webhook-token }
   scheduling:
     enabled: false   # los tests lanzan los casos de uso a mano; un job a destiempo los haría inestables
   rate-limit:

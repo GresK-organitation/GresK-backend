@@ -1,131 +1,94 @@
 package com.gresk.modules.email.domain.model;
 
 import com.gresk.modules.email.domain.exception.InvalidDraftReplyStatusException;
+import com.gresk.modules.email.domain.model.valueobject.DraftReplyStatus;
+import com.gresk.modules.email.domain.model.valueobject.EmailClassification;
+import com.gresk.shared.domain.exception.ValidationException;
 import com.gresk.shared.domain.id.PromoterId;
+import lombok.Builder;
+import lombok.Getter;
 
 import java.time.Instant;
 
-/**
- * Borrador de respuesta generado por IA para un correo, pendiente de
- * revisión por la promotora antes de enviarse.
- */
+/** Respuesta que propone la IA. Nunca sale sola: la promotora la aprueba, la cambia o la descarta. */
+@Getter
 public final class EmailDraftReply {
 
     private final EmailDraftReplyId id;
-    private final EmailMessageId    emailId;
-    private final PromoterId        promoterId;
-    private final String            draftType;
-    private final Instant           createdAt;
-
-    private String           subject;
-    private String           body;
-    private String           editedBody;
+    private final EmailMessageId emailId;
+    private final PromoterId promoterId;
+    private final String draftType;
+    private final String subject;
+    private final String body;
+    private final Instant createdAt;
+    private String editedBody;
     private DraftReplyStatus status;
-    private Instant          approvedAt;
-    private Instant          sentAt;
+    private Instant approvedAt;
+    private Instant sentAt;
 
-    private EmailDraftReply(EmailDraftReplyId id, EmailMessageId emailId, PromoterId promoterId,
-                            String draftType, String subject, String body, String editedBody,
-                            DraftReplyStatus status, Instant approvedAt, Instant sentAt,
-                            Instant createdAt) {
-        this.id         = id;
-        this.emailId    = emailId;
+    @Builder(builderMethodName = "reconstitute", builderClassName = "Reconstitution")
+    private EmailDraftReply(EmailDraftReplyId id, EmailMessageId emailId, PromoterId promoterId, String draftType, String subject, String body,
+                            Instant createdAt, String editedBody, DraftReplyStatus status, Instant approvedAt, Instant sentAt) {
+        this.id = id;
+        this.emailId = emailId;
         this.promoterId = promoterId;
-        this.draftType  = draftType;
-        this.subject    = subject;
-        this.body       = body;
+        this.draftType = draftType;
+        this.subject = subject;
+        this.body = body;
+        this.createdAt = createdAt;
         this.editedBody = editedBody;
-        this.status     = status;
+        this.status = status;
         this.approvedAt = approvedAt;
-        this.sentAt     = sentAt;
-        this.createdAt  = createdAt;
+        this.sentAt = sentAt;
     }
 
-    // ── Factories ─────────────────────────────────────────────────────────────
-
-    public static EmailDraftReply create(EmailMessageId emailId, PromoterId promoterId,
-                                         String draftType, String subject, String body) {
-        return new EmailDraftReply(
-                EmailDraftReplyId.generate(), emailId, promoterId,
-                draftType, subject, body, null,
-                DraftReplyStatus.PENDING_REVIEW, null, null,
-                Instant.now()
-        );
+    public static EmailDraftReply propose(EmailMessage email, EmailClassification type, String subject, String body) {
+        return reconstitute().id(EmailDraftReplyId.generate()).emailId(email.getId()).promoterId(email.getPromoterId()).draftType(type.name())
+                .subject(subject).body(body).createdAt(Instant.now()).status(DraftReplyStatus.PENDING_REVIEW).build();
     }
 
-    public static EmailDraftReply reconstitute(
-            EmailDraftReplyId id, EmailMessageId emailId, PromoterId promoterId,
-            String draftType, String subject, String body, String editedBody,
-            DraftReplyStatus status, Instant approvedAt, Instant sentAt,
-            Instant createdAt) {
-        return new EmailDraftReply(id, emailId, promoterId, draftType, subject, body,
-                editedBody, status, approvedAt, sentAt, createdAt);
+    public void edit(String newBody) {
+        requireStatus(DraftReplyStatus.PENDING_REVIEW, "editar");
+        if (newBody == null || newBody.isBlank()) throw new ValidationException("INVALID_EMAIL_REPLY", "El mensaje no puede estar vacío");
+        editedBody = newBody;
     }
 
-    // ── Transiciones de estado ────────────────────────────────────────────────
-
-    /** La promotora aprueba el borrador, opcionalmente con su texto editado. */
-    public void approve(String editedBody) {
-        if (status != DraftReplyStatus.PENDING_REVIEW) {
-            throw new InvalidDraftReplyStatusException(
-                    "No se puede aprobar un borrador en estado " + status);
-        }
-        if (editedBody != null && !editedBody.isBlank()) {
-            this.editedBody = editedBody;
-        }
-        this.status     = DraftReplyStatus.APPROVED;
-        this.approvedAt = Instant.now();
+    /** Aprobado ya no se puede volver a aprobar: es lo que impide enviarlo dos veces. */
+    public void approve(String finalBody) {
+        requireStatus(DraftReplyStatus.PENDING_REVIEW, "aprobar");
+        if (finalBody != null && !finalBody.isBlank()) editedBody = finalBody;
+        status = DraftReplyStatus.APPROVED;
+        approvedAt = Instant.now();
     }
 
     public void markSent() {
-        if (status != DraftReplyStatus.APPROVED) {
-            throw new InvalidDraftReplyStatusException(
-                    "No se puede enviar un borrador en estado " + status);
-        }
-        this.status = DraftReplyStatus.SENT;
-        this.sentAt = Instant.now();
+        requireStatus(DraftReplyStatus.APPROVED, "enviar");
+        status = DraftReplyStatus.SENT;
+        sentAt = Instant.now();
+    }
+
+    /** No ha llegado a salir: vuelve a esperar a la promotora, con lo que hubiera escrito. */
+    public void returnToReview() {
+        requireStatus(DraftReplyStatus.APPROVED, "devolver a revisión");
+        status = DraftReplyStatus.PENDING_REVIEW;
+        approvedAt = null;
     }
 
     public void discard() {
-        if (status != DraftReplyStatus.PENDING_REVIEW) {
-            throw new InvalidDraftReplyStatusException(
-                    "No se puede descartar un borrador en estado " + status);
-        }
-        this.status = DraftReplyStatus.DISCARDED;
+        requireStatus(DraftReplyStatus.PENDING_REVIEW, "descartar");
+        status = DraftReplyStatus.DISCARDED;
     }
 
-    /** Edición del cuerpo por la promotora antes de aprobar. */
-    public void edit(String newBody) {
-        if (status != DraftReplyStatus.PENDING_REVIEW) {
-            throw new InvalidDraftReplyStatusException(
-                    "No se puede editar un borrador en estado " + status);
-        }
-        if (newBody == null || newBody.isBlank()) {
-            throw new IllegalArgumentException("Draft body must not be blank");
-        }
-        this.editedBody = newBody;
-    }
-
-    /** Cuerpo definitivo a enviar: el editado por la promotora si existe. */
+    /** Lo que se envía: el texto de la promotora si lo ha cambiado. */
     public String effectiveBody() {
         return editedBody != null && !editedBody.isBlank() ? editedBody : body;
     }
 
-    public boolean isOwnedBy(PromoterId promoterId) {
-        return this.promoterId.equals(promoterId);
+    public boolean isOwnedBy(PromoterId owner) {
+        return promoterId.equals(owner);
     }
 
-    // ── Getters ───────────────────────────────────────────────────────────────
-
-    public EmailDraftReplyId getId()        { return id; }
-    public EmailMessageId getEmailId()      { return emailId; }
-    public PromoterId getPromoterId()       { return promoterId; }
-    public String getDraftType()            { return draftType; }
-    public String getSubject()              { return subject; }
-    public String getBody()                 { return body; }
-    public String getEditedBody()           { return editedBody; }
-    public DraftReplyStatus getStatus()     { return status; }
-    public Instant getApprovedAt()          { return approvedAt; }
-    public Instant getSentAt()              { return sentAt; }
-    public Instant getCreatedAt()           { return createdAt; }
+    private void requireStatus(DraftReplyStatus required, String action) {
+        if (status != required) throw new InvalidDraftReplyStatusException("No se puede " + action + " este borrador: ya no está en ese paso.");
+    }
 }

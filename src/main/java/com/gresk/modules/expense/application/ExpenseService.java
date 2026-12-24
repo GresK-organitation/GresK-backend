@@ -3,7 +3,7 @@ package com.gresk.modules.expense.application;
 import com.gresk.shared.domain.exception.ValidationException;
 import com.gresk.modules.contract.api.ContractApi;
 import com.gresk.modules.email.api.AttachmentScreeningApi;
-import com.gresk.modules.email.application.usecase.GetAttachmentDownloadUrlUseCase;
+import com.gresk.modules.email.api.EmailAttachmentApi;
 import com.gresk.modules.expense.domain.exception.ExpenseNotFoundException;
 import com.gresk.modules.expense.domain.exception.ExpenseRuleException;
 import com.gresk.modules.expense.domain.model.*;
@@ -39,7 +39,7 @@ public class ExpenseService {
     private final ArtistPaymentApi                 artistPayments;
     private final FileStoragePort                  storage;
     private final AttachmentScreeningApi           screening;
-    private final GetAttachmentDownloadUrlUseCase  emailAttachmentUrl;
+    private final EmailAttachmentApi  emailAttachments;
     private final ContractApi                      contracts;
 
     /** Datos editables. {@code budgetPercentage} es sobre la taquilla; {@code actualAmount} null = sin factura todavía. */
@@ -217,7 +217,7 @@ public class ExpenseService {
         if (r.documentKey() != null) {
             return storage.signedDownloadUrl(r.documentKey(), r.documentName(), Duration.ofMinutes(5)).url();
         }
-        if (r.emailAttachmentId() != null) return emailAttachmentUrl.execute(r.emailAttachmentId(), promoterId).url();
+        if (r.emailAttachmentId() != null) return emailAttachments.downloadUrl(r.emailAttachmentId(), promoterId);
         throw new ExpenseNotFoundException("Este gasto no tiene factura adjunta.");
     }
 

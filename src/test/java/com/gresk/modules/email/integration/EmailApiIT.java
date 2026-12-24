@@ -59,16 +59,16 @@ class EmailApiIT extends AbstractIntegrationTest {
 
         call(get(ME + "/emails"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$", hasSize(2)))
-                .andExpect(jsonPath("$[0].subject").value("Reciente"))
-                .andExpect(jsonPath("$[0].fromAddress").value("sala@example.com"))
-                .andExpect(jsonPath("$[0].fromName").value("Sala Apolo"))
-                .andExpect(jsonPath("$[0].linkStatus").value("UNASSIGNED"))
-                .andExpect(jsonPath("$[0].threadIdExternal").value(thread))
-                .andExpect(jsonPath("$[0].processingStatus").value("DONE"))
-                .andExpect(jsonPath("$[0].classification").value("HORARIO"))
-                .andExpect(jsonPath("$[0].direction").value("INBOUND"))
-                .andExpect(jsonPath("$[0].bodyText").doesNotExist());
+                .andExpect(jsonPath("$.content", hasSize(2)))
+                .andExpect(jsonPath("$.content[0].subject").value("Reciente"))
+                .andExpect(jsonPath("$.content[0].fromAddress").value("sala@example.com"))
+                .andExpect(jsonPath("$.content[0].fromName").value("Sala Apolo"))
+                .andExpect(jsonPath("$.content[0].linkStatus").value("UNASSIGNED"))
+                .andExpect(jsonPath("$.content[0].threadIdExternal").value(thread))
+                .andExpect(jsonPath("$.content[0].processingStatus").value("DONE"))
+                .andExpect(jsonPath("$.content[0].classification").value("HORARIO"))
+                .andExpect(jsonPath("$.content[0].direction").value("INBOUND"))
+                .andExpect(jsonPath("$.content[0].bodyText").doesNotExist());
     }
 
     @Test
@@ -119,9 +119,9 @@ class EmailApiIT extends AbstractIntegrationTest {
 
         call(get(ME + "/emails/" + second + "/thread"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$", hasSize(2)))
-                .andExpect(jsonPath("$[0].subject").value("Alquiler"))
-                .andExpect(jsonPath("$[1].bodyText").value("Cuerpo de Re: Alquiler"));
+                .andExpect(jsonPath("$.content", hasSize(2)))
+                .andExpect(jsonPath("$.content[0].subject").value("Alquiler"))
+                .andExpect(jsonPath("$.content[1].bodyText").value("Cuerpo de Re: Alquiler"));
     }
 
     @Test
@@ -145,7 +145,7 @@ class EmailApiIT extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$.pendingDrafts").value(1));
         call(get(ME + "/events/" + event + "/emails"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].subject").value("Rider"));
+                .andExpect(jsonPath("$.content[0].subject").value("Rider"));
     }
 
     @Test
@@ -154,8 +154,8 @@ class EmailApiIT extends AbstractIntegrationTest {
 
         call(get(ME + "/drafts"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$", hasSize(1)))
-                .andExpect(jsonPath("$[0].status").value("PENDING_REVIEW"));
+                .andExpect(jsonPath("$.content", hasSize(1)))
+                .andExpect(jsonPath("$.content[0].status").value("PENDING_REVIEW"));
         call(get(ME + "/drafts/" + draft))
                 .andExpect(jsonPath("$.draft.body").value("Confirmado"))
                 .andExpect(jsonPath("$.originalEmail.subject").value("Caché"));
@@ -183,8 +183,8 @@ class EmailApiIT extends AbstractIntegrationTest {
                 .andReturn().getResponse().getContentAsString().replaceAll(".*?\"id\":\"([^\"]+)\".*", "$1");
 
         call(get(ME + "/events/" + event + "/rider/versions"))
-                .andExpect(jsonPath("$", hasSize(2)))
-                .andExpect(jsonPath("$[0].versionNumber").value(2));
+                .andExpect(jsonPath("$.content", hasSize(2)))
+                .andExpect(jsonPath("$.content[0].versionNumber").value(2));
         call(get(ME + "/events/" + event + "/rider/versions/" + second + "/diff")).andExpect(jsonPath("$.riderData.monitores").value(6));
         call(get(ME + "/events/" + event + "/rider/versions/" + UUID.randomUUID() + "/diff"))
                 .andExpect(status().isNotFound())
@@ -223,7 +223,7 @@ class EmailApiIT extends AbstractIntegrationTest {
     void loDeOtraPromotoraNoSeVe() throws Exception {
         email("Privado", 0);
 
-        mvc.perform(get(ME + "/emails").with(promoter(other))).andExpect(status().isOk()).andExpect(jsonPath("$", hasSize(0)));
+        mvc.perform(get(ME + "/emails").with(promoter(other))).andExpect(status().isOk()).andExpect(jsonPath("$.content", hasSize(0)));
         mvc.perform(get(ME + "/events/" + event + "/emails/summary").with(promoter(other))).andExpect(status().isNotFound());
         mvc.perform(get(ME + "/events/" + event + "/rider").with(promoter(other))).andExpect(status().isNotFound());
         mvc.perform(get(ME + "/shows/" + show + "/documents").with(promoter(other))).andExpect(status().isNotFound());

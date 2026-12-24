@@ -1,71 +1,73 @@
 package com.gresk.modules.email.domain.model;
 
+import com.gresk.modules.email.domain.model.valueobject.RiderDiff;
+import com.gresk.modules.email.domain.model.valueobject.RiderVersionSource;
+import com.gresk.shared.domain.exception.ValidationException;
+import lombok.Builder;
+import lombok.Getter;
+
 import java.time.Instant;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.UUID;
 
 /**
- * Versión de rider detectada para un evento, normalmente derivada de un
- * correo (source_email_id). El par (eventId, versionNumber) es único.
+ * Una versión del rider de un evento. La que escribe la promotora vale desde el principio; la que la IA saca de un correo es una propuesta y no
+ * es el rider del evento hasta que la promotora la confirma.
  */
+@Getter
 public final class EmailRiderVersion {
 
     private final EmailRiderVersionId id;
-    private final UUID                eventId;
-    private final int                 versionNumber;
-    private final EmailMessageId      sourceEmailId;
-    private final RiderVersionSource  createdBy;
-    private final Instant             createdAt;
+    private final UUID eventId;
+    private final int versionNumber;
+    private final EmailMessageId sourceEmailId;
+    private final Map<String, Object> riderData;
+    /** Qué cambia respecto a la versión anterior; null en la primera. */
+    private final RiderDiff diffFromPrevious;
+    private final RiderVersionSource createdBy;
+    private final String notes;
+    private final Instant createdAt;
+    private Instant confirmedAt;
 
-    private String riderDataJson;
-    private String diffFromPrevJson;
-    private String notes;
-
-    private EmailRiderVersion(EmailRiderVersionId id, UUID eventId, int versionNumber,
-                              EmailMessageId sourceEmailId, String riderDataJson,
-                              String diffFromPrevJson, RiderVersionSource createdBy,
-                              String notes, Instant createdAt) {
-        this.id               = id;
-        this.eventId          = eventId;
-        this.versionNumber    = versionNumber;
-        this.sourceEmailId    = sourceEmailId;
-        this.riderDataJson    = riderDataJson;
-        this.diffFromPrevJson = diffFromPrevJson;
-        this.createdBy        = createdBy;
-        this.notes            = notes;
-        this.createdAt        = createdAt;
+    @Builder(builderMethodName = "reconstitute", builderClassName = "Reconstitution")
+    private EmailRiderVersion(EmailRiderVersionId id, UUID eventId, int versionNumber, EmailMessageId sourceEmailId, Map<String, Object> riderData,
+                              RiderDiff diffFromPrevious, RiderVersionSource createdBy, String notes, Instant createdAt, Instant confirmedAt) {
+        this.id = id;
+        this.eventId = eventId;
+        this.versionNumber = versionNumber;
+        this.sourceEmailId = sourceEmailId;
+        this.riderData = Collections.unmodifiableMap(new LinkedHashMap<>(riderData));
+        this.diffFromPrevious = diffFromPrevious;
+        this.createdBy = createdBy;
+        this.notes = notes;
+        this.createdAt = createdAt;
+        this.confirmedAt = confirmedAt;
     }
 
-    // ── Factories ─────────────────────────────────────────────────────────────
-
-    public static EmailRiderVersion create(UUID eventId, int versionNumber,
-                                           EmailMessageId sourceEmailId, String riderDataJson,
-                                           String diffFromPrevJson, RiderVersionSource createdBy,
-                                           String notes) {
-        return new EmailRiderVersion(
-                EmailRiderVersionId.generate(), eventId, versionNumber,
-                sourceEmailId, riderDataJson, diffFromPrevJson,
-                createdBy, notes, Instant.now()
-        );
+    /** @param previous la última versión del evento, confirmada o no; null si es la primera */
+    public static EmailRiderVersion proposedByAi(UUID eventId, EmailRiderVersion previous, Map<String, Object> riderData, EmailMessageId sourceEmailId) {
+        return next(eventId, previous, riderData).createdBy(RiderVersionSource.AI).sourceEmailId(sourceEmailId).build();
     }
 
-    public static EmailRiderVersion reconstitute(
-            EmailRiderVersionId id, UUID eventId, int versionNumber,
-            EmailMessageId sourceEmailId, String riderDataJson,
-            String diffFromPrevJson, RiderVersionSource createdBy,
-            String notes, Instant createdAt) {
-        return new EmailRiderVersion(id, eventId, versionNumber, sourceEmailId,
-                riderDataJson, diffFromPrevJson, createdBy, notes, createdAt);
+    public static EmailRiderVersion writtenByPromoter(UUID eventId, EmailRiderVersion previous, Map<String, Object> riderData, String notes) {
+        if (riderData == null || riderData.isEmpty()) throw new ValidationException("INVALID_RIDER_DATA", "El rider no puede estar vacío");
+        return next(eventId, previous, riderData).createdBy(RiderVersionSource.MANUAL).notes(notes).confirmedAt(Instant.now()).build();
     }
 
-    // ── Getters ───────────────────────────────────────────────────────────────
+    private static Reconstitution next(UUID eventId, EmailRiderVersion previous, Map<String, Object> riderData) {
+        return reconstitute().id(EmailRiderVersionId.generate()).eventId(eventId).riderData(riderData).createdAt(Instant.now())
+                .versionNumber(previous == null ? 1 : previous.versionNumber + 1)
+                .diffFromPrevious(previous == null ? null : RiderDiff.between(previous.riderData, riderData));
+    }
 
-    public EmailRiderVersionId getId()         { return id; }
-    public UUID getEventId()                   { return eventId; }
-    public int getVersionNumber()              { return versionNumber; }
-    public EmailMessageId getSourceEmailId()   { return sourceEmailId; }
-    public String getRiderDataJson()           { return riderDataJson; }
-    public String getDiffFromPrevJson()        { return diffFromPrevJson; }
-    public RiderVersionSource getCreatedBy()   { return createdBy; }
-    public String getNotes()                   { return notes; }
-    public Instant getCreatedAt()              { return createdAt; }
+    /** Confirmarla dos veces no cambia nada. */
+    public void confirm() {
+        if (confirmedAt == null) confirmedAt = Instant.now();
+    }
+
+    public boolean isConfirmed() {
+        return confirmedAt != null;
+    }
 }

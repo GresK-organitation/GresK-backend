@@ -1,6 +1,6 @@
 package com.gresk.modules.email.infrastructure.web.dto;
 
-import com.gresk.modules.email.domain.model.AttachmentKind;
+import com.gresk.modules.email.domain.model.valueobject.AttachmentKind;
 import jakarta.validation.constraints.NotNull;
 
 /** ACCEPT valida el documento (opcionalmente corrigiendo su tipo); REJECT lo descarta. */

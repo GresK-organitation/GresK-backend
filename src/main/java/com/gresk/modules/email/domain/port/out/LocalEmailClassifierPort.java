@@ -1,13 +1,13 @@
 package com.gresk.modules.email.domain.port.out;
 
-import com.gresk.modules.email.domain.model.ClassificationResult;
 import com.gresk.modules.email.domain.model.EmailMessage;
-import com.gresk.modules.email.domain.model.EventContext;
+import com.gresk.modules.email.domain.model.valueobject.ClassificationResult;
 
-/**
- * Capa 2 del pipeline híbrido: clasificador con modelo local (Ollama).
- * Coste 0; si no alcanza el umbral de confianza se delega en la capa 3.
- */
+import java.util.Optional;
+
+/** Modelo local (Ollama): solo clasifica y no cuesta nada. */
 public interface LocalEmailClassifierPort {
-    ClassificationResult classify(EmailMessage message, EventContext context);
+
+    /** Vacío si el modelo no está disponible o no se entiende lo que dice: no es un error, se pasa a la capa siguiente. */
+    Optional<ClassificationResult> classify(EmailMessage email);
 }

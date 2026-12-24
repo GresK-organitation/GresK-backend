@@ -1,34 +1,36 @@
 package com.gresk.modules.email.domain.port.out;
 
-import com.gresk.shared.domain.id.PromoterId;
+import com.gresk.modules.email.domain.exception.EmailSendFailedException;
+import com.gresk.modules.email.domain.exception.GmailNotConnectedException;
+import com.gresk.modules.email.domain.model.valueobject.GmailTokens;
+import com.gresk.shared.domain.FileUpload;
 
 import java.util.List;
 
-/**
- * Envío de correos salientes desde el buzón de Gmail de la promotora, dentro del hilo original
- * cuando se trata de una respuesta.
- */
+/** Envía desde el Gmail de una promotora. */
 public interface EmailSenderPort {
 
-    SentEmail send(OutgoingEmail email);
+    /**
+     * Llama a Gmail: fuera de una transacción. No se reintenta, para no enviarlo dos veces.
+     *
+     * @throws GmailNotConnectedException si el permiso ya no deja enviar
+     * @throws EmailSendFailedException   si Gmail no lo acepta o no contesta
+     */
+    SentEmail send(GmailTokens tokens, String from, OutgoingEmail email);
 
     /**
-     * @param inReplyToMessageId cabecera Message-ID RFC 5322 del correo al que se responde (puede ser null)
-     * @param references         cabecera References del correo original (puede ser null)
-     * @param threadId           hilo de Gmail en el que debe quedar el mensaje (puede ser null)
-     * @param attachments        ficheros ya revisados (vacío si no hay)
+     * @param threadId           hilo de Gmail en el que tiene que quedar; null si es un correo nuevo
+     * @param inReplyToMessageId cabecera {@code Message-ID} del correo al que se contesta; puede ser null
+     * @param references         cabecera {@code References} de ese correo; puede ser null
      */
-    record OutgoingEmail(PromoterId promoterId, String to, String subject, String body,
-                         String threadId, String inReplyToMessageId, String references,
-                         List<OutgoingAttachment> attachments) {
+    record OutgoingEmail(String to, String subject, String body, String threadId, String inReplyToMessageId, String references,
+                         List<FileUpload> attachments) {
+
         public OutgoingEmail {
-            attachments = attachments != null ? List.copyOf(attachments) : List.of();
+            attachments = List.copyOf(attachments);
         }
     }
 
-    record OutgoingAttachment(String filename, String mimeType, byte[] content) {}
-
-    /** Identificadores que Gmail asignó al mensaje enviado, más el remitente real usado. */
-    record SentEmail(String externalMessageId, String externalThreadId,
-                     String fromAddress, String messageIdHeader) {}
+    /** Lo que Gmail ha asignado al mensaje. */
+    record SentEmail(String externalMessageId, String externalThreadId, String messageIdHeader) {}
 }

@@ -34,6 +34,8 @@ class ContractRiderAccessIT extends AbstractIntegrationTest {
 
     @Autowired
     private com.gresk.modules.email.domain.port.out.EmailSenderPort emailSender;
+    @Autowired
+    private com.gresk.modules.email.domain.port.out.GmailAccountRepository gmailAccounts;
     @org.springframework.test.context.bean.override.mockito.MockitoBean
     private com.gresk.shared.domain.port.out.FileStoragePort fileStorage;
     @Autowired private ObjectMapper objectMapper;
@@ -419,9 +421,11 @@ class ContractRiderAccessIT extends AbstractIntegrationTest {
         send(post(base + "/email"), OWNER, body.replace("manager@test.com", "a@b.com, c@d.com"), 400);
         send(post(base + "/email"), OWNER, body.replace("true", "false"), 422);
         send(post(base + "/email"), OTHER, body, 404);
+        gmailAccounts.save(com.gresk.modules.email.domain.model.GmailAccount.connect(com.gresk.shared.domain.id.PromoterId.of(OWNER), "promo@example.com",
+                new com.gresk.modules.email.domain.model.valueobject.GmailTokens("a", "r", java.time.Instant.now().plusSeconds(3600)), 1L));
 
-        org.mockito.Mockito.when(emailSender.send(org.mockito.ArgumentMatchers.any()))
-                .thenThrow(new com.gresk.modules.email.domain.exception.GmailNotConnectedException("Conecta tu Gmail"));
+        org.mockito.Mockito.when(emailSender.send(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any()))
+                .thenThrow(com.gresk.modules.email.domain.exception.GmailNotConnectedException.authorizationLost());
         send(post(base + "/email"), OWNER, body, 409);
         assertThat(json(get(base), OWNER).get("status").asText()).isEqualTo("DRAFT");
         // El enlace se crea antes de escribir el correo; sin enviar, no enseña nada.
@@ -431,7 +435,7 @@ class ContractRiderAccessIT extends AbstractIntegrationTest {
         org.mockito.Mockito.reset(emailSender);
         send(post(base + "/email"), OWNER, body, 200);
         var sent = org.mockito.ArgumentCaptor.forClass(com.gresk.modules.email.domain.port.out.EmailSenderPort.OutgoingEmail.class);
-        org.mockito.Mockito.verify(emailSender).send(sent.capture());
+        org.mockito.Mockito.verify(emailSender).send(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.eq("promo@example.com"), sent.capture());
         assertThat(sent.getValue().to()).isEqualTo("manager@test.com");
         assertThat(sent.getValue().attachments()).hasSize(1);
         assertThat(sent.getValue().body()).startsWith("Hola").contains("/contracts/public/");
@@ -442,7 +446,7 @@ class ContractRiderAccessIT extends AbstractIntegrationTest {
         send(post("/api/v1/riders/" + rider + "/email"), OTHER, body, 404);
         send(post("/api/v1/riders/" + rider + "/email"), OWNER, body, 204);
         var riderMail = org.mockito.ArgumentCaptor.forClass(com.gresk.modules.email.domain.port.out.EmailSenderPort.OutgoingEmail.class);
-        org.mockito.Mockito.verify(emailSender).send(riderMail.capture());
+        org.mockito.Mockito.verify(emailSender).send(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any(), riderMail.capture());
         assertThat(riderMail.getValue().body()).contains("/riders/public/").contains("?riderId=" + rider);
     }
 

@@ -1,96 +1,64 @@
 package com.gresk.modules.email.domain.service;
 
-import com.gresk.modules.email.domain.model.ClassificationResult;
-import com.gresk.modules.email.domain.model.EmailClassification;
 import com.gresk.modules.email.domain.model.EmailMessage;
-import com.gresk.modules.email.domain.model.EventContext;
+import com.gresk.modules.email.domain.model.valueobject.ClassificationResult;
+import com.gresk.modules.email.domain.model.valueobject.ClassificationSource;
+import com.gresk.modules.email.domain.model.valueobject.EmailClassification;
+import com.gresk.modules.email.domain.model.valueobject.EmailContent;
 
 import java.text.Normalizer;
+import java.util.Arrays;
 import java.util.Locale;
 
 /**
- * Capa 1 del pipeline híbrido: señales deterministas, coste 0.
- * Si ninguna regla alcanza confianza suficiente devuelve un resultado
- * neutro y el pipeline delega en la capa 2 (Ollama).
+ * La primera capa: palabras que delatan de qué va un correo. No cuesta nada. Si ninguna basta, deciden las siguientes.
  *
- * <p>El texto se compara sin tildes ni mayúsculas, así que los patrones van sin tildes.
- * Liquidaciones y facturas se reconocen por el asunto o por el nombre de un adjunto (señal fuerte,
- * sirve aunque el cuerpo esté vacío); si solo aparecen en el cuerpo la confianza queda por debajo del
- * umbral y deciden las capas siguientes, porque en el cuerpo la palabra puede ser incidental.
+ * <p>El texto se compara sin tildes ni mayúsculas. Las liquidaciones y las facturas se reconocen por el asunto o por el nombre de un fichero,
+ * aunque el cuerpo esté vacío; si solo aparecen en el cuerpo pueden estar ahí de paso, y la seguridad se queda corta a propósito para que lo
+ * confirme otra capa.
  */
 public class RuleBasedClassifier {
 
-    /** Confianza de una pista fuerte (asunto o nombre de adjunto) y de una débil (solo el cuerpo). */
     private static final double STRONG = 0.92;
-    private static final double WEAK   = 0.80;
+    private static final double FAIR = 0.90;
+    private static final double WEAK = 0.80;
 
-    private static final String[] LIQUIDACION = {
-            "liquidacion", "settlement", "cierre de taquilla", "cierre de caja", "recaudacion"};
+    private static final String[] LIQUIDACION = {"liquidacion", "settlement", "cierre de taquilla", "cierre de caja", "recaudacion"};
     private static final String[] FACTURA = {"factura", "invoice", "albaran"};
+    private static final String[] RIDER = {"rider", "backline", "pa system", "monitor", "soundcheck"};
+    private static final String[] CACHE = {"cache", "honorario", "pago", "transferencia"};
+    private static final String[] HORARIO = {"horario", "llegada", "prueba de sonido", "set time"};
+    private static final String[] CONTRATO = {"contrato", "firma", "clausula"};
 
-    public ClassificationResult classify(EmailMessage msg, EventContext ctx) {
+    public ClassificationResult classify(EmailMessage email) {
+        // La conversación ya está en una producción o un evento: es su continuación
+        if (email.isInThread() && email.getLink().isLinked()) return result(EmailClassification.CONTINUATION, 1.0);
 
-        // Hilo ya vinculado a un evento conocido → continuación de conversación
-        if (ctx != null && ctx.hasActiveThread(msg.getExternalThreadId())) {
-            return ClassificationResult.of(EmailClassification.CONTINUATION, 1.0);
-        }
+        EmailContent content = email.getContent();
+        String title = normalize(content.subject()) + " " + normalize(String.join(" ", content.attachmentNames()));
+        String body = normalize(content.bodyText());
+        String text = normalize(content.subject()) + "\n" + body;
 
-        String subject     = normalize(msg.getSubject());
-        String body        = normalize(msg.getBodyText());
-        String attachments = normalize(String.join(" ", msg.getAttachmentNames()));
-        String strongText  = subject + " " + attachments;
-
-        // Documentos económicos con pista fuerte: asunto o nombre del adjunto
-        if (containsAny(strongText, LIQUIDACION)) {
-            return ClassificationResult.of(EmailClassification.LIQUIDACION, STRONG);
-        }
-        if (containsAny(strongText, FACTURA)) {
-            return ClassificationResult.of(EmailClassification.FACTURA, STRONG);
-        }
-
-        // Patrones de rider
-        if (matches(subject, body, "rider", "backline", "pa system", "monitor", "soundcheck")) {
-            return ClassificationResult.of(EmailClassification.RIDER, 0.92);
-        }
-        // Patrones de caché
-        if (matches(subject, body, "cache", "honorario", "pago", "transferencia")) {
-            return ClassificationResult.of(EmailClassification.CACHE, 0.92);
-        }
-        // Patrones de horario
-        if (matches(subject, body, "horario", "llegada", "prueba de sonido", "set time")) {
-            return ClassificationResult.of(EmailClassification.HORARIO, 0.90);
-        }
-        // Patrones de contrato
-        if (matches(subject, body, "contrato", "firma", "clausula")) {
-            return ClassificationResult.of(EmailClassification.CONTRATO, 0.90);
-        }
-
-        // Liquidación o factura mencionada solo en el cuerpo: probable, pero que lo confirme otra capa
-        if (containsAny(body, LIQUIDACION)) {
-            return ClassificationResult.of(EmailClassification.LIQUIDACION, WEAK);
-        }
-        if (containsAny(body, FACTURA)) {
-            return ClassificationResult.of(EmailClassification.FACTURA, WEAK);
-        }
-
-        return ClassificationResult.lowConfidence(); // pasa a capa 2
+        if (containsAny(title, LIQUIDACION)) return result(EmailClassification.LIQUIDACION, STRONG);
+        if (containsAny(title, FACTURA)) return result(EmailClassification.FACTURA, STRONG);
+        if (containsAny(text, RIDER)) return result(EmailClassification.RIDER, STRONG);
+        if (containsAny(text, CACHE)) return result(EmailClassification.CACHE, STRONG);
+        if (containsAny(text, HORARIO)) return result(EmailClassification.HORARIO, FAIR);
+        if (containsAny(text, CONTRATO)) return result(EmailClassification.CONTRATO, FAIR);
+        if (containsAny(body, LIQUIDACION)) return result(EmailClassification.LIQUIDACION, WEAK);
+        if (containsAny(body, FACTURA)) return result(EmailClassification.FACTURA, WEAK);
+        return ClassificationResult.unknown(ClassificationSource.RULES);
     }
 
-    private boolean matches(String subject, String body, String... patterns) {
-        return containsAny(subject, patterns) || containsAny(body, patterns);
+    private static ClassificationResult result(EmailClassification classification, double confidence) {
+        return new ClassificationResult(classification, confidence, ClassificationSource.RULES);
     }
 
     private static boolean containsAny(String text, String... patterns) {
-        for (String pattern : patterns) {
-            if (text.contains(pattern)) return true;
-        }
-        return false;
+        return Arrays.stream(patterns).anyMatch(text::contains);
     }
 
     private static String normalize(String text) {
-        if (text == null) return "";
-        return Normalizer.normalize(text, Normalizer.Form.NFD)
-                .replaceAll("\\p{M}", "")
-                .toLowerCase(Locale.ROOT);
+        return text == null ? "" : Normalizer.normalize(text, Normalizer.Form.NFD).replaceAll("\\p{M}", "").toLowerCase(Locale.ROOT);
     }
 }

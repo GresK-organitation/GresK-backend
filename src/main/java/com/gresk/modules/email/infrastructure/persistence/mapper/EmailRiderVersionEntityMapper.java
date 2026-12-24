@@ -9,31 +9,33 @@ import org.springframework.stereotype.Component;
 @Component
 public class EmailRiderVersionEntityMapper {
 
-    public EmailRiderVersion toDomain(EmailRiderVersionEntity e) {
-        return EmailRiderVersion.reconstitute(
-                EmailRiderVersionId.of(e.getId()),
-                e.getEventId(),
-                e.getVersionNumber(),
-                e.getSourceEmailId() != null ? EmailMessageId.of(e.getSourceEmailId()) : null,
-                e.getRiderDataJson(),
-                e.getDiffFromPrevJson(),
-                e.getCreatedBy(),
-                e.getNotes(),
-                e.getCreatedAt()
-        );
+    public EmailRiderVersionEntity toEntity(EmailRiderVersion source) {
+        return EmailRiderVersionEntity.builder()
+                .id(source.getId().value())
+                .eventId(source.getEventId())
+                .versionNumber(source.getVersionNumber())
+                .sourceEmailId(source.getSourceEmailId() == null ? null : source.getSourceEmailId().value())
+                .riderData(source.getRiderData())
+                .diffFromPrevious(source.getDiffFromPrevious())
+                .createdBy(source.getCreatedBy())
+                .notes(source.getNotes())
+                .createdAt(source.getCreatedAt())
+                .confirmedAt(source.getConfirmedAt())
+                .build();
     }
 
-    public EmailRiderVersionEntity toEntity(EmailRiderVersion v) {
-        return EmailRiderVersionEntity.builder()
-                .id(v.getId().value())
-                .eventId(v.getEventId())
-                .versionNumber(v.getVersionNumber())
-                .sourceEmailId(v.getSourceEmailId() != null ? v.getSourceEmailId().value() : null)
-                .riderDataJson(v.getRiderDataJson())
-                .diffFromPrevJson(v.getDiffFromPrevJson())
-                .createdBy(v.getCreatedBy())
-                .notes(v.getNotes())
-                .createdAt(v.getCreatedAt())
+    public EmailRiderVersion toDomain(EmailRiderVersionEntity entity) {
+        return EmailRiderVersion.reconstitute()
+                .id(new EmailRiderVersionId(entity.getId()))
+                .eventId(entity.getEventId())
+                .versionNumber(entity.getVersionNumber())
+                .sourceEmailId(entity.getSourceEmailId() == null ? null : new EmailMessageId(entity.getSourceEmailId()))
+                .riderData(entity.getRiderData())
+                .diffFromPrevious(entity.getDiffFromPrevious())
+                .createdBy(entity.getCreatedBy())
+                .notes(entity.getNotes())
+                .createdAt(entity.getCreatedAt())
+                .confirmedAt(entity.getConfirmedAt())
                 .build();
     }
 }

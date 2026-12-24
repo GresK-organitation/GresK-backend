@@ -10,29 +10,41 @@ import org.springframework.stereotype.Component;
 @Component
 public class EmailAttachmentEntityMapper {
 
-    public EmailAttachment toDomain(EmailAttachmentEntity e) {
-        return EmailAttachment.reconstitute(
-                EmailAttachmentId.of(e.getId()), EmailMessageId.of(e.getEmailId()), PromoterId.of(e.getPromoterId()),
-                e.getPartId(), e.getFilename(), e.getMimeType(), e.getSizeBytes(), e.getSha256(),
-                e.getStorageKey(), e.getKind(), e.getReviewStatus(), e.getReviewedAt(), e.getBlockReason(), e.getCreatedAt());
+    public EmailAttachmentEntity toEntity(EmailAttachment source) {
+        return EmailAttachmentEntity.builder()
+                .id(source.getId().value())
+                .emailId(source.getEmailId().value())
+                .promoterId(source.getPromoterId().value())
+                .partId(source.getPartId())
+                .filename(source.getFilename())
+                .mimeType(source.getMimeType())
+                .sizeBytes(source.getSizeBytes())
+                .sha256(source.getSha256())
+                .storageKey(source.getStorageKey())
+                .blockReason(source.getBlockReason())
+                .kind(source.getKind())
+                .reviewStatus(source.getReviewStatus())
+                .reviewedAt(source.getReviewedAt())
+                .createdAt(source.getCreatedAt())
+                .build();
     }
 
-    public EmailAttachmentEntity toEntity(EmailAttachment a) {
-        return EmailAttachmentEntity.builder()
-                .id(a.getId().value())
-                .emailId(a.getEmailId().value())
-                .promoterId(a.getPromoterId().value())
-                .partId(a.getPartId())
-                .filename(a.getFilename())
-                .mimeType(a.getMimeType())
-                .sizeBytes(a.getSizeBytes())
-                .sha256(a.getSha256())
-                .storageKey(a.getStorageKey())
-                .kind(a.getKind())
-                .reviewStatus(a.getReviewStatus())
-                .reviewedAt(a.getReviewedAt())
-                .blockReason(a.getBlockReason())
-                .createdAt(a.getCreatedAt())
+    public EmailAttachment toDomain(EmailAttachmentEntity entity) {
+        return EmailAttachment.reconstitute()
+                .id(new EmailAttachmentId(entity.getId()))
+                .emailId(new EmailMessageId(entity.getEmailId()))
+                .promoterId(PromoterId.of(entity.getPromoterId()))
+                .partId(entity.getPartId())
+                .filename(entity.getFilename())
+                .mimeType(entity.getMimeType())
+                .sizeBytes(entity.getSizeBytes())
+                .sha256(entity.getSha256())
+                .storageKey(entity.getStorageKey())
+                .blockReason(entity.getBlockReason())
+                .kind(entity.getKind())
+                .reviewStatus(entity.getReviewStatus())
+                .reviewedAt(entity.getReviewedAt())
+                .createdAt(entity.getCreatedAt())
                 .build();
     }
 }

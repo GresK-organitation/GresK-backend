@@ -1,58 +1,73 @@
 package com.gresk.modules.email.infrastructure.persistence.entity;
 
-import com.gresk.modules.email.domain.model.RiderVersionSource;
-import jakarta.persistence.*;
-import lombok.*;
+import com.gresk.modules.email.domain.model.valueobject.RiderDiff;
+import com.gresk.modules.email.domain.model.valueobject.RiderVersionSource;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import jakarta.persistence.Version;
+import lombok.AccessLevel;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
 import java.time.Instant;
+import java.util.Map;
 import java.util.UUID;
 
 @Entity
-@Table(name = "email_rider_versions",
-       uniqueConstraints = @UniqueConstraint(name = "uq_rider_event_version",
-                                             columnNames = {"event_id", "version_number"}))
+@Table(name = "email_rider_versions")
 @Getter
-@Setter
 @Builder
-@NoArgsConstructor
-@AllArgsConstructor
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
+@AllArgsConstructor(access = AccessLevel.PRIVATE)
 public class EmailRiderVersionEntity {
 
     @Id
-    @Column(columnDefinition = "UUID", updatable = false, nullable = false)
     private UUID id;
 
-    @Column(name = "event_id", nullable = false)
+    @Version
+    @Column(nullable = false)
+    private Long version;
+
+    @Column(name = "event_id", nullable = false, updatable = false)
     private UUID eventId;
 
-    @Column(name = "version_number", nullable = false)
+    @Column(name = "version_number", nullable = false, updatable = false)
     private int versionNumber;
 
-    @Column(name = "source_email_id")
+    @Column(name = "source_email_id", updatable = false)
     private UUID sourceEmailId;
 
-    @Column(name = "rider_data", nullable = false, columnDefinition = "jsonb")
     @JdbcTypeCode(SqlTypes.JSON)
-    private String riderDataJson;
+    @Column(name = "rider_data", nullable = false, updatable = false, columnDefinition = "jsonb")
+    private Map<String, Object> riderData;
 
-    @Column(name = "diff_from_prev", columnDefinition = "jsonb")
     @JdbcTypeCode(SqlTypes.JSON)
-    private String diffFromPrevJson;
+    @Column(name = "diff_from_prev", updatable = false, columnDefinition = "jsonb")
+    private RiderDiff diffFromPrevious;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "created_by", nullable = false, length = 20)
+    @Column(name = "created_by", nullable = false, updatable = false, length = 20)
     private RiderVersionSource createdBy;
 
-    @Column(columnDefinition = "TEXT")
+    @Column(updatable = false, columnDefinition = "TEXT")
     private String notes;
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
-    @PrePersist
-    protected void onCreate() {
-        if (createdAt == null) createdAt = Instant.now();
+    @Column(name = "confirmed_at")
+    private Instant confirmedAt;
+
+    /** Copia lo que puede cambiar. */
+    public void update(EmailRiderVersionEntity changed) {
+        confirmedAt = changed.confirmedAt;
     }
 }

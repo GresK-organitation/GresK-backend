@@ -12,19 +12,12 @@ class AttachmentPolicyTest {
 
     @Test
     void aceptaDocumentosYRechazaEjecutablesYComprimidos() {
-        assertTrue(policy.isAllowed("rider.PDF", 1_000));
-        assertTrue(policy.isAllowed("liquidacion.xlsx", 1_000));
-        assertFalse(policy.isAllowed("instalador.exe", 1_000));
-        assertFalse(policy.isAllowed("script.sh", 1_000));
-        assertFalse(policy.isAllowed("todo.zip", 1_000));
-        assertFalse(policy.isAllowed("sinextension", 1_000));
-    }
-
-    @Test
-    void rechazaVaciosYDemasiadoGrandes() {
-        assertFalse(policy.isAllowed("a.pdf", 0));
-        assertFalse(policy.isAllowed("a.pdf", AttachmentPolicy.MAX_BYTES + 1));
-        assertTrue(policy.isAllowed("a.pdf", AttachmentPolicy.MAX_BYTES));
+        assertTrue(policy.isAllowed("rider.PDF"));
+        assertTrue(policy.isAllowed("liquidacion.xlsx"));
+        assertFalse(policy.isAllowed("instalador.exe"));
+        assertFalse(policy.isAllowed("script.sh"));
+        assertFalse(policy.isAllowed("todo.zip"));
+        assertFalse(policy.isAllowed("sinextension"));
     }
 
     @Test

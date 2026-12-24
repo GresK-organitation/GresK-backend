@@ -9,35 +9,33 @@ import org.springframework.stereotype.Component;
 @Component
 public class EmailEntityRecordEntityMapper {
 
-    public EmailEntityRecord toDomain(EmailEntityRecordEntity e) {
-        return EmailEntityRecord.reconstitute(
-                EmailEntityRecordId.of(e.getId()),
-                EmailMessageId.of(e.getEmailId()),
-                e.getEntityType(),
-                e.getEntityKey(),
-                e.getEntityValue(),
-                e.getNormalizedValueJson(),
-                e.getConfidence(),
-                e.getSourceSnippet(),
-                e.isRequiresAction(),
-                e.getActionedAt(),
-                e.getCreatedAt()
-        );
+    public EmailEntityRecordEntity toEntity(EmailEntityRecord source) {
+        return EmailEntityRecordEntity.builder()
+                .id(source.getId().value())
+                .emailId(source.getEmailId().value())
+                .entityType(source.getEntityType())
+                .entityKey(source.getEntityKey())
+                .entityValue(source.getEntityValue())
+                .confidence(source.getConfidence())
+                .sourceSnippet(source.getSourceSnippet())
+                .requiresAction(source.isRequiresAction())
+                .actionedAt(source.getActionedAt())
+                .createdAt(source.getCreatedAt())
+                .build();
     }
 
-    public EmailEntityRecordEntity toEntity(EmailEntityRecord r) {
-        return EmailEntityRecordEntity.builder()
-                .id(r.getId().value())
-                .emailId(r.getEmailId().value())
-                .entityType(r.getEntityType())
-                .entityKey(r.getEntityKey())
-                .entityValue(r.getEntityValue())
-                .normalizedValueJson(r.getNormalizedValueJson())
-                .confidence(r.getConfidence())
-                .sourceSnippet(r.getSourceSnippet())
-                .requiresAction(r.isRequiresAction())
-                .actionedAt(r.getActionedAt())
-                .createdAt(r.getCreatedAt())
+    public EmailEntityRecord toDomain(EmailEntityRecordEntity entity) {
+        return EmailEntityRecord.reconstitute()
+                .id(new EmailEntityRecordId(entity.getId()))
+                .emailId(new EmailMessageId(entity.getEmailId()))
+                .entityType(entity.getEntityType())
+                .entityKey(entity.getEntityKey())
+                .entityValue(entity.getEntityValue())
+                .confidence(entity.getConfidence())
+                .sourceSnippet(entity.getSourceSnippet())
+                .requiresAction(entity.isRequiresAction())
+                .actionedAt(entity.getActionedAt())
+                .createdAt(entity.getCreatedAt())
                 .build();
     }
 }

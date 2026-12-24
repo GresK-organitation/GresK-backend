@@ -1,6 +1,5 @@
 package com.gresk.modules.email.domain.service;
 
-
 import java.util.Locale;
 import java.util.Set;
 import java.util.UUID;
@@ -18,8 +17,16 @@ public class AttachmentPolicy {
             "xls", "xlsx", "ods", "ppt", "pptx",
             "png", "jpg", "jpeg", "webp");
 
-    public boolean isAllowed(String filename, long sizeBytes) {
-        return sizeBytes > 0 && sizeBytes <= MAX_BYTES && ALLOWED_EXTENSIONS.contains(extension(filename));
+    private static final String UNKNOWN_TYPE = "application/octet-stream";
+
+    /** Solo mira la extensión: que el contenido sea de verdad ese formato se comprueba aparte. */
+    public boolean isAllowed(String filename) {
+        return ALLOWED_EXTENSIONS.contains(extension(filename));
+    }
+
+    /** El tipo que declara el remitente, o uno genérico si no dice nada. */
+    public String mimeType(String declared) {
+        return declared == null || declared.isBlank() || declared.length() > 150 ? UNKNOWN_TYPE : declared;
     }
 
     /** Nombre seguro para mostrar y para la cabecera de descarga: sin rutas ni caracteres de control. */

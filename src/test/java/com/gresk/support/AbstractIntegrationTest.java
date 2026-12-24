@@ -1,7 +1,6 @@
 package com.gresk.support;
 
 import com.gresk.modules.email.domain.port.out.EmailSenderPort;
-import com.gresk.modules.email.infrastructure.adapter.gmail.GmailApiAdapter;
 import com.gresk.modules.tendencias.chronicle.application.port.out.FeedFetcherPort;
 import com.gresk.modules.venue.domain.port.out.PlaceSearchPort;
 import org.junit.jupiter.api.BeforeEach;
@@ -20,8 +19,8 @@ import org.testcontainers.containers.PostgreSQLContainer;
  * PostgreSQL compartido con todas las migraciones Flyway aplicadas sobre una base vacía.
  *
  * <p>Los servicios externos son dobles: {@link ExternalServices} (WireMock y GreenMail) para los que
- * tienen URL configurable y mocks de Mockito para los que la llevan fija en el código (Gmail, Google
- * Places y los feeds RSS). Una subclase puede inyectarlos con
+ * tienen URL configurable y mocks de Mockito para los que la llevan fija en el código (Google
+ * Places y los feeds RSS) y para no enviar correo. Una subclase puede inyectarlos con
  * {@code @Autowired} para programarlos. Los jobs {@code @Scheduled} están desactivados.
  *
  * <p>La base de datos se comparte entre clases y no se vacía: cada test crea sus datos y no da por
@@ -33,7 +32,6 @@ import org.testcontainers.containers.PostgreSQLContainer;
 @Import(ExternalServices.class)
 @MockitoBean(types = {
         EmailSenderPort.class,
-        GmailApiAdapter.class,
         PlaceSearchPort.class,
         FeedFetcherPort.class
 })

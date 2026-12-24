@@ -71,6 +71,6 @@ class PubSubPushVerifierTest {
     }
 
     private static GmailProperties properties(String sharedToken, String audience, String serviceAccount) {
-        return new GmailProperties("", "", "", "", sharedToken, audience, serviceAccount);
+        return new GmailProperties("", "", "", "", "", null, null, "", sharedToken, audience, serviceAccount);
     }
 }

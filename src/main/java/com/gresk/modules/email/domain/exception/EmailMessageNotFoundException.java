@@ -1,7 +1,7 @@
 package com.gresk.modules.email.domain.exception;
 
-import com.gresk.shared.domain.exception.NotFoundException;
 import com.gresk.modules.email.domain.model.EmailMessageId;
+import com.gresk.shared.domain.exception.NotFoundException;
 
 public class EmailMessageNotFoundException extends NotFoundException {
     public EmailMessageNotFoundException(EmailMessageId id) {

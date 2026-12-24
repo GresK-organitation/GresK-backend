@@ -1,6 +1,6 @@
 package com.gresk.modules.email.domain.service;
 
-import com.gresk.modules.email.domain.model.AttachmentKind;
+import com.gresk.modules.email.domain.model.valueobject.AttachmentKind;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;

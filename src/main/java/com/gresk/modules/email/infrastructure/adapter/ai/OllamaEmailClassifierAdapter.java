@@ -1,31 +1,31 @@
 package com.gresk.modules.email.infrastructure.adapter.ai;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.gresk.modules.email.domain.model.ClassificationResult;
 import com.gresk.modules.email.domain.model.EmailMessage;
-import com.gresk.modules.email.domain.model.EventContext;
+import com.gresk.modules.email.domain.model.valueobject.ClassificationResult;
+import com.gresk.modules.email.domain.model.valueobject.ClassificationSource;
 import com.gresk.modules.email.domain.port.out.LocalEmailClassifierPort;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.chat.messages.SystemMessage;
 import org.springframework.ai.chat.messages.UserMessage;
+import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.prompt.Prompt;
 import org.springframework.ai.ollama.OllamaChatModel;
+import org.springframework.ai.retry.NonTransientAiException;
+import org.springframework.ai.retry.TransientAiException;
 import org.springframework.stereotype.Component;
+import org.springframework.web.client.RestClientException;
 
 import java.util.List;
+import java.util.Optional;
 
-/**
- * Capa 2 del pipeline: clasificación con modelo local vía Ollama (coste 0).
- * Si Ollama no está disponible o la respuesta no es parseable, devuelve
- * baja confianza y el pipeline delega en la capa 3.
- */
+/** Es opcional: si no está instalado o no contesta, el correo pasa a la capa siguiente. */
 @Slf4j
 @Component
 @RequiredArgsConstructor
 public class OllamaEmailClassifierAdapter implements LocalEmailClassifierPort {
 
-    private static final String SYSTEM_PROMPT = """
+    private static final String INSTRUCTIONS = """
             Eres un clasificador de emails para una promotora de conciertos.
             Clasifica el email en UNA de estas categorías:
             RIDER (requisitos técnicos/hospitality), CACHE (honorarios y pagos),
@@ -36,26 +36,20 @@ public class OllamaEmailClassifierAdapter implements LocalEmailClassifierPort {
             Si el email lista adjuntos, úsalos como pista.
             Responde SOLO con JSON válido, sin texto adicional:
             {"classification": "<CATEGORIA>", "confidence": <0.0-1.0>}
-            """;
 
-    private final OllamaChatModel  chatModel;
-    private final AiResponseParser parser;
+            """ + EmailPrompt.SAFETY;
+
+    private final OllamaChatModel model;
+    private final AiJson json;
 
     @Override
-    public ClassificationResult classify(EmailMessage message, EventContext context) {
+    public Optional<ClassificationResult> classify(EmailMessage email) {
         try {
-            Prompt prompt = new Prompt(List.of(
-                    new SystemMessage(SYSTEM_PROMPT),
-                    new UserMessage(EmailPromptFormatter.format(message))
-            ));
-            String response = chatModel.call(prompt).getResult().getOutput().getText();
-
-            JsonNode node = parser.parse(response);
-            return ClassificationResult.of(parser.classification(node), parser.confidence(node));
-
-        } catch (Exception e) {
-            log.warn("Ollama classification failed for email {}: {}", message.getId(), e.getMessage());
-            return ClassificationResult.lowConfidence();
+            ChatResponse response = model.call(new Prompt(List.of(new SystemMessage(INSTRUCTIONS), new UserMessage(EmailPrompt.describe(email.getContent())))));
+            return json.parse(response.getResult().getOutput().getText()).map(node -> json.classification(node, ClassificationSource.OLLAMA));
+        } catch (TransientAiException | NonTransientAiException | RestClientException e) {
+            log.debug("Ollama no está disponible: {}", e.getClass().getSimpleName());
+            return Optional.empty();
         }
     }
 }

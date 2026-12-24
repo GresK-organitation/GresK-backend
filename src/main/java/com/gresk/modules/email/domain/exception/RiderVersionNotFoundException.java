@@ -1,7 +1,7 @@
 package com.gresk.modules.email.domain.exception;
 
-import com.gresk.shared.domain.exception.NotFoundException;
 import com.gresk.modules.email.domain.model.EmailRiderVersionId;
+import com.gresk.shared.domain.exception.NotFoundException;
 
 public class RiderVersionNotFoundException extends NotFoundException {
     public RiderVersionNotFoundException(EmailRiderVersionId id) {
