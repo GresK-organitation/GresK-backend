@@ -19,6 +19,7 @@ import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 import static com.gresk.support.Callers.promoter;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -198,8 +199,8 @@ class FinanceLifecycleIT extends CommunityIntegrationTest {
     void anInvoiceIsOnlyRectifiedOnceEvenIfAskedTwiceAtTheSameTime() throws Exception {
         String url = BASE + "/invoices/" + send(post(BASE + "/invoices"), invoice(LINE), 201).get("id").asText();
         send(post(url + "/mark-paid"), null, 200);
-        List<Integer> statuses = Concurrently.run(Collections.nCopies(2, statusOf(post(url + "/rectify").with(promoter(PROMOTER))
-                .contentType("application/json").content("{\"reason\":\"Devolución\"}"))));
+        List<Integer> statuses = Concurrently.run(Stream.generate(() -> statusOf(post(url + "/rectify").with(promoter(PROMOTER))
+                .contentType("application/json").content("{\"reason\":\"Devolución\"}"))).limit(2).toList());
         assertThat(statuses).containsExactlyInAnyOrder(201, 409);
     }
 
