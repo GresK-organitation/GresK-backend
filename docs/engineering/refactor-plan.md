@@ -20,7 +20,7 @@ Las normas están en [`conventions.md`](conventions.md). Se actualiza al cerrar 
 | 11 | Producciones, reservas y agenda: `show`, `booking` y `agenda` | Hecha | 2026-12-23 | Ver «Fase 11» |
 | 12 | Producción técnica y viajes: `rider` y `logistics` | Hecha | 2026-12-23 | Ver «Fase 12» |
 | 13 | CRM: `supplier`, `quotation` y `finance` | Hecha | 2026-12-24 | Ver «Fase 13» |
-| 14 | Fase 14 (por definir) | Pendiente | — | — |
+| 14 | CRM: contratos, `contract` | Hecha | 2026-12-24 | Ver «Fase 14» |
 | 15 | Fase 15 (por definir) | Pendiente | — | — |
 | 16 | Fase 16 (por definir) | Pendiente | — | — |
 | 17 | Fase 17 (por definir) | Pendiente | — | — |
@@ -901,7 +901,7 @@ Técnicos:
 
 - **El reparto automático de habitaciones va por orden:** puede decir que no hay sitio cuando otra combinación cabría.
 - **Quitar a alguien del grupo** no lo quita de los trayectos ni de las habitaciones.
-- **El correo de un contrato** se sigue enviando dentro de su transacción; va en la fase de `contract`.
+- **El correo de un contrato** se enviaba dentro de su transacción: resuelto en la Fase 14.
 
 ## Fase 13
 
@@ -993,7 +993,100 @@ Decisiones de producto:
 Técnicos:
 
 - **No hay rectificación parcial** ni forma de editar un proveedor o retirar un precio.
-- **`contract` y `email`** siguen usándose desde `expense` por sus clases internas; va en sus fases.
+- **`email`** sigue usándose desde `expense` por una clase interna; va en su fase. Lo de `contract`, resuelto en la Fase 14.
+
+## Fase 14
+
+Commits principales:
+
+| Repositorio | Commit | Qué hace |
+|---|---|---|
+| backend | `9453249c` | Recorrido por HTTP del comportamiento que había, antes de tocar nada |
+| backend | `2f3e4ba7` | `email` ofrece la revisión de ficheros en su `api`; la respuesta del enlace compartido pasa a `shared` |
+| backend | `7f676266` | `contract`: estructura, puertos, controllers por recurso, `ContractSignedEvent` y V118. `expense` usa su `api` |
+| backend | `37de7566`, `7a93b135` | Tests, README, evento y smoke test |
+| frontend | `35fd8ed` | Listados por páginas, PDF firmado y comparación de versiones |
+
+En `7f676266` van juntos el refactor y los cambios de comportamiento: el módulo se ha reescrito entero y no había un punto intermedio que compilara.
+
+Bugs corregidos y cambios que se notan desde fuera:
+
+| Caso | Antes | Ahora |
+|---|---|---|
+| Recurso ajeno | 403 | 404 |
+| Contratos, contrapartes, versiones, registro, cláusulas y plantillas | Lista completa | Página, 20 por defecto y 100 como máximo |
+| Filtros de contratos por estado y tipo | Solo uno a la vez | Se combinan |
+| Número de contrato | Con dos a la vez se podía repetir, y el año dependía del servidor | Seguidos por promotora y año de Madrid |
+| Correo, S3 y antivirus | Dentro de la transacción | Fuera; si falla el guardado, el PDF subido se borra |
+| Tarea de agenda al firmar | Dentro de la firma, siempre en euros y con «null» si faltaba un dato | Después del commit, con su moneda y solo los datos que hay |
+| Registro | Se podía cambiar por SQL; no anotaba las copias, las altas con plantilla ni los enlaces | Solo inserción también en la base de datos, y lo anota todo |
+| Respuesta del registro | Con IP y huella del documento | Sin ellas |
+| PDF firmado en la respuesta | `signedPdfAssetId`, la ruta interna del fichero | `hasSignedPdf` |
+| Dos cambios a la vez | Ganaba el último | 409 |
+| Moneda que no existe | 500 | 400 |
+| Pago sin porcentaje | El PDF fallaba | Sale con un hueco |
+| Datos guardados que no se podían leer | Se ignoraban y el contrato salía vacío | Error |
+| Copiar un contrato | Perdía la producción | La conserva |
+| Contrato creado con plantilla | Sin la marca de la promotora | Con ella |
+| Versión guardada | Sin jurisdicción, ciudad ni fecha | Con ellas, desde la V118 |
+| Comparar una versión en la app | Inventaba cambios de caché y pagos | Solo los reales, y mira también la retención y la firma |
+| Cláusula desactivada | Seguía saliendo en el catálogo propio | No sale |
+| Código de cláusula | Lo mandaba el cliente y era único entre todas las promotoras | Lo pone el servidor |
+| Logo con dimensiones enormes | Se descomprimía entero en memoria | Se rechaza antes |
+| `GET /contracts/stats` y `GET /contracts/{id}/versions/{versionId}` | Nadie los usaba | Fuera |
+
+**Almacén de ArchUnit:** ninguna violación de `contract`; salen 72 líneas. Una de `expense`, que sigue siendo suya, cambia por la firma del constructor.
+
+**Cobertura de `domain` + `application`** (líneas): 100 %. El total del backend queda en el 91,5 %.
+
+### Checklist
+
+| Punto | `contract` |
+|---|:-:|
+| **A** Paquetes estándar y ruta igual a `package` | ☑ |
+| **A** Eventos publicados en `api/event` | ☑ |
+| **A** `*UseCase` + `*Service` | ☑ |
+| **A** Sin código muerto ni clases duplicadas con otros módulos | ☑ (1) |
+| **B** `domain` y `application` sin infraestructura; controllers solo con puertos de entrada | ☑ (2) |
+| **B** Sin violaciones en `archunit_store` | ☑ |
+| **C** Paquete `api`, y los demás módulos solo usan eso | ☑ |
+| **C** Solo usa la `api` de otros módulos | ☑ |
+| **D** `@Version`, sin `@Data`, `@Setter` ni `EAGER`, `Instant` | ☑ (3) |
+| **D** Sin N+1, con índices y sin listas sin límite | ☑ |
+| **E** Validación, códigos HTTP y Swagger con ejemplos | ☑ |
+| **E** Listados paginados | ☑ |
+| **F** Errores con código estable; sin `@ControllerAdvice` ni `catch` injustificados | ☑ (4) |
+| **G** Rol en cada endpoint y recursos ajenos 404 | ☑ |
+| **G** Endpoint público en `docs/security.md` | ☑ |
+| **H** Eventos y jobs | ☑ Sin jobs |
+| **I** Dominio, casos de uso, controllers e `*IT`; cobertura ≥ 80 % | ☑ |
+| **J** README, Javadoc y `docs/domain-events.md` | ☑ |
+
+1. `DELIVERED` y `VOIDED` se conservan sin uso: los pondrá el proveedor de firma. Sus reglas se prueban.
+2. `ContractHistory` y `ContractTemplateFactory` se registran en `infrastructure/config`. `ContractLinkGuard` pasa a `application`, porque
+   pregunta a otros módulos.
+3. Los logos y las líneas del registro no tienen `@Version`: no cambian nunca.
+4. `SignedPdfService` captura cualquier fallo al guardar para borrar de S3 el fichero que ya había subido.
+
+### Decisiones de la fase
+
+- No hay sobre de firma que probar: el código de `signature_envelopes` ya no existía. Se prueban las transiciones del contrato, estado por
+  estado, y que uno firmado no se edita.
+- El registro se protege con un trigger. Sus filas solo se borran si se borra el contrato entero, que la aplicación no hace.
+- Las ediciones de un borrador no se anotan: se guarda solo cada pocos segundos.
+
+### Pendientes que deja la fase
+
+Decisiones de producto:
+
+- **La firma electrónica no está implementada.** Hoy la promotora marca el contrato como firmado o sube el PDF; hay que elegir proveedor.
+
+Técnicos:
+
+- **Tablas sin código:** `signature_envelopes` (V27), la columna `active_signature_envelope_id` y `contract_templates` (V32). Se quitan al
+  consolidar las migraciones.
+- **Las versiones anteriores a la V118** no tienen jurisdicción, ciudad ni fecha, y no se pueden recuperar.
+- **El smoke test** se ha puesto al día en contratos, pero no se ha vuelto a ejecutar entero.
 
 ## Módulos
 
@@ -1008,7 +1101,7 @@ Bloques de la checklist: **A** estructura · **B** arquitectura hexagonal · **C
 | `agenda` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 | `artist` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 | `booking` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
-| `contract` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ |
+| `contract` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 | `curation` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 | `discovery` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 | `email` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ |
