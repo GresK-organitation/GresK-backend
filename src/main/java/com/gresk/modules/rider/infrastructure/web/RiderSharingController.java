@@ -3,7 +3,7 @@ package com.gresk.modules.rider.infrastructure.web;
 import com.gresk.modules.rider.application.port.in.GenerateRiderPdfUseCase;
 import com.gresk.modules.rider.application.port.in.SendRiderByEmailUseCase;
 import com.gresk.modules.rider.application.port.in.ShareRiderUseCase;
-import com.gresk.modules.rider.infrastructure.web.dto.ShareTokenResponse;
+import com.gresk.shared.infrastructure.share.ShareTokenResponse;
 import com.gresk.shared.infrastructure.security.SecurityContextService;
 import com.gresk.shared.infrastructure.share.SendByEmailRequest;
 import com.gresk.shared.infrastructure.share.ShareLinkRequest;

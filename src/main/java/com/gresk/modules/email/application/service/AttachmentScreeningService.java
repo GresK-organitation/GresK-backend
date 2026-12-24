@@ -1,10 +1,13 @@
 package com.gresk.modules.email.application.service;
 
+import com.gresk.modules.email.api.AttachmentScreeningApi;
 import com.gresk.modules.email.domain.port.out.MalwareScannerPort;
 import com.gresk.modules.email.domain.service.AttachmentPolicy;
 import com.gresk.shared.domain.ContentSniffer;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+
+import java.util.Optional;
 
 /**
  * Revisión de seguridad de un fichero antes de guardarlo o enviarlo, en este orden:
@@ -14,10 +17,15 @@ import org.springframework.stereotype.Service;
  */
 @Service
 @RequiredArgsConstructor
-public class AttachmentScreeningService {
+public class AttachmentScreeningService implements AttachmentScreeningApi {
 
     private final AttachmentPolicy   policy;
     private final MalwareScannerPort scanner;
+
+    @Override
+    public Optional<String> findProblem(String filename, byte[] content) {
+        return Optional.ofNullable(screen(filename, content).reason());
+    }
 
     public Verdict screen(String filename, byte[] content) {
         if (content == null || content.length == 0) {

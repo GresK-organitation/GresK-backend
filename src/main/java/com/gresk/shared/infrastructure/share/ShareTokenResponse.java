@@ -1,3 +1,3 @@
-package com.gresk.modules.rider.infrastructure.web.dto;
+package com.gresk.shared.infrastructure.share;
 
 public record ShareTokenResponse(String shareToken) {}

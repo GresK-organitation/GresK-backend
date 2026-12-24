@@ -59,6 +59,11 @@ public final class FileUploads {
         return upload;
     }
 
+    /** Tal cual llega, para quien ya comprueba por su cuenta qué es y cuánto pesa. */
+    public static FileUpload raw(MultipartFile file) {
+        return read(file);
+    }
+
     private static MultipartFile within(DataSize max, MultipartFile file) {
         if (file != null && file.getSize() > max.toBytes()) throw new MaxUploadSizeExceededException(max.toBytes());
         return file;
