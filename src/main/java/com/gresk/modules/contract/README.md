@@ -132,7 +132,7 @@ Ninguno.
 - Dominio: `ContractTest` (todas las transiciones, estado por estado), `ContractTermsTest`, `TemplatesTest`, `ContractTokensTest`.
 - Casos de uso con los puertos en memoria: `ContractServicesTest`, `ContractDeliveryServicesTest`, `TemplateServicesTest`.
 - Web y PDF: `ContractControllersTest`, `TemplateControllersTest`, `ContractPdfRendererTest`.
-- Integración con PostgreSQL: `ContractLifecycleIT`, `ContractMigrationIT` y, junto a los riders, `ContractRiderAccessIT`.
+- Integración con PostgreSQL: `ContractLifecycleIT` y, junto a los riders, `ContractRiderAccessIT`.
 
 ```bash
 ./mvnw test -Dtest='com.gresk.modules.contract.**'

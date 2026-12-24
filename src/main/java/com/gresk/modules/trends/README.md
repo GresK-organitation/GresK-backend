@@ -82,7 +82,7 @@ Cada medio se guarda en su transacción, y la descarga va fuera de ella. `trends
 - Dominio: `ChronicleTest`, `FeedSourceTest`, `RankingsTest`. Casos de uso con los puertos en memoria: `IngestChroniclesServiceTest`,
   `TrendsServicesTest`. Web: `TrendsControllersTest`.
 - Feeds contra WireMock, también lentos, enormes y con trampa: `RssFeedReaderAdapterTest`.
-- Integración con PostgreSQL: `TrendsIT`, `ChroniclesIT`, `TrendsMigrationIT`.
+- Integración con PostgreSQL: `TrendsIT` y `ChroniclesIT`.
 
 ```bash
 ./mvnw test -Dtest='com.gresk.modules.trends.**'

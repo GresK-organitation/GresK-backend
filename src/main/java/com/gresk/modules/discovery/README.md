@@ -77,7 +77,7 @@ Errores propios: 409 `ARTIST_NOT_ELIGIBLE_FOR_DEMAND`, 422 `CITY_REQUIRED_TO_VOT
 
 ## Persistencia
 
-`artist_discovery_profile`, `artist_demand_signals`, `city_demand_thresholds`, `user_artist_discovery`,
+`artist_discovery_profile`, `artist_demand_signals`, `artist_city_demand_thresholds`, `user_artist_discovery`,
 `user_artist_discovery_sources` y `geo_cities` (V6; las ciudades, en V12).
 
 - Votar, retirar y apuntar un descubrimiento van en fila por persona (`UserTurnPort`): dos toques seguidos no chocan ni se

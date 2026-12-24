@@ -186,7 +186,7 @@ Van por intervalos, no por hora, y con ShedLock.
   `SummarizeThreadServiceTest`, `LinkEmailServiceTest`.
 - Servicios externos simulados: `GmailAdaptersTest`, `ClaudeAdaptersTest`, `ClamAvMalwareScannerTest`, `PubSubPushVerifierTest`.
 - Web: `EmailControllersTest`, `GmailControllersTest`.
-- Integración con PostgreSQL: `EmailApiIT`, `EmailEngineIT` (conectar, recibir dos veces el mismo aviso, clasificar, aprobar), `EmailMigrationIT`.
+- Integración con PostgreSQL: `EmailApiIT` y `EmailEngineIT` (conectar, recibir dos veces el mismo aviso, clasificar, aprobar).
 
 ```bash
 ./mvnw test -Dtest='com.gresk.modules.email.**'
