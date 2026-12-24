@@ -45,7 +45,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 /** Todo lo que una promotora hace con su artista, por HTTP y contra PostgreSQL. */
 class ArtistWorkflowIT extends AbstractIntegrationTest {
 
-    /** Promotoras de los datos de prueba (V9). */
+    /** Promotoras de los datos de prueba (db/test-data). */
     private static final UUID PROMOTER = UUID.fromString("11111111-1111-1111-1111-111111111101");
     private static final UUID OTHER = UUID.fromString("11111111-1111-1111-1111-111111111102");
     private static final String ARTISTS = "/api/v1/artists";

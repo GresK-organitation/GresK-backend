@@ -23,7 +23,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 /** Contratos y riders: enlaces compartidos, propiedad de las lecturas y que lo editado se guarde. */
 class ContractRiderAccessIT extends AbstractIntegrationTest {
 
-    // Promotoras de la semilla V9
+    // Promotoras de los datos de prueba (db/test-data)
     private static final UUID OWNER = UUID.fromString("11111111-1111-1111-1111-111111111101");
     private static final UUID OTHER = UUID.fromString("11111111-1111-1111-1111-111111111102");
 

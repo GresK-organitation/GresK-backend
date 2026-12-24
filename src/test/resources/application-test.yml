@@ -1,7 +1,7 @@
 # ─────────────────────────────────────────────────────────────────────────
 # Perfil de los tests de integración (AbstractIntegrationTest):
 #   · PostgreSQL real vía Testcontainers (@ServiceConnection sustituye al datasource)
-#   · Flyway habilitado: las migraciones reales se aplican en el contenedor
+#   · Flyway aplica en el contenedor las migraciones reales y dos promotoras de prueba (db/test-data)
 #   · Servicios externos con dobles (ExternalServices); aquí solo hay valores
 #     ficticios para los placeholders obligatorios de application.yml, de modo
 #     que la suite no necesita ningún .env
@@ -18,6 +18,9 @@ spring:
   jpa:
     hibernate:
       ddl-auto: validate   # las entidades tienen que cuadrar con las migraciones
+
+  flyway:
+    locations: classpath:db/migration, classpath:db/test-data
 
   mail:
     # Sin username: JavaMailSender no intenta autenticarse contra GreenMail

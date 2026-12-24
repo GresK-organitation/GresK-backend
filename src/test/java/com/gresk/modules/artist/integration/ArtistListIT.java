@@ -29,7 +29,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  */
 class ArtistListIT extends AbstractIntegrationTest {
 
-    // Promotora y cuenta de la semilla V9
+    // Promotora y cuenta de los datos de prueba (db/test-data)
     private static final UUID PROMOTER = UUID.fromString("11111111-1111-1111-1111-111111111101");
     private static final UUID OTHER_PROMOTER = UUID.fromString("11111111-1111-1111-1111-111111111102");
 

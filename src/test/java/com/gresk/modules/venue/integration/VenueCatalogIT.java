@@ -35,7 +35,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 /** Del alta de una sala a su verificación, contra PostgreSQL. */
 class VenueCatalogIT extends AbstractIntegrationTest {
 
-    /** Promotoras de los datos de prueba (V9). */
+    /** Promotoras de los datos de prueba (db/test-data). */
     private static final UUID PROMOTER = UUID.fromString("11111111-1111-1111-1111-111111111101");
     private static final UUID OTHER = UUID.fromString("11111111-1111-1111-1111-111111111102");
 
