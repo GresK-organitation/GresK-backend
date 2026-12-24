@@ -52,6 +52,7 @@ Son 127 tablas. Cada una tiene su descripción en la propia base de datos: `\d+`
 |---|---|---|
 | **De referencia**, que la aplicación necesita | `db/migration/V12__reference_data.sql` | Todos los entornos |
 | **De ejemplo**: 2 promotoras, 2 artistas y 5 conciertos | `db/seed-dev/R__demo_data.sql` | Solo el perfil `dev` |
+| **De demo**: un GresK lleno, para enseñarlo | `scripts/demo` | [`reiniciar-demo.sh`](deployment.md#la-demo), en una base marcada como demo |
 | **De prueba**: 2 promotoras | `src/test/resources/db/test-data` | Solo los tests |
 
 Los de referencia se cambian con una migración nueva. Los de ejemplo se pueden editar: es una migración repetible, y Flyway la vuelve a

@@ -5,6 +5,18 @@ Lo que se nota al usar o desplegar el backend. Formato de [Keep a Changelog](htt
 
 ## [Sin publicar]
 
+### Añadido
+
+- **Logs en JSON** en producción, con un `traceId` por petición y sin datos personales.
+- **Errores en Sentry,** apagado mientras no haya `SENTRY_DSN`.
+- **Métricas** en `/actuator/prometheus`: entradas vendidas y validadas, registros, correos, fallos de la IA y duración de las operaciones clave.
+- **Despliegue en Render** desde `main`, con etiqueta de versión, copia diaria de la base y scripts para copiar y restaurar.
+- **Demo de Barcelona** y un script que la deja como nueva antes de cada presentación.
+
+### Cambiado
+
+- `/actuator/health` ya no da 503 cuando falla un servicio de terceros: sale como `DEGRADED`.
+
 ## [0.1.0-mvp] - 2026-12-24
 
 Primera versión con la que enseñar GresK. No añade negocio nuevo: ordena, corrige y documenta lo que había, en 21 fases.

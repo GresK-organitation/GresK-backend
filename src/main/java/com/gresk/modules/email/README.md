@@ -126,6 +126,7 @@ Todas las rutas son para el rol `PROMOTER`, salvo las dos públicas. Lo de otra 
 - **Publica** `EmailReceivedEvent` y `ThreadActivityEvent`, y él mismo los escucha después del commit y en segundo plano.
 - **Usa** `EventApi` y `ShowApi` para comprobar de quién es lo que se vincula.
 - Los avisos desde la cuenta de GresK (`artist`) no son de este módulo: los envía `shared`, con `SystemEmailPort`.
+- Cuenta los correos clasificados y fallidos, y los errores de Claude ([métricas](../../../../../../../docs/observability.md#métricas)).
 
 ## Persistencia
 

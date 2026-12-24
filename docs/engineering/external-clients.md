@@ -52,4 +52,6 @@ calendario, o enviar un correo).
 | Resumir una negociación | Claude | Se queda el resumen anterior |
 | Revisar un fichero | ClamAV | No se da por bueno: el de un correo se pide otra vez y el que se sube da error |
 
+Cuando uno falla se ve en `/actuator/health`, sin dar por caída la aplicación ([`observability.md`](../observability.md#salud)).
+
 Los tests están en `ExternalClientsTest`, `CalendarAdaptersTest`, `GmailAdaptersTest` y `ClaudeAdaptersTest`, con WireMock y la configuración real de `application.yml`.

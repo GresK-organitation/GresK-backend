@@ -36,6 +36,7 @@ Extienden [`AbstractIntegrationTest`](../src/test/java/com/gresk/support/Abstrac
 - **Un PostgreSQL 15** para todas las clases, que Testcontainers arranca y borra. Flyway le aplica las migraciones reales.
 - **La base no se vacía entre tests:** cada uno crea sus datos y no da por hecho que las tablas estén vacías.
 - **Ningún servicio externo de verdad:** WireMock y GreenMail para los que tienen dirección configurable, y dobles para el resto.
+- **La demo tiene su propia base:** `DemoSeedIT` lanza el script de reinicio y abre las pantallas principales con sus datos.
 - **Los jobs están apagados** (`gresk.scheduling.enabled=false`): el test llama al caso de uso.
 
 ## Cobertura

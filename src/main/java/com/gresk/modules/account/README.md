@@ -65,6 +65,7 @@ stateDiagram-v2
 - **Usa** la `api` de ningún módulo. Los listados de administración leen las tablas `users` y `promoters` (ver
   «Decisiones»).
 - **No escucha** eventos.
+- Cuenta las altas de fans y de promotoras ([métricas](../../../../../../../docs/observability.md#métricas)).
 
 ## Persistencia
 
@@ -75,7 +76,7 @@ registros con el mismo llegan a la vez, el segundo recibe el mismo 409 que si ll
 
 - **Cloudinary**, para el avatar y el logo, a través de `ImageStoragePort`. Si falla la subida, el registro responde 502 y
   no se guarda nada.
-- Variables: `JWT_SECRET`; en desarrollo, `ADMIN_EMAIL` y `ADMIN_PASSWORD` crean la primera cuenta de administración.
+- Variables: `JWT_SECRET`; en desarrollo (salvo con el perfil `demo`), `ADMIN_EMAIL` y `ADMIN_PASSWORD` crean la primera cuenta de administración.
 
 ## Jobs programados
 

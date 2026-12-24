@@ -77,6 +77,7 @@ Cada endpoint declara su rol con `@PreAuthorize`, y los que tocan datos de algui
 | `GET /riders/{id}/public/{token}` | La sala lee el rider sin cuenta | Token, caducidad y revocación; sin ids de cuentas ni datos internos |
 | `GET /public/epk/{token}` | Dosier de prensa enviado por email | Token, caducidad y revocación |
 | `GET /actuator/health/liveness`, `/readiness` | Comprobaciones del despliegue | Solo dicen si está en marcha |
+| `GET /actuator/prometheus` | Lo lee un servicio de métricas, sin cuenta | `METRICS_TOKEN`, de 32 caracteres o más, comparado en tiempo constante; solo abre esa ruta. Sin él, solo `ADMIN` |
 | `GET /v3/api-docs/**`, `/swagger-ui/**` | Documentación en local | Desactivados en `prod` |
 
 **Datos personales en enlaces compartidos.** El contrato incluye los que figuran en el propio documento (nombre, NIF,
@@ -146,7 +147,9 @@ contenido que no corresponde, 422.
 ## Datos sensibles
 
 - **Logs**: se escriben ids, no personas. Además, `logback-spring.xml` tapa emails (`l***@example.com`), tokens y la llave
-  de los enlaces compartidos en mensajes y trazas. Los errores de base de datos no incluyen el SQL.
+  de los enlaces compartidos en mensajes y trazas. Los errores de base de datos no incluyen el SQL. En `prod`, la cuenta sale
+  como un seudónimo ([`observability.md`](observability.md#logs)).
+- **Sentry**: recibe errores sin usuario, IP, cookies ni contenido de las peticiones ([detalle](observability.md#errores-sentry)).
 - **Tokens OAuth** de Gmail, Google Calendar y Outlook: cifrados en la base de datos con AES-256-GCM y un IV por valor. Las
   claves son `EMAIL_TOKEN_ENCRYPTION_KEY` y `CALENDAR_TOKEN_ENCRYPTION_KEY`. Sin ellas se usa una temporal y las conexiones
   se pierden al reiniciar.

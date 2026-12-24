@@ -28,7 +28,7 @@ Las normas están en [`conventions.md`](conventions.md). Se actualiza al cerrar 
 | 19 | Frontend: limpieza y arquitectura | Hecha | 2026-12-24 | Ver «Fase 19» |
 | 20 | Frontend: tests, accesibilidad, rendimiento y landing | Hecha | 2026-12-24 | Ver «Fase 20» |
 | 21 | Documentación técnica global y por funcionalidad | Hecha | 2026-12-24 | Ver «Fase 21» |
-| 22 | Fase 22 (por definir) | Pendiente | — | — |
+| 22 | Observabilidad, despliegue y entorno de demo | Hecha | 2026-12-24 | Ver «Fase 22» |
 | 23 | Fase 23 (por definir) | Pendiente | — | — |
 
 ## Fase 1
@@ -50,7 +50,7 @@ Pendientes que deja la fase (sin fase asignada todavía):
 - **CORS:** resuelto en la Fase 5: solo valen los orígenes de `GRESK_CORS_ALLOWED_ORIGINS`.
 - **Esquema de desarrollo:** `ddl-auto: update` amplió longitudes de texto y precisiones numéricas en bases de datos
   locales ya existentes. Hibernate no lo comprueba; se iguala recreando la base local.
-- **Salud:** `/actuator/health` da 503 si el SMTP no responde. Para comprobaciones externas, usar `/actuator/health/liveness`.
+- **Salud:** `/actuator/health` daba 503 si el SMTP no respondía. *Resuelto en la fase 22.*
 - **Smoke test:** 13 de 90 comprobaciones apuntan a rutas o flujos antiguos (detalle en su cabecera).
 - **Frontend:** `npm run lint` (39 errores) y `npm run typecheck` (componentes de `components/ui` sin sus dependencias)
   ya fallaban antes de la fase. Resuelto en la Fase 19.
@@ -1447,7 +1447,7 @@ El backend no cambia. Cómo se lanzan los recorridos está en `e2e/README.md` de
 
 - **Backend real en los e2e**, con una base de usar y tirar, en vez de red interceptada.
 - **`next analyze` en vez de `@next/bundle-analyzer`:** el segundo solo funciona con webpack y el proyecto compila con Turbopack. Leaflet ya no estaba: el único mapa es Mapbox.
-- **Plausible** para la analítica, porque el despliegue es Docker y no Vercel. Apagada sin `NEXT_PUBLIC_PLAUSIBLE_DOMAIN`.
+- **Plausible** para la analítica: no usa cookies y funciona igual en Vercel que en Docker ([ADR-008](../adr/ADR-008-despliegue-vercel-render.md)). Apagada sin `NEXT_PUBLIC_PLAUSIBLE_DOMAIN`.
 
 ### Pendientes que deja la fase
 
@@ -1493,6 +1493,47 @@ Ninguna ruta, campo ni código de estado cambia. En el contrato OpenAPI cambian 
 - **Descripción, web y temas** de los dos repositorios de GitHub: están vacíos y hay que ponerlos a mano.
 - **Ningún caso de uso pasa un evento a `FINISHED`.** Por eso el historial de conciertos de un artista en su ficha del CRM sale vacío. Encontrado al documentar; no se ha tocado.
 - **`main` no se actualiza desde marzo de 2026.** Hasta la primera publicación, la versión buena es `dev`, y no hay etiqueta `0.1.0-mvp`.
+
+## Fase 22
+
+Commits principales:
+
+| Repositorio | Commit | Qué hace |
+|---|---|---|
+| backend | `d5588385` | Logs en JSON, Sentry, métricas de negocio y salud de los servicios externos |
+| backend | `bb2c9156` | Copia y restauración de la base de datos |
+| backend | `f7e79dd9` | `render.yaml`, despliegue tras los tests y etiqueta de versión |
+| backend | `b706799d` | Demo de Barcelona y script para reiniciarla |
+| frontend | `9161fb6` | Errores en Sentry sin datos personales |
+| frontend | `198df89` | Despliegue en Vercel y etiqueta de versión |
+| frontend | `d2a7be1` | La foto del artista se pide a Cloudinary |
+
+Ninguna migración nueva: la siguiente sigue siendo la **V13**. Ningún contrato de la API cambia. `/actuator/health` responde 200 cuando falla un tercero, y antes 503.
+
+### Cómo queda
+
+- **Observabilidad:** [`observability.md`](../observability.md) y [ADR-009](../adr/ADR-009-observabilidad.md).
+- **Despliegue, copias y demo:** [`deployment.md`](../deployment.md) y [ADR-008](../adr/ADR-008-despliegue-vercel-render.md). Está preparado y probado hasta donde se puede sin cuentas en Render y Vercel.
+
+### Bugs encontrados
+
+- **Corregido:** la ficha de Descubre, el buscador y las recomendaciones pedían la foto del artista con el id de Cloudinary, sin su dirección, y no se veía.
+- **Sin tocar:** un fan recibe 403 al abrir una sala recomendada, porque `GET /venues/{id}` es solo para promotoras.
+
+### Decisiones pendientes
+
+- **Dónde se despliega.** Por defecto, Vercel y Render ([ADR-008](../adr/ADR-008-despliegue-vercel-render.md)). Se puede cambiar sin tocar el código.
+- **Dónde se publica la demo.** Por defecto, en un servicio aparte que hace también de *staging*. En local funciona ya.
+- **Quién aprueba cada despliegue a producción.** Por defecto, nadie: basta con llevarlo a `main`. Se cambia en GitHub, en el entorno `production`.
+
+### Pendientes que deja la fase
+
+- **Crear las cuentas y el dominio,** con los [pasos](../deployment.md#ponerlo-en-marcha). Hasta entonces los trabajos de despliegue se saltan.
+- **Comprobar en Render** la IP que ve la API detrás de Cloudflare.
+- **Las versiones de `main`:** la primera publicación necesita llevar `dev` a `main`, sin actualizar desde marzo de 2026.
+- **Mapas de código en Sentry:** sin ellos, los errores del navegador salen con el código compilado. Hacen falta la cuenta y un token.
+- **Un Prometheus que recoja las métricas** y sus alertas.
+- **La demo no trae** PDF de contratos firmados, dosieres en PDF ni giras.
 
 ## Módulos
 

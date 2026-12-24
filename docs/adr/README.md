@@ -11,6 +11,8 @@ Por qué el proyecto es como es. Una decisión no se edita cuando cambia: se esc
 | [005](ADR-005-event-module-decisions.md) | Dominio rico y máquina de estados en `event` | Aceptada en parte: lo reactivo, sustituido por la 002 |
 | [006](ADR-006-convenciones-de-codigo.md) | Unas mismas convenciones de código para todos los módulos | Aceptada |
 | [007](ADR-007-registro-de-eventos.md) | Límites con Spring Modulith y registro de eventos con reintentos | Aceptada |
+| [008](ADR-008-despliegue-vercel-render.md) | La web en Vercel y la API en Render | Aceptada por defecto, por confirmar |
+| [009](ADR-009-observabilidad.md) | Logs propios en JSON, Sentry y Prometheus, sin datos personales | Aceptada |
 
 ## Escribir una
 

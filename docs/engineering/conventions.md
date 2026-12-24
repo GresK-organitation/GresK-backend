@@ -23,6 +23,7 @@ com.gresk.modules.<modulo>
     adapter/<tecnologia>/  adaptadores externos (gmail, cloudinary, pdf, spotify...)
     event/                 listeners de eventos de otros módulos
     scheduling/            jobs @Scheduled
+    metrics/               contadores de negocio (docs/observability.md)
     config/                @Configuration del módulo (registra los servicios de dominio como beans)
 ```
 Cada módulo tiene un `package-info.java` con `@ApplicationModule` y las `api` de otros que puede usar; `api` y `api/event` llevan otro con `@NamedInterface`.

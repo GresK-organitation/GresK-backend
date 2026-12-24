@@ -38,6 +38,7 @@ Los valores de ejemplo sirven para empezar. Flyway crea el esquema y carga unos 
 
 - **Swagger:** http://localhost:8080/swagger-ui.html, con la API separada en público, fan, promotora y admin.
 - **pgAdmin:** http://localhost:5050.
+- **Con datos para enseñar:** [la demo](docs/deployment.md#la-demo), con un concierto llevado de principio a fin.
 - **Un administrador:** rellena `ADMIN_EMAIL` y `ADMIN_PASSWORD` en `.env` antes de arrancar. Hace falta para aprobar promotoras.
 - **Si el puerto 5432 está ocupado:** cambia `POSTGRES_PORT`.
 - **Si tu base es anterior al 2026-12-24,** no arrancará: [qué hacer](docs/database.md#bases-creadas-antes-de-la-consolidación).
@@ -69,8 +70,9 @@ Los valores de ejemplo sirven para empezar. Flyway crea el esquema y carga unos 
 | [`docs/database.md`](docs/database.md) | Esquema, migraciones y datos de ejemplo |
 | [`docs/security.md`](docs/security.md) | Sesiones, roles, endpoints públicos, límites e IA |
 | [`docs/engineering/external-clients.md`](docs/engineering/external-clients.md) | Servicios externos: tiempos límite, reintentos y qué pasa si caen |
+| [`docs/observability.md`](docs/observability.md) | Logs, errores, métricas y salud |
 | [`docs/testing.md`](docs/testing.md) | Tipos de test, cómo ejecutarlos y cobertura |
-| [`docs/deployment.md`](docs/deployment.md) | Entornos, variables, publicar y volver atrás |
+| [`docs/deployment.md`](docs/deployment.md) | Entornos, variables, publicar, copias y volver atrás. También la demo |
 | [`docs/adr/`](docs/adr/README.md) | Decisiones de arquitectura y su porqué |
 | [`docs/engineering/`](docs/engineering/conventions.md) | Convenciones, [checklist de módulo](docs/engineering/module-checklist.md) y [plan de refactorización](docs/engineering/refactor-plan.md) |
 | [`CHANGELOG.md`](CHANGELOG.md) | Qué ha cambiado en cada versión |
@@ -90,7 +92,7 @@ src/test/java/com/gresk/
 ├── modules/        tests de cada módulo
 └── support/        base de los tests de integración y dobles
 docs/               la documentación de arriba
-scripts/            trasladar una base antigua y smoke test
+scripts/            copias, demo, despliegue, trasladar una base antigua y smoke test
 ```
 
 ## Qué es de verdad y qué no, todavía

@@ -34,3 +34,5 @@ bloqueo y que los que van a una hora fija usan la de Madrid.
 | `expire-pending-tickets` | `ticket` | Libera las plazas de las compras sin pagar | Cada minuto | Madrid | 5 min | Solo toca las que siguen pendientes de pago |
 | `trends-ingest-chronicles` | `trends` | Trae las crónicas nuevas de los medios aprobados | Cada 30 min (`gresk.trends.feeds.polling-interval-ms`) | — | 1 h | Compara con lo guardado antes de guardar |
 | `event-retry-incomplete` | `shared` | Vuelve a entregar los eventos que nadie terminó de procesar ([`domain-events.md`](domain-events.md#si-falla-quien-escucha)) | Cada hora, y un minuto después de arrancar | — | 50 min | Quienes escuchan son idempotentes |
+
+Cada ejecución lleva su propio `traceId` en los logs ([`observability.md`](observability.md#seguir-una-petición)).

@@ -64,6 +64,7 @@ Una entrada o un evento ajenos responden 404, igual que si no existieran.
 - Usa `EventTicketingApi` para ocupar y liberar plazas, y `EventApi` para las estadísticas de la promotora.
 - Publica `TicketPurchasedEvent` (lo escucha `tastemaker`) y `TicketUsedEvent` (lo escucha `passport`): ver
   [`docs/domain-events.md`](../../../../../../../docs/domain-events.md). No escucha ninguno.
+- Cuenta las entradas vendidas y validadas ([métricas](../../../../../../../docs/observability.md#métricas)).
 
 ## Persistencia
 
