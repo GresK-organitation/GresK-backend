@@ -7,6 +7,9 @@ import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.junit.jupiter.api.Test;
 import org.springframework.scheduling.annotation.Scheduled;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -36,5 +39,12 @@ class ScheduledJobsTest {
                 .filteredOn(m -> !m.getAnnotationOfType(Scheduled.class).cron().isEmpty())
                 .isNotEmpty()
                 .allMatch(m -> m.getAnnotationOfType(Scheduled.class).zone().equals("Europe/Madrid"));
+    }
+
+    @Test
+    void todosLosJobsEstanDocumentados() throws IOException {
+        List<String> documented = Files.readAllLines(Path.of("docs/scheduled-jobs.md")).stream()
+                .filter(line -> line.startsWith("| `")).map(line -> line.split("`")[1]).toList();
+        assertThat(jobs).extracting(m -> m.getAnnotationOfType(SchedulerLock.class).name()).containsExactlyInAnyOrderElementsOf(documented);
     }
 }

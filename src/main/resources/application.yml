@@ -55,6 +55,8 @@ spring:
 
   modulith:
     detection-strategy: explicitly-annotated   # un módulo es un paquete con @ApplicationModule
+    events:
+      completion-mode: delete                  # llevan datos de contratos: no se guardan más de lo necesario
 
   flyway:
     enabled: true

@@ -87,6 +87,6 @@ Ninguno.
 
 - **Canjear el acceso anticipado solo lo apunta**: la compra de entradas no lo comprueba todavía.
 - **La configuración del acceso anticipado no se puede consultar**: el panel de la promotora se abre siempre con los valores por defecto.
-- **Si falla el sello no se reintenta**: queda en el log y hay que volver a lanzar el evento.
+- **Si falla el sello se reintenta** cada hora durante dos días: ver [`docs/domain-events.md`](../../../../../../../docs/domain-events.md).
 - **Los sellos no van paginados**: son los conciertos a los que ha ido una persona, y la app los enseña todos juntos.
 - **Las tablas no tienen claves ajenas** a usuarios, entradas ni eventos: borrar uno de ellos deja el sello.
