@@ -25,11 +25,12 @@
 # Uso (desde la raíz del repo): bash scripts/smoke_test.sh
 # Otro servidor: BASE_URL=http://localhost:18080 bash scripts/smoke_test.sh
 #
-# Estado a 2026-12-21: 77 de 90 comprobaciones pasan. Fallos conocidos, por actualizar:
-#   - Rutas que ya no existen: /discovery/artists/{id}/connections, /discovery/before-anyone,
-#     /discovery/surprise-me, /contract-templates, /contracts/{id}/signature/envelopes y /webhooks/signature/stub.
+# Estado a 2026-12-21: 77 de 90 comprobaciones pasaban. El bloque de contratos se puso al día el 2026-12-24, sin volver a ejecutar
+# el script entero. Fallos conocidos, por actualizar:
+#   - Rutas que ya no existen: /discovery/artists/{id}/connections, /discovery/before-anyone
+#     y /discovery/surprise-me.
 #   - Flujos que han cambiado: señal de demanda (activar y quitar), publicar y vincular un rider sin ítems,
-#     checklist del rider, enlace público del contrato y crear un evento con token USER (400 en vez de 403).
+#     checklist del rider y crear un evento con token USER (400 en vez de 403).
 
 set -uo pipefail
 
@@ -534,28 +535,25 @@ test_contracts() {
     status=$(req GET "/api/v1/contracts?status=DRAFT" "$PROMOTER_TOKEN")
     check "Lista de contratos (filtro status)" "200" "$status"
 
-    status=$(req GET "/api/v1/contracts/stats" "$PROMOTER_TOKEN")
-    check "Stats de contratos" "200" "$status"
-
     status=$(req POST "/api/v1/contracts/${CONTRACT_ID}/share-link" "$PROMOTER_TOKEN")
     check "Generar share-link de contrato" "200" "$status"
     CONTRACT_SHARE_TOKEN=$(json_field shareToken)
+
+    status=$(req POST "/api/v1/contracts/${CONTRACT_ID}/send" "$PROMOTER_TOKEN")
+    check "Marcar contrato como enviado" "200" "$status"
 
     if [[ -n "$CONTRACT_SHARE_TOKEN" ]]; then
         status=$(req GET "/api/v1/contracts/public/${CONTRACT_SHARE_TOKEN}" "")
         check "Acceso público a contrato vía share-link" "200" "$status"
     fi
-
-    status=$(req POST "/api/v1/contracts/${CONTRACT_ID}/send" "$PROMOTER_TOKEN")
-    check "Enviar contrato a firma" "200" "$status"
 }
 
 # ─────────────────────────────────────────────────────────────────────────────
-# CONTRACTS v2 (plantillas, cláusulas, firma digital simulada, versiones, audit trail)
+# CONTRACTS v2 (plantillas, cláusulas, versiones y registro)
 # ─────────────────────────────────────────────────────────────────────────────
 
 test_contracts_v2() {
-    section "CONTRACTS v2 (plantillas / firma digital / audit trail)"
+    section "CONTRACTS v2 (plantillas / versiones / registro)"
 
     if [[ -z "$CONTRACT_ID" ]]; then
         skip "Bloque CONTRACTS v2 completo — no hay CONTRACT_ID de la sección anterior"
@@ -568,43 +566,21 @@ test_contracts_v2() {
     check "Catálogo de cláusulas de sistema (PERFORMANCE)" "200" "$status"
 
     local clause_data clause_status
-    clause_data=$(printf '{"code":"SMOKE-%s","category":"CUSTOM","title":"Cláusula smoke test","contentTemplate":"Contenido de prueba.","applicableTypes":["PERFORMANCE"],"jurisdictionScope":"ES"}' "$NOW_TS")
+    clause_data=$(printf '{"category":"CUSTOM","title":"Cláusula smoke test","contentTemplate":"Contenido de prueba.","applicableTypes":["PERFORMANCE"],"jurisdictionScope":"ES"}')
     clause_status=$(req POST "/api/v1/clause-templates" "$PROMOTER_TOKEN" "$clause_data")
     check "Crear cláusula custom" "201" "$clause_status"
 
-    status=$(req GET "/api/v1/contract-templates?type=PERFORMANCE" "$PROMOTER_TOKEN")
+    status=$(req GET "/api/v1/contract-blueprints" "$PROMOTER_TOKEN")
     check "Listar plantillas de contrato (sistema + propias)" "200" "$status"
-    local TEMPLATE_ID
-    TEMPLATE_ID=$(json_field id)
 
-    if [[ -n "$TEMPLATE_ID" ]]; then
-        status=$(req GET "/api/v1/contracts/${CONTRACT_ID}/pdf/template/${TEMPLATE_ID}" "$PROMOTER_TOKEN")
-        check "Renderizar contrato desde plantilla Markdown" "200" "$status"
-    else
-        skip "Renderizar contrato desde plantilla — no se obtuvo templateId"
-    fi
-
-    local envelope_status
-    envelope_status=$(req POST "/api/v1/contracts/${CONTRACT_ID}/signature/envelopes" "$PROMOTER_TOKEN" '{"provider":"MANUAL"}')
-    check "Iniciar firma digital (proveedor simulado)" "201" "$envelope_status"
-    local ENVELOPE_ID
-    ENVELOPE_ID=$(json_field id)
-
-    if [[ -n "$ENVELOPE_ID" ]]; then
-        status=$(req GET "/api/v1/contracts/${CONTRACT_ID}/signature/envelopes/${ENVELOPE_ID}" "$PROMOTER_TOKEN")
-        check "Consultar envelope de firma" "200" "$status"
-    else
-        skip "Consultar envelope de firma — no se obtuvo envelopeId"
-    fi
+    status=$(req POST "/api/v1/contracts/${CONTRACT_ID}/versions" "$PROMOTER_TOKEN")
+    check "Guardar una versión del contrato" "201" "$status"
 
     status=$(req GET "/api/v1/contracts/${CONTRACT_ID}/versions" "$PROMOTER_TOKEN")
     check "Historial de versiones del contrato" "200" "$status"
 
     status=$(req GET "/api/v1/contracts/${CONTRACT_ID}/audit-trail" "$PROMOTER_TOKEN")
     check "Audit trail del contrato" "200" "$status"
-
-    status=$(req POST "/api/v1/webhooks/signature/stub?token=invalid-token" "" '{"providerEnvelopeId":"x","eventType":"DELIVERED"}')
-    check "Seguridad: webhook de firma con token inválido" "401" "$status"
 }
 
 # ─────────────────────────────────────────────────────────────────────────────

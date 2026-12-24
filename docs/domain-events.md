@@ -2,7 +2,7 @@
 
 Qué eventos publica cada módulo, quién los escucha y qué pasa si el que escucha falla. Las normas están en
 [`engineering/conventions.md`](engineering/conventions.md). Por ahora recoge los de `account`, `ticket`, `review`, `setlist`,
-`discovery`, `journal`, `social` y `passport`; los demás se añaden al refactorizar cada módulo.
+`discovery`, `journal`, `social`, `passport` y `contract`; los demás se añaden al refactorizar cada módulo.
 
 | Evento | Lo publica | Cuándo | Lo escucha | Cómo |
 |---|---|---|---|---|
@@ -19,6 +19,7 @@ Qué eventos publica cada módulo, quién los escucha y qué pasa si el que escu
 | `discovery.api.event.DemandSignalRaisedEvent` | `discovery`, `RaiseDemandSignalService` | Alguien pide que un artista venga a su ciudad | Nadie todavía | — |
 | `discovery.api.event.DemandSignalWithdrawnEvent` | `discovery`, `WithdrawDemandSignalService` | Alguien retira ese voto | Nadie todavía | — |
 | `discovery.api.event.CityDemandThresholdReachedEvent` | `discovery`, `RaiseDemandSignalService` | Una ciudad llega a 25, 50, 100 o 250 votos por un artista; una vez por umbral | Nadie todavía | — |
+| `contract.api.event.ContractSignedEvent` | `contract`, `SignContractService` | Un contrato queda firmado, a mano o al subir su PDF firmado | `contract`, `ContractModuleEventListener`: lo apunta en la agenda si es de actuación y tiene evento | Asíncrono, después del commit |
 
 ## `UserRegisteredEvent` y `PromoterRegisteredEvent`
 
@@ -54,6 +55,14 @@ El id de la cuenta, su email, los datos del perfil y el id de la imagen, ya subi
 ## `SetlistConfirmedEvent`
 
 `setlistId`, `eventId`, `songCount`.
+
+## `ContractSignedEvent`
+
+`contractId`, `promoterId`, `type`, `eventId`, `referenceNumber`, `counterparty`, `fee` y `currency`. Todo desde `eventId`, menos el
+número, puede ser null.
+
+- **Si la agenda falla**, el contrato sigue firmado y falta la tarea.
+- **Idempotencia:** un contrato solo se firma una vez, así que el evento sale una vez. No se reintenta.
 
 ## Si falla quien escucha
 
