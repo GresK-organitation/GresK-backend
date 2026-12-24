@@ -77,10 +77,16 @@ class AgendaServicesTest {
     }
 
     @Test
-    void addTask_creaUnaTareaDeLaPromotora() {
-        new AgendaApiService(new CreateAgendaEntryService(repository), repository).addTask(new NewTask(PROMOTER, "Contrato", "Firmado", START, "#2E7D32", "Contrato"));
+    void addTask_creaUnaTareaDeLaPromotora_ySoloUnaPorId() {
+        UUID id = UUID.randomUUID();
+        AgendaApiService agenda = new AgendaApiService(repository);
+        agenda.addTask(new NewTask(id, PROMOTER, "Contrato", "Firmado", START, "#2E7D32", "Contrato"));
         verify(repository).save(argThat(entry -> entry.getType() == EntryType.TASK && entry.getPromoterId().equals(OWNER)
-                && entry.getDetails().label().equals("Contrato")));
+                && entry.getDetails().label().equals("Contrato") && entry.getId().value().equals(id)));
+
+        AgendaEntry added = stored(EntryType.TASK, false);
+        agenda.addTask(new NewTask(added.getId().value(), PROMOTER, "Contrato", null, START, null, null));
+        verify(repository, times(1)).save(any());
     }
 
     @Test

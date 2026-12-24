@@ -23,7 +23,7 @@ public class NoteSignatureInAgendaService implements NoteSignatureInAgendaUseCas
     @Override
     public void execute(ContractSignedEvent signed) {
         if (!ContractType.PERFORMANCE.name().equals(signed.type()) || signed.eventId() == null) return;
-        agenda.addTask(new NewTask(signed.promoterId(), "Contrato firmado: " + signed.referenceNumber(), description(signed),
+        agenda.addTask(new NewTask(signed.contractId(), signed.promoterId(), "Contrato firmado: " + signed.referenceNumber(), description(signed),
                 Instant.now(), COLOR, LABEL));
     }
 

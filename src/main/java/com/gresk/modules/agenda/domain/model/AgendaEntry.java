@@ -56,6 +56,12 @@ public final class AgendaEntry {
         return blank(promoterId, type).details(details).recurrenceRule(recurrenceRule).build();
     }
 
+    /** Una tarea que deja otro módulo, con el id que ha elegido. */
+    public static AgendaEntry task(AgendaEntryId id, PromoterId promoterId, EntryDetails details) {
+        validate(EntryType.TASK, details, null);
+        return blank(promoterId, EntryType.TASK).id(id).details(details).build();
+    }
+
     /** Cambia todos los datos. Si cambia cuándo hay que avisar, se vuelve a avisar. */
     public void edit(EntryDetails changed) {
         validate(type, changed, recurrenceRule);
