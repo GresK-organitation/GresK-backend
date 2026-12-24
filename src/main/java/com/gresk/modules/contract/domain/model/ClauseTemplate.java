@@ -1,91 +1,62 @@
 package com.gresk.modules.contract.domain.model;
 
-import com.gresk.modules.contract.domain.model.valueobject.ClauseCategory;
+import com.gresk.modules.contract.domain.exception.SystemTemplateReadOnlyException;
+import com.gresk.modules.contract.domain.model.valueobject.ClauseContent;
 import com.gresk.shared.domain.id.PromoterId;
-
-import java.time.Instant;
-import java.util.List;
+import lombok.Getter;
 
 /**
- * Entrada del catálogo reutilizable de cláusulas. ContractClause (aplicada a un
- * contrato) es un snapshot congelado de esta plantilla: editar un ClauseTemplate NUNCA
- * altera contratos ya emitidos, solo futuras aplicaciones.
+ * Una cláusula del catálogo. Al usarla se copia en el contrato: cambiarla después no altera los que ya existen. Las de sistema son
+ * de todas las promotoras y no se tocan.
  */
+@Getter
 public final class ClauseTemplate {
 
-    private final ClauseTemplateId     id;
-    private final PromoterId           promoterId;   // null = plantilla de sistema
-    private final String               code;
-    private ClauseCategory             category;
-    private String                     title;
-    private String                     contentTemplate;
-    private List<ContractType>        applicableTypes;
-    private String                     jurisdictionScope;
-    private final boolean              systemDefault;
-    private int                        version;
-    private boolean                    active;
+    private final ClauseTemplateId id;
+    /** {@code null} en las de sistema. */
+    private final PromoterId promoterId;
+    private final String code;
+    private ClauseContent content;
+    /** Sube con cada revisión. */
+    private int revision;
+    private boolean active;
 
-    private ClauseTemplate(ClauseTemplateId id, PromoterId promoterId, String code, ClauseCategory category,
-                            String title, String contentTemplate, List<ContractType> applicableTypes,
-                            String jurisdictionScope, boolean systemDefault, int version, boolean active) {
-        this.id                = id;
-        this.promoterId         = promoterId;
-        this.code               = code;
-        this.category           = category;
-        this.title              = title;
-        this.contentTemplate    = contentTemplate;
-        this.applicableTypes    = List.copyOf(applicableTypes);
-        this.jurisdictionScope  = jurisdictionScope;
-        this.systemDefault      = systemDefault;
-        this.version            = version;
-        this.active             = active;
+    private ClauseTemplate(ClauseTemplateId id, PromoterId promoterId, String code, ClauseContent content, int revision, boolean active) {
+        this.id = id;
+        this.promoterId = promoterId;
+        this.code = code;
+        this.content = content;
+        this.revision = revision;
+        this.active = active;
     }
 
-    public static ClauseTemplate createCustom(PromoterId promoterId, String code, ClauseCategory category,
-                                               String title, String contentTemplate,
-                                               List<ContractType> applicableTypes, String jurisdictionScope) {
-        return new ClauseTemplate(ClauseTemplateId.generate(), promoterId, code, category, title,
-                contentTemplate, applicableTypes, scopeOrAny(jurisdictionScope), false, 1, true);
+    public static ClauseTemplate create(PromoterId promoterId, ClauseContent content) {
+        ClauseTemplateId id = ClauseTemplateId.generate();
+        return new ClauseTemplate(id, promoterId, "CUSTOM-" + id.value(), content, 1, true);
     }
 
-    public static ClauseTemplate reconstitute(ClauseTemplateId id, PromoterId promoterId, String code,
-                                               ClauseCategory category, String title, String contentTemplate,
-                                               List<ContractType> applicableTypes, String jurisdictionScope,
-                                               boolean systemDefault, int version, boolean active) {
-        return new ClauseTemplate(id, promoterId, code, category, title, contentTemplate,
-                applicableTypes, jurisdictionScope, systemDefault, version, active);
+    public static ClauseTemplate reconstitute(ClauseTemplateId id, PromoterId promoterId, String code, ClauseContent content,
+                                              int revision, boolean active) {
+        return new ClauseTemplate(id, promoterId, code, content, revision, active);
     }
 
-    public void revise(ClauseCategory newCategory, String newTitle, String newContent,
-                       List<ContractType> newTypes, String newJurisdictionScope) {
-        this.category          = newCategory;
-        this.title             = newTitle;
-        this.contentTemplate   = newContent;
-        this.applicableTypes   = List.copyOf(newTypes);
-        this.jurisdictionScope = scopeOrAny(newJurisdictionScope);
-        this.version           = version + 1;
+    public void revise(ClauseContent content) {
+        requireEditable();
+        this.content = content;
+        this.revision++;
     }
 
-    private static String scopeOrAny(String scope) {
-        return scope == null || scope.isBlank() ? "ANY" : scope.trim();
+    /** Deja de ofrecerse, sin borrarse. */
+    public void deactivate() {
+        requireEditable();
+        this.active = false;
     }
 
-    public void deactivate() { this.active = false; }
-    public void activate()   { this.active = true; }
-
-    public boolean isOwnedBy(PromoterId candidate) {
-        return !systemDefault && promoterId != null && promoterId.equals(candidate);
+    public boolean isSystem() {
+        return promoterId == null;
     }
 
-    public ClauseTemplateId      getId()                { return id; }
-    public PromoterId            getPromoterId()        { return promoterId; }
-    public String                getCode()              { return code; }
-    public ClauseCategory        getCategory()          { return category; }
-    public String                getTitle()             { return title; }
-    public String                getContentTemplate()   { return contentTemplate; }
-    public List<ContractType>    getApplicableTypes()   { return applicableTypes; }
-    public String                getJurisdictionScope() { return jurisdictionScope; }
-    public boolean               isSystemDefault()      { return systemDefault; }
-    public int                   getVersion()           { return version; }
-    public boolean               isActive()             { return active; }
+    private void requireEditable() {
+        if (isSystem()) throw new SystemTemplateReadOnlyException();
+    }
 }

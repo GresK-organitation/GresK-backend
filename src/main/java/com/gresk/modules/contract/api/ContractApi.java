@@ -16,4 +16,12 @@ public interface ContractApi {
      * @throws com.gresk.shared.domain.exception.NotFoundException {@code CONTRACT_NOT_FOUND} si no existe o es de otra
      */
     ContractView getOwned(UUID contractId, UUID promoterId);
+
+    /**
+     * Enlace temporal para descargar el PDF firmado de un contrato.
+     *
+     * @throws com.gresk.shared.domain.exception.NotFoundException {@code CONTRACT_NOT_FOUND} si no existe o es de otra promotora, y
+     *                                                             {@code SIGNED_PDF_NOT_FOUND} si no se ha subido
+     */
+    String getSignedPdfUrl(UUID contractId, UUID promoterId);
 }

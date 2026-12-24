@@ -2,19 +2,25 @@ package com.gresk.modules.contract.integration;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.gresk.support.CommunityIntegrationTest;
+import com.gresk.support.Concurrently;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.Callable;
+import java.util.stream.IntStream;
 
 import static com.gresk.support.Callers.promoter;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -89,8 +95,8 @@ class ContractLifecycleIT extends CommunityIntegrationTest {
         assertThat(expect(mine(post(cancelled + "/cancel")), 200).get("status").asText()).isEqualTo("CANCELLED");
         assertThat(problem(mine(post(cancelled + "/send")), 422)).isEqualTo("INVALID_CONTRACT_STATUS_TRANSITION");
 
-        assertThat(actions(url)).containsSubsequence("CREATED", "MARKED_SENT", "SIGNED", "ARCHIVED");
-        assertThat(actions(cancelled)).containsSubsequence("CREATED", "CANCELLED");
+        assertThat(actions(url)).containsExactly("ARCHIVED", "SIGNED", "MARKED_SENT", "CREATED");
+        assertThat(actions(cancelled)).containsExactly("CANCELLED", "CREATED");
     }
 
     @Test
@@ -107,6 +113,7 @@ class ContractLifecycleIT extends CommunityIntegrationTest {
         assertThat(copy.get("referenceNumber").asText()).isNotEqualTo(original.get("referenceNumber").asText());
         assertThat(copy.get("status").asText()).isEqualTo("DRAFT");
         assertThat(copy.get("shareToken").isNull()).isTrue();
+        assertThat(actions(url(copy))).containsExactly("CLONED");
         for (String same : List.of("type", "partyA", "partyB", "performanceDetails", "paymentTerms", "clauses", "jurisdiction", "layout")) {
             assertThat(copy.get(same)).as(same).isEqualTo(original.get(same));
         }
@@ -125,12 +132,16 @@ class ContractLifecycleIT extends CommunityIntegrationTest {
         JsonNode versions = items(expect(mine(get(url + "/versions")), 200));
         assertThat(versions.findValuesAsText("versionNumber")).containsExactly("3", "2");
         assertThat(versions.findValuesAsText("status")).containsExactly("CURRENT", "SUPERSEDED");
-        JsonNode read = expect(mine(get(url + "/versions/" + first.get("id").asText())), 200);
+        JsonNode read = versions.get(1);
         assertThat(read.at("/partyB/name").asText()).isEqualTo("Agencia Sur");
         assertThat(read.at("/performanceDetails/venue").asText()).isEqualTo("Sala Apolo");
+        assertThat(read.at("/performanceDetails/eventDate").asText()).isEqualTo("2027-05-01");
         assertThat(read.get("clauses")).hasSize(2);
+        assertThat(read.get("paymentTerms")).hasSize(2);
+        assertThat(read.at("/withholdingTax/type").asText()).isEqualTo("IRNR_NON_RESIDENT");
+        assertThat(read.get("contractCity").asText()).isEqualTo("Girona");
+        assertThat(read.get("contractDate").asText()).isEqualTo("2027-01-10");
         assertThat(expect(mine(get(url)), 200).get("currentVersionNumber").asInt()).isEqualTo(3);
-        assertThat(problem(mine(get(url + "/versions/" + UUID.randomUUID())), 404)).isEqualTo("CONTRACT_VERSION_NOT_FOUND");
         assertThat(actions(url)).contains("VERSION_CREATED");
     }
 
@@ -175,8 +186,8 @@ class ContractLifecycleIT extends CommunityIntegrationTest {
     }
 
     @Test
-    @DisplayName("Los filtros del listado y las cifras cuentan solo lo propio")
-    void listadoYCifras() throws Exception {
+    @DisplayName("El listado va por páginas, trae solo lo propio y sus filtros se combinan")
+    void listado() throws Exception {
         UUID owner = newPromoter();
         String signed = url(create(owner));
         expect(send(put(signed), FULL, owner), 200);
@@ -187,6 +198,11 @@ class ContractLifecycleIT extends CommunityIntegrationTest {
         assertThat(items(expect(by(get(CONTRACTS), owner), 200))).hasSize(2);
         assertThat(items(expect(by(get(CONTRACTS + "?status=SIGNED"), owner), 200)).findValuesAsText("partyBName")).containsExactly("Agencia Sur");
         assertThat(items(expect(by(get(CONTRACTS + "?type=TICKETING"), owner), 200)).findValuesAsText("type")).containsExactly("TICKETING");
+        assertThat(items(expect(by(get(CONTRACTS + "?type=TICKETING&status=SIGNED"), owner), 200))).isEmpty();
+        JsonNode page = expect(by(get(CONTRACTS + "?size=1"), owner), 200);
+        assertThat(items(page).findValuesAsText("type")).containsExactly("TICKETING");
+        assertThat(page.get("total").asInt()).isEqualTo(2);
+        for (String bad : List.of("?size=0", "?page=-1", "?status=OTRO")) expect(by(get(CONTRACTS + bad), owner), 400);
     }
 
     @Test
@@ -201,8 +217,63 @@ class ContractLifecycleIT extends CommunityIntegrationTest {
         JsonNode catalogue = items(expect(mine(get(CLAUSES + "?type=PERFORMANCE")), 200));
         assertThat(catalogue.findValuesAsText("code")).contains("SYS-PERFORMANCE-01", created.get("code").asText())
                 .doesNotContain("SYS-TICKETING-01");
+        assertThat(items(expect(mine(get(CLAUSES + "?type=TICKETING")), 200)).findValuesAsText("code"))
+                .contains("SYS-TICKETING-01").doesNotContain(created.get("code").asText());
+        String system = jdbc.queryForObject("SELECT id::text FROM clause_templates WHERE code = 'SYS-PERFORMANCE-01'", String.class);
+        assertThat(problem(mine(delete(CLAUSES + "/" + system)), 403)).isEqualTo("SYSTEM_TEMPLATE_READ_ONLY");
+        assertThat(problem(by(delete(CLAUSES + "/" + created.get("id").asText()), newPromoter()), 404)).isEqualTo("CLAUSE_TEMPLATE_NOT_FOUND");
         expect(mine(delete(CLAUSES + "/" + created.get("id").asText())), 204);
+        assertThat(items(expect(mine(get(CLAUSES)), 200)).findValuesAsText("id")).doesNotContain(created.get("id").asText());
         assertThat(problem(mine(delete(CLAUSES + "/" + UUID.randomUUID())), 404)).isEqualTo("CLAUSE_TEMPLATE_NOT_FOUND");
+    }
+
+    @Test
+    @DisplayName("Dos contratos creados a la vez reciben números distintos, y uno borrado no hace que se repita ninguno")
+    void numeracion() throws Exception {
+        UUID owner = newPromoter();
+        List<Callable<String>> creations = Collections.nCopies(6, () -> create(owner).get("referenceNumber").asText());
+        assertThat(Concurrently.run(creations)).doesNotHaveDuplicates().hasSize(6);
+
+        jdbc.update("DELETE FROM contracts WHERE promoter_id = ? AND reference_number LIKE '%-002'", owner);
+        assertThat(create(owner).get("referenceNumber").asText()).endsWith("-007");
+    }
+
+    @Test
+    @DisplayName("El registro no se puede cambiar ni borrar ni desde la base de datos; solo desaparece con el contrato")
+    void registroDeSoloInsercion() throws Exception {
+        UUID id = UUID.fromString(create(PROMOTER).get("id").asText());
+        assertThatThrownBy(() -> jdbc.update("UPDATE contract_audit_trail SET actor = 'otro' WHERE contract_id = ?", id))
+                .isInstanceOf(DataIntegrityViolationException.class);
+        assertThatThrownBy(() -> jdbc.update("DELETE FROM contract_audit_trail WHERE contract_id = ?", id))
+                .isInstanceOf(DataIntegrityViolationException.class);
+        assertThatThrownBy(() -> jdbc.execute("TRUNCATE contract_audit_trail")).isInstanceOf(DataIntegrityViolationException.class);
+        assertThat(jdbc.update("DELETE FROM contracts WHERE id = ?", id)).isEqualTo(1);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM contract_audit_trail WHERE contract_id = ?", Integer.class, id)).isZero();
+    }
+
+    @Test
+    @DisplayName("Una petición que parte de datos ya cambiados recibe un conflicto y no pisa nada")
+    void bloqueoOptimista() throws Exception {
+        String url = url(create(PROMOTER));
+        List<Callable<Integer>> edits = IntStream.range(0, 8).<Callable<Integer>>mapToObj(i -> () ->
+                mvc.perform(send(put(url), FULL.replace("Agencia Sur", "Agencia " + i))).andReturn().getResponse().getStatus()).toList();
+        assertThat(Concurrently.run(edits)).contains(200).allMatch(status -> status == 200 || status == 409);
+        assertThat(expect(mine(get(url)), 200).at("/partyB/name").asText()).startsWith("Agencia ");
+    }
+
+    @Test
+    @DisplayName("El contrato hecho con las cláusulas de su tipo lleva la marca, el evento y su producción, y queda en el registro")
+    void desdePlantilla() throws Exception {
+        UUID event = event(artist("Plantilla"), Instant.now().plus(Duration.ofDays(30)), 41.9, 2.8);
+        JsonNode created = expect(send(post(CONTRACTS + "/from-template"),
+                "{\"type\":\"PERFORMANCE\",\"partyAName\":\"P\",\"linkedEventId\":\"" + event + "\"}"), 201);
+        assertThat(created.get("clauses").size()).isGreaterThan(3);
+        assertThat(created.get("linkedEventId").asText()).isEqualTo(event.toString());
+        assertThat(created.get("linkStatus").asText()).isEqualTo("LINKED");
+        assertThat(created.at("/layout/accentColor").asText()).startsWith("#");
+        assertThat(actions(url(created))).containsExactly("CREATED");
+        assertThat(problem(send(post(CONTRACTS + "/from-template"),
+                "{\"type\":\"PERFORMANCE\",\"linkedEventId\":\"" + UUID.randomUUID() + "\"}"), 422)).isEqualTo("CONTRACT_EVENT_NOT_OWNED");
     }
 
     // ── helpers ──────────────────────────────────────────────────────────────
@@ -215,7 +286,7 @@ class ContractLifecycleIT extends CommunityIntegrationTest {
         return CONTRACTS + "/" + contract.get("id").asText();
     }
 
-    /** El registro del contrato, en el orden en que ocurrió. */
+    /** El registro del contrato, lo último primero. */
     private List<String> actions(String url) throws Exception {
         return items(expect(mine(get(url + "/audit-trail")), 200)).findValuesAsText("action");
     }
@@ -225,7 +296,7 @@ class ContractLifecycleIT extends CommunityIntegrationTest {
     }
 
     private static JsonNode items(JsonNode list) {
-        return list;
+        return list.get("content");
     }
 
     private String problem(MockHttpServletRequestBuilder request, int status) throws Exception {

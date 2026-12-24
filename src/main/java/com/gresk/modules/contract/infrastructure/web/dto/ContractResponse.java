@@ -2,6 +2,8 @@ package com.gresk.modules.contract.infrastructure.web.dto;
 
 import com.gresk.modules.contract.domain.model.ContractStatus;
 import com.gresk.modules.contract.domain.model.ContractType;
+import com.gresk.shared.domain.LinkStatus;
+import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -10,56 +12,29 @@ import java.util.List;
 import java.util.UUID;
 
 public record ContractResponse(
-        String         id,
-        String         referenceNumber,
-        ContractType   type,
+        UUID id,
+        @Schema(example = "GRK-2026-001") String referenceNumber,
+        ContractType type,
         ContractStatus status,
-        // Parties
-        PartyResponse  partyA,
-        PartyResponse  partyB,
-        // Performance
+        PartyResponse partyA,
+        PartyResponse partyB,
         PerformanceResponse performanceDetails,
-        // Financial
-        BigDecimal     feeAmount,
-        String         feeCurrency,
-        List<PaymentTermResponse> paymentTerms,
-        WithholdingTaxResponse withholdingTax,
-        // Clauses
-        List<ClauseResponse> clauses,
-        // Admin
-        String         jurisdiction,
-        String         contractCity,
-        LocalDate      contractDate,
-        // Links
-        UUID           linkedEventId,
-        UUID           linkedShowId,
-        String         linkStatus,
-        UUID           linkedArtistId,
-        UUID           linkedRiderId,
-        // Files & sharing
-        String         signedPdfAssetId,
-        String         shareToken,
-        // Versionado
-        int            currentVersionNumber,
-        // Timestamps
-        Instant        createdAt,
-        Instant        updatedAt,
-        com.gresk.modules.contract.domain.model.valueobject.ContractLayout layout
-) {
-    public record PartyResponse(
-            String name, String taxId, String address,
-            String signatoryName, String signatoryRole, String email,
-            String country, boolean taxResident) {}
-
-    public record PerformanceResponse(
-            String venue, LocalDate eventDate, Integer durationMinutes, String showTime) {}
-
-    public record PaymentTermResponse(
-            BigDecimal percentage, String description, String method, boolean paid) {}
-
-    public record WithholdingTaxResponse(
-            String type, BigDecimal ratePercentage, BigDecimal taxBase,
-            BigDecimal withheldAmount, String exemptionReason) {}
-
-    public record ClauseResponse(int order, String title, String content) {}
-}
+        BigDecimal feeAmount,
+        @Schema(description = "ISO 4217", example = "EUR") String feeCurrency,
+        List<PaymentTermDto> paymentTerms,
+        WithholdingTaxDto withholdingTax,
+        List<ClauseDto> clauses,
+        String jurisdiction,
+        String contractCity,
+        LocalDate contractDate,
+        UUID linkedEventId,
+        UUID linkedShowId,
+        LinkStatus linkStatus,
+        UUID linkedArtistId,
+        UUID linkedRiderId,
+        boolean hasSignedPdf,
+        @Schema(description = "`null` si no se ha compartido") String shareToken,
+        int currentVersionNumber,
+        Instant createdAt,
+        Instant updatedAt,
+        LayoutDto layout) {}

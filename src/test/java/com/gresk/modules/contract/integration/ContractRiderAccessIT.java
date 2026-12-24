@@ -102,7 +102,7 @@ class ContractRiderAccessIT extends AbstractIntegrationTest {
         assertThat(response.getStatus()).isEqualTo(200);
         JsonNode body = objectMapper.readTree(response.getContentAsString());
         assertThat(body.has("referenceNumber")).isTrue();
-        for (String internal : List.of("id", "shareToken", "linkedArtistId", "linkedShowId", "signedPdfAssetId")) {
+        for (String internal : List.of("id", "shareToken", "linkedArtistId", "linkedShowId", "hasSignedPdf")) {
             assertThat(body.has(internal)).as(internal).isFalse();
         }
     }
@@ -225,7 +225,7 @@ class ContractRiderAccessIT extends AbstractIntegrationTest {
                  "jurisdictionScope":"FR"}""", 200);
 
         JsonNode saved = null;
-        for (JsonNode c : json(get("/api/v1/clause-templates"), OWNER)) {
+        for (JsonNode c : json(get("/api/v1/clause-templates"), OWNER).get("content")) {
             if (id.equals(c.get("id").asText())) saved = c;
         }
         assertThat(saved).isNotNull();
@@ -246,7 +246,7 @@ class ContractRiderAccessIT extends AbstractIntegrationTest {
         assertThat(json(get("/api/v1/riders"), OTHER).findValuesAsText("id")).doesNotContain(rider);
 
         JsonNode summary = null;
-        for (JsonNode c : json(get("/api/v1/contracts"), OWNER)) {
+        for (JsonNode c : json(get("/api/v1/contracts"), OWNER).get("content")) {
             if (contract.equals(c.get("id").asText())) summary = c;
         }
         assertThat(summary).isNotNull();
@@ -275,7 +275,7 @@ class ContractRiderAccessIT extends AbstractIntegrationTest {
         send(post(base + "/reopen"), OWNER, null, 422);
         send(put(base), OWNER, "{\"jurisdiction\":\"Madrid\"}", 200);
         send(post(base + "/send"), OWNER, null, 200);
-        send(post(base + "/reopen"), OTHER, null, 403);
+        send(post(base + "/reopen"), OTHER, null, 404);
         send(post(base + "/reopen"), OWNER, null, 200);
         assertThat(json(get(base), OWNER).get("status").asText()).isEqualTo("DRAFT");
         send(put(base), OWNER, "{\"jurisdiction\":\"Valencia\"}", 200);
@@ -339,7 +339,7 @@ class ContractRiderAccessIT extends AbstractIntegrationTest {
     @DisplayName("Plantillas: las de sistema se usan pero no se tocan; las propias son de cada promotora")
     void blueprints() throws Exception {
         JsonNode system = null;
-        for (JsonNode b : json(get("/api/v1/contract-blueprints"), OWNER)) {
+        for (JsonNode b : json(get("/api/v1/contract-blueprints"), OWNER).get("content")) {
             if (b.get("system").asBoolean() && b.get("type").asText().equals("PERFORMANCE")) system = b;
         }
         assertThat(system).isNotNull();
@@ -351,8 +351,8 @@ class ContractRiderAccessIT extends AbstractIntegrationTest {
 
         String mine = objectMapper.readTree(send(post("/api/v1/contract-blueprints"), OWNER, body, 201)).get("id").asText();
         assertThat(json(get("/api/v1/contract-blueprints"), OTHER).findValuesAsText("id")).doesNotContain(mine);
-        send(get("/api/v1/contract-blueprints/" + mine), OTHER, null, 403);
-        send(delete("/api/v1/contract-blueprints/" + mine), OTHER, null, 403);
+        send(get("/api/v1/contract-blueprints/" + mine), OTHER, null, 404);
+        send(delete("/api/v1/contract-blueprints/" + mine), OTHER, null, 404);
         send(delete("/api/v1/contract-blueprints/" + mine), OWNER, null, 204);
     }
 
@@ -372,8 +372,8 @@ class ContractRiderAccessIT extends AbstractIntegrationTest {
             assertThat(anonymousStatus(url)).isEqualTo(200);
             assertThat(anonymousStatus(url)).isEqualTo(200);
             assertThat(json(get(base + "/share-link"), OWNER).get("viewCount").asInt()).isEqualTo(2);
-            send(get(base + "/share-link"), OTHER, null, isRider ? 404 : 403);
-            send(delete(base + "/share-link"), OTHER, null, isRider ? 404 : 403);
+            send(get(base + "/share-link"), OTHER, null, 404);
+            send(delete(base + "/share-link"), OTHER, null, 404);
 
             jdbc.update("UPDATE share_links SET expires_at = now() - interval '1 minute' WHERE token = ?", token);
             assertThat(anonymousStatus(url)).isEqualTo(404);
@@ -401,13 +401,13 @@ class ContractRiderAccessIT extends AbstractIntegrationTest {
         send(multipart(base + "/signed-pdf").file(pdf), OWNER, null, 422);   // borrador
         send(post(base + "/send"), OWNER, null, 200);
         send(multipart(base + "/signed-pdf").file(fake), OWNER, null, 422);
-        send(multipart(base + "/signed-pdf").file(pdf), OTHER, null, 403);
+        send(multipart(base + "/signed-pdf").file(pdf), OTHER, null, 404);
         send(get(base + "/signed-pdf"), OWNER, null, 404);
         send(multipart(base + "/signed-pdf").file(pdf), OWNER, null, 200);
 
         assertThat(json(get(base), OWNER).get("status").asText()).isEqualTo("SIGNED");
         assertThat(json(get(base + "/signed-pdf"), OWNER).get("url").asText()).isEqualTo("https://s3.test/x");
-        send(get(base + "/signed-pdf"), OTHER, null, 403);
+        send(get(base + "/signed-pdf"), OTHER, null, 404);
         assertThat(json(get(base + "/audit-trail"), OWNER).findValuesAsText("action")).contains("SIGNED", "SIGNED_PDF_UPLOADED");
     }
 
@@ -418,13 +418,15 @@ class ContractRiderAccessIT extends AbstractIntegrationTest {
         String body = "{\"to\":\"manager@test.com\",\"subject\":\"Contrato\",\"message\":\"Hola\",\"attachPdf\":true,\"includeLink\":true}";
         send(post(base + "/email"), OWNER, body.replace("manager@test.com", "a@b.com, c@d.com"), 400);
         send(post(base + "/email"), OWNER, body.replace("true", "false"), 422);
-        send(post(base + "/email"), OTHER, body, 403);
+        send(post(base + "/email"), OTHER, body, 404);
 
         org.mockito.Mockito.when(emailSender.send(org.mockito.ArgumentMatchers.any()))
                 .thenThrow(new com.gresk.modules.email.domain.exception.GmailNotConnectedException("Conecta tu Gmail"));
         send(post(base + "/email"), OWNER, body, 409);
         assertThat(json(get(base), OWNER).get("status").asText()).isEqualTo("DRAFT");
-        assertThat(json(get(base + "/share-link"), OWNER).get("token").isNull()).isTrue();
+        // El enlace se crea antes de escribir el correo; sin enviar, no enseña nada.
+        String unsent = json(get(base + "/share-link"), OWNER).get("token").asText();
+        assertThat(anonymousStatus("/api/v1/contracts/public/" + unsent)).isEqualTo(404);
 
         org.mockito.Mockito.reset(emailSender);
         send(post(base + "/email"), OWNER, body, 200);

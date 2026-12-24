@@ -1,321 +1,136 @@
 package com.gresk.modules.contract.infrastructure.web;
 
-import com.gresk.shared.infrastructure.share.SendByEmailRequest;
-import com.gresk.shared.infrastructure.share.ShareLinkRequest;
-import com.gresk.shared.infrastructure.share.ShareLinkResponse;
-import com.gresk.modules.contract.application.command.CreateContractCommand;
-import com.gresk.modules.contract.application.command.CreateContractFromTemplateCommand;
-import com.gresk.modules.contract.application.command.UpdateContractCommand;
-import com.gresk.modules.contract.application.usecase.*;
+import com.gresk.modules.contract.application.port.in.AssignContractUseCase;
+import com.gresk.modules.contract.application.port.in.CloneContractUseCase;
+import com.gresk.modules.contract.application.port.in.CreateContractUseCase;
+import com.gresk.modules.contract.application.port.in.GetContractUseCase;
+import com.gresk.modules.contract.application.port.in.ListContractsUseCase;
+import com.gresk.modules.contract.application.port.in.UpdateContractUseCase;
+import com.gresk.modules.contract.domain.model.Contract;
 import com.gresk.modules.contract.domain.model.ContractStatus;
 import com.gresk.modules.contract.domain.model.ContractType;
-import com.gresk.modules.contract.infrastructure.web.dto.*;
+import com.gresk.modules.contract.infrastructure.web.dto.ContractResponse;
+import com.gresk.modules.contract.infrastructure.web.dto.ContractSummaryResponse;
+import com.gresk.modules.contract.infrastructure.web.dto.CreateContractFromTemplateRequest;
+import com.gresk.modules.contract.infrastructure.web.dto.CreateContractRequest;
+import com.gresk.modules.contract.infrastructure.web.dto.LinkContractRequest;
+import com.gresk.modules.contract.infrastructure.web.dto.UpdateContractRequest;
+import com.gresk.modules.contract.infrastructure.web.mapper.ContractWebMapper;
+import com.gresk.shared.domain.PageQuery;
+import com.gresk.shared.infrastructure.security.SecurityContextService;
+import com.gresk.shared.infrastructure.web.PageResponse;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.web.bind.annotation.*;
-import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 
 import java.net.URI;
-import java.util.List;
-import java.util.Map;
+import java.util.UUID;
 
-@Slf4j
 @RestController
 @RequestMapping("/api/v1/contracts")
+@PreAuthorize("hasRole('PROMOTER')")
+@Tag(name = "Contratos", description = "Los contratos de una promotora, desde el borrador hasta la firma")
 @RequiredArgsConstructor
 public class ContractController {
 
-    private final CreateContractUseCase              createUseCase;
-    private final CreateContractFromTemplateUseCase  fromTemplateUseCase;
-    private final GetContractUseCase                 getUseCase;
-    private final GetPromoterContractsUseCase        listUseCase;
-    private final UpdateContractUseCase              updateUseCase;
-    private final UnlinkContractEventUseCase         unlinkEventUseCase;
-    private final LinkContractToShowUseCase          linkToShowUseCase;
-    private final SendContractUseCase                sendUseCase;
-    private final SignContractUseCase                signUseCase;
-    private final ArchiveContractUseCase             archiveUseCase;
-    private final CancelContractUseCase              cancelUseCase;
-    private final ReopenContractUseCase              reopenUseCase;
-    private final SendContractByEmailUseCase         sendByEmailUseCase;
-    private final CloneContractUseCase               cloneUseCase;
-    private final GenerateContractPdfUseCase         pdfUseCase;
-    private final UploadSignedPdfUseCase             uploadPdfUseCase;
-    private final GenerateShareLinkUseCase           shareLinkUseCase;
-    private final GetContractStatsUseCase            statsUseCase;
-    private final ContractResponseMapper             mapper;
+    private final CreateContractUseCase createContract;
+    private final GetContractUseCase getContract;
+    private final ListContractsUseCase listContracts;
+    private final UpdateContractUseCase updateContract;
+    private final CloneContractUseCase cloneContract;
+    private final AssignContractUseCase assignContract;
+    private final ContractWebMapper mapper;
+    private final SecurityContextService security;
 
-    // ── POST /api/v1/contracts ────────────────────────────────────────────────
     @PostMapping
-    @PreAuthorize("hasRole('PROMOTER')")
-    public ResponseEntity<ContractResponse> create(
-            @RequestBody @Valid CreateContractRequest request,
-            @AuthenticationPrincipal String promoterId) {
-
-        var contract = createUseCase.execute(new CreateContractCommand(
-                promoterId, request.type(),
-                request.partyAName(), request.partyATaxId(), request.partyAAddress(),
-                request.partyASignatoryName(), request.partyASignatoryRole(), request.partyAEmail(),
-                request.partyACountry(), request.partyATaxResident()));
-
-        return ResponseEntity
-                .created(URI.create("/api/v1/contracts/" + contract.getId()))
-                .body(mapper.toResponse(contract));
+    @Operation(summary = "Crear un contrato en blanco", description = "Queda en borrador, con la marca de la promotora y sin cláusulas.")
+    @ApiResponse(responseCode = "201", description = "El contrato, con su dirección en `Location`")
+    @ApiResponse(responseCode = "400", description = "Datos no válidos")
+    public ResponseEntity<ContractResponse> create(@Valid @RequestBody CreateContractRequest request) {
+        return created(createContract.execute(request.toCommand(security.currentUserId())));
     }
 
-    // ── POST /api/v1/contracts/from-template ─────────────────────────────────
     @PostMapping("/from-template")
-    @PreAuthorize("hasRole('PROMOTER')")
-    public ResponseEntity<ContractResponse> createFromTemplate(
-            @RequestBody @Valid CreateContractFromTemplateRequest request,
-            @AuthenticationPrincipal String promoterId) {
-
-        var contract = fromTemplateUseCase.execute(new CreateContractFromTemplateCommand(
-                promoterId, request.type(),
-                request.partyAName(), request.partyATaxId(), request.partyAAddress(),
-                request.partyASignatoryName(), request.partyASignatoryRole(), request.partyAEmail(),
-                request.linkedEventId(), request.linkedArtistId(),
-                request.partyACountry(), request.partyATaxResident()));
-
-        return ResponseEntity
-                .created(URI.create("/api/v1/contracts/" + contract.getId()))
-                .body(mapper.toResponse(contract));
+    @Operation(summary = "Crear un contrato con las cláusulas de su tipo", description = "Copia las cláusulas de sistema y, si se indica, lo vincula a un evento.")
+    @ApiResponse(responseCode = "201", description = "El contrato, con su dirección en `Location`")
+    @ApiResponse(responseCode = "400", description = "Datos no válidos")
+    @ApiResponse(responseCode = "422", description = "El evento o el artista no existen o son de otra promotora")
+    public ResponseEntity<ContractResponse> createFromTemplate(@Valid @RequestBody CreateContractFromTemplateRequest request) {
+        return created(createContract.execute(request.toCommand(security.currentUserId())));
     }
 
-    // ── GET /api/v1/contracts ─────────────────────────────────────────────────
     @GetMapping
-    @PreAuthorize("hasRole('PROMOTER')")
-    public ResponseEntity<List<ContractSummaryResponse>> list(
+    @Operation(summary = "Mis contratos", description = "El último actualizado primero. Los filtros se pueden combinar.")
+    @ApiResponse(responseCode = "200", description = "Una página de contratos, resumidos")
+    @ApiResponse(responseCode = "400", description = "Filtro o página no válidos")
+    public PageResponse<ContractSummaryResponse> list(
             @RequestParam(required = false) ContractStatus status,
-            @RequestParam(required = false) ContractType   type,
-            @AuthenticationPrincipal String promoterId) {
-
-        List<ContractSummaryResponse> result = listUseCase.execute(promoterId, status, type)
-                .stream().map(mapper::toSummary).toList();
-        return ResponseEntity.ok(result);
+            @RequestParam(required = false) ContractType type,
+            @RequestParam(defaultValue = "0") int page,
+            @Parameter(description = "Hasta 100") @RequestParam(defaultValue = "20") int size) {
+        return PageResponse.of(listContracts.execute(security.currentUserId(), status, type, PageQuery.of(page, size)).map(mapper::toSummary));
     }
 
-    // ── GET /api/v1/contracts/stats ───────────────────────────────────────────
-    @GetMapping("/stats")
-    @PreAuthorize("hasRole('PROMOTER')")
-    public ResponseEntity<ContractStatsResponse> stats(@AuthenticationPrincipal String promoterId) {
-        return ResponseEntity.ok(mapper.toStatsResponse(statsUseCase.execute(promoterId)));
-    }
-
-    // ── GET /api/v1/contracts/{id} ────────────────────────────────────────────
     @GetMapping("/{contractId}")
-    @PreAuthorize("hasRole('PROMOTER')")
-    public ResponseEntity<ContractResponse> getById(
-            @PathVariable String contractId,
-            @AuthenticationPrincipal String promoterId) {
-        return ResponseEntity.ok(mapper.toResponse(getUseCase.execute(contractId, promoterId)));
+    @Operation(summary = "Un contrato")
+    @ApiResponse(responseCode = "200", description = "El contrato entero")
+    @ApiResponse(responseCode = "404", description = "No existe o es de otra promotora")
+    public ContractResponse getById(@PathVariable UUID contractId) {
+        return mapper.toResponse(getContract.execute(contractId, security.currentUserId()));
     }
 
-    // ── PUT /api/v1/contracts/{id} ────────────────────────────────────────────
-    // Reemplaza el contenido editable: un campo vacío se borra. Excepciones, que se conservan si no
-    // se envían: partyA, partyB, clauses y linkedEventId (se desvincula con DELETE .../linked-event).
     @PutMapping("/{contractId}")
-    @PreAuthorize("hasRole('PROMOTER')")
-    public ResponseEntity<ContractResponse> update(
-            @PathVariable String contractId,
-            @RequestBody UpdateContractRequest request,
-            @AuthenticationPrincipal String promoterId) {
-
-        UpdateContractCommand cmd = buildUpdateCommand(contractId, promoterId, request);
-        return ResponseEntity.ok(mapper.toResponse(updateUseCase.execute(cmd)));
+    @Operation(summary = "Guardar un borrador",
+            description = "Se sustituye entero: un dato vacío se borra. Las partes, las cláusulas, el aspecto y el evento, si no se envían, se conservan.")
+    @ApiResponse(responseCode = "200", description = "El contrato guardado")
+    @ApiResponse(responseCode = "400", description = "Datos no válidos")
+    @ApiResponse(responseCode = "404", description = "No existe o es de otra promotora")
+    @ApiResponse(responseCode = "409", description = "Otra petición lo ha cambiado a la vez")
+    @ApiResponse(responseCode = "422", description = "No está en borrador, o se vincula a algo que no existe o es de otra promotora")
+    public ContractResponse update(@PathVariable UUID contractId, @Valid @RequestBody UpdateContractRequest request) {
+        return mapper.toResponse(updateContract.execute(request.toCommand(contractId, security.currentUserId())));
     }
 
-    // ── PUT /api/v1/contracts/{id}/link ───────────────────────────────────────
-    @PutMapping("/{contractId}/link")
-    @PreAuthorize("hasRole('PROMOTER')")
-    public ResponseEntity<ContractResponse> link(
-            @PathVariable String contractId,
-            @RequestBody LinkContractRequest request,
-            @AuthenticationPrincipal String promoterId) {
-        return ResponseEntity.ok(mapper.toResponse(linkToShowUseCase.execute(
-                contractId, promoterId, request.showId(), Boolean.TRUE.equals(request.general()))));
-    }
-
-    // ── DELETE /api/v1/contracts/{id}/linked-event ────────────────────────────
-    @DeleteMapping("/{contractId}/linked-event")
-    @PreAuthorize("hasRole('PROMOTER')")
-    public ResponseEntity<ContractResponse> unlinkEvent(
-            @PathVariable String contractId,
-            @AuthenticationPrincipal String promoterId) {
-        return ResponseEntity.ok(mapper.toResponse(unlinkEventUseCase.execute(contractId, promoterId)));
-    }
-
-    // ── POST /api/v1/contracts/{id}/send ──────────────────────────────────────
-    @PostMapping("/{contractId}/send")
-    @PreAuthorize("hasRole('PROMOTER')")
-    public ResponseEntity<ContractResponse> send(
-            @PathVariable String contractId,
-            @AuthenticationPrincipal String promoterId) {
-        return ResponseEntity.ok(mapper.toResponse(sendUseCase.execute(contractId, promoterId)));
-    }
-
-    // ── POST /api/v1/contracts/{id}/sign ──────────────────────────────────────
-    @PostMapping("/{contractId}/sign")
-    @PreAuthorize("hasRole('PROMOTER')")
-    public ResponseEntity<ContractResponse> sign(
-            @PathVariable String contractId,
-            @AuthenticationPrincipal String promoterId) {
-        return ResponseEntity.ok(mapper.toResponse(signUseCase.execute(contractId, promoterId)));
-    }
-
-    // ── POST /api/v1/contracts/{id}/archive ───────────────────────────────────
-    @PostMapping("/{contractId}/archive")
-    @PreAuthorize("hasRole('PROMOTER')")
-    public ResponseEntity<ContractResponse> archive(
-            @PathVariable String contractId,
-            @AuthenticationPrincipal String promoterId) {
-        return ResponseEntity.ok(mapper.toResponse(archiveUseCase.execute(contractId, promoterId)));
-    }
-
-    // ── POST /api/v1/contracts/{id}/cancel ────────────────────────────────────
-    @PostMapping("/{contractId}/cancel")
-    @PreAuthorize("hasRole('PROMOTER')")
-    public ResponseEntity<ContractResponse> cancel(
-            @PathVariable String contractId,
-            @AuthenticationPrincipal String promoterId) {
-        return ResponseEntity.ok(mapper.toResponse(cancelUseCase.execute(contractId, promoterId)));
-    }
-
-    // ── POST /api/v1/contracts/{id}/email ─────────────────────────────────────
-    @PostMapping("/{contractId}/email")
-    @PreAuthorize("hasRole('PROMOTER')")
-    public ResponseEntity<ContractResponse> sendByEmail(
-            @PathVariable String contractId,
-            @RequestBody @Valid SendByEmailRequest request,
-            @AuthenticationPrincipal String promoterId) {
-        return ResponseEntity.ok(mapper.toResponse(sendByEmailUseCase.execute(contractId, promoterId, request.toDelivery())));
-    }
-
-    // ── POST /api/v1/contracts/{id}/reopen ────────────────────────────────────
-    @PostMapping("/{contractId}/reopen")
-    @PreAuthorize("hasRole('PROMOTER')")
-    public ResponseEntity<ContractResponse> reopen(
-            @PathVariable String contractId,
-            @AuthenticationPrincipal String promoterId) {
-        return ResponseEntity.ok(mapper.toResponse(reopenUseCase.execute(contractId, promoterId)));
-    }
-
-    // ── POST /api/v1/contracts/{id}/clone ─────────────────────────────────────
     @PostMapping("/{contractId}/clone")
-    @PreAuthorize("hasRole('PROMOTER')")
-    public ResponseEntity<ContractResponse> clone(
-            @PathVariable String contractId,
-            @AuthenticationPrincipal String promoterId) {
-
-        var cloned = cloneUseCase.execute(contractId, promoterId);
-        return ResponseEntity
-                .created(URI.create("/api/v1/contracts/" + cloned.getId()))
-                .body(mapper.toResponse(cloned));
+    @Operation(summary = "Hacer una copia", description = "Un borrador nuevo con el mismo contenido y vínculos, sin firma ni enlace.")
+    @ApiResponse(responseCode = "201", description = "La copia, con su dirección en `Location`")
+    @ApiResponse(responseCode = "404", description = "No existe o es de otra promotora")
+    public ResponseEntity<ContractResponse> copy(@PathVariable UUID contractId) {
+        return created(cloneContract.execute(contractId, security.currentUserId()));
     }
 
-    // ── GET /api/v1/contracts/{id}/pdf ────────────────────────────────────────
-    @GetMapping("/{contractId}/pdf")
-    @PreAuthorize("hasRole('PROMOTER')")
-    public ResponseEntity<byte[]> downloadPdf(
-            @PathVariable String contractId,
-            @AuthenticationPrincipal String promoterId) {
-
-        byte[] pdf = pdfUseCase.execute(contractId, promoterId);
-        String filename = "contract-" + contractId + ".pdf";
-        return ResponseEntity.ok()
-                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + filename + "\"")
-                .contentType(MediaType.APPLICATION_PDF)
-                .body(pdf);
+    @PutMapping("/{contractId}/link")
+    @Operation(summary = "Asignarlo a una producción o a los generales", description = "Hay que indicar una de las dos cosas. Vale en cualquier estado.")
+    @ApiResponse(responseCode = "200", description = "El contrato asignado")
+    @ApiResponse(responseCode = "404", description = "No existe o es de otra promotora")
+    @ApiResponse(responseCode = "422", description = "No se ha indicado una sola opción, o la producción no existe o es de otra promotora")
+    public ContractResponse assign(@PathVariable UUID contractId, @Valid @RequestBody LinkContractRequest request) {
+        return mapper.toResponse(assignContract.assign(contractId, security.currentUserId(), request.showId(), Boolean.TRUE.equals(request.general())));
     }
 
-    // ── POST /api/v1/contracts/{id}/signed-pdf ────────────────────────────────
-    @PostMapping(value = "/{contractId}/signed-pdf", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    @PreAuthorize("hasRole('PROMOTER')")
-    public ResponseEntity<ContractResponse> uploadSignedPdf(
-            @PathVariable String contractId,
-            @RequestParam("file") MultipartFile file,
-            @AuthenticationPrincipal String promoterId) throws java.io.IOException {
-
-        return ResponseEntity.ok(mapper.toResponse(
-                uploadPdfUseCase.execute(contractId, promoterId, file.getBytes())));
+    @DeleteMapping("/{contractId}/linked-event")
+    @Operation(summary = "Quitarle la producción y el evento", description = "Vuelve a estar pendiente de asignar.")
+    @ApiResponse(responseCode = "200", description = "El contrato sin asignar")
+    @ApiResponse(responseCode = "404", description = "No existe o es de otra promotora")
+    public ContractResponse unassign(@PathVariable UUID contractId) {
+        return mapper.toResponse(assignContract.unassign(contractId, security.currentUserId()));
     }
 
-    // ── GET /api/v1/contracts/{id}/signed-pdf ─────────────────────────────────
-    @GetMapping("/{contractId}/signed-pdf")
-    @PreAuthorize("hasRole('PROMOTER')")
-    public ResponseEntity<Map<String, String>> signedPdf(
-            @PathVariable String contractId,
-            @AuthenticationPrincipal String promoterId) {
-        return ResponseEntity.ok(Map.of("url", uploadPdfUseCase.downloadUrl(contractId, promoterId)));
-    }
-
-    // ── Enlace público: ver, crear o renovar, y revocar ──────────────────────
-    @GetMapping("/{contractId}/share-link")
-    @PreAuthorize("hasRole('PROMOTER')")
-    public ResponseEntity<ShareLinkResponse> shareInfo(@PathVariable String contractId,
-            @AuthenticationPrincipal String promoterId) {
-        return ResponseEntity.ok(ShareLinkResponse.of(shareLinkUseCase.info(contractId, promoterId)));
-    }
-
-    @PostMapping("/{contractId}/share-link")
-    @PreAuthorize("hasRole('PROMOTER')")
-    public ResponseEntity<Map<String, String>> generateShareLink(
-            @PathVariable String contractId,
-            @RequestBody(required = false) @Valid ShareLinkRequest body,
-            @AuthenticationPrincipal String promoterId) {
-
-        String token = shareLinkUseCase.execute(contractId, promoterId, body != null ? body.expiresInDays() : null);
-        return ResponseEntity.ok(Map.of("shareToken", token));
-    }
-
-    @DeleteMapping("/{contractId}/share-link")
-    @PreAuthorize("hasRole('PROMOTER')")
-    public ResponseEntity<Void> revokeShareLink(@PathVariable String contractId,
-            @AuthenticationPrincipal String promoterId) {
-        shareLinkUseCase.revoke(contractId, promoterId);
-        return ResponseEntity.noContent().build();
-    }
-
-    // ── Helpers ───────────────────────────────────────────────────────────────
-
-    private UpdateContractCommand buildUpdateCommand(String contractId, String promoterId,
-                                                      UpdateContractRequest r) {
-        List<UpdateContractCommand.PaymentTermData> terms = r.paymentTerms() == null ? null :
-                r.paymentTerms().stream()
-                        .map(p -> new UpdateContractCommand.PaymentTermData(
-                                p.percentage(), p.description(), p.method(), p.paid()))
-                        .toList();
-
-        List<UpdateContractCommand.ClauseData> clauses = r.clauses() == null ? null :
-                r.clauses().stream()
-                        .map(c -> new UpdateContractCommand.ClauseData(c.order(), c.title(), c.content()))
-                        .toList();
-
-        UpdateContractCommand.WithholdingTaxData wht = r.withholdingTax() == null ? null :
-                new UpdateContractCommand.WithholdingTaxData(
-                        r.withholdingTax().type(), r.withholdingTax().ratePercentage(),
-                        r.withholdingTax().taxBase(), r.withholdingTax().withheldAmount(),
-                        r.withholdingTax().exemptionReason());
-
-        return new UpdateContractCommand(
-                contractId, promoterId,
-                toPartyData(r.partyA()), toPartyData(r.partyB()),
-                r.perfVenue(), r.perfEventDate(), r.perfDurationMinutes(), r.perfShowTime(),
-                r.feeAmount(), r.feeCurrency(), terms, wht,
-                clauses,
-                r.jurisdiction(), r.contractCity(), r.contractDate(),
-                r.linkedEventId(), r.linkedArtistId(), r.linkedRiderId(), r.layout()
-        );
-    }
-
-    private UpdateContractCommand.PartyData toPartyData(ContractPartyRequest p) {
-        return p == null ? null : new UpdateContractCommand.PartyData(p.name(), p.taxId(), p.address(),
-                p.signatoryName(), p.signatoryRole(), p.email(), p.country(), p.taxResident());
+    private ResponseEntity<ContractResponse> created(Contract contract) {
+        return ResponseEntity.created(URI.create("/api/v1/contracts/" + contract.getId())).body(mapper.toResponse(contract));
     }
 }

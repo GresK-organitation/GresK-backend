@@ -2,8 +2,11 @@ package com.gresk.modules.contract.domain.service;
 
 import com.gresk.modules.contract.domain.model.Contract;
 import com.gresk.modules.contract.domain.model.valueobject.ContractParty;
+import com.gresk.modules.contract.domain.model.valueobject.ContractTerms;
+import com.gresk.modules.contract.domain.model.valueobject.FinancialTerms;
 import com.gresk.modules.contract.domain.model.valueobject.PerformanceDetails;
 
+import java.math.BigDecimal;
 import java.text.NumberFormat;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
@@ -13,8 +16,8 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * Los datos que se escriben entre corchetes en una cláusula («[Recinto]») y se sustituyen al mostrar
- * el contrato. La misma lista está en el frontend (components/promoter/contract/tokens.ts).
+ * Los datos que se escriben entre corchetes en una cláusula («[Recinto]») y se sustituyen al enseñar el contrato. La misma lista está
+ * en el frontend ({@code components/promoter/contract/tokens.ts}).
  */
 public final class ContractTokens {
 
@@ -24,10 +27,11 @@ public final class ContractTokens {
 
     private ContractTokens() {}
 
+    /** Lo que falta por rellenar queda como un hueco. */
     public static String resolve(String text, Contract contract, String artistName) {
         if (text == null || text.indexOf('[') < 0) return text;
         String result = text;
-        for (var token : values(contract, artistName).entrySet()) {
+        for (var token : values(contract.getTerms(), artistName).entrySet()) {
             String value = token.getValue();
             result = result.replace("[" + token.getKey() + "]", value == null || value.isBlank() ? BLANK : value);
         }
@@ -38,31 +42,31 @@ public final class ContractTokens {
         return date == null ? null : date.format(LONG_DATE);
     }
 
-    public static String money(java.math.BigDecimal amount, String currency) {
+    public static String money(BigDecimal amount, String currency) {
         if (amount == null) return null;
         NumberFormat format = NumberFormat.getCurrencyInstance(ES);
-        format.setCurrency(Currency.getInstance(currency == null ? "EUR" : currency));
+        format.setCurrency(Currency.getInstance(currency));
         return format.format(amount);
     }
 
-    private static Map<String, String> values(Contract c, String artistName) {
-        ContractParty a = c.getPartyA();
-        ContractParty b = c.getPartyB();
-        PerformanceDetails p = c.getPerformanceDetails();
-        var money = c.getFinancialTerms();
-        Map<String, String> m = new LinkedHashMap<>();
-        m.put("Tu empresa", a == null ? null : a.name());
-        m.put("NIF de tu empresa", a == null ? null : a.taxId());
-        m.put("Contraparte", b == null ? null : b.name());
-        m.put("NIF de la contraparte", b == null ? null : b.taxId());
-        m.put("Artista", artistName != null ? artistName : b == null ? null : b.name());
-        m.put("Recinto", p == null ? null : p.venue());
-        m.put("Fecha de la actuación", p == null ? null : longDate(p.eventDate()));
-        m.put("Hora", p == null ? null : p.showTime());
-        m.put("Duración", p == null || p.durationMinutes() == null ? null : p.durationMinutes() + " minutos");
-        m.put("Caché", money == null ? null : money(money.feeAmount(), money.feeCurrency()));
-        m.put("Ciudad de firma", c.getContractCity());
-        m.put("Jurisdicción", c.getJurisdiction());
-        return m;
+    private static Map<String, String> values(ContractTerms terms, String artistName) {
+        ContractParty a = terms.partyA();
+        ContractParty b = terms.partyB();
+        PerformanceDetails performance = terms.performance();
+        FinancialTerms financial = terms.financial();
+        Map<String, String> values = new LinkedHashMap<>();
+        values.put("Tu empresa", a == null ? null : a.name());
+        values.put("NIF de tu empresa", a == null ? null : a.taxId());
+        values.put("Contraparte", terms.counterpartyName());
+        values.put("NIF de la contraparte", b == null ? null : b.taxId());
+        values.put("Artista", artistName != null ? artistName : terms.counterpartyName());
+        values.put("Recinto", performance == null ? null : performance.venue());
+        values.put("Fecha de la actuación", performance == null ? null : longDate(performance.eventDate()));
+        values.put("Hora", performance == null ? null : performance.showTime());
+        values.put("Duración", performance == null || performance.durationMinutes() == null ? null : performance.durationMinutes() + " minutos");
+        values.put("Caché", financial == null ? null : money(financial.feeAmount(), financial.feeCurrency()));
+        values.put("Ciudad de firma", terms.city());
+        values.put("Jurisdicción", terms.jurisdiction());
+        return values;
     }
 }

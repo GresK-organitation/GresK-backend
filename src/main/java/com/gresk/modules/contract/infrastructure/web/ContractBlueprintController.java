@@ -1,136 +1,95 @@
 package com.gresk.modules.contract.infrastructure.web;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.gresk.modules.contract.domain.exception.ClauseTemplateNotFoundException;
-import com.gresk.modules.contract.domain.exception.ClauseTemplateNotOwnedException;
-import com.gresk.modules.contract.domain.model.ContractType;
-import com.gresk.modules.contract.domain.model.valueobject.ContractLayout;
-import com.gresk.modules.contract.domain.model.valueobject.PaymentTerm;
-import com.gresk.modules.contract.domain.service.ContractLinkGuard;
-import com.gresk.modules.contract.infrastructure.persistence.entity.ContractBlueprintEntity;
-import com.gresk.modules.contract.infrastructure.persistence.repository.ContractBlueprintJpaRepository;
+import com.gresk.modules.contract.application.port.in.DeleteContractBlueprintUseCase;
+import com.gresk.modules.contract.application.port.in.GetContractBlueprintUseCase;
+import com.gresk.modules.contract.application.port.in.ListContractBlueprintsUseCase;
+import com.gresk.modules.contract.application.port.in.SaveContractBlueprintUseCase;
+import com.gresk.modules.contract.infrastructure.web.dto.BlueprintResponse;
+import com.gresk.modules.contract.infrastructure.web.dto.SaveBlueprintRequest;
+import com.gresk.shared.domain.PageQuery;
+import com.gresk.shared.infrastructure.security.SecurityContextService;
+import com.gresk.shared.infrastructure.web.PageResponse;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 
-import java.time.Instant;
-import java.util.List;
+import java.net.URI;
 import java.util.UUID;
 
-/**
- * Plantillas de contrato: nombre, tipo, cláusulas en orden y valores por defecto. Es un CRUD sin reglas
- * propias más allá de la propiedad, así que va directo al repositorio.
- */
 @RestController
 @RequestMapping("/api/v1/contract-blueprints")
-@RequiredArgsConstructor
 @PreAuthorize("hasRole('PROMOTER')")
+@Tag(name = "Plantillas de contrato", description = "Contratos ya preparados para empezar: los de GresK y los de cada promotora")
+@RequiredArgsConstructor
 public class ContractBlueprintController {
 
-    private final ContractBlueprintJpaRepository repository;
-    private final ContractLinkGuard              linkGuard;
-    private final ObjectMapper                   json;
-
-    public record BlueprintClause(String title, String content) {}
-
-    public record BlueprintRequest(
-            @NotNull ContractType type,
-            @NotBlank @Size(max = 160) String name,
-            List<BlueprintClause> clauses,
-            List<PaymentTerm> paymentTerms,
-            @Size(max = 160) String jurisdiction,
-            ContractLayout layout) {}
-
-    public record BlueprintResponse(
-            UUID id, ContractType type, String name, boolean system, List<BlueprintClause> clauses,
-            List<PaymentTerm> paymentTerms, String jurisdiction, ContractLayout layout) {}
+    private final ListContractBlueprintsUseCase listBlueprints;
+    private final GetContractBlueprintUseCase getBlueprint;
+    private final SaveContractBlueprintUseCase saveBlueprint;
+    private final DeleteContractBlueprintUseCase deleteBlueprint;
+    private final SecurityContextService security;
 
     @GetMapping
-    public List<BlueprintResponse> list(@AuthenticationPrincipal String promoterId) {
-        return repository.findVisibleTo(UUID.fromString(promoterId)).stream().map(this::toResponse).toList();
+    @Operation(summary = "Plantillas que puedo usar", description = "Primero las de GresK y después las propias, por nombre.")
+    @ApiResponse(responseCode = "200", description = "Una página de plantillas")
+    @ApiResponse(responseCode = "400", description = "Página no válida")
+    public PageResponse<BlueprintResponse> list(
+            @RequestParam(defaultValue = "0") int page,
+            @Parameter(description = "Hasta 100") @RequestParam(defaultValue = "20") int size) {
+        return PageResponse.of(listBlueprints.execute(security.currentUserId(), PageQuery.of(page, size)).map(BlueprintResponse::of));
     }
 
     @GetMapping("/{id}")
-    public BlueprintResponse get(@PathVariable UUID id, @AuthenticationPrincipal String promoterId) {
-        ContractBlueprintEntity e = find(id);
-        if (e.getPromoterId() != null && !e.getPromoterId().equals(UUID.fromString(promoterId))) {
-            throw new ClauseTemplateNotOwnedException();
-        }
-        return toResponse(e);
+    @Operation(summary = "Una plantilla")
+    @ApiResponse(responseCode = "200", description = "La plantilla")
+    @ApiResponse(responseCode = "404", description = "No existe o es de otra promotora")
+    public BlueprintResponse getById(@PathVariable UUID id) {
+        return BlueprintResponse.of(getBlueprint.execute(id, security.currentUserId()));
     }
 
     @PostMapping
-    public ResponseEntity<BlueprintResponse> create(@RequestBody @Valid BlueprintRequest request,
-                                                    @AuthenticationPrincipal String promoterId) {
-        ContractBlueprintEntity e = new ContractBlueprintEntity();
-        e.setId(UUID.randomUUID());
-        e.setPromoterId(UUID.fromString(promoterId));
-        e.setCreatedAt(Instant.now());
-        return ResponseEntity.status(201).body(toResponse(apply(e, request)));
+    @Operation(summary = "Crear una plantilla propia")
+    @ApiResponse(responseCode = "201", description = "La plantilla, con su dirección en `Location`")
+    @ApiResponse(responseCode = "400", description = "Datos no válidos")
+    @ApiResponse(responseCode = "422", description = "El logo no existe o es de otra promotora")
+    public ResponseEntity<BlueprintResponse> create(@Valid @RequestBody SaveBlueprintRequest request) {
+        BlueprintResponse created = BlueprintResponse.of(saveBlueprint.create(security.currentUserId(), request.toContent()));
+        return ResponseEntity.created(URI.create("/api/v1/contract-blueprints/" + created.id())).body(created);
     }
 
     @PutMapping("/{id}")
-    public BlueprintResponse update(@PathVariable UUID id, @RequestBody @Valid BlueprintRequest request,
-                                    @AuthenticationPrincipal String promoterId) {
-        return toResponse(apply(own(id, promoterId), request));
+    @Operation(summary = "Cambiar una plantilla propia", description = "Los contratos que ya se han hecho con ella no cambian.")
+    @ApiResponse(responseCode = "200", description = "La plantilla guardada")
+    @ApiResponse(responseCode = "400", description = "Datos no válidos")
+    @ApiResponse(responseCode = "403", description = "Es de GresK")
+    @ApiResponse(responseCode = "404", description = "No existe o es de otra promotora")
+    @ApiResponse(responseCode = "409", description = "Otra petición la ha cambiado a la vez")
+    @ApiResponse(responseCode = "422", description = "El logo no existe o es de otra promotora")
+    public BlueprintResponse update(@PathVariable UUID id, @Valid @RequestBody SaveBlueprintRequest request) {
+        return BlueprintResponse.of(saveBlueprint.update(id, security.currentUserId(), request.toContent()));
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> delete(@PathVariable UUID id, @AuthenticationPrincipal String promoterId) {
-        repository.delete(own(id, promoterId));
+    @Operation(summary = "Borrar una plantilla propia", description = "Los contratos que ya se han hecho con ella no cambian.")
+    @ApiResponse(responseCode = "204", description = "Borrada")
+    @ApiResponse(responseCode = "403", description = "Es de GresK")
+    @ApiResponse(responseCode = "404", description = "No existe o es de otra promotora")
+    public ResponseEntity<Void> delete(@PathVariable UUID id) {
+        deleteBlueprint.execute(id, security.currentUserId());
         return ResponseEntity.noContent().build();
-    }
-
-    private ContractBlueprintEntity find(UUID id) {
-        return repository.findById(id).orElseThrow(() -> new ClauseTemplateNotFoundException(id.toString()));
-    }
-
-    /** Las de sistema no son de nadie: no se cambian ni se borran. */
-    private ContractBlueprintEntity own(UUID id, String promoterId) {
-        ContractBlueprintEntity e = find(id);
-        if (!UUID.fromString(promoterId).equals(e.getPromoterId())) {
-            throw new ClauseTemplateNotOwnedException();
-        }
-        return e;
-    }
-
-    private ContractBlueprintEntity apply(ContractBlueprintEntity e, BlueprintRequest r) {
-        if (r.layout() != null) linkGuard.requireOwnLogo(r.layout().logoId(), e.getPromoterId());
-        e.setType(r.type());
-        e.setName(r.name().trim());
-        e.setClauses(write(r.clauses() == null ? List.of() : r.clauses()));
-        e.setPaymentTerms(write(r.paymentTerms() == null ? List.of() : r.paymentTerms()));
-        e.setJurisdiction(r.jurisdiction() == null || r.jurisdiction().isBlank() ? null : r.jurisdiction().trim());
-        e.setLayout(r.layout() == null ? null : write(r.layout()));
-        e.setUpdatedAt(Instant.now());
-        return repository.save(e);
-    }
-
-    private BlueprintResponse toResponse(ContractBlueprintEntity e) {
-        try {
-            return new BlueprintResponse(e.getId(), e.getType(), e.getName(), e.getPromoterId() == null,
-                    json.readValue(e.getClauses(), new TypeReference<>() {}),
-                    json.readValue(e.getPaymentTerms() == null ? "[]" : e.getPaymentTerms(), new TypeReference<>() {}),
-                    e.getJurisdiction(),
-                    e.getLayout() == null ? null : json.readValue(e.getLayout(), ContractLayout.class));
-        } catch (JsonProcessingException ex) {
-            throw new IllegalStateException("Plantilla ilegible: " + e.getId(), ex);
-        }
-    }
-
-    private String write(Object value) {
-        try {
-            return json.writeValueAsString(value);
-        } catch (JsonProcessingException e) {
-            throw new IllegalStateException("No se pudo guardar la plantilla", e);
-        }
     }
 }

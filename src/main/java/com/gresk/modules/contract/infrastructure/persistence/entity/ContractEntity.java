@@ -2,127 +2,155 @@ package com.gresk.modules.contract.infrastructure.persistence.entity;
 
 import com.gresk.modules.contract.domain.model.ContractStatus;
 import com.gresk.modules.contract.domain.model.ContractType;
+import com.gresk.modules.contract.domain.model.valueobject.ContractClause;
+import com.gresk.modules.contract.domain.model.valueobject.ContractLayout;
 import com.gresk.shared.domain.LinkStatus;
-import jakarta.persistence.*;
-import lombok.*;
+import jakarta.persistence.AttributeOverride;
+import jakarta.persistence.Column;
+import jakarta.persistence.Embedded;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import jakarta.persistence.Version;
+import lombok.AccessLevel;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
-import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.UUID;
 
 @Entity
 @Table(name = "contracts")
 @Getter
-@Setter
 @Builder
-@NoArgsConstructor
-@AllArgsConstructor
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
+@AllArgsConstructor(access = AccessLevel.PRIVATE)
 public class ContractEntity {
 
     @Id
-    @Column(columnDefinition = "UUID", updatable = false, nullable = false)
     private UUID id;
 
-    @Column(name = "promoter_id", nullable = false)
+    @Column(name = "promoter_id", nullable = false, updatable = false)
     private UUID promoterId;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 20)
+    @Column(nullable = false, updatable = false, length = 20)
     private ContractType type;
+
+    @Column(name = "reference_number", nullable = false, updatable = false, length = 20)
+    private String referenceNumber;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private ContractStatus status;
 
-    @Column(name = "reference_number", nullable = false, length = 20)
-    private String referenceNumber;
+    @Embedded
+    @AttributeOverride(name = "name", column = @Column(name = "party_a_name"))
+    @AttributeOverride(name = "taxId", column = @Column(name = "party_a_tax_id", length = 50))
+    @AttributeOverride(name = "address", column = @Column(name = "party_a_address", length = 500))
+    @AttributeOverride(name = "signatoryName", column = @Column(name = "party_a_signatory_name"))
+    @AttributeOverride(name = "signatoryRole", column = @Column(name = "party_a_signatory_role", length = 100))
+    @AttributeOverride(name = "email", column = @Column(name = "party_a_email"))
+    @AttributeOverride(name = "country", column = @Column(name = "party_a_country", length = 2))
+    @AttributeOverride(name = "taxResident", column = @Column(name = "party_a_tax_resident", nullable = false))
+    private PartyEmbeddable partyA;
 
-    // ── Party A ───────────────────────────────────────────────────────────────
-    @Column(name = "party_a_name",           length = 255) private String partyAName;
-    @Column(name = "party_a_tax_id",         length = 50)  private String partyATaxId;
-    @Column(name = "party_a_address",        length = 500) private String partyAAddress;
-    @Column(name = "party_a_signatory_name", length = 255) private String partyASignatoryName;
-    @Column(name = "party_a_signatory_role", length = 100) private String partyASignatoryRole;
-    @Column(name = "party_a_email",          length = 255) private String partyAEmail;
-    @Column(name = "party_a_country",        length = 2)   private String partyACountry;
-    @Column(name = "party_a_tax_resident")                 private boolean partyATaxResident = true;
+    @Embedded
+    @AttributeOverride(name = "name", column = @Column(name = "party_b_name"))
+    @AttributeOverride(name = "taxId", column = @Column(name = "party_b_tax_id", length = 50))
+    @AttributeOverride(name = "address", column = @Column(name = "party_b_address", length = 500))
+    @AttributeOverride(name = "signatoryName", column = @Column(name = "party_b_signatory_name"))
+    @AttributeOverride(name = "signatoryRole", column = @Column(name = "party_b_signatory_role", length = 100))
+    @AttributeOverride(name = "email", column = @Column(name = "party_b_email"))
+    @AttributeOverride(name = "country", column = @Column(name = "party_b_country", length = 2))
+    @AttributeOverride(name = "taxResident", column = @Column(name = "party_b_tax_resident", nullable = false))
+    private PartyEmbeddable partyB;
 
-    // ── Party B ───────────────────────────────────────────────────────────────
-    @Column(name = "party_b_name",           length = 255) private String partyBName;
-    @Column(name = "party_b_tax_id",         length = 50)  private String partyBTaxId;
-    @Column(name = "party_b_address",        length = 500) private String partyBAddress;
-    @Column(name = "party_b_signatory_name", length = 255) private String partyBSignatoryName;
-    @Column(name = "party_b_signatory_role", length = 100) private String partyBSignatoryRole;
-    @Column(name = "party_b_email",          length = 255) private String partyBEmail;
-    @Column(name = "party_b_country",        length = 2)   private String partyBCountry;
-    @Column(name = "party_b_tax_resident")                 private boolean partyBTaxResident = true;
+    @Embedded
+    private PerformanceEmbeddable performance;
 
-    // ── Performance details ───────────────────────────────────────────────────
-    @Column(name = "perf_venue",            length = 255) private String    perfVenue;
-    @Column(name = "perf_event_date")                     private LocalDate perfEventDate;
-    @Column(name = "perf_duration_minutes")               private Integer   perfDurationMinutes;
-    @Column(name = "perf_show_time",        length = 20)  private String    perfShowTime;
+    @Embedded
+    private FinancialEmbeddable financial;
 
-    // ── Financial ─────────────────────────────────────────────────────────────
-    @Column(name = "fee_amount",   precision = 12, scale = 2) private BigDecimal feeAmount;
-    @Column(name = "fee_currency", length = 10)               private String     feeCurrency;
-
-    @Column(name = "payment_terms", columnDefinition = "jsonb")
     @JdbcTypeCode(SqlTypes.JSON)
-    private String paymentTermsJson;
+    @Column(nullable = false, columnDefinition = "jsonb")
+    private List<ContractClause> clauses;
 
-    @Column(name = "clauses", columnDefinition = "jsonb", nullable = false)
+    private String jurisdiction;
+
+    @Column(name = "contract_city", length = 100)
+    private String contractCity;
+
+    @Column(name = "contract_date")
+    private LocalDate contractDate;
+
     @JdbcTypeCode(SqlTypes.JSON)
-    private String clausesJson;
+    @Column(columnDefinition = "jsonb")
+    private ContractLayout layout;
 
-    // ── Withholding tax (IRNR / IRPF / EU reverse charge), entrada manual ────────
-    @Column(name = "wht_type", length = 30, nullable = false) private String whtType = "NONE";
-    @Column(name = "wht_rate_percentage",  precision = 5, scale = 2)  private BigDecimal whtRatePercentage;
-    @Column(name = "wht_tax_base",         precision = 12, scale = 2) private BigDecimal whtTaxBase;
-    @Column(name = "wht_withheld_amount",  precision = 12, scale = 2) private BigDecimal whtWithheldAmount;
-    @Column(name = "wht_exemption_reason", length = 255)              private String     whtExemptionReason;
+    @Column(name = "show_id")
+    private UUID showId;
 
-    // ── Administrative ────────────────────────────────────────────────────────
-    @Column(name = "jurisdiction",   length = 255) private String    jurisdiction;
-    @Column(name = "contract_city",  length = 100) private String    contractCity;
-    @Column(name = "contract_date")                private LocalDate contractDate;
-
-    // ── Cross-aggregate links ─────────────────────────────────────────────────
-    @Column(name = "linked_event_id")  private UUID linkedEventId;
-    @Column(name = "show_id")          private UUID linkedShowId;
+    @Column(name = "linked_event_id")
+    private UUID linkedEventId;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "link_status", nullable = false, length = 12)
-    @Builder.Default
-    private LinkStatus linkStatus = LinkStatus.UNASSIGNED;
+    private LinkStatus linkStatus;
 
-    @Column(name = "linked_artist_id") private UUID linkedArtistId;
-    @Column(name = "linked_rider_id")  private UUID linkedRiderId;
+    @Column(name = "linked_artist_id")
+    private UUID linkedArtistId;
 
-    @JdbcTypeCode(SqlTypes.JSON)
-    @Column(name = "layout", columnDefinition = "jsonb")
-    private String layoutJson;
+    @Column(name = "linked_rider_id")
+    private UUID linkedRiderId;
 
-    // ── Files & sharing ───────────────────────────────────────────────────────
-    @Column(name = "signed_pdf_asset_id", length = 512) private String signedPdfAssetId;
-    @Column(name = "share_token",         length = 36, unique = true) private String shareToken;
-    @Column(name = "current_version_number", nullable = false)  private int currentVersionNumber = 1;
+    @Column(name = "signed_pdf_asset_id", length = 512)
+    private String signedPdfKey;
 
-    @Column(name = "created_at", nullable = false, updatable = false) private Instant createdAt;
-    @Column(name = "updated_at", nullable = false)                    private Instant updatedAt;
+    @Column(name = "share_token", length = 36, unique = true)
+    private String shareToken;
 
-    @PrePersist
-    protected void onCreate() {
-        Instant now = Instant.now();
-        if (createdAt == null) createdAt = now;
-        updatedAt = now;
-    }
+    @Column(name = "current_version_number", nullable = false)
+    private int currentVersionNumber;
 
-    @PreUpdate
-    protected void onUpdate() {
-        updatedAt = Instant.now();
+    @Column(name = "created_at", nullable = false, updatable = false)
+    private Instant createdAt;
+
+    @Column(name = "updated_at", nullable = false)
+    private Instant updatedAt;
+
+    @Version
+    @Column(nullable = false)
+    private Long version;
+
+    /** Copia lo que puede cambiar. */
+    public void update(ContractEntity changed) {
+        this.status = changed.status;
+        this.partyA = changed.partyA;
+        this.partyB = changed.partyB;
+        this.performance = changed.performance;
+        this.financial = changed.financial;
+        this.clauses = changed.clauses;
+        this.jurisdiction = changed.jurisdiction;
+        this.contractCity = changed.contractCity;
+        this.contractDate = changed.contractDate;
+        this.layout = changed.layout;
+        this.showId = changed.showId;
+        this.linkedEventId = changed.linkedEventId;
+        this.linkStatus = changed.linkStatus;
+        this.linkedArtistId = changed.linkedArtistId;
+        this.linkedRiderId = changed.linkedRiderId;
+        this.signedPdfKey = changed.signedPdfKey;
+        this.shareToken = changed.shareToken;
+        this.currentVersionNumber = changed.currentVersionNumber;
+        this.updatedAt = changed.updatedAt;
     }
 }

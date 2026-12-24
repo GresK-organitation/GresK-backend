@@ -1,8 +1,8 @@
 package com.gresk.modules.expense.application;
 
 import com.gresk.shared.domain.exception.ValidationException;
-import com.gresk.modules.contract.application.usecase.UploadSignedPdfUseCase;
-import com.gresk.modules.email.application.service.AttachmentScreeningService;
+import com.gresk.modules.contract.api.ContractApi;
+import com.gresk.modules.email.api.AttachmentScreeningApi;
 import com.gresk.modules.email.application.usecase.GetAttachmentDownloadUrlUseCase;
 import com.gresk.modules.expense.domain.exception.ExpenseNotFoundException;
 import com.gresk.modules.expense.domain.exception.ExpenseRuleException;
@@ -38,9 +38,9 @@ public class ExpenseService {
     private final ExpenseQueryService              query;
     private final ArtistPaymentApi                 artistPayments;
     private final FileStoragePort                  storage;
-    private final AttachmentScreeningService       screening;
+    private final AttachmentScreeningApi           screening;
     private final GetAttachmentDownloadUrlUseCase  emailAttachmentUrl;
-    private final UploadSignedPdfUseCase           signedContract;
+    private final ContractApi                      contracts;
 
     /** Datos editables. {@code budgetPercentage} es sobre la taquilla; {@code actualAmount} null = sin factura todavía. */
     public record Draft(CostSubcategory category, String beneficiary, String concept, BigDecimal budgetAmount,
@@ -197,8 +197,9 @@ public class ExpenseService {
         if (view.fromContract()) throw new ExpenseRuleException("El documento de este gasto es su contrato firmado.");
         String name = filename == null || filename.isBlank() ? "factura" : filename.replaceAll(".*[/\\\\]", "");
         if (name.length() > 300) name = name.substring(name.length() - 300);
-        var verdict = screening.screen(name, content);
-        if (!verdict.allowed()) throw new ValidationException("INVALID_EXPENSE", verdict.reason());
+        screening.findProblem(name, content).ifPresent(problem -> {
+            throw new ValidationException("INVALID_EXPENSE", problem);
+        });
 
         ExpenseRecord current = record(id, promoterId);
         String key = KEY_PREFIX + promoterId + "/" + id + "/" + UUID.randomUUID();
@@ -211,7 +212,7 @@ public class ExpenseService {
     @Transactional(readOnly = true)
     public String documentUrl(UUID showId, UUID id, UUID promoterId) {
         ExpenseView view = find(query.register(showId, promoterId), id);
-        if (view.fromContract()) return signedContract.downloadUrl(id.toString(), promoterId.toString());
+        if (view.fromContract()) return contracts.getSignedPdfUrl(id, promoterId);
         ExpenseRecord r = record(id, promoterId);
         if (r.documentKey() != null) {
             return storage.signedDownloadUrl(r.documentKey(), r.documentName(), Duration.ofMinutes(5)).url();

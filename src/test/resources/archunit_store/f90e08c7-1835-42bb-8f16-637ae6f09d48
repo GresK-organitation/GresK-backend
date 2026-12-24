@@ -1,6 +1,3 @@
-Class <com.gresk.modules.contract.domain.service.ContractHistory> is annotated with <org.springframework.stereotype.Component> in (ContractHistory.java:0)
-Class <com.gresk.modules.contract.domain.service.ContractLinkGuard> is annotated with <org.springframework.stereotype.Component> in (ContractLinkGuard.java:0)
-Class <com.gresk.modules.contract.domain.service.ContractTemplateFactory> is annotated with <org.springframework.stereotype.Component> in (ContractTemplateFactory.java:0)
 Class <com.gresk.modules.email.domain.service.AttachmentClassifier> is annotated with <org.springframework.stereotype.Component> in (AttachmentClassifier.java:0)
 Class <com.gresk.modules.email.domain.service.AttachmentPolicy> is annotated with <org.springframework.stereotype.Component> in (AttachmentPolicy.java:0)
 Class <com.gresk.modules.email.domain.service.DraftGenerationService> is annotated with <org.springframework.stereotype.Component> in (DraftGenerationService.java:0)

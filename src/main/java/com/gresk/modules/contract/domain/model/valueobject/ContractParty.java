@@ -1,23 +1,28 @@
 package com.gresk.modules.contract.domain.model.valueobject;
 
-public record ContractParty(
-        String  name,
-        String  taxId,
-        String  address,
-        String  signatoryName,
-        String  signatoryRole,
-        String  email,
-        String  country,       // ISO 3166-1 alpha-2, nullable
-        boolean taxResident    // false => puede aplicar retención IRNR
-) {
-    public ContractParty(String name, String taxId, String address,
-                          String signatoryName, String signatoryRole, String email) {
-        this(name, taxId, address, signatoryName, signatoryRole, email, null, true);
+/**
+ * Una de las dos partes. En un borrador puede faltar cualquier dato.
+ *
+ * @param country     ISO 3166-1 de dos letras
+ * @param taxResident {@code false} si no es residente fiscal en España y puede tocarle retención de IRNR
+ */
+public record ContractParty(String name, String taxId, String address, String signatoryName, String signatoryRole, String email,
+                            String country, boolean taxResident) {
+
+    public ContractParty {
+        name = Texts.blankToNull(name);
+        taxId = Texts.blankToNull(taxId);
+        address = Texts.blankToNull(address);
+        signatoryName = Texts.blankToNull(signatoryName);
+        signatoryRole = Texts.blankToNull(signatoryRole);
+        email = Texts.blankToNull(email);
+        country = Texts.blankToNull(country);
     }
 
-    /** Sin ningún dato que merezca guardarse (ser residente fiscal es el valor por defecto). */
-    public boolean isEmpty() {
-        return name == null && taxId == null && address == null && signatoryName == null
-                && signatoryRole == null && email == null && country == null && taxResident;
+    /** {@code null} si no tiene ningún dato que merezca guardarse: ser residente fiscal es lo que se da por hecho. */
+    public ContractParty orNull() {
+        boolean blank = name == null && taxId == null && address == null && signatoryName == null && signatoryRole == null
+                && email == null && country == null && taxResident;
+        return blank ? null : this;
     }
 }

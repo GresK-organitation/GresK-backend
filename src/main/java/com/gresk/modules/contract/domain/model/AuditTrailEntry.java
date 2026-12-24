@@ -1,58 +1,27 @@
 package com.gresk.modules.contract.domain.model;
 
-import com.gresk.shared.domain.id.ContractId;
 import com.gresk.modules.contract.domain.model.valueobject.AuditAction;
+import com.gresk.shared.domain.id.ContractId;
 
 import java.time.Instant;
 import java.util.Map;
+import java.util.UUID;
 
-/** Entrada append-only. Nunca se edita ni se borra: es la prueba en caso de disputa legal. */
-public final class AuditTrailEntry {
+/**
+ * Una línea del registro de un contrato. Es la prueba de qué pasó si hay una disputa: se añade y ya no se cambia ni se borra, y la
+ * base de datos también lo impide.
+ *
+ * @param actor    quién lo hizo: el id de la promotora
+ * @param metadata datos del momento, como a qué correo se envió
+ */
+public record AuditTrailEntry(UUID id, ContractId contractId, AuditAction action, String actor, Instant occurredAt,
+                              Map<String, Object> metadata) {
 
-    private final AuditTrailEntryId    id;
-    private final ContractId           contractId;
-    private final AuditAction          action;
-    private final String               actor;
-    private final Instant              occurredAt;
-    private final String               ipAddress;
-    private final String               userAgent;
-    private final Map<String, Object>  metadata;
-    private final String               documentHash;
-
-    private AuditTrailEntry(AuditTrailEntryId id, ContractId contractId, AuditAction action, String actor,
-                             Instant occurredAt, String ipAddress, String userAgent,
-                             Map<String, Object> metadata, String documentHash) {
-        this.id           = id;
-        this.contractId   = contractId;
-        this.action       = action;
-        this.actor        = actor;
-        this.occurredAt   = occurredAt;
-        this.ipAddress    = ipAddress;
-        this.userAgent    = userAgent;
-        this.metadata     = metadata != null ? Map.copyOf(metadata) : Map.of();
-        this.documentHash = documentHash;
+    public AuditTrailEntry {
+        metadata = metadata == null ? Map.of() : Map.copyOf(metadata);
     }
 
-    public static AuditTrailEntry record(ContractId contractId, AuditAction action, String actor,
-                                          String ipAddress, String userAgent,
-                                          Map<String, Object> metadata, String documentHash) {
-        return new AuditTrailEntry(AuditTrailEntryId.generate(), contractId, action, actor,
-                Instant.now(), ipAddress, userAgent, metadata, documentHash);
+    public static AuditTrailEntry now(ContractId contractId, AuditAction action, String actor, Map<String, Object> metadata) {
+        return new AuditTrailEntry(UUID.randomUUID(), contractId, action, actor, Instant.now(), metadata);
     }
-
-    public static AuditTrailEntry reconstitute(AuditTrailEntryId id, ContractId contractId, AuditAction action,
-                                                String actor, Instant occurredAt, String ipAddress,
-                                                String userAgent, Map<String, Object> metadata, String documentHash) {
-        return new AuditTrailEntry(id, contractId, action, actor, occurredAt, ipAddress, userAgent, metadata, documentHash);
-    }
-
-    public AuditTrailEntryId   getId()           { return id; }
-    public ContractId          getContractId()   { return contractId; }
-    public AuditAction         getAction()       { return action; }
-    public String              getActor()        { return actor; }
-    public Instant             getOccurredAt()   { return occurredAt; }
-    public String              getIpAddress()    { return ipAddress; }
-    public String              getUserAgent()    { return userAgent; }
-    public Map<String, Object> getMetadata()     { return metadata; }
-    public String              getDocumentHash() { return documentHash; }
 }
