@@ -1,5 +1,6 @@
 package com.gresk.modules.overview.infrastructure.web;
 
+import com.gresk.modules.overview.application.port.in.GetArtistTourHistoryUseCase;
 import com.gresk.modules.overview.application.port.in.GetShowOverviewUseCase;
 import com.gresk.modules.overview.application.port.in.GetUnassignedQueueUseCase;
 import com.gresk.modules.overview.application.port.in.SearchPromoterDataUseCase;
@@ -7,6 +8,7 @@ import com.gresk.modules.overview.application.port.in.SuggestShowsForEmailUseCas
 import com.gresk.modules.overview.infrastructure.web.dto.SearchResponse;
 import com.gresk.modules.overview.infrastructure.web.dto.ShowOverviewResponse;
 import com.gresk.modules.overview.infrastructure.web.dto.ShowSuggestionResponse;
+import com.gresk.modules.overview.infrastructure.web.dto.TourPerformanceResponse;
 import com.gresk.modules.overview.infrastructure.web.dto.UnassignedResponse;
 import com.gresk.modules.overview.infrastructure.web.mapper.OverviewWebMapper;
 import com.gresk.shared.infrastructure.security.SecurityContextService;
@@ -36,6 +38,7 @@ public class OverviewController {
     private final GetUnassignedQueueUseCase getUnassignedQueue;
     private final SearchPromoterDataUseCase searchPromoterData;
     private final SuggestShowsForEmailUseCase suggestShowsForEmail;
+    private final GetArtistTourHistoryUseCase getArtistTourHistory;
     private final OverviewWebMapper mapper;
     private final SecurityContextService security;
 
@@ -70,5 +73,13 @@ public class OverviewController {
     @ApiResponse(responseCode = "404", description = "El correo no existe o es de otra promotora")
     public List<ShowSuggestionResponse> suggestedShows(@PathVariable UUID emailId) {
         return suggestShowsForEmail.execute(emailId, security.currentUserId()).stream().map(mapper::toResponse).toList();
+    }
+
+    @GetMapping("/artists/{artistId}/tour-history")
+    @Operation(summary = "Ver cómo fueron los conciertos de un artista conmigo", description = "Los terminados, los más recientes primero.")
+    @ApiResponse(responseCode = "200", description = "Hasta 500 conciertos, vacío si no hay")
+    @ApiResponse(responseCode = "404", description = "El artista no existe o no es mío")
+    public List<TourPerformanceResponse> tourHistory(@PathVariable UUID artistId) {
+        return getArtistTourHistory.execute(artistId, security.currentUserId()).stream().map(TourPerformanceResponse::of).toList();
     }
 }

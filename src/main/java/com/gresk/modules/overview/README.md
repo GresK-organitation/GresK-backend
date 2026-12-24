@@ -10,6 +10,7 @@ Para la promotora:
 - «Sin asignar»: los correos y contratos que aún no están en una producción ni marcados como generales.
 - Buscar a la vez entre sus producciones, artistas, contratos y correos.
 - A qué producción puede pertenecer un correo.
+- Cómo fueron los conciertos que ha hecho con un artista: entradas, taquilla, caché y margen.
 
 ## Modelo de dominio
 
@@ -19,6 +20,7 @@ Es un **modelo de lectura**: no tiene datos propios ni agregados, y no cambia na
   teléfono antes de firmar.
 - **`ShowSuggestionScorer`**: puntúa de 0 a 100 cuánto encaja un correo con cada producción por los nombres que menciona, y dice por qué. La
   confianza alta exige dos señales distintas.
+- `TourPerformance`: un concierto terminado. El margen es taquilla menos caché, solo si están en la misma moneda.
 - `ShowOverview`, `UnassignedQueue` y `SearchResults`: lo que se devuelve.
 
 ## Casos de uso
@@ -29,6 +31,7 @@ Es un **modelo de lectura**: no tiene datos propios ni agregados, y no cambia na
 | `GetUnassignedQueueUseCase` | Promotora | Lo que falta por asignar | — |
 | `SearchPromoterDataUseCase` | Promotora | El buscador | — |
 | `SuggestShowsForEmailUseCase` | Promotora | Producciones para un correo | — |
+| `GetArtistTourHistoryUseCase` | Promotora | Los conciertos terminados de un artista con ella | — |
 
 ## API REST
 
@@ -40,11 +43,12 @@ Todo es para el rol `PROMOTER`. Lo de otra promotora responde 404.
 | GET | `/api/v1/unassigned` | `PROMOTER` | Los 100 últimos correos y contratos sin asignar, y cuántos hay |
 | GET | `/api/v1/search?q=` | `PROMOTER` | Hasta 5 de cada; con menos de 2 letras, vacío |
 | GET | `/api/v1/promoters/me/emails/{emailId}/suggested-shows` | `PROMOTER` | Hasta 3 producciones |
+| GET | `/api/v1/artists/{artistId}/tour-history` | `PROMOTER` | Hasta 500 conciertos terminados |
 
 ## Integración con otros módulos
 
-- **Usa** `ShowDirectoryApi`, `ContractDirectoryApi`, `EmailDirectoryApi`, `InstallmentApi` (`finance`), `RiderApi`, `AgendaApi`, `EventApi` y
-  `ArtistApi`. No hay ningún puerto de salida propio: las `api` ya lo son.
+- **Usa** `ShowDirectoryApi`, `ContractDirectoryApi`, `EmailDirectoryApi`, `InstallmentApi` (`finance`), `RiderApi`, `AgendaApi`, `EventApi`,
+  `ArtistApi` y, para el historial, `EventCatalogApi`, `TicketApi` y `ContractApi`. No hay ningún puerto de salida propio: las `api` ya lo son.
 - No tiene `api`, y no publica ni escucha eventos.
 
 ## Persistencia

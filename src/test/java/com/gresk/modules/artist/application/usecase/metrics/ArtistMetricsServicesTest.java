@@ -13,9 +13,7 @@ import com.gresk.modules.artist.domain.port.out.metrics.ArtistMetricsPort;
 import com.gresk.modules.artist.domain.port.out.metrics.ArtistMetricsSnapshotRepository;
 import com.gresk.modules.artist.domain.port.out.metrics.ArtistTractionPort;
 import com.gresk.modules.artist.domain.port.out.metrics.ArtistTractionSnapshotRepository;
-import com.gresk.modules.artist.domain.port.out.metrics.TourHistoryPort;
 import com.gresk.shared.domain.id.ArtistId;
-import com.gresk.shared.domain.id.PromoterId;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
@@ -93,19 +91,14 @@ class ArtistMetricsServicesTest {
     @Test
     void consultas_soloDeUnArtistaPropioYConMediciones() {
         ArtistId id = artists.save(Artists.of(PROMOTER, "Mourn")).getId();
-        TourHistoryPort history = mock();
         GetArtistSpotifyMetricsService getMetrics = new GetArtistSpotifyMetricsService(owned, metrics);
         GetArtistTractionService getTraction = new GetArtistTractionService(owned, traction);
-        GetArtistTourHistoryService getHistory = new GetArtistTourHistoryService(owned, history);
 
         assertThatThrownBy(() -> getMetrics.execute(id.value(), PROMOTER)).isInstanceOf(ArtistMetricsNotFoundException.class);
         assertThatThrownBy(() -> getTraction.execute(id.value(), PROMOTER)).isInstanceOf(ArtistTractionNotFoundException.class);
-        assertThat(getHistory.execute(id.value(), PROMOTER)).isEmpty();
-        verify(history).findPastPerformances(id, PromoterId.of(PROMOTER));
 
         assertThatThrownBy(() -> getMetrics.execute(id.value(), OTHER)).isInstanceOf(ArtistNotFoundException.class);
         assertThatThrownBy(() -> getTraction.execute(id.value(), OTHER)).isInstanceOf(ArtistNotFoundException.class);
-        assertThatThrownBy(() -> getHistory.execute(id.value(), OTHER)).isInstanceOf(ArtistNotFoundException.class);
 
         ArtistMetricsSnapshot last = ArtistMetricsSnapshot.of(id, TODAY, new ArtistMetricsReading(1, 2, null, 3));
         when(metrics.findLatestByArtistId(id)).thenReturn(Optional.of(last));

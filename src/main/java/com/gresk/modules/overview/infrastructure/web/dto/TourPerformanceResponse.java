@@ -1,6 +1,6 @@
-package com.gresk.modules.artist.infrastructure.web.dto.metrics;
+package com.gresk.modules.overview.infrastructure.web.dto;
 
-import com.gresk.modules.artist.domain.model.metrics.TourPerformanceRecord;
+import com.gresk.modules.overview.domain.model.TourPerformance;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.math.BigDecimal;
@@ -14,7 +14,7 @@ public record TourPerformanceResponse(
         @Schema(description = "Entradas menos caché; null si falta alguno o las monedas no coinciden") BigDecimal estimatedMargin,
         @Schema(description = "Estado del contrato, o NO_CONTRACT", example = "SIGNED") String contractStatus) {
 
-    public static TourPerformanceResponse of(TourPerformanceRecord show) {
+    public static TourPerformanceResponse of(TourPerformance show) {
         return new TourPerformanceResponse(show.eventId(), show.eventTitle(), show.eventDate(), show.city(), show.venue(),
                 show.capacity(), show.ticketsSold(), show.grossRevenue(), show.revenueCurrency(), show.feePaid(), show.feeCurrency(),
                 show.estimatedMargin(), show.contractStatus());

@@ -49,7 +49,6 @@ Un subpaquete por subdominio en cada capa: `profile`, `epk`, `roster`, `document
 | `AddBandMemberUseCase`, `ListBandMembersUseCase`, `UpdateBandMemberDocumentUseCase` | Promotora | Los músicos y sus documentos | — |
 | `ListDocumentExpiryAlertsUseCase`, `MarkDocumentExpiryAlertReadUseCase` | Promotora | Sus avisos de caducidad | — |
 | `GetArtistSpotifyMetricsUseCase`, `GetArtistTractionUseCase` | Promotora | La última medición | — |
-| `GetArtistTourHistoryUseCase` | Promotora | Los conciertos pasados del artista con ella | — |
 | `GetArtistExploreProfileUseCase`, `UpdateArtistExploreProfileUseCase` | Promotora | Cómo sale en Explora | — |
 | `CheckDocumentExpiryUseCase` | Job | Avisa de lo que caduca en 90 días o ya ha caducado | — |
 | `CollectArtistMetricsUseCase`, `CollectArtistTractionUseCase` | Job | Mide en Spotify y en Bandsintown | — |
@@ -64,7 +63,7 @@ Un subpaquete por subdominio en cada capa: `profile`, `epk`, `roster`, `document
 | GET, DELETE | `/api/v1/artists/{id}` | PROMOTER | Ver o borrar |
 | PATCH | `/api/v1/artists/{id}/status` | PROMOTER | Cambiar el estado |
 | GET | `/api/v1/artists/spotify/search?name=` | PROMOTER | Sugerencias de Spotify |
-| GET | `/api/v1/artists/{artistId}/spotify-metrics`, `/traction`, `/tour-history` | PROMOTER | Mediciones e historial |
+| GET | `/api/v1/artists/{artistId}/spotify-metrics`, `/traction` | PROMOTER | Mediciones |
 | GET, PUT | `/api/v1/artists/{artistId}/explore-profile` | PROMOTER | Perfil de Explora |
 | GET, POST | `/api/v1/artists/{artistId}/epk` | PROMOTER | Listar o subir material |
 | POST | `/api/v1/artists/{artistId}/epk/{epkAssetId}/versions` | PROMOTER | Versión nueva |
@@ -87,8 +86,7 @@ Lo que es de otra promotora responde 404. El enlace público está justificado e
 
 - **Ofrece** `ArtistApi` (datos, propiedad y búsqueda de una ficha), `ArtistTeamApi` (músicos y representación) y `ArtistCatalogApi` (el
   catálogo que ven los fans).
-- **Usa** `PromoterApi` (email del aviso), `SystemEmailApi`, y para el historial de conciertos `EventCatalogApi`, `ContractApi` y
-  `TicketApi`.
+- **Usa** `PromoterApi` (email del aviso). El historial de conciertos de un artista lo da `overview`, que junta eventos, entradas y contratos.
 - No publica ni escucha eventos.
 
 ## Persistencia

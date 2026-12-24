@@ -5,8 +5,8 @@ import com.gresk.modules.artist.domain.model.documents.DocumentExpiryAlert;
 import com.gresk.modules.artist.domain.model.roster.BandMemberId;
 import com.gresk.modules.artist.domain.port.out.documents.DocumentExpiryAlertRepository;
 import com.gresk.modules.artist.domain.port.out.roster.BandMemberRepository;
-import com.gresk.modules.email.api.SystemEmailApi;
 import com.gresk.modules.promoter.api.PromoterApi;
+import com.gresk.shared.domain.port.out.SystemEmailPort;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -31,7 +31,7 @@ public class CheckDocumentExpiryService implements CheckDocumentExpiryUseCase {
     private final BandMemberRepository members;
     private final DocumentExpiryAlertRepository alerts;
     private final PromoterApi promoters;
-    private final SystemEmailApi emails;
+    private final SystemEmailPort emails;
     private final TransactionOperations transaction;
 
     @Override

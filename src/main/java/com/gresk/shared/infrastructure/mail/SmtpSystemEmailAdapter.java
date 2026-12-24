@@ -1,6 +1,6 @@
-package com.gresk.modules.email.infrastructure.adapter.smtp;
+package com.gresk.shared.infrastructure.mail;
 
-import com.gresk.modules.email.domain.port.out.SystemEmailSenderPort;
+import com.gresk.shared.domain.port.out.SystemEmailPort;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.mail.SimpleMailMessage;
@@ -11,7 +11,7 @@ import org.springframework.stereotype.Component;
 @Slf4j
 @Component
 @RequiredArgsConstructor
-public class SmtpSystemEmailSenderAdapter implements SystemEmailSenderPort {
+public class SmtpSystemEmailAdapter implements SystemEmailPort {
 
     private final JavaMailSender mailSender;
 

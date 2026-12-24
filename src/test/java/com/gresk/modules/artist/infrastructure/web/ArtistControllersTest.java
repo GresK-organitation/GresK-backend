@@ -14,7 +14,6 @@ import com.gresk.modules.artist.application.port.in.epk.UploadEpkAssetUseCase;
 import com.gresk.modules.artist.application.port.in.explore.GetArtistExploreProfileUseCase;
 import com.gresk.modules.artist.application.port.in.explore.UpdateArtistExploreProfileUseCase;
 import com.gresk.modules.artist.application.port.in.metrics.GetArtistSpotifyMetricsUseCase;
-import com.gresk.modules.artist.application.port.in.metrics.GetArtistTourHistoryUseCase;
 import com.gresk.modules.artist.application.port.in.metrics.GetArtistTractionUseCase;
 import com.gresk.modules.artist.application.port.in.profile.CreateArtistUseCase;
 import com.gresk.modules.artist.application.port.in.profile.DeleteArtistUseCase;
@@ -44,7 +43,6 @@ import com.gresk.modules.artist.domain.model.metrics.ArtistMetricsReading;
 import com.gresk.modules.artist.domain.model.metrics.ArtistMetricsSnapshot;
 import com.gresk.modules.artist.domain.model.metrics.ArtistTractionSnapshot;
 import com.gresk.modules.artist.domain.model.metrics.CityAudience;
-import com.gresk.modules.artist.domain.model.metrics.TourPerformanceRecord;
 import com.gresk.modules.artist.domain.model.metrics.TractionSource;
 import com.gresk.modules.artist.domain.model.profile.Artist;
 import com.gresk.modules.artist.domain.model.profile.ArtistStatus;
@@ -143,7 +141,6 @@ class ArtistControllersTest {
     @MockitoBean private SearchSpotifyArtistsUseCase searchSpotify;
     @MockitoBean private GetArtistSpotifyMetricsUseCase getMetrics;
     @MockitoBean private GetArtistTractionUseCase getTraction;
-    @MockitoBean private GetArtistTourHistoryUseCase getTourHistory;
     @MockitoBean private GetArtistExploreProfileUseCase getExplore;
     @MockitoBean private UpdateArtistExploreProfileUseCase updateExplore;
     @MockitoBean private UploadEpkAssetUseCase uploadAsset;
@@ -244,21 +241,17 @@ class ArtistControllersTest {
     }
 
     @Test
-    void metricas_deSpotifyBandsintownYConciertos() throws Exception {
+    void metricas_deSpotifyYBandsintown() throws Exception {
         ArtistId id = ArtistId.of(ID);
         LocalDate day = LocalDate.parse("2026-12-20");
         when(getMetrics.execute(ID, PROMOTER)).thenReturn(ArtistMetricsSnapshot.of(id, day, new ArtistMetricsReading(41, 900, null, 7)));
         when(getTraction.execute(ID, PROMOTER)).thenReturn(new ArtistTractionSnapshot(UUID.randomUUID(), id, day, 1500, null,
                 List.of(new CityAudience("Girona", "España", 80, TractionSource.MANUAL)), Instant.now()));
-        when(getTourHistory.execute(ID, PROMOTER)).thenReturn(List.of(new TourPerformanceRecord(ID, "Gira", day, "Girona", "Sala", 100, 1,
-                null, null, null, null, null, "NO_CONTRACT")));
 
         as(get(ARTIST + "/spotify-metrics")).andExpect(status().isOk()).andExpect(jsonPath("$.spotifyPopularity").value(41))
                 .andExpect(jsonPath("$.snapshotDate").value("2026-12-20"));
         as(get(ARTIST + "/traction")).andExpect(status().isOk()).andExpect(jsonPath("$.bandsintownFollowers").value(1500))
                 .andExpect(jsonPath("$.geographicTraction[0].source").value("MANUAL"));
-        as(get(ARTIST + "/tour-history")).andExpect(status().isOk()).andExpect(jsonPath("$[0].grossRevenue").isEmpty())
-                .andExpect(jsonPath("$[0].contractStatus").value("NO_CONTRACT"));
     }
 
     @Test
@@ -367,7 +360,7 @@ class ArtistControllersTest {
 
     @Test
     void soloParaPromotoras() throws Exception {
-        for (String url : List.of(ARTISTS + "/me", ARTIST, ARTIST + "/spotify-metrics", ARTIST + "/traction", ARTIST + "/tour-history",
+        for (String url : List.of(ARTISTS + "/me", ARTIST, ARTIST + "/spotify-metrics", ARTIST + "/traction",
                 ARTIST + "/explore-profile", ARTIST + "/epk", ARTIST + "/band-members", ARTIST + "/roster", ALERTS)) {
             mvc.perform(get(url).with(fan(PROMOTER))).andExpect(status().isForbidden());
             mvc.perform(get(url)).andExpect(status().isUnauthorized());

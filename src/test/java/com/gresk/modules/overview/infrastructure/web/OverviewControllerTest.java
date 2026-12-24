@@ -4,12 +4,14 @@ import com.gresk.modules.agenda.api.TaskView;
 import com.gresk.modules.contract.api.ContractSummaryView;
 import com.gresk.modules.email.api.EmailSummaryView;
 import com.gresk.modules.finance.api.InstallmentView;
+import com.gresk.modules.overview.application.port.in.GetArtistTourHistoryUseCase;
 import com.gresk.modules.overview.application.port.in.GetShowOverviewUseCase;
 import com.gresk.modules.overview.application.port.in.GetUnassignedQueueUseCase;
 import com.gresk.modules.overview.application.port.in.SearchPromoterDataUseCase;
 import com.gresk.modules.overview.application.port.in.SuggestShowsForEmailUseCase;
 import com.gresk.modules.overview.domain.model.SearchResults;
 import com.gresk.modules.overview.domain.model.ShowOverview;
+import com.gresk.modules.overview.domain.model.TourPerformance;
 import com.gresk.modules.overview.domain.model.UnassignedQueue;
 import com.gresk.modules.overview.domain.service.ShowReadiness;
 import com.gresk.modules.overview.domain.service.ShowSuggestionScorer.Suggestion;
@@ -57,6 +59,7 @@ class OverviewControllerTest {
     @MockitoBean private GetUnassignedQueueUseCase getUnassignedQueue;
     @MockitoBean private SearchPromoterDataUseCase search;
     @MockitoBean private SuggestShowsForEmailUseCase suggest;
+    @MockitoBean private GetArtistTourHistoryUseCase getArtistTourHistory;
 
     @Test
     void expediente_conTodosSusCampos() throws Exception {
@@ -103,6 +106,19 @@ class OverviewControllerTest {
     }
 
     @Test
+    void historialDeUnArtista_conTodosSusCampos() throws Exception {
+        when(getArtistTourHistory.execute(ID, PROMOTER)).thenReturn(List.of(new TourPerformance(ID, "Gira", LocalDate.parse("2026-12-20"), "Girona",
+                "Sala", 100, 1, null, null, null, null, null, "NO_CONTRACT")));
+
+        mvc.perform(get("/api/v1/artists/" + ID + "/tour-history").with(promoter(PROMOTER))).andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].eventId").value(ID.toString())).andExpect(jsonPath("$[0].eventTitle").value("Gira"))
+                .andExpect(jsonPath("$[0].eventDate").value("2026-12-20")).andExpect(jsonPath("$[0].city").value("Girona"))
+                .andExpect(jsonPath("$[0].venue").value("Sala")).andExpect(jsonPath("$[0].capacity").value(100))
+                .andExpect(jsonPath("$[0].ticketsSold").value(1)).andExpect(jsonPath("$[0].grossRevenue").isEmpty())
+                .andExpect(jsonPath("$[0].contractStatus").value("NO_CONTRACT"));
+    }
+
+    @Test
     void peticionMalFormada_devuelve400() throws Exception {
         mvc.perform(get("/api/v1/search").with(promoter(PROMOTER))).andExpect(status().isBadRequest());
         mvc.perform(get("/api/v1/shows/no-es-un-id/overview").with(promoter(PROMOTER))).andExpect(status().isBadRequest());
@@ -110,10 +126,11 @@ class OverviewControllerTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"/api/v1/unassigned", "/api/v1/search?q=ap", "/api/v1/shows/7b1f0c1e-0000-4000-8000-000000000000/overview",
-            "/api/v1/promoters/me/emails/7b1f0c1e-0000-4000-8000-000000000000/suggested-shows"})
+            "/api/v1/promoters/me/emails/7b1f0c1e-0000-4000-8000-000000000000/suggested-shows",
+            "/api/v1/artists/7b1f0c1e-0000-4000-8000-000000000000/tour-history"})
     void soloParaPromotoras(String path) throws Exception {
         mvc.perform(get(path)).andExpect(status().isUnauthorized());
         mvc.perform(get(path).with(fan(PROMOTER))).andExpect(status().isForbidden());
-        verifyNoInteractions(getShowOverview, getUnassignedQueue, search, suggest);
+        verifyNoInteractions(getShowOverview, getUnassignedQueue, search, suggest, getArtistTourHistory);
     }
 }

@@ -113,7 +113,7 @@ class TemplateServicesTest {
 
     @Test
     void laMarca_conservaElLogoHastaQueSeQuita() throws IOException {
-        PromoterBrandingApiService api = new PromoterBrandingApiService(companies, companies);
+        PromoterLogoService api = new PromoterLogoService(companies, companies);
         assertThat(branding.find(PROMOTER).logo()).isNull();
         assertThat(api.findLogo(PROMOTER)).isEmpty();
         byte[] jpg = image("jpg", 20, 10);

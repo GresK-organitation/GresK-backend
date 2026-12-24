@@ -1,4 +1,4 @@
-package com.gresk.modules.artist.domain.model.metrics;
+package com.gresk.modules.overview.domain.model;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -13,6 +13,6 @@ import java.util.UUID;
  *                        cuenta los gastos de producción
  * @param contractStatus  estado del contrato o {@code NO_CONTRACT}
  */
-public record TourPerformanceRecord(UUID eventId, String eventTitle, LocalDate eventDate, String city, String venue,
-                                    Integer capacity, Integer ticketsSold, BigDecimal grossRevenue, String revenueCurrency,
-                                    BigDecimal feePaid, String feeCurrency, BigDecimal estimatedMargin, String contractStatus) {}
+public record TourPerformance(UUID eventId, String eventTitle, LocalDate eventDate, String city, String venue,
+                              Integer capacity, Integer ticketsSold, BigDecimal grossRevenue, String revenueCurrency,
+                              BigDecimal feePaid, String feeCurrency, BigDecimal estimatedMargin, String contractStatus) {}

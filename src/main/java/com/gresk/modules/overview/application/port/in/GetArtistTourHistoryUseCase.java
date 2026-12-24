@@ -1,6 +1,6 @@
-package com.gresk.modules.artist.application.port.in.metrics;
+package com.gresk.modules.overview.application.port.in;
 
-import com.gresk.modules.artist.domain.model.metrics.TourPerformanceRecord;
+import com.gresk.modules.overview.domain.model.TourPerformance;
 
 import java.util.List;
 import java.util.UUID;
@@ -8,5 +8,5 @@ import java.util.UUID;
 /** Cómo fueron los conciertos que la promotora ha hecho con un artista propio, los más recientes primero. */
 public interface GetArtistTourHistoryUseCase {
 
-    List<TourPerformanceRecord> execute(UUID artistId, UUID promoterId);
+    List<TourPerformance> execute(UUID artistId, UUID promoterId);
 }

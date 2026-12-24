@@ -2,7 +2,7 @@ package com.gresk.modules.rider.application.usecase;
 
 import com.gresk.modules.artist.api.ArtistApi;
 import com.gresk.modules.artist.api.ArtistView;
-import com.gresk.modules.contract.api.PromoterBrandingApi;
+import com.gresk.modules.rider.api.PromoterLogoProvider;
 import com.gresk.modules.email.api.MailAttachment;
 import com.gresk.modules.email.api.PromoterMailboxApi;
 import com.gresk.modules.rider.api.FulfillmentSource;
@@ -57,7 +57,7 @@ class RiderServicesTest {
     private final ShareLinks shareLinks = new ShareLinks(new InMemoryShareLinks());
     private final ShareRiderService share = new ShareRiderService(owned, shareLinks);
     private final PromoterMailboxApi mailbox = mock(PromoterMailboxApi.class);
-    private final PromoterBrandingApi branding = mock(PromoterBrandingApi.class);
+    private final PromoterLogoProvider branding = mock(PromoterLogoProvider.class);
     private final RiderPdfRendererPort renderer = mock(RiderPdfRendererPort.class);
     private final GenerateRiderPdfService pdf = new GenerateRiderPdfService(owned, artists, branding, renderer);
     private final Rider rider = riders.save(Riders.draft(ARTIST, PROMOTER, Riders.item(RiderItemCategory.BACKLINE, "Ampli")));

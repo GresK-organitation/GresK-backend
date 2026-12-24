@@ -10,7 +10,6 @@ import com.gresk.modules.artist.domain.model.profile.Artist;
 import com.gresk.modules.artist.domain.model.roster.BandMember;
 import com.gresk.modules.artist.domain.model.roster.BandMemberId;
 import com.gresk.modules.artist.domain.port.out.documents.DocumentExpiryAlertRepository;
-import com.gresk.modules.email.api.SystemEmailApi;
 import com.gresk.modules.promoter.api.PromoterApi;
 import com.gresk.modules.promoter.api.PromoterView;
 import com.gresk.shared.domain.PageQuery;
@@ -19,6 +18,7 @@ import com.gresk.shared.domain.id.PromoterId;
 import com.gresk.shared.domain.valueobject.IdentityDocument;
 import com.gresk.shared.domain.valueobject.IdentityDocumentType;
 import com.gresk.shared.domain.valueobject.Name;
+import com.gresk.shared.domain.port.out.SystemEmailPort;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -53,7 +53,7 @@ class DocumentExpiryServicesTest {
     private final InMemoryBandMembers band = new InMemoryBandMembers();
     private final Map<DocumentExpiryAlertId, DocumentExpiryAlert> stored = new LinkedHashMap<>();
     private final PromoterApi promoters = mock();
-    private final SystemEmailApi emails = mock();
+    private final SystemEmailPort emails = mock();
     private final DocumentExpiryAlertRepository alerts = new DocumentExpiryAlertRepository() {
         @Override
         public DocumentExpiryAlert save(DocumentExpiryAlert alert) {
