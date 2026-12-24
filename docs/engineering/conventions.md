@@ -39,7 +39,7 @@ Cada módulo tiene un `package-info.java` con `@ApplicationModule` y las `api` d
 - Casos de uso: interfaz `CreateEventUseCase` en `application/port/in`; implementación `CreateEventService` en `application/usecase`. Entradas `CreateEventCommand` y `GetEventQuery` (records).
 - Puertos de salida: `EventRepository` para persistencia, `PaymentGateway` para pasarelas, `*Port` para el resto.
 - Web: `EventController`, `CreateEventRequest`, `EventResponse`, `EventWebMapper`.
-- Persistencia: `EventEntity`, `EventJpaRepository`, `EventPersistenceAdapter`, `EventEntityMapper`, cada uno en su subcarpeta (`entity`, `repository`, `adapter`, `mapper`), que es lo que ya hacen 21 módulos.
+- Persistencia: `EventEntity`, `EventJpaRepository`, `EventPersistenceAdapter`, `EventEntityMapper`, cada uno en su subcarpeta (`entity`, `repository`, `adapter`, `mapper`).
 - Excepciones: `EventNotFoundException extends NotFoundException`, `TicketSoldOutException extends ConflictException`.
 - Identificadores, clases y paquetes en inglés. Comentarios, Javadoc y documentación en español.
 ## Persistencia
@@ -90,4 +90,6 @@ Cada módulo tiene un `package-info.java` con `@ApplicationModule` y las `api` d
 ## Documentación
 - `README.md` en cada módulo con la plantilla de `module-checklist.md`.
 - Javadoc en puertos, API pública y casos de uso.
+- Una página en `docs/features` por funcionalidad de negocio, y su fila en `docs/modules.md` si es un módulo nuevo. `DocumentationTest` comprueba que las rutas, los códigos de error y los enlaces existen.
 - ADR en `docs/adr/` para cada decisión de arquitectura.
+- Lo que se nota desde fuera, en `CHANGELOG.md`.

@@ -125,7 +125,7 @@ En `gresk.rate-limit.rules`. Al pasarse, 429 `TOO_MANY_REQUESTS` con `Retry-Afte
 `RateLimits` usa los `RateLimiter` de Resilience4j, uno por clave. El recuento está en la memoria de cada instancia: con
 varias, el límite real se multiplica, y al reiniciar empieza de cero. Con más de una habrá que llevarlo a Redis o al proxy.
 
-Los otros tres usos de `RateLimiter` (`claudeApi`, `rssFeed` y `musicbrainz`) limitan las llamadas que
+Los otros dos usos de `RateLimiter` (`claudeApi` y `musicbrainz`) limitan las llamadas que
 **hacemos** a otros servicios y se configuran en `resilience4j.ratelimiter`
 ([`external-clients.md`](engineering/external-clients.md)).
 
