@@ -74,8 +74,8 @@ Necesita Docker en marcha (Testcontainers), pero no un `.env`. Ejecuta:
   servicios externos.
 - **Cobertura** de ambos en `target/site/jacoco/index.html`.
 
-Las violaciones de arquitectura anteriores a la CI están congeladas en `src/test/resources/archunit_store`: una nueva
-rompe el build y, al corregir una antigua, el test actualiza el almacén y hay que comitearlo.
+El build falla si se rompe una regla de arquitectura, si un módulo usa a otro sin declararlo ([`docs/modules`](docs/modules/README.md)) o si la
+cobertura baja del 70 % en total o del 80 % en algún paquete de `domain` o `application`.
 
 Para probar los flujos principales contra un servidor local hay un
 smoke test en `scripts/smoke_test.sh`.

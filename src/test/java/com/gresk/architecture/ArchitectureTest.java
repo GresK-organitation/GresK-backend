@@ -26,14 +26,10 @@ import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static com.tngtech.archunit.library.GeneralCodingRules.NO_CLASSES_SHOULD_ACCESS_STANDARD_STREAMS;
 import static com.tngtech.archunit.library.GeneralCodingRules.NO_CLASSES_SHOULD_USE_JAVA_UTIL_LOGGING;
-import static com.tngtech.archunit.library.freeze.FreezingArchRule.freeze;
 
 /**
- * Reglas de dependencia de {@code docs/engineering/conventions.md} para todo el backend.
- *
- * <p>Las violaciones que ya existían están congeladas en {@code src/test/resources/archunit_store}:
- * una nueva rompe el build y, al corregir una antigua, el test la borra del almacén (hay que
- * comitear ese cambio; en CI el almacén es de solo lectura).
+ * Reglas de dependencia de {@code docs/engineering/conventions.md} para todo el backend. No hay excepciones: una violación rompe
+ * el build. Qué módulo puede usar a cuál lo comprueba {@link ModulithTest}.
  */
 @AnalyzeClasses(packages = "com.gresk", importOptions = ImportOption.DoNotIncludeTests.class)
 class ArchitectureTest {
@@ -41,25 +37,25 @@ class ArchitectureTest {
     private static final Pattern MODULE = Pattern.compile("com\\.gresk\\.modules\\.(\\w+)(?:\\.(.+))?");
 
     @ArchTest
-    static final ArchRule el_dominio_no_depende_de_spring_jpa_ni_infraestructura = freeze(
+    static final ArchRule el_dominio_no_depende_de_spring_jpa_ni_infraestructura =
             noClasses().that().resideInAPackage("..domain..")
                     .should().dependOnClassesThat().resideInAnyPackage(
-                            "org.springframework..", "jakarta.persistence..", "org.hibernate..", "..infrastructure.."));
+                            "org.springframework..", "jakarta.persistence..", "org.hibernate..", "..infrastructure..");
 
     @ArchTest
-    static final ArchRule el_dominio_no_depende_de_la_aplicacion = freeze(
+    static final ArchRule el_dominio_no_depende_de_la_aplicacion =
             noClasses().that().resideInAPackage("..domain..")
-                    .should().dependOnClassesThat().resideInAPackage("com.gresk..application.."));
+                    .should().dependOnClassesThat().resideInAPackage("com.gresk..application..");
 
     @ArchTest
-    static final ArchRule la_aplicacion_no_depende_de_infraestructura = freeze(
+    static final ArchRule la_aplicacion_no_depende_de_infraestructura =
             noClasses().that().resideInAPackage("..application..")
-                    .should().dependOnClassesThat().resideInAPackage("..infrastructure.."));
+                    .should().dependOnClassesThat().resideInAPackage("..infrastructure..");
 
     @ArchTest
-    static final ArchRule un_modulo_solo_usa_la_api_de_otro = freeze(
+    static final ArchRule un_modulo_solo_usa_la_api_de_otro =
             classes().that().resideInAPackage("com.gresk.modules..")
-                    .should(usarSoloLaApiDeOtrosModulos()));
+                    .should(usarSoloLaApiDeOtrosModulos());
 
     @ArchTest
     static final ArchRule shared_no_depende_de_modulos =
@@ -72,19 +68,19 @@ class ArchitectureTest {
             noClasses().should().resideInAPackage("com.gresk.infrastructure..");
 
     @ArchTest
-    static final ArchRule las_entidades_jpa_viven_en_persistencia = freeze(
+    static final ArchRule las_entidades_jpa_viven_en_persistencia =
             classes().that().areAnnotatedWith(Entity.class)
-                    .should().resideInAPackage("..infrastructure.persistence.."));
+                    .should().resideInAPackage("..infrastructure.persistence..");
 
     @ArchTest
-    static final ArchRule los_controllers_viven_en_web = freeze(
+    static final ArchRule los_controllers_viven_en_web =
             classes().that().areAnnotatedWith(RestController.class)
-                    .should().resideInAPackage("..infrastructure.web.."));
+                    .should().resideInAPackage("..infrastructure.web..");
 
     @ArchTest
-    static final ArchRule los_controllers_no_usan_repositorios_ni_entidades = freeze(
+    static final ArchRule los_controllers_no_usan_repositorios_ni_entidades =
             noClasses().that().areAnnotatedWith(RestController.class)
-                    .should().dependOnClassesThat(sonRepositoriosOEntidades()));
+                    .should().dependOnClassesThat(sonRepositoriosOEntidades());
 
     @ArchTest
     static final ArchRule solo_shared_tiene_controller_advice =

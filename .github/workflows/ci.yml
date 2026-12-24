@@ -27,10 +27,8 @@ jobs:
           java-version: "21"
           cache: maven
 
-      # El almacén de ArchUnit es de solo lectura en CI: si un cambio corrige una violación
-      # congelada, hay que comitear el almacén actualizado (se actualiza solo al probar en local).
-      - name: Tests unitarios, de arquitectura y de integración
-        run: ./mvnw -B verify -Darchunit.freeze.store.default.allowStoreUpdate=false
+      - name: Tests unitarios, de arquitectura y de integración, y cobertura mínima
+        run: ./mvnw -B verify
 
       - name: Publicar informes de tests
         if: ${{ !cancelled() }}

@@ -19,8 +19,8 @@ clases internas de otros. Eso encarece cada cambio y hace difícil saber cuándo
 - [`docs/engineering/module-checklist.md`](../engineering/module-checklist.md) define cuándo un módulo está terminado.
 - La migración se hace por fases, módulo a módulo, y su estado se lleva en
   [`docs/engineering/refactor-plan.md`](../engineering/refactor-plan.md).
-- Lo que se pueda comprobar automáticamente se comprueba con ArchUnit. Las violaciones que ya existen se congelan
-  y se van eliminando.
+- Lo que se pueda comprobar automáticamente se comprueba con ArchUnit. Las violaciones que ya
+  existían se congelaron y se eliminaron por fases. Desde el 2026-12-24 no queda ninguna y las reglas son estrictas.
 
 ## Consecuencias
 
