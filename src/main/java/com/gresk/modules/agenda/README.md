@@ -72,9 +72,9 @@ La vista no va por páginas: se dibuja entera y la acota el rango, de 400 días 
 
 ## Integración con otros módulos
 
-- **Ofrece** `AgendaApi`: apuntar una tarea a una promotora. La usa `contract` cuando se firma un contrato.
+- **Ofrece** `AgendaApi`: apuntar una tarea a una promotora. La usa `contract` cuando se firma un contrato. Y leer las
+  tareas sin hacer de un evento, para `overview`.
 - **Usa** `EventApi` (los conciertos de la vista) y `PromoterApi` (el correo de los recordatorios).
-- `overview` y `show` leen la tabla `agenda_entries` con SQL para sus resúmenes.
 - No publica ni escucha eventos.
 
 ## Persistencia

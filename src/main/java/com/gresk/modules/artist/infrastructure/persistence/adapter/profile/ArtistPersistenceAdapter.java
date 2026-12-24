@@ -10,6 +10,7 @@ import com.gresk.shared.domain.PageQuery;
 import com.gresk.shared.domain.PageResult;
 import com.gresk.shared.domain.id.ArtistId;
 import com.gresk.shared.domain.id.PromoterId;
+import com.gresk.shared.infrastructure.persistence.LikePattern;
 import com.gresk.shared.infrastructure.persistence.Pages;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Limit;
@@ -105,5 +106,10 @@ public class ArtistPersistenceAdapter implements ArtistRepository {
 
     private static List<ArtistId> toIds(List<UUID> ids) {
         return ids.stream().map(ArtistId::of).toList();
+    }
+
+    @Override
+    public List<Artist> searchOwned(PromoterId promoterId, String text, int limit) {
+        return jpa.searchOwned(promoterId.value(), LikePattern.contains(text), Limit.of(limit)).stream().map(mapper::toDomain).toList();
     }
 }

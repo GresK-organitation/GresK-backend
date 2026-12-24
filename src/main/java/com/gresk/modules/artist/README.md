@@ -85,7 +85,7 @@ Lo que es de otra promotora responde 404. El enlace público está justificado e
 
 ## Integración con otros módulos
 
-- **Ofrece** `ArtistApi` (datos y propiedad de una ficha), `ArtistTeamApi` (músicos y representación) y `ArtistCatalogApi` (el
+- **Ofrece** `ArtistApi` (datos, propiedad y búsqueda de una ficha), `ArtistTeamApi` (músicos y representación) y `ArtistCatalogApi` (el
   catálogo que ven los fans).
 - **Usa** `PromoterApi` (email del aviso), `SystemEmailApi`, y para el historial de conciertos `EventCatalogApi`, `ContractApi` y
   `TicketApi`.

@@ -10,13 +10,11 @@ import java.util.List;
  */
 public final class ShowReadiness {
 
+    /** @param required si no lo es, solo conviene tenerlo: por ejemplo, el contrato firmado */
     public record Requirement(String key, String label, boolean done, boolean required) {}
 
-    public record Result(String nextStatus, List<Requirement> requirements) {
-        public List<Requirement> missing() {
-            return requirements.stream().filter(r -> !r.done()).toList();
-        }
-    }
+    /** @param nextStatus {@code null} si ya no hay siguiente paso */
+    public record Result(String nextStatus, List<Requirement> requirements) {}
 
     /** Datos mínimos de la producción y de lo vinculado a ella. */
     public record Facts(String status, boolean hasDate, boolean hasVenue, boolean hasListing,

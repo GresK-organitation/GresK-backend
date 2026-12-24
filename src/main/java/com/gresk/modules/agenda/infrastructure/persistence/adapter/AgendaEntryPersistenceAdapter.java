@@ -10,6 +10,7 @@ import com.gresk.modules.agenda.infrastructure.persistence.mapper.AgendaEntryEnt
 import com.gresk.modules.agenda.infrastructure.persistence.repository.AgendaEntryJpaRepository;
 import com.gresk.shared.domain.id.PromoterId;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Limit;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
@@ -19,6 +20,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 @Repository
@@ -95,5 +97,10 @@ public class AgendaEntryPersistenceAdapter implements AgendaEntryRepository {
 
     private List<AgendaEntry> toDomain(List<AgendaEntryEntity> found) {
         return found.stream().map(mapper::toDomain).toList();
+    }
+
+    @Override
+    public List<AgendaEntry> findOpenTasks(UUID eventId, PromoterId promoterId, int limit) {
+        return toDomain(jpa.findOpenTasks(eventId, promoterId.value(), Limit.of(limit)));
     }
 }

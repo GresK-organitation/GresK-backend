@@ -74,6 +74,12 @@ public class InMemoryArtists implements ArtistRepository {
     }
 
     @Override
+    public List<Artist> searchOwned(PromoterId promoterId, String text, int limit) {
+        return stored.values().stream().filter(artist -> artist.getPromoterId().equals(promoterId))
+                .filter(artist -> artist.getName().value().toLowerCase().contains(text.toLowerCase())).limit(limit).toList();
+    }
+
+    @Override
     public List<ArtistId> findAllIds() {
         return List.copyOf(stored.keySet());
     }

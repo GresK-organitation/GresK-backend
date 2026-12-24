@@ -38,4 +38,7 @@ public interface ArtistJpaRepository extends JpaRepository<ArtistEntity, UUID> {
 
     @Query("SELECT a.id FROM ArtistEntity a WHERE a.spotifyArtistId IS NOT NULL ORDER BY a.id")
     List<UUID> findIdsOnSpotify();
+
+    @Query("SELECT a FROM ArtistEntity a WHERE a.promoterId = :promoterId AND a.name ILIKE :pattern ESCAPE '!' ORDER BY a.name, a.id")
+    List<ArtistEntity> searchOwned(@Param("promoterId") UUID promoterId, @Param("pattern") String pattern, Limit limit);
 }

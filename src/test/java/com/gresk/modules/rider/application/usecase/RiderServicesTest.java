@@ -115,12 +115,13 @@ class RiderServicesTest {
     @Test
     void publicarCopiarYArchivar() {
         assertThat(new PublishRiderService(owned).execute(id, PROMOTER).getStatus()).isEqualTo(RiderStatus.PUBLISHED);
-        RiderApiService api = new RiderApiService(riders);
+        RiderApiService api = new RiderApiService(riders, new InMemoryChecklists());
         assertThat(api.findLatestPublished(ARTIST, PROMOTER).orElseThrow().items()).singleElement()
                 .satisfies(line -> assertThat(line.description()).isEqualTo("Ampli"));
         assertThat(api.findLatestPublished(ARTIST, OTHER)).isEmpty();
         assertThat(api.isOwnedBy(id, PROMOTER)).isTrue();
         assertThat(api.isOwnedBy(id, OTHER)).isFalse();
+        assertThat(api.findChecklistProgress(UUID.randomUUID())).isEmpty();
 
         Rider copy = new CloneRiderService(owned, riders).execute(id, PROMOTER);
         assertThat(riders.findById(copy.getId())).isPresent();

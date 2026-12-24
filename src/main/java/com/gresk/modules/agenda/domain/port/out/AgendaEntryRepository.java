@@ -11,6 +11,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 
 public interface AgendaEntryRepository {
 
@@ -46,4 +47,7 @@ public interface AgendaEntryRepository {
     default void deleteReplacedOccurrences(AgendaEntryId seriesId, Instant from) {
         deleteReplacedOccurrences(seriesId, from, Instant.parse("9999-12-31T00:00:00Z"));
     }
+
+    /** Las tareas sin completar vinculadas a un evento, por fecha y las que no tienen al final. */
+    List<AgendaEntry> findOpenTasks(UUID eventId, PromoterId promoterId, int limit);
 }

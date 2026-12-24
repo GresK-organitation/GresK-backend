@@ -94,6 +94,7 @@ Todo es para el rol `PROMOTER` y cuelga de `/api/v1/finance`. Lo de otra promoto
 
 - **Usa** `EventApi`, `TicketApi` (la taquilla), `ExpenseApi` (los gastos reales), `ContractApi` y `CompanyProfileApi` (los datos fiscales).
 - **Ofrece** `ArtistPaymentApi`, con la que `expense` paga al artista, y los tipos `CostSubcategory` y `WithholdingKind`.
+- **Ofrece** `InstallmentApi`: los plazos de unos contratos (`overview`).
 - No publica ni escucha eventos.
 - `expense` lee por SQL `payment_installments`, `settlements` y `settlement_agreements` para su registro y su resumen.
 

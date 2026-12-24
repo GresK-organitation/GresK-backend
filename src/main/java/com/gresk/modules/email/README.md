@@ -122,9 +122,10 @@ Todas las rutas son para el rol `PROMOTER`, salvo las dos públicas. Lo de otra 
 
 - **Ofrece** `PromoterMailboxApi`: enviar desde el Gmail de la promotora (`contract`, `rider`). `SystemEmailApi`: avisos desde la cuenta de GresK
   (`artist`). `AttachmentScreeningApi`: antivirus y formato (`contract`, `expense`). `EmailAttachmentApi`: descarga de un fichero (`expense`).
+  `EmailDirectoryApi`: los correos en una línea, sin su contenido, y el texto de uno (`overview`).
 - **Publica** `EmailReceivedEvent` y `ThreadActivityEvent`, y él mismo los escucha después del commit y en segundo plano.
 - **Usa** `EventApi` y `ShowApi` para comprobar de quién es lo que se vincula.
-- `expense` y `overview` todavía leen sus tablas con SQL. Se cambia al refactorizar esos módulos.
+- `expense` todavía lee sus tablas con SQL. Se cambia al refactorizar ese módulo.
 
 ## Persistencia
 

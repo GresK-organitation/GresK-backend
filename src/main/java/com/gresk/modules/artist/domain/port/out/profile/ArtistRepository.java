@@ -46,4 +46,7 @@ public interface ArtistRepository {
     List<ArtistId> findIdsOnSpotify();
 
     void deleteById(ArtistId id);
+
+    /** Los de esa promotora cuyo nombre contiene el texto, sin distinguir mayúsculas y por orden alfabético. */
+    List<Artist> searchOwned(PromoterId promoterId, String text, int limit);
 }

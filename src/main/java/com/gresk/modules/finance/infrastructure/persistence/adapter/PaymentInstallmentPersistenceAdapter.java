@@ -17,6 +17,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -56,5 +57,11 @@ public class PaymentInstallmentPersistenceAdapter implements PaymentInstallmentR
     @Override
     public List<PaymentInstallment> findBySettlement(SettlementId settlementId) {
         return jpa.findBySettlementId(settlementId.value()).stream().map(mapper::toDomain).toList();
+    }
+
+    @Override
+    public List<PaymentInstallment> findByContracts(Collection<ContractId> contractIds, PromoterId promoterId) {
+        return jpa.findByContractIdInAndPromoterIdOrderByDueDateAscIdAsc(contractIds.stream().map(ContractId::value).toList(), promoterId.value())
+                .stream().map(mapper::toDomain).toList();
     }
 }

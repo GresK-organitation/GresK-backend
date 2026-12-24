@@ -32,4 +32,7 @@ public interface ArtistApi {
      * otra transacción acabe de guardar. Participa en la transacción de quien llama.
      */
     void updateRating(UUID artistId, DoubleSupplier average);
+
+    /** Los artistas de una promotora cuyo nombre contiene el texto, por orden alfabético. */
+    List<OwnedArtistView> searchOwned(UUID promoterId, String text, int limit);
 }

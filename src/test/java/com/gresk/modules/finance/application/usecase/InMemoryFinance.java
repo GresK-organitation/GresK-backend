@@ -31,6 +31,7 @@ import com.gresk.shared.domain.id.EventId;
 import com.gresk.shared.domain.id.PromoterId;
 
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -122,6 +123,13 @@ class InMemoryFinance {
         @Override
         public List<PaymentInstallment> findByContract(ContractId contractId) {
             return installmentRows.values().stream().filter(installment -> installment.getContractId().equals(contractId)).toList();
+        }
+
+        @Override
+        public List<PaymentInstallment> findByContracts(Collection<ContractId> contractIds, PromoterId promoterId) {
+            return installmentRows.values().stream().filter(installment -> contractIds.contains(installment.getContractId()))
+                    .filter(installment -> installment.getPromoterId().equals(promoterId))
+                    .sorted(Comparator.comparing(PaymentInstallment::getDueDate)).toList();
         }
 
         @Override

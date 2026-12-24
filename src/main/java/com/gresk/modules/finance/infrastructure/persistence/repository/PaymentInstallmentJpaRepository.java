@@ -5,6 +5,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -18,4 +19,6 @@ public interface PaymentInstallmentJpaRepository extends JpaRepository<PaymentIn
     List<PaymentInstallmentEntity> findByContractIdOrderByDueDateAscIdAsc(UUID contractId);
 
     List<PaymentInstallmentEntity> findBySettlementId(UUID settlementId);
+
+    List<PaymentInstallmentEntity> findByContractIdInAndPromoterIdOrderByDueDateAscIdAsc(Collection<UUID> contractIds, UUID promoterId);
 }

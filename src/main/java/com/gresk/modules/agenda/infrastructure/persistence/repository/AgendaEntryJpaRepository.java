@@ -1,6 +1,7 @@
 package com.gresk.modules.agenda.infrastructure.persistence.repository;
 
 import com.gresk.modules.agenda.infrastructure.persistence.entity.AgendaEntryEntity;
+import org.springframework.data.domain.Limit;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
@@ -61,4 +62,11 @@ public interface AgendaEntryJpaRepository extends JpaRepository<AgendaEntryEntit
     @Modifying(flushAutomatically = true)
     @Query("DELETE FROM AgendaEntryEntity e WHERE e.seriesId = :seriesId AND e.exceptionDate >= :from AND e.exceptionDate < :to")
     void deleteReplacedOccurrences(@Param("seriesId") UUID seriesId, @Param("from") Instant from, @Param("to") Instant to);
+
+    @Query("""
+            SELECT e FROM AgendaEntryEntity e
+            WHERE e.promoterId = :promoterId AND e.linkedEntityType = LinkedEntityType.EVENT AND e.linkedEntityId = :eventId
+              AND e.type = EntryType.TASK AND e.completed = false AND e.cancelled = false
+            ORDER BY e.startAt NULLS LAST, e.id""")
+    List<AgendaEntryEntity> findOpenTasks(@Param("eventId") UUID eventId, @Param("promoterId") UUID promoterId, Limit limit);
 }

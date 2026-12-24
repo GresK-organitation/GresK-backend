@@ -72,7 +72,8 @@ Todas las rutas son para el rol `PROMOTER`, salvo la pública. Lo de otra promot
 
 ## Integración con otros módulos
 
-- **Ofrece** `RiderApi`: saber si un rider es de una promotora (`contract`) y el último publicado de un artista (`quotation`).
+- **Ofrece** `RiderApi`: saber si un rider es de una promotora (`contract`) y el último publicado de un artista (`quotation`)
+  y cuánto falta por confirmar para un evento (`overview`).
 - **Usa** `ArtistApi` y `EventApi` para comprobar de quién son, `PromoterBrandingApi` (`contract`) para el logo del PDF y
   `PromoterMailboxApi` (`email`) para enviar el correo.
 - Los enlaces son los de `shared.domain.share`, los mismos que usan los contratos.

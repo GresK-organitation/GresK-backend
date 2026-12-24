@@ -78,7 +78,7 @@ class AgendaServicesTest {
 
     @Test
     void addTask_creaUnaTareaDeLaPromotora() {
-        new AgendaApiService(new CreateAgendaEntryService(repository)).addTask(new NewTask(PROMOTER, "Contrato", "Firmado", START, "#2E7D32", "Contrato"));
+        new AgendaApiService(new CreateAgendaEntryService(repository), repository).addTask(new NewTask(PROMOTER, "Contrato", "Firmado", START, "#2E7D32", "Contrato"));
         verify(repository).save(argThat(entry -> entry.getType() == EntryType.TASK && entry.getPromoterId().equals(OWNER)
                 && entry.getDetails().label().equals("Contrato")));
     }

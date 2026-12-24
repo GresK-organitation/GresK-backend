@@ -11,4 +11,7 @@ public interface RiderApi {
 
     /** El último rider listo de un artista, sin contar los archivados; vacío si no tiene o son de otra promotora. */
     Optional<RiderView> findLatestPublished(UUID artistId, UUID promoterId);
+
+    /** Cuánto falta por confirmar del rider de un evento; vacío si no tiene. */
+    Optional<ChecklistProgressView> findChecklistProgress(UUID eventId);
 }

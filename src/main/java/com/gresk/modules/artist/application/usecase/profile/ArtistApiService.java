@@ -2,6 +2,7 @@ package com.gresk.modules.artist.application.usecase.profile;
 
 import com.gresk.modules.artist.api.ArtistApi;
 import com.gresk.modules.artist.api.ArtistView;
+import com.gresk.modules.artist.api.OwnedArtistView;
 import com.gresk.modules.artist.domain.exception.profile.ArtistNotFoundException;
 import com.gresk.modules.artist.domain.model.profile.Artist;
 import com.gresk.modules.artist.domain.port.out.profile.ArtistRepository;
@@ -75,5 +76,11 @@ public class ArtistApiService implements ArtistApi {
     private static ArtistView toView(Artist artist) {
         return new ArtistView(artist.getId().value(), artist.getName().value(), artist.getImageAssetId().isEmpty() ? null
                 : artist.getImageAssetId().value());
+    }
+
+    @Override
+    public List<OwnedArtistView> searchOwned(UUID promoterId, String text, int limit) {
+        return artists.searchOwned(PromoterId.of(promoterId), text, limit).stream()
+                .map(artist -> new OwnedArtistView(artist.getId().value(), artist.getName().value(), artist.getOrigin().value())).toList();
     }
 }

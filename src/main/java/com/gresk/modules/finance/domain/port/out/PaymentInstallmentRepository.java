@@ -8,6 +8,7 @@ import com.gresk.shared.domain.PageResult;
 import com.gresk.shared.domain.id.ContractId;
 import com.gresk.shared.domain.id.PromoterId;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -25,4 +26,7 @@ public interface PaymentInstallmentRepository {
 
     /** Los que creó esa liquidación. */
     List<PaymentInstallment> findBySettlement(SettlementId settlementId);
+
+    /** Los de esos contratos que sean de la promotora, por fecha de vencimiento. */
+    List<PaymentInstallment> findByContracts(Collection<ContractId> contractIds, PromoterId promoterId);
 }
