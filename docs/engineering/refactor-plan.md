@@ -25,7 +25,7 @@ Las normas están en [`conventions.md`](conventions.md). Se actualiza al cerrar 
 | 16 | Tendencias y resumen: `trends` y `overview` | Hecha | 2026-12-24 | Ver «Fase 16» |
 | 17 | Fronteras entre módulos, eventos y jobs (verificación final) | Hecha | 2026-12-24 | Ver «Fase 17» |
 | 18 | Consolidación de migraciones Flyway | Hecha | 2026-12-24 | Ver «Fase 18» |
-| 19 | Fase 19 (por definir) | Pendiente | — | — |
+| 19 | Frontend: limpieza y arquitectura | Hecha | 2026-12-24 | Ver «Fase 19» |
 | 20 | Fase 20 (por definir) | Pendiente | — | — |
 | 21 | Fase 21 (por definir) | Pendiente | — | — |
 | 22 | Fase 22 (por definir) | Pendiente | — | — |
@@ -53,7 +53,7 @@ Pendientes que deja la fase (sin fase asignada todavía):
 - **Salud:** `/actuator/health` da 503 si el SMTP no responde. Para comprobaciones externas, usar `/actuator/health/liveness`.
 - **Smoke test:** 13 de 90 comprobaciones apuntan a rutas o flujos antiguos (detalle en su cabecera).
 - **Frontend:** `npm run lint` (39 errores) y `npm run typecheck` (componentes de `components/ui` sin sus dependencias)
-  ya fallaban antes de la fase. `ignoreBuildErrors` se quita en la Fase 19.
+  ya fallaban antes de la fase. Resuelto en la Fase 19.
 
 ## Fase 2
 
@@ -137,7 +137,7 @@ En el frontend, 39 errores de ESLint en `eslint-suppressions.json`.
 ### Pendientes que deja la fase
 
 - **Umbral de cobertura:** resuelto en la Fase 17.
-- **`typecheck` del frontend:** se ejecuta en la CI sin bloquear, hasta la Fase 19.
+- **`typecheck` del frontend:** resuelto en la Fase 19.
 - **Conexiones externas con URL fija en el código** (Gmail, Google Calendar, Outlook, Google Places y RSS): en los tests son
   mocks. Para probarlas con WireMock, la URL tiene que ser configurable.
 
@@ -1362,6 +1362,53 @@ Se quitaron seis tests de migraciones que ya no existen. Los disparadores que pr
 - **Ids sin clave foránea** (`bookings`, `tours`, `digital_passports`, `passport_stamps`, `user_artist_discovery`…): se dejan como estaban, porque
   añadirla cambia lo que pasa al borrar.
 - **La siguiente migración es la V13.**
+
+## Fase 19
+
+Commits principales, todos en el frontend:
+
+| Commit | Qué hace |
+|---|---|
+| `ec040a6`, `4cf8f0e`, `7546633` | Fuera los mocks de `app/api/v1`, los componentes sin uso y sus dependencias |
+| `55aa75f`, `b1ff706`, `27489e3` | Duplicados unificados, redirecciones permanentes y notas en `docs/planning` |
+| `c6ddade`, `ae7dc6d` | Tipos y ESLint estrictos, sin excepciones |
+| `8abca5f` | `next/image` en toda la aplicación |
+| `4f9b3d2` | Cliente de la API: un archivo por módulo, tipos en `lib/api/types` y `ApiError` |
+| `339e8ba`, `5a28bfc` | Páginas públicas en el servidor y pantallas de carga, error y no encontrado |
+| `dcec050`, `45f18a2`, `7887f8c`, `bf94169` | Carpetas por dominio, textos en español y documentación |
+
+El backend no cambia. El mapa del frontend está en su README y las decisiones en su `docs/ARCHITECTURE.md`.
+
+### Cómo queda
+
+| | Antes | Ahora |
+|---|---|---|
+| Errores de tipos | 44, ignorados al compilar | 0, y bloquean la CI |
+| ESLint | 37 errores y 26 avisos | 0, con `--max-warnings 0` y sin `eslint-disable` de hooks |
+| Rutas simuladas | 102 | 0 |
+| `components/ui` | 62 archivos | 13 |
+
+### Cambios que se notan
+
+- **`NEXT_PUBLIC_API_URL` es obligatoria.** Sin ella el frontend no arranca ni compila. Antes usaba el backend de Render.
+- **Los filtros de `/tendencias` van en la dirección** (`?dias=`, `?min=`).
+- **Sin conexión**, el error dice que no hay conexión en vez de «Failed to fetch».
+- **Los enlaces de contratos y riders** no se indexan, y el del ADN musical lleva texto e imagen para compartir.
+- **Vocabulario:** opción (hold), reservas (bookings), hora límite (curfew), aforo vendido (sell-through), acceso anticipado (early access).
+
+### Lo que no se ha hecho, y por qué
+
+- **Tipos generados desde OpenAPI:** el contrato no marca campos obligatorios ni nulos, y `SettlementResponse` y
+  `ContractSummaryResponse` chocan porque hay dos clases con cada nombre. Detalle en `docs/TYPES.md` del frontend.
+- **Perfiles de usuarios y de creadores en el servidor:** su API pide sesión, y el token solo existe en el navegador.
+- **Funciones de `lib/api` sin pantalla:** se quedan, porque la ruta del backend existe.
+
+### Pendientes que deja la fase
+
+- **La privacidad del perfil no se ve bien:** `GET /users/me/dashboard` no manda `isPrivate`, así que Ajustes enseña siempre «pública». Falta el campo en el backend.
+- **La portada por defecto da 404:** `arde-bogota_98.jpg_bmbxtw.png` (`application.yml`) no existe en Cloudinary.
+- **Dependencias:** `npm audit` avisa de 8 vulnerabilidades en producción, una crítica en Next 16.2.2. Se arregla pasando a la 16.5.
+- **La imagen Docker del frontend usa Node 20** y el resto del proyecto, la 24.
 
 ## Módulos
 
