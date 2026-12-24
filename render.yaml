@@ -1,0 +1,139 @@
+# yaml-language-server: $schema=https://render.com/schema/render.yaml.json
+#
+# Producción en Render: la API, el antivirus, la base de datos y su copia diaria. Se crea desde el panel, con
+# New > Blueprint. Los pasos, los precios y qué valor lleva cada variable, en docs/deployment.md.
+#
+# `sync: false` = Render pide el valor al crearlo y no se guarda aquí. En este fichero nunca va un secreto.
+
+services:
+  - type: web
+    name: gresk-api
+    runtime: docker
+    region: frankfurt
+    plan: 1c-2g
+    branch: main
+    autoDeployTrigger: "off"   # publica .github/workflows/deploy.yml, cuando han pasado los tests
+    healthCheckPath: /actuator/health/liveness
+    maxShutdownDelaySeconds: 60   # para terminar las peticiones y los jobs en curso
+    envVars:
+      - key: PORT   # el puerto que mira Render
+        value: "8080"
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
+      - key: POSTGRES_HOST
+        fromDatabase: { name: gresk-db, property: host }
+      - key: POSTGRES_PORT
+        fromDatabase: { name: gresk-db, property: port }
+      - key: POSTGRES_DB
+        fromDatabase: { name: gresk-db, property: database }
+      - key: POSTGRES_USER
+        fromDatabase: { name: gresk-db, property: user }
+      - key: POSTGRES_PASSWORD
+        fromDatabase: { name: gresk-db, property: password }
+
+      # Secretos propios: los genera Render la primera vez y no los cambia. Son de 32 bytes en base64.
+      - key: JWT_SECRET
+        generateValue: true
+      - key: EMAIL_TOKEN_ENCRYPTION_KEY
+        generateValue: true
+      - key: CALENDAR_TOKEN_ENCRYPTION_KEY
+        generateValue: true
+      - key: METRICS_TOKEN
+        generateValue: true
+
+      # Direcciones públicas: https://<dominio> y https://api.<dominio>
+      - key: FRONTEND_PUBLIC_URL
+        sync: false
+      - key: GRESK_CORS_ALLOWED_ORIGINS
+        sync: false
+      - key: APP_BASE_URL
+        sync: false
+
+      # Sin pasarela de pago real, no arranca hasta que alguien ponga aquí «true» a propósito
+      - key: GRESK_PAYMENTS_ALLOW_FAKE
+        sync: false
+
+      - key: MALWARE_SCAN_PROVIDER
+        value: clamav
+      - key: CLAMAV_HOST
+        fromService: { type: pserv, name: gresk-clamav, property: host }
+      - key: CLAMAV_PORT
+        value: "3310"
+
+      - key: S3_BUCKET
+        sync: false
+      - key: S3_REGION
+        sync: false
+      - key: S3_ENDPOINT
+        sync: false
+      - key: S3_ACCESS_KEY
+        sync: false
+      - key: S3_SECRET_KEY
+        sync: false
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
+
+      - key: SENTRY_DSN
+        sync: false
+      - key: MAIL_USERNAME
+        sync: false
+      - key: MAIL_PASSWORD
+        sync: false
+      # Lo demás es opcional (Anthropic, Gmail, Spotify, calendarios…): se añade en el panel. Lista en .env.example
+
+  - type: pserv
+    name: gresk-clamav
+    runtime: image
+    image:
+      url: docker.io/clamav/clamav:1.4
+    region: frankfurt
+    plan: 1c-2g   # la base de firmas ocupa más de 1 GB en memoria
+
+  - type: cron
+    name: gresk-copia-diaria
+    runtime: docker
+    region: frankfurt
+    plan: 0.5c-512mb
+    branch: main
+    autoDeployTrigger: commit
+    buildFilter:
+      paths: [scripts/copias/**]
+    dockerfilePath: ./scripts/copias/Dockerfile
+    dockerContext: ./scripts/copias
+    schedule: "30 3 * * *"   # UTC
+    envVars:
+      - key: PGHOST
+        fromDatabase: { name: gresk-db, property: host }
+      - key: PGPORT
+        fromDatabase: { name: gresk-db, property: port }
+      - key: PGDATABASE
+        fromDatabase: { name: gresk-db, property: database }
+      - key: PGUSER
+        fromDatabase: { name: gresk-db, property: user }
+      - key: PGPASSWORD
+        fromDatabase: { name: gresk-db, property: password }
+      # Un bucket solo para copias, con otra clave: quien entre en la API no debe poder borrarlas
+      - key: COPIAS_S3_BUCKET
+        sync: false
+      - key: COPIAS_S3_ENDPOINT
+        sync: false
+      - key: AWS_DEFAULT_REGION
+        sync: false
+      - key: AWS_ACCESS_KEY_ID
+        sync: false
+      - key: AWS_SECRET_ACCESS_KEY
+        sync: false
+
+databases:
+  - name: gresk-db
+    databaseName: gresk
+    user: gresk
+    postgresMajorVersion: "15"
+    region: frankfurt
+    plan: 0.5c-1g
+    diskSizeGB: 10
+    ipAllowList: []   # solo se llega desde los servicios de Render
