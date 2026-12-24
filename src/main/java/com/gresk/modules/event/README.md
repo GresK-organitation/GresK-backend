@@ -81,7 +81,7 @@ Ofrece cinco interfaces, una por necesidad:
 Usa `PromoterApi` (cuenta aprobada), `VenueApi` (datos de la sala) y `ArtistApi` (nombres del cartel y conciertos tocados). No
 publica ni escucha eventos.
 
-`tendencias` y la búsqueda por cercanía de `discovery` leen las tablas `events` y `event_genres` con SQL propio: son estadísticas
+`trends` y la búsqueda por cercanía de `discovery` leen las tablas `events` y `event_genres` con SQL propio: son estadísticas
 que no caben en una vista por evento.
 
 ## Persistencia

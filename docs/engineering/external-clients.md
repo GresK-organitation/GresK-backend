@@ -1,7 +1,7 @@
 # Clientes externos compartidos
 
 Spotify, Bandsintown y MusicBrainz viven en `com.gresk.shared.infrastructure.<proveedor>`. Google Places solo lo usa `venue` y
-vive en ese módulo, con la misma protección, igual que Google Calendar y Microsoft Graph en `agenda`, y Gmail, Claude, Ollama y ClamAV en `email`. Los módulos usan siempre
+vive en ese módulo, con la misma protección, igual que Google Calendar y Microsoft Graph en `agenda`, Gmail, Claude, Ollama y ClamAV en `email`, y los feeds de los medios en `trends`. Los módulos usan siempre
 `SpotifyClient`, `BandsintownClient` y `MusicBrainzClient`; las interfaces Feign (`*ApiClient`) son un detalle interno,
 porque son los `*Client` los que ponen reintento, circuit breaker y caché.
 
@@ -19,6 +19,7 @@ porque son los `*Client` los que ponen reintento, circuit breaker y caché.
 | Claude | 3 s | 60 s | 1. Como mucho 50 llamadas por minuto | 50 % de 10 llamadas (mínimo 5), abierto 30 s | No |
 | Ollama | 3 s | 60 s | 1 | No: si falla se pasa a Claude | No |
 | ClamAV | 20 s | 20 s | No | No | No |
+| Feeds de medios (RSS y Atom) | 3 s | 5 s, y 15 s en total | No: se vuelve a leer a los 30 minutos | No: cada medio es un servidor distinto | No |
 
 - Los tiempos límite se cambian con `EXTERNAL_CONNECT_TIMEOUT_MS`, `EXTERNAL_READ_TIMEOUT_MS`, `SPOTIFY_READ_TIMEOUT_MS`,
   `BANDSINTOWN_READ_TIMEOUT_MS`, `MUSICBRAINZ_READ_TIMEOUT_MS`,
@@ -44,6 +45,7 @@ calendario, o enviar un correo).
 | Job de enriquecimiento de perfiles | MusicBrainz | El artista no se enriquece y se vuelve a intentar en la siguiente ejecución |
 | Job de calendarios | Google Calendar, Graph | La cuenta queda en `ERROR` y se vuelve a intentar a los 15 minutos |
 | Sincronizar ahora, conectar un calendario | Google Calendar, Graph | 502 `CALENDAR_PROVIDER_FAILED`; al conectar, la web enseña el error |
+| Job de crónicas | Feeds de medios | Ese medio no se marca como leído y se vuelve a intentar a los 30 minutos; los demás siguen |
 | Leer Gmail | Gmail | Queda el fallo en la cuenta y se lee desde el mismo punto a los 15 minutos |
 | Enviar un correo o aprobar un borrador | Gmail | Error a la promotora; el borrador vuelve a revisión |
 | Clasificar un correo | Claude, Ollama | Se ve con lo que digan las reglas y se vuelve a intentar; al tercer fallo se avisa a la promotora |

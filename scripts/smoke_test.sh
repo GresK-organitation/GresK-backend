@@ -198,6 +198,7 @@ LIST_ID=""
 TODAY=$(date_offset 0)
 IN_7_DAYS=$(date_offset 7)
 NINETY_DAYS_AGO=$(iso_offset -90)
+HALF_YEAR_AGO=$(iso_offset -180)
 TODAY_INSTANT=$(iso_offset 0)
 YEAR=$(date +%Y)
 MONTH=$((10#$(date +%m)))
@@ -696,7 +697,7 @@ test_tendencias() {
     status=$(req GET "/api/v1/tendencias/venues/most-visited?from=${NINETY_DAYS_AGO}&to=${TODAY_INSTANT}&limit=10" "")
     check "Salas más visitadas" "200" "$status"
 
-    status=$(req GET "/api/v1/tendencias/genres/trending?currentFrom=${NINETY_DAYS_AGO}&currentTo=${TODAY_INSTANT}&previousFrom=${NINETY_DAYS_AGO}&previousTo=${NINETY_DAYS_AGO}&limit=10" "")
+    status=$(req GET "/api/v1/tendencias/genres/trending?currentFrom=${NINETY_DAYS_AGO}&currentTo=${TODAY_INSTANT}&previousFrom=${HALF_YEAR_AGO}&previousTo=${NINETY_DAYS_AGO}&limit=10" "")
     check "Géneros en tendencia" "200" "$status"
 
     status=$(req GET "/api/v1/tendencias/events/most-discussed?from=${NINETY_DAYS_AGO}&to=${TODAY_INSTANT}&limit=10" "")

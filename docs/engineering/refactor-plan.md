@@ -22,7 +22,7 @@ Las normas están en [`conventions.md`](conventions.md). Se actualiza al cerrar 
 | 13 | CRM: `supplier`, `quotation` y `finance` | Hecha | 2026-12-24 | Ver «Fase 13» |
 | 14 | CRM: contratos, `contract` | Hecha | 2026-12-24 | Ver «Fase 14» |
 | 15 | CRM: email inteligente, `email` | Hecha | 2026-12-24 | Ver «Fase 15» |
-| 16 | Fase 16 (por definir) | Pendiente | — | — |
+| 16 | Tendencias y resumen: `trends` y `overview` | Hecha | 2026-12-24 | Ver «Fase 16» |
 | 17 | Fase 17 (por definir) | Pendiente | — | — |
 | 18 | Fase 18 (por definir) | Pendiente | — | — |
 | 19 | Fase 19 (por definir) | Pendiente | — | — |
@@ -470,7 +470,7 @@ Decisiones de producto:
 Técnicos:
 
 - **`show`:** al guardar la ficha desde un show, la portada se sube dentro de la transacción.
-- **`tendencias`:** las salas más visitadas solo cuentan entradas sin escanear (`PURCHASED`).
+- **`tendencias`:** resuelto en la Fase 16: las salas más visitadas cuentan también las entradas usadas.
 - **`event`:** `revealAt` se guarda pero no oculta nada; el calendario agrupa por días UTC, no de Madrid.
 - **`review`:** se puede ocultar una reseña en el dominio, pero no hay caso de uso de moderación.
 - **`social`:** `SocialApi` es mínima, solo a quién sigue una persona.
@@ -1181,6 +1181,97 @@ Técnicos:
 - **Los permisos de Google a medias** están en memoria: con varias instancias hay que llevarlos a la base de datos.
 - **Las llamadas a Gmail y Claude** se prueban simuladas. Falta una prueba con una cuenta real.
 
+## Fase 16
+
+Commits principales:
+
+| Repositorio | Commit | Qué hace |
+|---|---|---|
+| backend | `a11b4dd6` | Recorrido por HTTP del comportamiento que había, antes de tocar nada |
+| backend | `4d9d5861` | `tendencias` pasa a ser `trends`: estructura, puertos, feeds, web y V120 |
+| backend | `96f68433` | `trends`: las clasificaciones cuentan lo que deben |
+| backend | `9cd2152b` | `overview`: modelo de lectura sobre las `api` |
+| frontend | `d3db3bf` | Crónicas y medios por páginas |
+
+En `4d9d5861` van juntos el refactor y los arreglos de la lectura de feeds: se reescribió entera, y separarlos obligaba a escribirla dos veces.
+Las correcciones de las clasificaciones sí van aparte.
+
+Bugs corregidos y cambios que se notan desde fuera:
+
+| Caso | Antes | Ahora |
+|---|---|---|
+| Conciertos agotados | No contaban en ninguna clasificación, ni en la de los que más se llenan | Cuentan |
+| Reseñas ocultas por moderación | Seguían contando | No cuentan |
+| Salas más visitadas | Perdían las entradas ya usadas | Cuentan todas las vendidas |
+| Lo que cae justo en el cambio de periodo | Contaba en los dos | Cuenta en uno |
+| Empates | El orden cambiaba de una petición a otra | Siempre el mismo |
+| Caché de las clasificaciones | No acertaba nunca, porque la fecha llevaba milisegundos, y crecía sin límite | Tramos de 5 minutos y 500 entradas por clasificación |
+| Periodo que acaba antes de empezar | Lista vacía | 400 `INVALID_PERIOD` |
+| Un artículo repetido entre dos medios | Se perdía la lectura entera | Se salta ese y se guardan los demás |
+| Más de 10 medios, o varios caídos | Los demás dejaban de leerse | Cada uno va por su cuenta |
+| Un medio que no contesta o manda demasiado | Sin límite de tiempo ni de tamaño, y dentro de la transacción | 15 s, 5 MB y fuera |
+| Enlaces `javascript:` y títulos con HTML | Se publicaban | No se publican; el HTML se quita |
+| Crónica con fecha futura | Se quedaba la primera hasta ese día | Lleva la fecha en que se leyó |
+| Un feed que apunta a una dirección interna | Se abría | No, tampoco al redirigir |
+| Medio rechazado mientras se leía | Se publicaba y volvía a aprobado | No se publica nada |
+| `GET /tendencias/chronicles` y `/admin/feed-sources` | Lista | Página |
+| Dos cambios a la vez | Ganaba el último | 409 |
+
+`overview` no cambia nada hacia fuera: el recorrido por HTTP que se escribió antes pasa igual después.
+
+**Almacén de ArchUnit:** salen las 19 líneas de `tendencias`. `overview` no tenía.
+
+**Cobertura de `domain` + `application`** (líneas): `trends` 100,0 %, `overview` 97,2 %. El total del backend queda en el 96,4 %.
+
+### Checklist
+
+| Punto | `trends` | `overview` |
+|---|:-:|:-:|
+| **A** Paquetes estándar y ruta igual a `package` | ☑ | ☑ |
+| **A** Eventos publicados en `api/event` | ☑ (1) | ☑ (1) |
+| **A** `*UseCase` + `*Service` | ☑ | ☑ |
+| **A** Sin código muerto ni clases duplicadas con otros módulos | ☑ | ☑ |
+| **B** `domain` y `application` sin infraestructura; controllers solo con puertos de entrada | ☑ | ☑ |
+| **B** Sin violaciones en `archunit_store` | ☑ | ☑ |
+| **C** Paquete `api`, y los demás módulos solo usan eso | ☑ (1) | ☑ (1) |
+| **C** Solo usa la `api` de otros módulos | ☑ (2) | ☑ |
+| **D** `@Version`, sin `@Data`, `@Setter` ni `EAGER`, `Instant` | ☑ | ☑ (3) |
+| **D** Sin N+1, con índices y sin listas sin límite | ☑ | ☑ |
+| **E** Validación, códigos HTTP y Swagger con ejemplos | ☑ | ☑ |
+| **E** Listados paginados | ☑ (4) | ☑ (4) |
+| **F** Errores con código estable; sin `@ControllerAdvice` ni `catch` injustificados | ☑ | ☑ |
+| **G** Rol en cada endpoint y recursos ajenos 404 | ☑ | ☑ |
+| **G** Endpoints públicos en `docs/security.md` | ☑ | ☑ |
+| **H** Eventos y jobs | ☑ (5) | ☑ |
+| **I** Dominio, casos de uso, controllers e `*IT`; cobertura ≥ 80 % | ☑ | ☑ |
+| **J** README y Javadoc | ☑ | ☑ |
+
+1. No publican eventos y nadie necesita nada de ellos, así que no tienen `api`.
+2. Las clasificaciones leen tablas ajenas con SQL propio, solo lectura y en una sola clase: son recuentos sobre todos los datos.
+3. No tiene tablas.
+4. Las clasificaciones son los primeros 100 como mucho. En `overview`, el buscador da 5 de cada y «Sin asignar» los 100 últimos, con el total real.
+5. El job va por intervalos y no necesita zona horaria. Es repetible: compara con lo guardado antes de guardar.
+
+### Decisiones de la fase
+
+- **`overview` es un modelo de lectura que pregunta a la `api` de los demás.** No tiene tablas ni puertos de salida. Cada módulo ofrece sus datos en
+  una línea (`ShowDirectoryApi`, `ContractDirectoryApi`, `EmailDirectoryApi`, `InstallmentApi`) y comprueba de quién son.
+- **Las rutas siguen en `/tendencias`**; solo cambia el nombre del paquete.
+- **Sin reintentos ni circuit breaker para los feeds:** cada medio es un servidor distinto y el job vuelve a los 30 minutos.
+- **V120 oculta las crónicas cuyo enlace no es una web**, en lugar de borrarlas.
+
+### Pendientes que deja la fase
+
+Decisión de producto:
+
+- **La nota de un telonero.** Una reseña es de toda la noche y cuenta para todo el cartel. Se puede contar solo para el cabeza de cartel.
+
+Técnicos:
+
+- **Feeds:** un dominio que cambie de dirección entre la comprobación y la conexión se salta el filtro. Solo los registra un admin.
+- **Buscador:** recorre los datos de la promotora sin índice de texto. Basta para el volumen actual.
+- **`expense`** sigue leyendo con SQL las tablas de otros módulos. Va en su fase.
+
 ## Módulos
 
 Bloques de la checklist: **A** estructura · **B** arquitectura hexagonal · **C** fronteras · **D** persistencia · **E** API REST ·
@@ -1204,7 +1295,7 @@ Bloques de la checklist: **A** estructura · **B** arquitectura hexagonal · **C
 | `journal` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 | `logistics` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 | `musicdna` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
-| `overview` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ |
+| `overview` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 | `passport` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 | `promoter` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 | `quotation` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
@@ -1215,8 +1306,8 @@ Bloques de la checklist: **A** estructura · **B** arquitectura hexagonal · **C
 | `social` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 | `supplier` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 | `tastemaker` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
-| `tendencias` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ |
 | `ticket` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
+| `trends` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 | `user` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 | `venue` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 
