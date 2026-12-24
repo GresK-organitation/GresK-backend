@@ -1,4 +1,4 @@
-package com.gresk.shared.infrastructure.share;
+package com.gresk.shared.infrastructure.persistence.share;
 
 import com.gresk.shared.domain.port.out.ShareLinkRepository;
 import com.gresk.shared.domain.share.ShareLink;

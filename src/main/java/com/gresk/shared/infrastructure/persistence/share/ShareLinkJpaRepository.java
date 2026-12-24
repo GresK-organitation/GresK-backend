@@ -1,4 +1,4 @@
-package com.gresk.shared.infrastructure.share;
+package com.gresk.shared.infrastructure.persistence.share;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;

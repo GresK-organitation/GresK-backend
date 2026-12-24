@@ -1,4 +1,4 @@
-package com.gresk.shared.infrastructure.share;
+package com.gresk.shared.infrastructure.persistence.share;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
