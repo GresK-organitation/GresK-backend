@@ -23,7 +23,7 @@ Las normas están en [`conventions.md`](conventions.md). Se actualiza al cerrar 
 | 14 | CRM: contratos, `contract` | Hecha | 2026-12-24 | Ver «Fase 14» |
 | 15 | CRM: email inteligente, `email` | Hecha | 2026-12-24 | Ver «Fase 15» |
 | 16 | Tendencias y resumen: `trends` y `overview` | Hecha | 2026-12-24 | Ver «Fase 16» |
-| 17 | Fase 17 (por definir) | Pendiente | — | — |
+| 17 | Fronteras entre módulos, eventos y jobs (verificación final) | Hecha | 2026-12-24 | Ver «Fase 17» |
 | 18 | Fase 18 (por definir) | Pendiente | — | — |
 | 19 | Fase 19 (por definir) | Pendiente | — | — |
 | 20 | Fase 20 (por definir) | Pendiente | — | — |
@@ -136,7 +136,7 @@ En el frontend, 39 errores de ESLint en `eslint-suppressions.json`.
 
 ### Pendientes que deja la fase
 
-- **Umbral de cobertura:** configurado al 80 % y desactivado (`jacoco.check.skip` en el `pom.xml`) hasta el final del plan.
+- **Umbral de cobertura:** resuelto en la Fase 17.
 - **`typecheck` del frontend:** se ejecuta en la CI sin bloquear, hasta la Fase 19.
 - **Conexiones externas con URL fija en el código** (Gmail, Google Calendar, Outlook, Google Places y RSS): en los tests son
   mocks. Para probarlas con WireMock, la URL tiene que ser configurable.
@@ -1272,6 +1272,63 @@ Técnicos:
 - **Buscador:** recorre los datos de la promotora sin índice de texto. Basta para el volumen actual.
 - **`expense`** sigue leyendo con SQL las tablas de otros módulos. Va en su fase.
 
+## Fase 17
+
+Commits principales:
+
+| Repositorio | Commit | Qué hace |
+|---|---|---|
+| backend | `a2fdbb41` | La última violación de ArchUnit |
+| backend | `eea55356` | Fuera los ciclos entre módulos |
+| backend | `61f977f8` | `expense` según la norma, sin leer tablas de otros, y V121 |
+| backend | `cf4ae2f7` | Una tarea pedida dos veces a la agenda no se duplica |
+| backend | `0fb391fd` | Spring Modulith, `package-info.java` de cada módulo y `docs/modules` |
+| backend | `718d9290` | Registro de eventos con reintentos (V122), `domain-events.md` y `scheduled-jobs.md` |
+| backend | `e8aad1e9` | Reglas de ArchUnit estrictas, sin almacén |
+| backend | `420f38a1` | Cobertura mínima activada |
+
+El frontend no cambia: ninguna ruta, campo ni código de estado es distinto.
+
+### Cómo queda
+
+- **Módulos:** 29, sin ciclos. El grafo está en [`docs/modules/graph.md`](../modules/graph.md).
+- **ArchUnit y Modulith:** en verde, sin excepciones ni violaciones congeladas.
+- **Eventos:** 16. 14 siguen el estilo estándar y los dos del registro van en la misma transacción, como estaba documentado.
+- **Jobs:** 22, contando el nuevo `event-retry-incomplete`. Todos con ShedLock, y los de hora fija con la de Madrid.
+- **Seguridad:** `EndpointSecurityInventoryTest` ya no tenía excepciones congeladas. Solo queda la lista de endpoints públicos, justificada en `security.md`.
+- **Cobertura:** 97,2 % de líneas en total. El paquete más bajo de `domain` y `application` está en el 87,8 %. `expense`, en el 99,8 %.
+
+### Ciclos que había
+
+| Ciclo | Cómo se ha roto |
+|---|---|
+| `artist` con `event`, `ticket` y `contract`, por el historial de conciertos | El historial pasa a `overview`, con la misma ruta |
+| `artist` con `email`, por los avisos de documentos | Los emails de la cuenta de GresK los envía `shared` |
+| `rider` con `contract`, por el logo del PDF | `rider` declara `PromoterLogoProvider` y `contract` lo implementa |
+| `finance` con `expense`, por los gastos reales | `finance` declara `ProductionCostProvider` y `expense` lo implementa |
+
+### Cambios que se notan
+
+| Caso | Antes | Ahora |
+|---|---|---|
+| Falla el sello, la atribución, el ADN o la tarea de la agenda | Se perdía | Se reintenta cada hora durante dos días |
+| Dos cambios a la vez en un gasto | Ganaba el último | 409 |
+| Fecha de un pago apuntado de madrugada | La del servidor | La de Madrid |
+| Crear un gasto | 201 | 201 con `Location` |
+
+### Checklist de `expense`
+
+No estaba en ninguna fase. Cumple los diez bloques, con dos diferencias a propósito que explica su README: valida en el dominio para no cambiar los códigos de
+error, y redondea con `HALF_UP` para no mover céntimos de gastos ya apuntados.
+
+### Pendientes que deja la fase
+
+- **SQL que lee tablas de otros módulos:** quedan 8 módulos (`artist`, `discovery`, `musicdna`, `passport`, `promoter`, `quotation`, `review` y `trends`). Solo leen, y son
+  consultas que cruzan muchas filas. Ni ArchUnit ni Modulith las ven: las vigila `CrossModuleSqlTest` y están en [`docs/modules`](../modules/README.md).
+- **Eventos sin quien los escuche:** 7 (`social`, `passport`, `setlist` y `discovery`). Se quedan para las notificaciones.
+- **Al desplegar un cambio en un evento**, comprobar antes que `event_publication` está vacía.
+- **Entregas abandonadas:** el job avisa en el log a los dos días. No hay una alerta que llegue a nadie.
+
 ## Módulos
 
 Bloques de la checklist: **A** estructura · **B** arquitectura hexagonal · **C** fronteras · **D** persistencia · **E** API REST ·
@@ -1290,7 +1347,7 @@ Bloques de la checklist: **A** estructura · **B** arquitectura hexagonal · **C
 | `discovery` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 | `email` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 | `event` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
-| `expense` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ |
+| `expense` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 | `finance` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 | `journal` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 | `logistics` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |

@@ -25,11 +25,14 @@ com.gresk.modules.<modulo>
     scheduling/            jobs @Scheduled
     config/                @Configuration del módulo (registra los servicios de dominio como beans)
 ```
-## Reglas de dependencia (verificadas con ArchUnit)
+Cada módulo tiene un `package-info.java` con `@ApplicationModule` y las `api` de otros que puede usar; `api` y `api/event` llevan otro con `@NamedInterface`.
+## Reglas de dependencia (verificadas con ArchUnit y Spring Modulith, sin excepciones)
 - `domain` solo depende de `java.*`, de `com.gresk.shared.domain` y de su propio módulo. Sin Spring ni JPA. Lombok solo `@Getter`, `@EqualsAndHashCode`, `@ToString` y `@RequiredArgsConstructor`; mejor records para value objects.
 - `application` depende de `domain` y de los paquetes `api` de otros módulos. Nunca de `infrastructure` (propia o ajena).
 - `infrastructure` depende de `application` y `domain` de su módulo. Nunca de la `infrastructure` de otro módulo.
 - Un módulo solo usa de otro su paquete `api`: llamada síncrona a una interfaz `*Api` para leer, o evento de dominio para provocar efectos.
+- Sin ciclos entre módulos. Si B necesita un dato de A y A ya usa a B, B declara en su `api` una interfaz `*Provider` y A la implementa. Si es un efecto, un evento.
+- Leer con SQL tablas de otro módulo solo se admite en consultas que cruzan muchas filas, de solo lectura y registradas en `CrossModuleSqlTest` ([`docs/modules`](../modules/README.md)).
 - Los identificadores que cruzan módulos (`UserId`, `PromoterId`, `EventId`, `ArtistId`, `VenueId`, `TicketId`) viven en `com.gresk.shared.domain.id`.
 - `com.gresk.shared.domain`: shared kernel mínimo (ids, value objects comunes, `DomainException` y subclases, `PageQuery`/`PageResult`, `FileUpload`). `com.gresk.shared.infrastructure`: plataforma técnica (seguridad, errores web, almacenamiento, clientes externos compartidos, configuración, scheduling).
 ## Nombres
@@ -66,9 +69,9 @@ com.gresk.modules.<modulo>
 - Records inmutables en `<modulo>.api.event`, en pasado: `TicketPurchasedEvent`.
 - Se publican desde la capa de aplicación.
 - Se consumen con `@TransactionalEventListener(phase = AFTER_COMMIT)` + `@Async`, salvo que haga falta la misma transacción; las excepciones se documentan en `docs/domain-events.md`.
-- Los handlers son idempotentes.
+- Los handlers son idempotentes: si fallan, el evento se vuelve a entregar ([ADR-007](../adr/ADR-007-registro-de-eventos.md)).
 ## Jobs programados
-- `@Scheduled(cron = ..., zone = "Europe/Madrid")` + `@SchedulerLock` (ShedLock). Idempotentes. Con `fixedDelay` o `fixedRate` la zona no se aplica. Lo comprueba `ScheduledJobsTest`.
+- `@Scheduled(cron = ..., zone = "Europe/Madrid")` + `@SchedulerLock` (ShedLock). Idempotentes. Con `fixedDelay` o `fixedRate` la zona no se aplica. Lo comprueba `ScheduledJobsTest`. Todos están en [`docs/scheduled-jobs.md`](../scheduled-jobs.md).
 - `lockAtMostFor` tiene que superar la duración del job en el peor caso: si vence antes, otra instancia puede empezar a la vez.
 ## Trabajo en segundo plano y servicios externos
 - `@Async` usa el pool de `spring.task.execution` (con límite) y conserva el `traceId`. No crear ejecutores propios sin motivo.
@@ -82,6 +85,7 @@ com.gresk.modules.<modulo>
 - Casos de uso: con puertos falsos en memoria (`*Test`).
 - Web: `@WebMvcTest` para validación, seguridad y códigos HTTP (`*Test`).
 - Persistencia y flujos completos: Testcontainers con PostgreSQL (`*IT`).
+- Cobertura mínima de líneas (JaCoCo, rompe el build): 70 % en total y 80 % en cada paquete de `domain` y `application`.
 - Nombres `metodo_condicion_resultado` o `@DisplayName` en español.
 ## Documentación
 - `README.md` en cada módulo con la plantilla de `module-checklist.md`.

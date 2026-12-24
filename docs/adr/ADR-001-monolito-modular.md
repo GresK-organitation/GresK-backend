@@ -23,9 +23,8 @@ Los módulos se comunican dentro del mismo proceso: lecturas síncronas y evento
 ## Consecuencias
 
 - Un solo despliegue, un solo repositorio y transacciones locales: menos operación y desarrollo más rápido.
-- Los límites no los impone la red. Hoy hay módulos que importan clases internas de otros (por ejemplo, `finance`
-  usa el dominio de `event` y `ticket`); solo algunos módulos tienen tests de ArchUnit.
-- El objetivo es que cada módulo exponga un paquete `api` y que ArchUnit vigile el resto (ver ADR-006).
+- Los límites no los impone la red, sino el build: cada módulo expone un paquete `api`, y ArchUnit y Spring Modulith vigilan el resto
+  (ver ADR-006, ADR-007 y [`docs/modules`](../modules/README.md)).
 - Todos los módulos escalan juntos. Si uno necesitara escalar aparte, su `api` sería el punto de corte.
 
 ## Alternativas descartadas

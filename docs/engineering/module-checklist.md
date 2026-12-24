@@ -3,7 +3,7 @@ Un módulo está terminado cuando cumple todo esto. Copia la lista en refactor-p
 ## A. Estructura
 - [ ] Paquetes según `conventions.md`; sin carpetas no estándar (`adapters`, `persitence`, `jpa`, `rest`, `handler`, `queries`, `service` en aplicación...).
 - [ ] La ruta de cada fichero coincide con su declaración `package`.
-- [ ] Los eventos que publica el módulo están en `api/event` (hoy 10 módulos los tienen en `application/event`).
+- [ ] Los eventos que publica el módulo están en `api/event`.
 - [ ] Casos de uso: interfaz `*UseCase` + implementación `*Service`.
 - [ ] Sin código muerto: clases, métodos, DTOs y endpoints sin uso eliminados (comprobado en backend y frontend); sin código comentado.
 - [ ] Sin clases duplicadas con otros módulos.
@@ -11,11 +11,12 @@ Un módulo está terminado cuando cumple todo esto. Copia la lista en refactor-p
 - [ ] `domain` sin imports de Spring, JPA ni infraestructura.
 - [ ] `application` sin imports de `infrastructure`.
 - [ ] Controllers solo usan puertos de entrada; adaptadores implementan puertos de salida.
-- [ ] Violaciones del módulo eliminadas del almacén congelado de ArchUnit (`archunit_store`).
+- [ ] `ArchitectureTest` en verde, sin excepciones para el módulo.
 ## C. Fronteras con otros módulos
 - [ ] Paquete `api` con lo que otros módulos necesitan (interfaces `*Api`, records `*View`, eventos).
 - [ ] Ningún otro módulo importa `domain`, `application` ni `infrastructure` de este; todos usan `api` o `shared.domain.id`.
-- [ ] Este módulo solo usa la `api` de otros módulos (si el otro aún no tiene `api`, créala mínima o anota el pendiente).
+- [ ] Este módulo solo usa la `api` de otros módulos y las declara en su `package-info.java`. `ModulithTest` en verde y diagramas de `docs/modules` al día.
+- [ ] Sin SQL sobre tablas de otros módulos, salvo lo registrado en `CrossModuleSqlTest`.
 ## D. Persistencia
 - [ ] `@Version` en todas las entidades mutables (con migración nueva).
 - [ ] Sin `@Data`/`@Setter` en entidades; sin `FetchType.EAGER`; `Instant` para instantes.
@@ -34,7 +35,7 @@ Un módulo está terminado cuando cumple todo esto. Copia la lista en refactor-p
 - [ ] Endpoints públicos justificados en `docs/security.md`.
 ## H. Eventos y jobs
 - [ ] Listeners con el estilo estándar e idempotentes.
-- [ ] Jobs con zona horaria explícita y ShedLock.
+- [ ] Jobs con zona horaria explícita y ShedLock, y su fila en `docs/scheduled-jobs.md`.
 ## I. Tests
 - [ ] Unitarios de todos los agregados y value objects con reglas.
 - [ ] Unitarios de los casos de uso (puertos falsos), incluidos los caminos de error.
@@ -44,7 +45,7 @@ Un módulo está terminado cuando cumple todo esto. Copia la lista en refactor-p
 ## J. Documentación
 - [ ] `README.md` del módulo con la plantilla de abajo.
 - [ ] Javadoc en puertos, API pública y casos de uso.
-- [ ] Fila del módulo actualizada en `docs/modules.md` y sus eventos en `docs/domain-events.md` (si existen).
+- [ ] Sus eventos, en `docs/domain-events.md`.
 ## Plantilla del README de módulo
 ```
 # Módulo <nombre>
