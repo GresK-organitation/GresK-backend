@@ -88,6 +88,7 @@ tiene el enlace. El email de las partes no se envía. Ningún otro endpoint púb
 - **Gmail (Pub/Sub)**: con `GMAIL_PUBSUB_AUDIENCE` se exige el JWT de Google en `Authorization` y se comprueban firma,
   emisor, caducidad, audiencia y cuenta de servicio (`GMAIL_PUBSUB_SERVICE_ACCOUNT`). Sin audiencia vale el token
   compartido `GMAIL_PUBSUB_TOKEN`. Sin ninguno, se rechaza todo.
+  Un aviso repetido no hace nada la segunda vez, y ninguno trae el correo: solo dice que hay que ir a leerlo a Gmail.
 - **Google Calendar y Outlook**: el secreto que se generó al crear el canal (`X-Goog-Channel-Token`) o la suscripción
   (`clientState`). En Outlook, un aviso con varias notificaciones se acepta si alguna es válida, y solo se atienden esas.
 - Las comparaciones son de tiempo constante (`Secrets.matches`). Si falla, 401 `INVALID_WEBHOOK_CREDENTIALS`. La
@@ -124,7 +125,7 @@ En `gresk.rate-limit.rules`. Al pasarse, 429 `TOO_MANY_REQUESTS` con `Retry-Afte
 `RateLimits` usa los `RateLimiter` de Resilience4j, uno por clave. El recuento está en la memoria de cada instancia: con
 varias, el límite real se multiplica, y al reiniciar empieza de cero. Con más de una habrá que llevarlo a Redis o al proxy.
 
-Los otros cuatro usos de Resilience4j (`claudeApi` en dos clases, `rssFeed` y `musicbrainz`) limitan las llamadas que
+Los otros tres usos de `RateLimiter` (`claudeApi`, `rssFeed` y `musicbrainz`) limitan las llamadas que
 **hacemos** a otros servicios y se configuran en `resilience4j.ratelimiter`
 ([`external-clients.md`](engineering/external-clients.md)).
 
@@ -166,6 +167,29 @@ No se guarda con qué clave se cifró cada valor, así que no pueden convivir do
 
 Cambia la variable y reinicia. Los access tokens dejan de valer, pero las sesiones continúan: el navegador renueva con su
 cookie. Si lo que se quiere es echar a todo el mundo, hay que cerrar también las sesiones (abajo).
+
+## Inteligencia artificial
+
+La usa el módulo [`email`](../src/main/java/com/gresk/modules/email/README.md) para clasificar correos, proponer respuestas y resumir negociaciones.
+
+**Qué sale hacia Anthropic.** Se lee la bandeja entera de la promotora, así que también puede ir un correo personal.
+
+| Para qué | Se manda | No se manda |
+|---|---|---|
+| Clasificar un correo, si no bastan las reglas y el modelo local | Nombre del remitente y dominio de su dirección, asunto, nombres de los ficheros y los primeros 4.000 caracteres | Dirección completa, destinatarios, contenido de los ficheros |
+| Resumir una conversación | Asunto, los últimos 15 mensajes (3.000 caracteres de cada uno), recibidos y enviados, y las condiciones ya conocidas | Nombre y dirección de quien escribe |
+
+El texto no se limpia: los teléfonos, firmas o importes que contenga van incluidos. Anthropic es un encargado del tratamiento y tiene que constar en
+la política de privacidad. Sin `ANTHROPIC_API_KEY` no se manda nada. Con Ollama en local, el texto no sale del servidor.
+
+**Un correo no puede provocar una acción** (*prompt injection*):
+
+- Va entre marcas que las instrucciones declaran no fiables, y las que traiga el correo se quitan. Esto ayuda, pero no es la protección.
+- La protección es que la IA no tiene herramientas. Su respuesta se lee como datos y solo puede dejar un borrador, una versión de rider sin
+  confirmar o un resumen. Enviar, confirmar y aceptar exigen una petición de la promotora.
+- Para contratos, cambios, liquidaciones y facturas no se guarda ningún borrador, lo proponga o no la IA.
+
+**Coste:** `AI_DAILY_TOKENS_PER_PROMOTER` limita lo que gasta cada promotora al día. Así, llenar un buzón de correos no gasta sin fin.
 
 ## Respuesta a incidentes
 

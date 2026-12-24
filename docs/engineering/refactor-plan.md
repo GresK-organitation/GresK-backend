@@ -21,7 +21,7 @@ Las normas están en [`conventions.md`](conventions.md). Se actualiza al cerrar 
 | 12 | Producción técnica y viajes: `rider` y `logistics` | Hecha | 2026-12-23 | Ver «Fase 12» |
 | 13 | CRM: `supplier`, `quotation` y `finance` | Hecha | 2026-12-24 | Ver «Fase 13» |
 | 14 | CRM: contratos, `contract` | Hecha | 2026-12-24 | Ver «Fase 14» |
-| 15 | Fase 15 (por definir) | Pendiente | — | — |
+| 15 | CRM: email inteligente, `email` | Hecha | 2026-12-24 | Ver «Fase 15» |
 | 16 | Fase 16 (por definir) | Pendiente | — | — |
 | 17 | Fase 17 (por definir) | Pendiente | — | — |
 | 18 | Fase 18 (por definir) | Pendiente | — | — |
@@ -993,7 +993,7 @@ Decisiones de producto:
 Técnicos:
 
 - **No hay rectificación parcial** ni forma de editar un proveedor o retirar un precio.
-- **`email`** sigue usándose desde `expense` por una clase interna; va en su fase. Lo de `contract`, resuelto en la Fase 14.
+- **`email`** sigue usándose desde `expense` por una clase interna. Resuelto en la Fase 15; lo de `contract`, en la 14.
 
 ## Fase 14
 
@@ -1088,6 +1088,99 @@ Técnicos:
 - **Las versiones anteriores a la V118** no tienen jurisdicción, ciudad ni fecha, y no se pueden recuperar.
 - **El smoke test** se ha puesto al día en contratos, pero no se ha vuelto a ejecutar entero.
 
+## Fase 15
+
+Commits principales:
+
+| Repositorio | Commit | Qué hace |
+|---|---|---|
+| backend | `3c3dda44` | Recorrido por HTTP del comportamiento que había, antes de tocar nada |
+| backend | `76329f44` | `email`: paquetes estándar y servicios de dominio fuera de Spring |
+| backend | `59b6a4c5` | `email`: puertos, persistencia, web, Gmail, IA y V119. `expense` usa su `api` |
+| backend | `13420b23` | Tests |
+| frontend | `13f8497` | Listados por páginas, estado real de Gmail y confirmación del rider |
+
+En `59b6a4c5` van juntos el refactor y los cambios de comportamiento, igual que en la Fase 14 y por el mismo motivo.
+
+Bugs corregidos y cambios que se notan desde fuera:
+
+| Caso | Antes | Ahora |
+|---|---|---|
+| Una lectura de Gmail que falla | Se avanzaba igual y esos correos se perdían | Se vuelve a leer desde el mismo punto |
+| El mismo aviso dos veces | Dos lecturas a la vez podían duplicar o fallar | Una sola; la segunda no hace nada |
+| Avisos de Gmail | Caducaban a los 7 días y no se renovaban | Se renuevan solos |
+| Dos promotoras con el mismo correo | Solo lo recibía la primera | Cada una el suyo |
+| Correo a medias al reiniciar | Se quedaba así para siempre | Se retoma a los 10 minutos |
+| Aprobar un borrador dos veces a la vez | Se podía enviar dos veces | Una; la otra recibe un error |
+| Rider sacado por la IA | Pasaba a ser el del evento sin que nadie lo viera | Es una propuesta hasta que la promotora la confirma |
+| Borradores de contratos, cambios, liquidaciones y facturas | Solo lo evitaba el prompt | Lo impide el código |
+| Texto del correo en el prompt | Suelto, con la dirección completa de quien escribe | Entre marcas de no fiable y sin la dirección |
+| Coste de la IA | Sin límite y con hasta 10 reintentos | Límite diario por promotora y 1 reintento |
+| La IA no responde | El correo salía sin clasificar | Sale con lo que digan las reglas y se vuelve a intentar |
+| `lastError` | El mensaje de la excepción, con detalles del proveedor | Un código |
+| Gmail, IA, S3 y antivirus | Dentro de la transacción | Fuera |
+| `GET /email/gmail/status` | No existía, y la web lo llamaba | Estado y último fallo |
+| Volver de Google con un error | Un JSON en el navegador | Redirige a los ajustes, que lo explican |
+| Recurso ajeno | 403 | 404 |
+| Bandeja, conversación, borradores, ficheros y negociaciones de una producción, y versiones de rider | Lista completa | Página, 20 por defecto y 100 como máximo |
+| Dos cambios a la vez | Ganaba el último | 409 |
+| Ajustes de Gmail en la web | Una dirección inventada, y los fallos no se veían | La cuenta real y el motivo |
+
+**`catch` genéricos:** de 40 quedan 11, los que hacen falta para no perder el estado: apuntan el fallo y siguen, o deshacen y vuelven a lanzar.
+
+**Almacén de ArchUnit:** ninguna violación de `email`; salen las 3 líneas de `expense` que usaban una clase interna.
+
+**Cobertura de `domain` + `application`** (líneas): 98,6 %. El total del backend queda en el 94,8 %.
+
+### Checklist
+
+| Punto | `email` |
+|---|:-:|
+| **A** Paquetes estándar y ruta igual a `package` | ☑ |
+| **A** Eventos publicados en `api/event` | ☑ |
+| **A** `*UseCase` + `*Service` | ☑ |
+| **A** Sin código muerto ni clases duplicadas con otros módulos | ☑ (1) |
+| **B** `domain` y `application` sin infraestructura; controllers solo con puertos de entrada | ☑ |
+| **B** Sin violaciones en `archunit_store` | ☑ |
+| **C** Paquete `api`, y los demás módulos solo usan eso | ☑ (2) |
+| **C** Solo usa la `api` de otros módulos | ☑ |
+| **D** `@Version`, sin `@Data`, `@Setter` ni `EAGER`, `Instant` | ☑ |
+| **D** Sin N+1, con índices y sin listas sin límite | ☑ |
+| **E** Validación, códigos HTTP y Swagger con ejemplos | ☑ |
+| **E** Listados paginados | ☑ (3) |
+| **F** Errores con código estable; sin `@ControllerAdvice` ni `catch` injustificados | ☑ |
+| **G** Rol en cada endpoint y recursos ajenos 404 | ☑ |
+| **G** Endpoints públicos en `docs/security.md` | ☑ |
+| **H** Eventos y jobs | ☑ (4) |
+| **I** Dominio, casos de uso, controllers e `*IT`; cobertura ≥ 80 % | ☑ |
+| **J** README, Javadoc y `docs/domain-events.md` | ☑ |
+
+1. `UpdateRiderRequest` y `ShowNotOwnedException` ya se habían resuelto en fases anteriores, y `ContentSniffer` está en `shared`.
+2. Nadie importa sus clases internas, pero `expense` y `overview` leen sus tablas con SQL. Va en sus fases.
+3. Los ficheros de un correo salen sin paginar: son los de un solo mensaje.
+4. Los jobs van por intervalos y no necesitan zona horaria.
+
+### Decisiones de la fase
+
+- **La aprobación humana se garantiza en el código**, no en las instrucciones de la IA: no tiene herramientas y lo que propone no vale hasta que
+  alguien lo confirma.
+- **300.000 tokens al día por promotora**, unos 100 correos. Se cambia con `AI_DAILY_TOKENS_PER_PROMOTER`.
+- **Los riders que ya había** se dan por confirmados, porque hasta ahora valían.
+- **Si el envío falla o no contesta**, el borrador vuelve a revisión. No se reenvía solo.
+
+### Pendientes que deja la fase
+
+Decisiones de producto:
+
+- **Qué correos lee la IA.** Hoy, la bandeja entera, también lo personal. Se puede limitar a una etiqueta de Gmail o a contactos conocidos.
+- **Política de privacidad:** Anthropic tiene que constar como encargado del tratamiento.
+- **Modelo de Claude:** se mantiene Haiku 4.5. Cambiarlo exige revisar las respuestas y quitar `temperature`, que los modelos nuevos no aceptan.
+
+Técnicos:
+
+- **Los permisos de Google a medias** están en memoria: con varias instancias hay que llevarlos a la base de datos.
+- **Las llamadas a Gmail y Claude** se prueban simuladas. Falta una prueba con una cuenta real.
+
 ## Módulos
 
 Bloques de la checklist: **A** estructura · **B** arquitectura hexagonal · **C** fronteras · **D** persistencia · **E** API REST ·
@@ -1104,7 +1197,7 @@ Bloques de la checklist: **A** estructura · **B** arquitectura hexagonal · **C
 | `contract` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 | `curation` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 | `discovery` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
-| `email` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ |
+| `email` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 | `event` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |
 | `expense` | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ | ☐ |
 | `finance` | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ | ☑ |

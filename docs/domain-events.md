@@ -2,7 +2,7 @@
 
 Qué eventos publica cada módulo, quién los escucha y qué pasa si el que escucha falla. Las normas están en
 [`engineering/conventions.md`](engineering/conventions.md). Por ahora recoge los de `account`, `ticket`, `review`, `setlist`,
-`discovery`, `journal`, `social`, `passport` y `contract`; los demás se añaden al refactorizar cada módulo.
+`discovery`, `journal`, `social`, `passport`, `contract` y `email`; los demás se añaden al refactorizar cada módulo.
 
 | Evento | Lo publica | Cuándo | Lo escucha | Cómo |
 |---|---|---|---|---|
@@ -20,6 +20,8 @@ Qué eventos publica cada módulo, quién los escucha y qué pasa si el que escu
 | `discovery.api.event.DemandSignalWithdrawnEvent` | `discovery`, `WithdrawDemandSignalService` | Alguien retira ese voto | Nadie todavía | — |
 | `discovery.api.event.CityDemandThresholdReachedEvent` | `discovery`, `RaiseDemandSignalService` | Una ciudad llega a 25, 50, 100 o 250 votos por un artista; una vez por umbral | Nadie todavía | — |
 | `contract.api.event.ContractSignedEvent` | `contract`, `SignContractService` | Un contrato queda firmado, a mano o al subir su PDF firmado | `contract`, `ContractModuleEventListener`: lo apunta en la agenda si es de actuación y tiene evento | Asíncrono, después del commit |
+| `email.api.event.EmailReceivedEvent` | `email`, `IngestEmailService`, `ReprocessEmailService` y `RecoverPendingWorkService` | Hay un correo recibido por clasificar | `email`, `EmailReceivedEventListener`: lo clasifica | Asíncrono, después del commit |
+| `email.api.event.ThreadActivityEvent` | `email`, al clasificar un correo recibido y al guardar uno enviado | Una conversación tiene un mensaje nuevo | `email`, `ThreadActivityEventListener`: resume la negociación | Asíncrono, después del commit |
 
 ## `UserRegisteredEvent` y `PromoterRegisteredEvent`
 
@@ -64,10 +66,24 @@ número, puede ser null.
 - **Si la agenda falla**, el contrato sigue firmado y falta la tarea.
 - **Idempotencia:** un contrato solo se firma una vez, así que el evento sale una vez. No se reintenta.
 
+## `EmailReceivedEvent`
+
+`emailId`.
+
+- **Idempotencia:** el correo se reserva antes de clasificarlo. Con el evento repetido, el segundo no hace nada.
+- **Se recupera solo:** si se pierde, `email-recover-pending` lo vuelve a publicar.
+
+## `ThreadActivityEvent`
+
+`promoterId` y `threadId`, el identificador de Gmail.
+
+- **Idempotencia:** los de un mismo hilo van en fila, y si el resumen ya incluye el último mensaje no se llama a la IA.
+- **Si se pierde**, el resumen se pone al día con el siguiente mensaje o cuando lo pide la promotora.
+
 ## Si falla quien escucha
 
 Los de `ticket`, `review` y `journal` usan `@TransactionalEventListener(phase = AFTER_COMMIT)` y `@Async`: la compra, el escaneo o la
 reseña ya están guardados, así que un fallo en quien escucha no los deshace. El error queda en el log.
 
-**No hay reintentos.** Si el proceso se cae entre el commit y el listener, o el listener falla, ese sello o esa atribución
+**No hay reintentos**, salvo en `EmailReceivedEvent`. Si el proceso se cae entre el commit y el listener, o el listener falla, ese sello o esa atribución
 se pierde. Los listeners son idempotentes, así que se puede volver a lanzar el evento sin duplicar nada.
