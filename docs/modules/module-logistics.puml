@@ -1,0 +1,22 @@
+@startuml
+set separator none
+title logistics
+
+top to bottom direction
+
+!include <C4/C4>
+!include <C4/C4_Context>
+!include <C4/C4_Component>
+
+Container_Boundary("GresK.GresK_boundary", "GresK", $tags="") {
+  Component(GresK.GresK.artist, "artist", $techn="Module", $descr="", $tags="", $link="")
+  Component(GresK.GresK.booking, "booking", $techn="Module", $descr="", $tags="", $link="")
+  Component(GresK.GresK.logistics, "logistics", $techn="Module", $descr="", $tags="", $link="")
+}
+
+Rel(GresK.GresK.booking, GresK.GresK.artist, "uses", $techn="", $tags="", $link="")
+Rel(GresK.GresK.logistics, GresK.GresK.artist, "uses", $techn="", $tags="", $link="")
+Rel(GresK.GresK.logistics, GresK.GresK.booking, "uses", $techn="", $tags="", $link="")
+
+SHOW_LEGEND(true)
+@enduml

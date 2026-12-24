@@ -1,0 +1,25 @@
+@startuml
+set separator none
+title finance
+
+top to bottom direction
+
+!include <C4/C4>
+!include <C4/C4_Context>
+!include <C4/C4_Component>
+
+Container_Boundary("GresK.GresK_boundary", "GresK", $tags="") {
+  Component(GresK.GresK.contract, "contract", $techn="Module", $descr="", $tags="", $link="")
+  Component(GresK.GresK.event, "event", $techn="Module", $descr="", $tags="", $link="")
+  Component(GresK.GresK.finance, "finance", $techn="Module", $descr="", $tags="", $link="")
+  Component(GresK.GresK.ticket, "ticket", $techn="Module", $descr="", $tags="", $link="")
+}
+
+Rel(GresK.GresK.contract, GresK.GresK.event, "uses", $techn="", $tags="", $link="")
+Rel(GresK.GresK.finance, GresK.GresK.contract, "uses", $techn="", $tags="", $link="")
+Rel(GresK.GresK.finance, GresK.GresK.event, "uses", $techn="", $tags="", $link="")
+Rel(GresK.GresK.finance, GresK.GresK.ticket, "uses", $techn="", $tags="", $link="")
+Rel(GresK.GresK.ticket, GresK.GresK.event, "uses", $techn="", $tags="", $link="")
+
+SHOW_LEGEND(true)
+@enduml

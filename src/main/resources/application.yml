@@ -53,6 +53,9 @@ spring:
     password: ${POSTGRES_PASSWORD}
     driver-class-name: org.postgresql.Driver
 
+  modulith:
+    detection-strategy: explicitly-annotated   # un módulo es un paquete con @ApplicationModule
+
   flyway:
     enabled: true
     locations: classpath:db/migration

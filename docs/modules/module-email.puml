@@ -1,0 +1,22 @@
+@startuml
+set separator none
+title email
+
+top to bottom direction
+
+!include <C4/C4>
+!include <C4/C4_Context>
+!include <C4/C4_Component>
+
+Container_Boundary("GresK.GresK_boundary", "GresK", $tags="") {
+  Component(GresK.GresK.email, "email", $techn="Module", $descr="", $tags="", $link="")
+  Component(GresK.GresK.event, "event", $techn="Module", $descr="", $tags="", $link="")
+  Component(GresK.GresK.show, "show", $techn="Module", $descr="", $tags="", $link="")
+}
+
+Rel(GresK.GresK.email, GresK.GresK.event, "uses", $techn="", $tags="", $link="")
+Rel(GresK.GresK.email, GresK.GresK.show, "uses", $techn="", $tags="", $link="")
+Rel(GresK.GresK.show, GresK.GresK.event, "uses", $techn="", $tags="", $link="")
+
+SHOW_LEGEND(true)
+@enduml

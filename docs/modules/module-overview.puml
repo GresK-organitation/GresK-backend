@@ -1,0 +1,53 @@
+@startuml
+set separator none
+title overview
+
+top to bottom direction
+
+!include <C4/C4>
+!include <C4/C4_Context>
+!include <C4/C4_Component>
+
+Container_Boundary("GresK.GresK_boundary", "GresK", $tags="") {
+  Component(GresK.GresK.agenda, "agenda", $techn="Module", $descr="", $tags="", $link="")
+  Component(GresK.GresK.artist, "artist", $techn="Module", $descr="", $tags="", $link="")
+  Component(GresK.GresK.contract, "contract", $techn="Module", $descr="", $tags="", $link="")
+  Component(GresK.GresK.email, "email", $techn="Module", $descr="", $tags="", $link="")
+  Component(GresK.GresK.event, "event", $techn="Module", $descr="", $tags="", $link="")
+  Component(GresK.GresK.finance, "finance", $techn="Module", $descr="", $tags="", $link="")
+  Component(GresK.GresK.overview, "overview", $techn="Module", $descr="", $tags="", $link="")
+  Component(GresK.GresK.rider, "rider", $techn="Module", $descr="", $tags="", $link="")
+  Component(GresK.GresK.show, "show", $techn="Module", $descr="", $tags="", $link="")
+  Component(GresK.GresK.ticket, "ticket", $techn="Module", $descr="", $tags="", $link="")
+}
+
+Rel(GresK.GresK.agenda, GresK.GresK.event, "uses", $techn="", $tags="", $link="")
+Rel(GresK.GresK.contract, GresK.GresK.agenda, "uses", $techn="", $tags="", $link="")
+Rel(GresK.GresK.contract, GresK.GresK.artist, "uses", $techn="", $tags="", $link="")
+Rel(GresK.GresK.contract, GresK.GresK.email, "uses", $techn="", $tags="", $link="")
+Rel(GresK.GresK.contract, GresK.GresK.event, "uses", $techn="", $tags="", $link="")
+Rel(GresK.GresK.contract, GresK.GresK.rider, "uses", $techn="", $tags="", $link="")
+Rel(GresK.GresK.contract, GresK.GresK.show, "uses", $techn="", $tags="", $link="")
+Rel(GresK.GresK.email, GresK.GresK.event, "uses", $techn="", $tags="", $link="")
+Rel(GresK.GresK.email, GresK.GresK.show, "uses", $techn="", $tags="", $link="")
+Rel(GresK.GresK.event, GresK.GresK.artist, "uses", $techn="", $tags="", $link="")
+Rel(GresK.GresK.finance, GresK.GresK.contract, "uses", $techn="", $tags="", $link="")
+Rel(GresK.GresK.finance, GresK.GresK.event, "uses", $techn="", $tags="", $link="")
+Rel(GresK.GresK.finance, GresK.GresK.ticket, "uses", $techn="", $tags="", $link="")
+Rel(GresK.GresK.overview, GresK.GresK.agenda, "uses", $techn="", $tags="", $link="")
+Rel(GresK.GresK.overview, GresK.GresK.artist, "uses", $techn="", $tags="", $link="")
+Rel(GresK.GresK.overview, GresK.GresK.contract, "uses", $techn="", $tags="", $link="")
+Rel(GresK.GresK.overview, GresK.GresK.email, "uses", $techn="", $tags="", $link="")
+Rel(GresK.GresK.overview, GresK.GresK.event, "uses", $techn="", $tags="", $link="")
+Rel(GresK.GresK.overview, GresK.GresK.finance, "uses", $techn="", $tags="", $link="")
+Rel(GresK.GresK.overview, GresK.GresK.rider, "uses", $techn="", $tags="", $link="")
+Rel(GresK.GresK.overview, GresK.GresK.show, "uses", $techn="", $tags="", $link="")
+Rel(GresK.GresK.overview, GresK.GresK.ticket, "uses", $techn="", $tags="", $link="")
+Rel(GresK.GresK.rider, GresK.GresK.artist, "uses", $techn="", $tags="", $link="")
+Rel(GresK.GresK.rider, GresK.GresK.email, "uses", $techn="", $tags="", $link="")
+Rel(GresK.GresK.rider, GresK.GresK.event, "uses", $techn="", $tags="", $link="")
+Rel(GresK.GresK.show, GresK.GresK.event, "uses", $techn="", $tags="", $link="")
+Rel(GresK.GresK.ticket, GresK.GresK.event, "uses", $techn="", $tags="", $link="")
+
+SHOW_LEGEND(true)
+@enduml
