@@ -6,7 +6,7 @@ import java.util.regex.Pattern;
  * Quita de un texto de log lo que no debe quedar escrito: emails, tokens y la llave de los enlaces compartidos.
  * Es la red de seguridad, no la norma: el código no escribe datos personales y usa ids.
  */
-final class SensitiveData {
+public final class SensitiveData {
 
     /** Deja la primera letra y el dominio: bastan para saber si dos líneas hablan de la misma cuenta. */
     private static final Pattern EMAIL = Pattern.compile(
@@ -17,7 +17,7 @@ final class SensitiveData {
 
     private SensitiveData() {}
 
-    static String mask(String text) {
+    public static String mask(String text) {
         if (text == null || text.isEmpty()) return text;
         String masked = text;
         if (masked.indexOf('@') >= 0) masked = EMAIL.matcher(masked).replaceAll("$1***@$2");

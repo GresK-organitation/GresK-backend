@@ -7,6 +7,7 @@ import com.gresk.modules.ticket.domain.exception.PaymentFailedException;
 import com.gresk.modules.ticket.domain.model.PaymentResult;
 import com.gresk.modules.ticket.domain.model.Ticket;
 import com.gresk.modules.ticket.domain.port.out.PaymentGateway;
+import io.micrometer.core.annotation.Timed;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -28,6 +29,7 @@ public class PurchaseTicketService implements PurchaseTicketUseCase {
     private final PaymentGateway paymentGateway;
 
     @Override
+    @Timed("gresk.usecase")
     public PurchasedTicket execute(PurchaseTicketCommand command) {
         ReservedTicket reserved = reservations.reserve(
                 command.userId(), command.eventId());

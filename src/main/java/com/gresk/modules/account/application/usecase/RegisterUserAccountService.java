@@ -7,6 +7,7 @@ import com.gresk.modules.account.domain.model.Account;
 import com.gresk.shared.domain.id.AccountId;
 import com.gresk.shared.domain.valueobject.AssetId;
 import com.gresk.shared.domain.valueobject.Email;
+import io.micrometer.core.annotation.Timed;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -20,6 +21,7 @@ public class RegisterUserAccountService implements RegisterUserAccountUseCase {
     private final AccountRegistrar registrar;
 
     @Override
+    @Timed("gresk.usecase")
     public AccountId execute(RegisterUserAccountCommand command) {
         return registrar.register(command.email(), command.rawPassword(), command.avatar(), AVATARS, new AccountRegistrar.Registration() {
             @Override

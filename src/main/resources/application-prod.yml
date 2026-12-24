@@ -26,14 +26,17 @@ management:
   endpoints:
     web:
       exposure:
-        include: health
+        include: health,prometheus
   endpoint:
     health:
-      show-details: never
+      show-details: when-authorized   # la ruta solo la abre ADMIN; liveness y readiness no llevan detalle
       probes:
         enabled: true
 
 logging:
+  structured:
+    format:
+      console: com.gresk.shared.infrastructure.logging.JsonLogFormatter   # docs/observability.md
   level:
     root: INFO
     com.gresk: INFO

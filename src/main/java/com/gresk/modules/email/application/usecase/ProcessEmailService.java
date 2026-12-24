@@ -18,6 +18,7 @@ import com.gresk.modules.email.domain.service.DraftGenerationService;
 import com.gresk.modules.show.api.ShowApi;
 import com.gresk.modules.show.api.ShowView;
 import com.gresk.shared.domain.LinkStatus;
+import io.micrometer.core.annotation.Timed;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
@@ -46,17 +47,23 @@ class ProcessEmailService implements ProcessEmailUseCase {
     private final TransactionOperations transaction;
 
     @Override
-    public void execute(UUID emailId) {
+    @Timed("gresk.usecase")
+    public Outcome execute(UUID emailId) {
         EmailMessageId id = new EmailMessageId(emailId);
         EmailMessage email = transaction.execute(status -> reserve(id));
-        if (email == null) return;
+        if (email == null) return Outcome.SKIPPED;
         try {
             EmailAnalysis analysis = analyzer.analyze(email);
-            if (analysis.failed()) giveUpForNow(id, analysis.failure(), analysis.result());
-            else transaction.executeWithoutResult(status -> complete(id, analysis.result()));
+            if (analysis.failed()) {
+                giveUpForNow(id, analysis.failure(), analysis.result());
+                return Outcome.FAILED;
+            }
+            transaction.executeWithoutResult(status -> complete(id, analysis.result()));
+            return Outcome.CLASSIFIED;
         } catch (RuntimeException e) {
             log.error("Error inesperado al clasificar el correo {}", id, e);
             giveUpForNow(id, ProcessingFailure.UNEXPECTED, null);
+            return Outcome.FAILED;
         }
     }
 

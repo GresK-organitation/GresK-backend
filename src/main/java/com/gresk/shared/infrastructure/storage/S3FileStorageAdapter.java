@@ -36,6 +36,8 @@ import java.time.Instant;
 @EnableConfigurationProperties(StorageProperties.class)
 public class S3FileStorageAdapter implements FileStoragePort {
 
+    private static final Duration PING_TIMEOUT = Duration.ofSeconds(5);
+
     private final StorageProperties properties;
     private final S3Client          client;
     private final S3Presigner       presigner;
@@ -74,6 +76,12 @@ public class S3FileStorageAdapter implements FileStoragePort {
         } catch (Exception e) {
             log.warn("Could not verify S3 bucket {}: {}", properties.bucket(), e.getMessage());
         }
+    }
+
+    /** Comprueba que el almacenamiento responde y que el bucket existe, para la salud de la aplicación. */
+    public void ping() {
+        client.headBucket(HeadBucketRequest.builder().bucket(properties.bucket())
+                .overrideConfiguration(config -> config.apiCallTimeout(PING_TIMEOUT)).build());
     }
 
     @Override

@@ -1,9 +1,12 @@
 package com.gresk.shared.infrastructure.config;
 
+import com.gresk.shared.infrastructure.web.TraceId;
 import net.javacrumbs.shedlock.core.LockProvider;
 import net.javacrumbs.shedlock.provider.jdbctemplate.JdbcTemplateLockProvider;
 import net.javacrumbs.shedlock.spring.annotation.EnableSchedulerLock;
+import org.slf4j.MDC;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.boot.task.ThreadPoolTaskSchedulerCustomizer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.Ordered;
@@ -40,6 +43,19 @@ public class SchedulingConfig {
                     .withJdbcTemplate(new JdbcTemplate(dataSource))
                     .usingDbTime()
                     .build());
+        }
+
+        /** Cada vuelta de un job tiene su {@code traceId}: sus líneas de log, y las de lo que lanza en segundo plano, van juntas. */
+        @Bean
+        ThreadPoolTaskSchedulerCustomizer jobTraceIds() {
+            return scheduler -> scheduler.setTaskDecorator(task -> () -> {
+                MDC.put(TraceId.MDC_KEY, TraceId.generate());
+                try {
+                    task.run();
+                } finally {
+                    MDC.clear();
+                }
+            });
         }
     }
 }

@@ -1,5 +1,6 @@
 package com.gresk.shared.infrastructure.web;
 
+import com.gresk.shared.infrastructure.logging.LogContext;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -11,7 +12,6 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
-import java.util.UUID;
 
 /**
  * Da a cada petición un {@code traceId}: lo pone en el MDC (y con él en todas las líneas del log) y en
@@ -26,13 +26,14 @@ public class TraceIdFilter extends OncePerRequestFilter {
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
-        String traceId = UUID.randomUUID().toString().replace("-", "");
+        String traceId = TraceId.generate();
         MDC.put(TraceId.MDC_KEY, traceId);
         response.setHeader(TraceId.HEADER, traceId);
         try {
             chain.doFilter(request, response);
         } finally {
             MDC.remove(TraceId.MDC_KEY);
+            MDC.remove(LogContext.USER);
         }
     }
 }

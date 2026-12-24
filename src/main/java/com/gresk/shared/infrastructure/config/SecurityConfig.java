@@ -4,6 +4,7 @@ import com.gresk.shared.infrastructure.ratelimit.RateLimitFilter;
 import com.gresk.shared.infrastructure.ratelimit.RateLimitProperties;
 import com.gresk.shared.infrastructure.security.JwtAuthenticationFilter;
 import com.gresk.shared.infrastructure.security.JwtProperties;
+import com.gresk.shared.infrastructure.security.MetricsTokenFilter;
 import com.gresk.shared.infrastructure.security.ProblemSecurityHandler;
 import com.gresk.shared.infrastructure.web.RequestSizeFilter;
 import com.gresk.shared.infrastructure.web.TraceId;
@@ -63,18 +64,21 @@ public class SecurityConfig {
     private final RequestSizeFilter requestSizeFilter;
     private final ProblemSecurityHandler problemSecurityHandler;
     private final List<String> allowedOrigins;
+    private final MetricsTokenFilter metricsTokenFilter;
 
     public SecurityConfig(
             JwtAuthenticationFilter jwtAuthenticationFilter,
             RateLimitFilter rateLimitFilter,
             RequestSizeFilter requestSizeFilter,
             ProblemSecurityHandler problemSecurityHandler,
-            @Value("${gresk.cors.allowed-origins}") List<String> allowedOrigins) {
+            @Value("${gresk.cors.allowed-origins}") List<String> allowedOrigins,
+            @Value("${gresk.metrics.token:}") String metricsToken) {
         this.jwtAuthenticationFilter = jwtAuthenticationFilter;
         this.rateLimitFilter = rateLimitFilter;
         this.requestSizeFilter = requestSizeFilter;
         this.problemSecurityHandler = problemSecurityHandler;
         this.allowedOrigins = allowedOrigins;
+        this.metricsTokenFilter = new MetricsTokenFilter(metricsToken);
     }
 
     @Bean
@@ -92,6 +96,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         // Salud para el despliegue; el resto de Actuator es del equipo
                         .requestMatchers(GET, "/actuator/health/liveness", "/actuator/health/readiness").permitAll()
+                        .requestMatchers(GET, MetricsTokenFilter.PATH).hasAnyRole("ADMIN", MetricsTokenFilter.ROLE)
                         .requestMatchers("/actuator/**").hasRole("ADMIN")
                         // Contrato de la API; desactivado en el perfil prod
                         .requestMatchers(GET, "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
@@ -116,6 +121,7 @@ public class SecurityConfig {
                         .anyRequest().authenticated()
                 )
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
+                .addFilterAfter(metricsTokenFilter, JwtAuthenticationFilter.class)
                 .addFilterBefore(requestSizeFilter, JwtAuthenticationFilter.class)
                 .addFilterBefore(rateLimitFilter, RequestSizeFilter.class)
                 .build();

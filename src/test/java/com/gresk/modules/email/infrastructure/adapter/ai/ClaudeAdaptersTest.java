@@ -17,6 +17,7 @@ import io.github.resilience4j.circuitbreaker.CallNotPermittedException;
 import io.github.resilience4j.circuitbreaker.CircuitBreaker;
 import io.github.resilience4j.ratelimiter.RequestNotPermitted;
 import io.github.resilience4j.ratelimiter.RateLimiter;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -49,7 +50,8 @@ class ClaudeAdaptersTest {
 
     private final ClaudeClient client = mock(ClaudeClient.class);
     private final AiJson json = new AiJson(new ObjectMapper());
-    private final ClaudeAssistant assistant = new ClaudeAssistant(client, json);
+    private final SimpleMeterRegistry metrics = new SimpleMeterRegistry();
+    private final ClaudeAssistant assistant = new ClaudeAssistant(client, json, metrics);
     private final ClaudeEmailProcessorAdapter processor = new ClaudeEmailProcessorAdapter(assistant, json);
     private final ClaudeNegotiationSummarizerAdapter summarizer = new ClaudeNegotiationSummarizerAdapter(assistant);
 
@@ -91,6 +93,7 @@ class ClaudeAdaptersTest {
         answer(text);
         assertThatThrownBy(() -> processor.process(EmailFixtures.received("Hola", "Texto")))
                 .isInstanceOfSatisfying(AiBadResponseException.class, e -> assertThat(e.tokens()).isEqualTo(150));
+        assertThat(errors("respuesta_no_valida")).isEqualTo(1);
     }
 
     @Test
@@ -102,6 +105,13 @@ class ClaudeAdaptersTest {
             assertThatThrownBy(() -> processor.process(EmailFixtures.received("Hola", "Texto")))
                     .isInstanceOf(AiUnavailableException.class).hasMessageNotContaining("privado");
         }
+        assertThat(errors("sin_respuesta")).isEqualTo(3);
+        assertThat(errors("circuito_abierto")).isEqualTo(1);
+        assertThat(errors("limite_de_peticiones")).isEqualTo(1);
+    }
+
+    private double errors(String reason) {
+        return metrics.counter(ClaudeAssistant.ERRORS, "motivo", reason).count();
     }
 
     @Test

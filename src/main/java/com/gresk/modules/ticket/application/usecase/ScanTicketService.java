@@ -8,6 +8,7 @@ import com.gresk.modules.ticket.domain.exception.TicketNotFoundException;
 import com.gresk.modules.ticket.domain.model.Ticket;
 import com.gresk.modules.ticket.domain.port.out.TicketRepository;
 import com.gresk.shared.domain.id.TicketId;
+import io.micrometer.core.annotation.Timed;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
@@ -26,6 +27,7 @@ public class ScanTicketService implements ScanTicketUseCase {
 
     @Override
     @Transactional
+    @Timed("gresk.usecase")
     public Ticket execute(ScanTicketCommand command) {
         Ticket ticket = ticketRepository.findByIdForUpdate(new TicketId(command.ticketId()))
                 .orElseThrow(TicketNotFoundException::new);

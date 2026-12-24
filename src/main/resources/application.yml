@@ -48,7 +48,7 @@ spring:
 
   # CONFIGURACIÓN CRUCIAL: Debe estar al mismo nivel que 'application'
   datasource:
-    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:${POSTGRES_PORT}/gresk_db}
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://${POSTGRES_HOST:localhost}:${POSTGRES_PORT:5432}/${POSTGRES_DB:gresk_db}}
     username: ${POSTGRES_USER}
     password: ${POSTGRES_PASSWORD}
     driver-class-name: org.postgresql.Driver
@@ -132,16 +132,46 @@ management:
   endpoints:
     web:
       exposure:
-        include: health,info,metrics
+        include: health,info,metrics,prometheus
   endpoint:
     health:
       show-details: when-authorized
       probes:
         enabled: true           # /actuator/health/liveness y /readiness (los usa el Dockerfile)
+      status:
+        order: down, out-of-service, degraded, up, unknown   # degraded: falla un tercero, no GresK. Responde 200
+  health:
+    mail:
+      enabled: false            # lo sustituye smtp (HealthConfig), que no da 503
+  observations:
+    annotations:
+      enabled: true             # @Timed en los casos de uso clave
+  metrics:
+    tags:
+      application: gresk-backend
+    distribution:
+      slo:                      # cuántas peticiones y casos de uso bajan de cada tiempo
+        http.server.requests: 100ms, 300ms, 1s, 3s
+        gresk.usecase: 100ms, 300ms, 1s, 3s, 10s, 30s
 
 logging:
   pattern:
     level: "%5p [%X{traceId:-}]"   # el mismo traceId que reciben la cabecera X-Trace-Id y los errores
+
+# Errores en Sentry: apagado mientras no haya SENTRY_DSN (docs/observability.md)
+sentry:
+  dsn: ${SENTRY_DSN:}
+  environment: ${SENTRY_ENVIRONMENT:local}
+  release: "gresk-backend@${gresk.api.version}"
+  send-default-pii: false
+  attach-server-name: false
+  max-request-body-size: none
+  context-tags: traceId, user        # el mismo traceId y el mismo seudónimo que en el log
+  in-app-includes: com.gresk
+  trace-propagation-targets: ""      # nada de Sentry en las llamadas a otros servicios
+  logging:
+    minimum-event-level: error
+    minimum-breadcrumb-level: info
 
 jwt:
   secret: ${JWT_SECRET}
@@ -168,6 +198,8 @@ gresk:
   cors:
     # Los únicos orígenes que pueden llamar desde un navegador, separados por comas y sin comodines
     allowed-origins: ${GRESK_CORS_ALLOWED_ORIGINS:http://localhost:3000}
+  metrics:
+    token: ${METRICS_TOKEN:}       # con él, Prometheus lee /actuator/prometheus sin una cuenta ADMIN
   payments:
     provider: ${GRESK_PAYMENTS_PROVIDER:fake}        # fake = aprueba todo sin cobrar
     allow-fake: ${GRESK_PAYMENTS_ALLOW_FAKE:false}   # en prod, sin esto a true no arranca con fake

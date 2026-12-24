@@ -44,6 +44,7 @@
 		<docker-java.version>3.5.1</docker-java.version>
 		<!-- Módulo trends: lectura de feeds RSS/Atom para el agregador de crónicas -->
 		<rome.version>2.1.0</rome.version>
+		<sentry.version>8.69.1</sentry.version>
 	</properties>
 
 	<dependencies>
@@ -58,6 +59,23 @@
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-actuator</artifactId>
+		</dependency>
+
+		<!-- Observabilidad (docs/observability.md): métricas en formato Prometheus y errores en Sentry -->
+		<dependency>
+			<groupId>io.micrometer</groupId>
+			<artifactId>micrometer-registry-prometheus</artifactId>
+			<scope>runtime</scope>
+		</dependency>
+		<dependency>
+			<groupId>io.sentry</groupId>
+			<artifactId>sentry-spring-boot-starter-jakarta</artifactId>
+			<version>${sentry.version}</version>
+		</dependency>
+		<dependency>
+			<groupId>io.sentry</groupId>
+			<artifactId>sentry-logback</artifactId>
+			<version>${sentry.version}</version>
 		</dependency>
 
 		<dependency>

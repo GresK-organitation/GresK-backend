@@ -1,5 +1,6 @@
 package com.gresk.shared.infrastructure.security;
 
+import com.gresk.shared.infrastructure.logging.LogContext;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.JwtParser;
@@ -61,6 +62,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             var authentication = new UsernamePasswordAuthenticationToken(claims.getSubject(), null, authorities);
             authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
             SecurityContextHolder.getContext().setAuthentication(authentication);
+            LogContext.setUser(claims.getSubject());
         } catch (JwtException | IllegalArgumentException ex) {
             SecurityContextHolder.clearContext();
         }

@@ -6,6 +6,7 @@ import com.gresk.modules.promoter.domain.model.Promoter;
 import com.gresk.modules.promoter.domain.port.out.CityDemandPort;
 import com.gresk.modules.promoter.domain.port.out.PromoterStatsPort;
 import com.gresk.shared.domain.valueobject.CitySlug;
+import io.micrometer.core.annotation.Timed;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,6 +28,7 @@ public class GetPromoterDashboardService implements GetPromoterDashboardUseCase 
     private final CityDemandPort demand;
 
     @Override
+    @Timed("gresk.usecase")
     public PromoterDashboard execute(UUID promoterId) {
         Promoter promoter = promoters.get(promoterId);
         CitySlug city = promoter.citySlug();

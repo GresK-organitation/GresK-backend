@@ -4,6 +4,7 @@ import com.gresk.modules.contract.application.dto.ContractPdf;
 import com.gresk.modules.contract.application.dto.ContractWithLook;
 import com.gresk.modules.contract.application.port.in.GenerateContractPdfUseCase;
 import com.gresk.modules.contract.domain.port.out.ContractPdfRendererPort;
+import io.micrometer.core.annotation.Timed;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -19,6 +20,7 @@ public class GenerateContractPdfService implements GenerateContractPdfUseCase {
     private final ContractPdfRendererPort renderer;
 
     @Override
+    @Timed("gresk.usecase")
     public ContractPdf execute(UUID contractId, UUID promoterId) {
         ContractWithLook found = looks.of(ownedContracts.find(contractId, promoterId));
         return new ContractPdf(found.contract(), renderer.render(found.contract(), found.artistName(), found.logo()));

@@ -9,6 +9,7 @@ import com.gresk.modules.account.domain.model.Account;
 import com.gresk.modules.account.domain.port.out.AccountRepository;
 import com.gresk.modules.account.domain.port.out.PasswordHasherPort;
 import com.gresk.shared.domain.valueobject.Email;
+import io.micrometer.core.annotation.Timed;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -27,6 +28,7 @@ public class LoginService implements LoginUseCase {
     private final SessionIssuer sessions;
 
     @Override
+    @Timed("gresk.usecase")
     public Session execute(LoginCommand command) {
         Account account = accounts.findByEmail(new Email(command.email())).orElse(null);
         if (account == null) {

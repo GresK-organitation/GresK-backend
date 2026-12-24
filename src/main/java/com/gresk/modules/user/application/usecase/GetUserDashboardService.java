@@ -10,6 +10,7 @@ import com.gresk.modules.user.domain.port.out.UserRepository;
 import com.gresk.shared.domain.id.UserId;
 import com.gresk.shared.domain.port.out.ImageUrlResolverPort;
 import com.gresk.shared.domain.valueobject.AssetId;
+import io.micrometer.core.annotation.Timed;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -27,6 +28,7 @@ public class GetUserDashboardService implements GetUserDashboardUseCase {
     private final ImageUrlResolverPort images;
 
     @Override
+    @Timed("gresk.usecase")
     public UserDashboard execute(UUID userId) {
         UserId id = UserId.of(userId);
         User user = users.findById(id).orElseThrow(() -> new UserNotFoundException(id));

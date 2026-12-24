@@ -13,6 +13,7 @@ import com.gresk.modules.finance.domain.model.valueobject.SettlementBreakdown;
 import com.gresk.modules.finance.domain.port.out.SettlementRepository;
 import com.gresk.modules.finance.domain.service.SettlementCalculator;
 import com.gresk.shared.domain.valueobject.Money;
+import io.micrometer.core.annotation.Timed;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -31,6 +32,7 @@ public class CalculateSettlementService implements CalculateSettlementUseCase {
     private final EventEconomics economics;
 
     @Override
+    @Timed("gresk.usecase")
     public SettlementDetails execute(UUID agreementId, UUID promoterId) {
         SettlementAgreement agreement = lookup.agreement(agreementId, promoterId);
         agreement.requireActive();

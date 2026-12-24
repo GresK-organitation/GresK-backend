@@ -67,6 +67,7 @@ gresk:
       session-ip:     { limit: 100000, period: 1m }
   storage:
     s3:
+      endpoint: http://localhost:1   # nadie escucha: la salud lo ve caído sin salir a Internet
       access-key: test
       secret-key: test
 
