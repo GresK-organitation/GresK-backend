@@ -23,7 +23,7 @@
 		<swagger.version>2.2.47</swagger.version>
 		<zxing.version>3.5.3</zxing.version>
 		<spring-cloud.version>2025.0.3</spring-cloud.version>
-		<spring-ai.version>1.0.9</spring-ai.version>
+		<spring-ai.version>2.1.1</spring-ai.version>
 		<archunit.version>1.4.1</archunit.version>
 		<!-- La 1.4.x es la que corresponde a Spring Boot 3.5 -->
 		<spring-modulith.version>1.4.14</spring-modulith.version>
