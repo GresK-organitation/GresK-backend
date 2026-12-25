@@ -57,6 +57,7 @@ stateDiagram-v2
 | GET | `/api/v1/venues?q=&status=&page=&size=` | PROMOTER, ADMIN | Catálogo paginado |
 | GET | `/api/v1/venues/search?q=` | PROMOTER | Sugerencias para el alta |
 | GET | `/api/v1/venues/{id}` | PROMOTER, ADMIN | Ficha |
+| GET | `/api/v1/venues/{id}/summary` | Con sesión | Nombre y dirección, también para fans |
 | POST | `/api/v1/venues/{id}/capacity-configurations` | PROMOTER, ADMIN | Añadir aforo |
 | PUT | `/api/v1/venues/{id}/curfew` | PROMOTER, ADMIN | Hora límite |
 | PUT | `/api/v1/venues/{id}/loading-dock` | PROMOTER, ADMIN | Carga y descarga |

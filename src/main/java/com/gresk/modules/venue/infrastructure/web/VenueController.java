@@ -21,6 +21,7 @@ import com.gresk.modules.venue.infrastructure.web.dto.UpdateLoadingDockSpecReque
 import com.gresk.modules.venue.infrastructure.web.dto.UpdateMunicipalLicenseRequest;
 import com.gresk.modules.venue.infrastructure.web.dto.VenueResponse;
 import com.gresk.modules.venue.infrastructure.web.dto.VenueSearchResultResponse;
+import com.gresk.modules.venue.infrastructure.web.dto.VenueSummaryResponse;
 import com.gresk.modules.venue.infrastructure.web.mapper.VenueWebMapper;
 import com.gresk.shared.domain.PageQuery;
 import com.gresk.shared.infrastructure.security.SecurityContextService;
@@ -98,6 +99,15 @@ public class VenueController {
     @ApiResponse(responseCode = "404", description = "No existe")
     public VenueResponse getById(@PathVariable UUID venueId) {
         return mapper.toResponse(getVenue.execute(venueId));
+    }
+
+    @GetMapping("/{venueId}/summary")
+    @PreAuthorize("isAuthenticated()")
+    @Operation(summary = "Nombre y dirección de una sala", description = "Para enseñarla a un fan, por ejemplo en la recomendación de un creador.")
+    @ApiResponse(responseCode = "200", description = "Lo básico de la sala")
+    @ApiResponse(responseCode = "404", description = "No existe")
+    public VenueSummaryResponse getSummary(@PathVariable UUID venueId) {
+        return VenueSummaryResponse.from(getVenue.execute(venueId));
     }
 
     @GetMapping("/search")

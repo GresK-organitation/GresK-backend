@@ -37,6 +37,7 @@ Todos cuelgan de `/api/v1`.
 | `GET /venues/search` | Promotora | Buscar una sala para darla de alta |
 | `GET /venues` | Promotora o Admin | Catálogo de salas |
 | `GET /venues/{venueId}` | Promotora o Admin | Ficha de una sala |
+| `GET /venues/{venueId}/summary` | Con sesión | Nombre y dirección de una sala |
 | `POST /venues` | Promotora o Admin | Dar de alta una sala |
 | `POST /venues/{venueId}/capacity-configurations` | Promotora o Admin | Añadir un aforo |
 | `PUT /venues/{venueId}/curfew` | Promotora o Admin | Cambiar la hora límite y el ruido máximo |

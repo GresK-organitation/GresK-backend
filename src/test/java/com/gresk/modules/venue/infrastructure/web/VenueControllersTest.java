@@ -130,6 +130,19 @@ class VenueControllersTest {
     }
 
     @Test
+    void unFanVeElNombreYLaDireccion_peroNoLaFichaTecnica() throws Exception {
+        when(getVenue.execute(ID)).thenReturn(VENUE);
+
+        mvc.perform(get(VENUES + "/" + ID + "/summary").with(fan(UUID.randomUUID())))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("Sala"))
+                .andExpect(jsonPath("$.city").value("Barcelona"))
+                .andExpect(jsonPath("$.licenses").doesNotExist());
+        mvc.perform(get(VENUES + "/" + ID).with(fan(UUID.randomUUID()))).andExpect(status().isForbidden());
+        mvc.perform(get(VENUES + "/" + ID + "/summary")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
     void losErroresLleganConSuCodigo() throws Exception {
         when(getVenue.execute(ID)).thenThrow(new VenueNotFoundException(new VenueId(ID)));
         when(addCapacity.execute(any())).thenThrow(new VenueNotEditableException(new VenueId(ID)));
