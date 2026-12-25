@@ -30,6 +30,7 @@ Las normas están en [`conventions.md`](conventions.md). Se actualiza al cerrar 
 | 21 | Documentación técnica global y por funcionalidad | Hecha | 2026-12-24 | Ver «Fase 21» |
 | 22 | Observabilidad, despliegue y entorno de demo | Hecha | 2026-12-24 | Ver «Fase 22» |
 | 23 | Revisión final y versión 0.1.0-mvp | Hecha a falta de publicar | 2026-12-25 | Ver «Fase 23» |
+| 24 | Pantallas de logística de gira | Hecha | 2026-12-25 | Ver «Fase 24» |
 
 ## Fase 1
 
@@ -893,7 +894,7 @@ Las tablas `hospitality_*` que quedaron como respaldo se eliminaron en la Fase 1
 
 Decisiones de producto:
 
-- **`logistics` no tiene pantallas** en la app. Funciona entero por la API, pero no se puede enseñar.
+- **`logistics` no tenía pantallas** en la app. Las tiene desde la Fase 24.
 - **Las necesidades de quien viaja pueden ser datos de salud** y no se borran al terminar la gira. Falta decidir cuánto se guardan.
 
 Técnicos:
@@ -1533,7 +1534,7 @@ Ninguna migración nueva: la siguiente sigue siendo la **V13**. Ningún contrato
 - **Las versiones de `main`:** la primera publicación necesita llevar `dev` a `main`, sin actualizar desde marzo de 2026.
 - **Mapas de código en Sentry:** sin ellos, los errores del navegador salen con el código compilado. Hacen falta la cuenta y un token.
 - **Un Prometheus que recoja las métricas** y sus alertas.
-- **La demo no trae** PDF de contratos firmados, dosieres en PDF ni giras.
+- **La demo no trae** PDF de contratos firmados ni dosieres en PDF.
 
 ## Fase 23
 
@@ -1572,6 +1573,32 @@ Ninguna migración nueva: la siguiente sigue siendo la **V13**.
 
 - **Publicar:** fusionar `dev` en `main` en los dos repositorios, etiquetar `v0.1.0-mvp` y crear las releases.
 - La deuda conocida, en [`final-review.md`](final-review.md#deuda-técnica-conocida).
+
+## Fase 24
+
+Las pantallas que le faltaban a `logistics`: giras, viajes, hoteles, habitaciones y equipo. El backend no cambia: ni código, ni API, ni migraciones.
+
+Commits principales:
+
+| Repositorio | Commit | Qué hace |
+|---|---|---|
+| frontend | `5440ad7`, `f3d4c87` | Cliente de la API y reglas de la gira |
+| frontend | `34eb956` | Las pantallas |
+| frontend | `12b38f1` | Recorrido con navegador, del equipo al PDF |
+| backend | `6d1813ac` | Una gira de ejemplo en la demo |
+
+### Decisiones
+
+- **La web saca a la persona de sus trayectos y habitaciones** antes de quitarla del grupo, porque el backend no lo hace.
+- **Los viajes se escriben en hora de Madrid,** que es la que usa el libro de gira.
+- **Las necesidades avisan** de que pueden ser datos de salud. No salen en el libro ni en el CSV.
+
+### Pendientes que deja la fase
+
+- **El PDF del libro de gira** no lleva la hora de los viajes y enseña algunos códigos en inglés. Ya era así.
+- **El libro solo trae los días con concierto:** la vuelta de una gira en un día libre no sale.
+- No se puede borrar una gira ni un hotel, ni volver a dar de alta a alguien del equipo.
+- El CSV para el hotel lleva las cabeceras en inglés.
 
 ## Módulos
 

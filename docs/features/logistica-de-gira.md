@@ -1,10 +1,10 @@
 # Logística de gira
 
-Quién va, cómo viaja, dónde duerme y a quién se llama. **Solo existe en la API: la web todavía no tiene pantallas para esto.**
+Quién va, cómo viaja, dónde duerme y a quién se llama. En la web: **Producir → Giras** (`/promoter/tours`), con el equipo en `/promoter/crew`.
 
 ```mermaid
 sequenceDiagram
-    actor P as Promotora (por la API)
+    actor P as Promotora
     participant L as logistics
     participant A as artist
     participant B as booking
@@ -75,3 +75,6 @@ Todos cuelgan de `/api/v1`.
 ## Limitaciones conocidas
 
 - El reparto automático va por orden y no busca la mejor combinación. Se puede corregir a mano.
+- El libro de gira solo trae los días con concierto: un viaje o un hotel de un día libre no sale.
+- En el PDF, los viajes no llevan la hora y algunos nombres salen con su código en inglés (`GROUND_TRANSPORT`, `NATIONAL_ID`).
+- No se puede borrar una gira ni un hotel, ni volver a dar de alta a alguien del equipo.

@@ -52,7 +52,7 @@ El backend son 29 módulos en `com.gresk.modules` y una base común, `com.gresk.
 | [`booking`](../src/main/java/com/gresk/modules/booking/README.md) | Fechas reservadas para los artistas | `BookingApi` | — | — |
 | [`agenda`](../src/main/java/com/gresk/modules/agenda/README.md) | Tareas, citas y calendarios de Google y Outlook | `AgendaApi` | — | — |
 | [`rider`](../src/main/java/com/gresk/modules/rider/README.md) | Lo que cada artista necesita para tocar y qué falta por confirmar | `PromoterLogoProvider`, `RiderApi` | — | — |
-| [`logistics`](../src/main/java/com/gresk/modules/logistics/README.md) | Giras: equipo, trayectos, hoteles y libro de gira. Solo por la API | — | — | — |
+| [`logistics`](../src/main/java/com/gresk/modules/logistics/README.md) | Giras: equipo, trayectos, hoteles y libro de gira | — | — | — |
 | [`supplier`](../src/main/java/com/gresk/modules/supplier/README.md) | Directorio de proveedores y sus precios | `SupplierApi` | — | — |
 | [`quotation`](../src/main/java/com/gresk/modules/quotation/README.md) | Cuánto cuesta montar un concierto según su rider | — | — | — |
 | [`finance`](../src/main/java/com/gresk/modules/finance/README.md) | Presupuesto, facturas, liquidaciones y plazos | `ArtistPaymentApi`, `ContractPaymentsApi`, `InstallmentApi`, `ProductionCostProvider` | — | — |

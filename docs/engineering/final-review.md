@@ -95,7 +95,7 @@ El escaneo activo se hizo con una sesión de promotora y duró 12 minutos.
 ### Cuando toque esa zona
 
 10. La hoja de ruta de una reserva se edita como JSON.
-11. La logística de gira tiene API y no pantallas.
+11. El PDF del libro de gira no lleva la hora de los viajes y enseña algunos códigos en inglés.
 12. Diario, listas, creadores, registro y administración siguen con el diseño anterior.
 13. Una promotora que llama a la API de fans recibe 409 y debería recibir 403. No accede a nada.
 14. `eslint-config-next` va por detrás de Next: subirlo saca 42 avisos.

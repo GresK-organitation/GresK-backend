@@ -21,7 +21,7 @@ Primera versión con la que enseñar GresK. No añade negocio nuevo: ordena, cor
 - **Errores en Sentry,** apagado mientras no haya `SENTRY_DSN`.
 - **Métricas** en `/actuator/prometheus`: entradas vendidas y validadas, registros, correos, fallos de la IA y duración de las operaciones clave.
 - **Despliegue en Render** desde `main`, con etiqueta de versión, copia diaria de la base y scripts para copiar y restaurar.
-- **Demo de Barcelona** y un script que la deja como nueva antes de cada presentación.
+- **Demo de Barcelona,** con una gira de ejemplo, y un script que la deja como nueva antes de cada presentación.
 - **Consultar si la cuenta propia es privada** (`GET /users/me/privacy`) y **nombre y dirección de una sala** para cualquier cuenta (`GET /venues/{id}/summary`).
 
 ### Cambiado
