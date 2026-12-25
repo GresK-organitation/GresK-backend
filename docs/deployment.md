@@ -272,6 +272,8 @@ Los correos y contraseñas están en `.env.demo`, que no se sube a git: el repos
 
 ### Prepararla en local
 
+Con lo del [arranque](../README.md#arranque) y el cliente de PostgreSQL (`psql`) instalado en el ordenador:
+
 1. Copiar [`.env.demo.example`](../.env.demo.example) a `.env.demo` y rellenarlo.
 2. Crear la base, con las variables del `.env`:
 

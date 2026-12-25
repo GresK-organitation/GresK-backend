@@ -43,7 +43,8 @@ Primera versión con la que enseñar GresK. No añade negocio nuevo: ordena, cor
 - **Facturas:** dos a la vez podían llevar el mismo número, y el aviso de desviación comparaba importes con y sin IVA.
 - **Avisos de calendario** sin el secreto correcto: se ignoraban en silencio y ahora se rechazan.
 - **Perfil:** el inicio no devolvía la ciudad ni la descripción, y al editar el perfil se borraban.
-- **Ficheros:** una subida mal formada respondía 500; ahora, 400.
+- **Peticiones mal formadas:** una subida cortada o un filtro con un valor vacío respondían 500; ahora, 400.
+- **En local,** con `.env` recién copiado se creaba un administrador sin email, que luego impedía crear el de verdad.
 - **Portada por defecto:** apuntaba a una imagen que no existía.
 
 ### Quitado
