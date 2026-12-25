@@ -31,6 +31,41 @@ Las normas están en [`conventions.md`](conventions.md). Se actualiza al cerrar 
 | 22 | Observabilidad, despliegue y entorno de demo | Hecha | 2026-12-24 | Ver «Fase 22» |
 | 23 | Revisión final y versión 0.1.0-mvp | Hecha a falta de publicar | 2026-12-25 | Ver «Fase 23» |
 
+## Decisiones de producto cerradas
+
+Tomadas el 25 de diciembre de 2026 sobre lo que las fases dejaron abierto. Lo programado está en esta rama, con las migraciones V13 a V16; el detalle, en
+[`CHANGELOG.md`](../../CHANGELOG.md).
+
+| Tema | Decisión | Estado |
+|---|---|---|
+| Cancelar una producción | Cancela su concierto y sus entradas, que quedan marcadas para devolver | Hecho |
+| Concierto terminado | 8 horas después de empezar | Hecho |
+| Hora de entrada | Desde 6 horas antes hasta 8 después | Hecho |
+| Cobro que no se confirma | Se devuelve solo | Con el pago real |
+| Quién valora | Quien tiene la entrada escaneada, sin plazo | Hecho |
+| Nota de un artista | Solo reseñas verificadas | Hecho |
+| Venta anticipada | Se comprueba al comprar | Hecho |
+| ADN de una cuenta privada | Solo para quien la sigue | Hecho |
+| NIF y dirección en el enlace público de un contrato | Se mantienen: quien lo abre es la otra parte | Sin cambios |
+| Creador retirado | Lo que publicó deja de verse | Hecho |
+| Diario reportado | Decide el administrador; nada se retira solo | Sin cambios |
+| Necesidades de los viajeros | Se borran 30 días después de la gira | Hecho |
+| Mismo Spotify en dos promotoras | Permitido | Hecho |
+| Editar un artista | Con el mismo formulario que el alta | Hecho |
+| Proveedor de cada línea de la cotización | Lo elige la promotora; el más barato es una sugerencia | Hecho |
+| Fecha nueva que choca con una exclusividad | Avisa y deja guardar | Hecho |
+| Viabilidad al crear una producción | Obligatoria para vender: ya no pone «opcional» | Hecho |
+| Umbral de votos en una ciudad | El panel avisa durante un mes | Hecho |
+| Qué correos lee la IA | Solo las conversaciones con la etiqueta de Gmail que elige la promotora | Hecho |
+| Pantallas de la logística de gira | Se hacen antes de presentar | En su propia rama |
+| Dónde se enseña la demo | En el portátil de Javier. Para presentar no hace falta publicar nada | Decidido |
+
+**Se queda como está:** Vercel y Render, licencia propietaria, Claude Haiku 4.5, firma de contratos fuera de la aplicación y los ocho módulos que leen por SQL.
+
+**Después de presentar:** Spring Boot 4, pasar la demo de la base antigua a la nueva, y las series y los calendarios externos de la agenda.
+
+**Al publicar:** activar Plausible y que cada despliegue lo apruebe Javier (entorno `production` de GitHub).
+
 ## Fase 1
 
 Commits principales:
@@ -894,7 +929,7 @@ Las tablas `hospitality_*` que quedaron como respaldo se eliminaron en la Fase 1
 Decisiones de producto:
 
 - **`logistics` no tiene pantallas** en la app. Funciona entero por la API, pero no se puede enseñar.
-- **Las necesidades de quien viaja pueden ser datos de salud** y no se borran al terminar la gira. Falta decidir cuánto se guardan. **→ [decidido](#decisiones-de-producto-cerradas).**
+- **Las necesidades de quien viaja pueden ser datos de salud** y no se borran al terminar la gira. Falta decidir cuánto se guardan.
 
 Técnicos:
 
@@ -1572,41 +1607,6 @@ Ninguna migración nueva: la siguiente sigue siendo la **V13**.
 
 - **Publicar:** fusionar `dev` en `main` en los dos repositorios, etiquetar `v0.1.0-mvp` y crear las releases.
 - La deuda conocida, en [`final-review.md`](final-review.md#deuda-técnica-conocida).
-
-## Decisiones de producto cerradas
-
-Tomadas el 25 de diciembre de 2026 sobre lo que las fases dejaron abierto. Lo programado está en esta rama, con las migraciones V13 a V16; el detalle, en
-[`CHANGELOG.md`](../../CHANGELOG.md).
-
-| Tema | Decisión | Estado |
-|---|---|---|
-| Cancelar una producción | Cancela su concierto y sus entradas, que quedan marcadas para devolver | Hecho |
-| Concierto terminado | 8 horas después de empezar | Hecho |
-| Hora de entrada | Desde 6 horas antes hasta 8 después | Hecho |
-| Cobro que no se confirma | Se devuelve solo | Con el pago real |
-| Quién valora | Quien tiene la entrada escaneada, sin plazo | Hecho |
-| Nota de un artista | Solo reseñas verificadas | Hecho |
-| Venta anticipada | Se comprueba al comprar | Hecho |
-| ADN de una cuenta privada | Solo para quien la sigue | Hecho |
-| NIF y dirección en el enlace público de un contrato | Se mantienen: quien lo abre es la otra parte | Sin cambios |
-| Creador retirado | Lo que publicó deja de verse | Hecho |
-| Diario reportado | Decide el administrador; nada se retira solo | Sin cambios |
-| Necesidades de los viajeros | Se borran 30 días después de la gira | Hecho |
-| Mismo Spotify en dos promotoras | Permitido | Hecho |
-| Editar un artista | Con el mismo formulario que el alta | Hecho |
-| Proveedor de cada línea de la cotización | Lo elige la promotora; el más barato es una sugerencia | Hecho |
-| Fecha nueva que choca con una exclusividad | Avisa y deja guardar | Hecho |
-| Viabilidad al crear una producción | Obligatoria para vender: ya no pone «opcional» | Hecho |
-| Umbral de votos en una ciudad | El panel avisa durante un mes | Hecho |
-| Qué correos lee la IA | Solo las conversaciones con la etiqueta de Gmail que elige la promotora | Hecho |
-| Pantallas de la logística de gira | Se hacen antes de presentar | En su propia rama |
-| Dónde se enseña la demo | En el portátil de Javier. Para presentar no hace falta publicar nada | Decidido |
-
-**Se queda como está:** Vercel y Render, licencia propietaria, Claude Haiku 4.5, firma de contratos fuera de la aplicación y los ocho módulos que leen por SQL.
-
-**Después de presentar:** Spring Boot 4, pasar la demo de la base antigua a la nueva, y las series y los calendarios externos de la agenda.
-
-**Al publicar:** activar Plausible y que cada despliegue lo apruebe Javier (entorno `production` de GitHub).
 
 ## Módulos
 
