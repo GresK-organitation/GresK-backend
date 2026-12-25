@@ -26,7 +26,7 @@ Qué eventos publica cada módulo, quién los escucha y qué pasa si el que escu
 | `SetlistConfirmedEvent` | `setlist` | La promotora cierra el setlist de su concierto | `setlistId`, `eventId`, `songCount` | Nadie todavía | — | — |
 | `DemandSignalRaisedEvent` | `discovery` | Alguien pide que un artista venga a su ciudad | `artistId`, `userId`, ciudad (`citySlug`, `cityName`, `countryCode`, `latitude`, `longitude`), `activeVotesInCity`, `activeVotes`, `source`, `occurredAt` | Nadie todavía | — | — |
 | `DemandSignalWithdrawnEvent` | `discovery` | Alguien retira ese voto | `artistId`, `userId`, `citySlug`, `activeVotesInCity`, `occurredAt` | Nadie todavía | — | — |
-| `CityDemandThresholdReachedEvent` | `discovery` | Una ciudad llega a 25, 50, 100 o 250 votos por un artista; una vez por umbral | `artistId`, ciudad (los mismos datos), `threshold`, `activeVotes`, `occurredAt` | Nadie todavía | — | — |
+| `CityDemandThresholdReachedEvent` | `discovery` | Una ciudad llega a 25, 50, 100 o 250 votos por un artista; una vez por umbral | `artistId`, ciudad (los mismos datos), `threshold`, `activeVotes`, `occurredAt` | Nadie todavía: el panel lee los umbrales guardados | — | — |
 
 ## Si falla quien escucha
 

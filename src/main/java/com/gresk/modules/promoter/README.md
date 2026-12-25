@@ -15,7 +15,7 @@ Para la promotora:
 ## Modelo de dominio
 
 - **`Promoter`** (agregado): comparte id con su cuenta. El email, el teléfono y la web se fijan al registrarse.
-- **`PromoterStats`**, **`PromoterEvent`**, **`RecentArtist`** y **`CityDemandLead`**: lecturas, no se guardan. `PromoterEvent`
+- **`PromoterStats`**, **`PromoterEvent`**, **`RecentArtist`**, **`CityDemandLead`** y **`CityDemandMilestone`**: lecturas, no se guardan. `PromoterEvent`
   calcula el precio de ahora y el porcentaje vendido; `CityDemandLead`, qué parte de los votos es de fans que ya han ido a
   ver al artista con entrada.
 
@@ -34,6 +34,7 @@ Que la cuenta esté aprobada lo decide `account`. Sin aprobar, o suspendida, el 
 | `GetPromoterEventsUseCase` | Promotora | Sus conciertos con ventas | — |
 | `GetRecentArtistsUseCase` | Promotora | Los diez últimos artistas que ha programado | — |
 | `GetBringThemBoardUseCase` | Promotora | Los artistas más pedidos en una ciudad | — |
+| `GetDemandMilestonesUseCase` | Promotora | Artistas que han llegado a 25, 50, 100 o 250 votos en su ciudad, y los suyos en cualquiera, en el último mes | — |
 
 ## API REST
 
@@ -46,6 +47,7 @@ Que la cuenta esté aprobada lo decide `account`. Sin aprobar, o suspendida, el 
 | GET | `/api/v1/promoters/me/events` | PROMOTER | Mis conciertos con ventas |
 | GET | `/api/v1/promoters/me/artists/recent` | PROMOTER | Artistas que he programado |
 | GET | `/api/v1/promoters/me/bring-them/demand` | PROMOTER | Demanda de una ciudad |
+| GET | `/api/v1/promoters/me/bring-them/milestones` | PROMOTER | Hitos de votos del último mes |
 
 ## Integración con otros módulos
 

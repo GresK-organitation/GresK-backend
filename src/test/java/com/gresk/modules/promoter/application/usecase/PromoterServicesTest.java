@@ -7,6 +7,7 @@ import com.gresk.modules.promoter.application.query.BringThemBoardQuery;
 import com.gresk.modules.promoter.domain.exception.PromoterNotActiveException;
 import com.gresk.modules.promoter.domain.exception.PromoterNotFoundException;
 import com.gresk.modules.promoter.domain.model.CityDemandLead;
+import com.gresk.modules.promoter.domain.model.CityDemandMilestone;
 import com.gresk.modules.promoter.domain.model.PromoterStats;
 import com.gresk.modules.promoter.domain.model.RecentArtist;
 import com.gresk.modules.promoter.domain.port.out.CityDemandPort;
@@ -14,6 +15,7 @@ import com.gresk.shared.domain.AccountStatus;
 import com.gresk.shared.domain.FileUpload;
 import com.gresk.shared.domain.MusicGenre;
 import com.gresk.shared.domain.exception.ValidationException;
+import com.gresk.shared.domain.id.PromoterId;
 import com.gresk.shared.domain.valueobject.CitySlug;
 import com.gresk.support.FakeImageStorage;
 import org.junit.jupiter.api.Test;
@@ -129,6 +131,16 @@ class PromoterServicesTest {
     }
 
     @Test
+    void losHitosDeVotosSonLosDelUltimoMes() {
+        UUID id = promoters.given("Málaga");
+
+        assertThat(new GetDemandMilestonesService(activePromoters, demand).execute(id)).singleElement()
+                .satisfies(milestone -> assertThat(milestone.artistId()).as("pregunta por la promotora").isEqualTo(id));
+        assertThat(demand.city).isEqualTo("malaga");
+        assertThat(demand.since).isCloseTo(Instant.now().minus(30, ChronoUnit.DAYS), within(1, ChronoUnit.MINUTES));
+    }
+
+    @Test
     void editarSinMandarGenerosConservaLosQueTiene() {
         UUID id = promoters.given("Barcelona");
 
@@ -204,6 +216,13 @@ class PromoterServicesTest {
         public long countNewVotes(CitySlug city, Instant since) {
             this.since = since;
             return 7;
+        }
+
+        @Override
+        public List<CityDemandMilestone> findMilestones(PromoterId promoterId, CitySlug city, Instant since) {
+            this.city = city.value();
+            this.since = since;
+            return List.of(new CityDemandMilestone(promoterId.value(), "Mourn", city.value(), "Málaga", 25, since));
         }
     }
 }

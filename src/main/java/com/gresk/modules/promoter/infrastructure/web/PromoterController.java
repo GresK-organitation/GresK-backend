@@ -1,6 +1,7 @@
 package com.gresk.modules.promoter.infrastructure.web;
 
 import com.gresk.modules.promoter.application.port.in.GetBringThemBoardUseCase;
+import com.gresk.modules.promoter.application.port.in.GetDemandMilestonesUseCase;
 import com.gresk.modules.promoter.application.port.in.GetPromoterDashboardUseCase;
 import com.gresk.modules.promoter.application.port.in.GetPromoterEventsUseCase;
 import com.gresk.modules.promoter.application.port.in.GetPromoterProfileUseCase;
@@ -9,6 +10,7 @@ import com.gresk.modules.promoter.application.port.in.UpdatePromoterLogoUseCase;
 import com.gresk.modules.promoter.application.port.in.UpdatePromoterProfileUseCase;
 import com.gresk.modules.promoter.application.query.BringThemBoardQuery;
 import com.gresk.modules.promoter.infrastructure.web.dto.CityDemandLeadResponse;
+import com.gresk.modules.promoter.infrastructure.web.dto.CityDemandMilestoneResponse;
 import com.gresk.modules.promoter.infrastructure.web.dto.PromoterDashboardResponse;
 import com.gresk.modules.promoter.infrastructure.web.dto.PromoterEventResponse;
 import com.gresk.modules.promoter.infrastructure.web.dto.PromoterResponse;
@@ -49,6 +51,7 @@ public class PromoterController {
     private final GetPromoterEventsUseCase getEvents;
     private final GetRecentArtistsUseCase getRecentArtists;
     private final GetBringThemBoardUseCase getBringThemBoard;
+    private final GetDemandMilestonesUseCase getDemandMilestones;
     private final UpdatePromoterProfileUseCase updateProfile;
     private final UpdatePromoterLogoUseCase updateLogo;
     private final SecurityContextService security;
@@ -96,6 +99,16 @@ public class PromoterController {
             @Parameter(description = "Máximo de artistas, hasta 100") @RequestParam(defaultValue = "20") int limit) {
         var query = new BringThemBoardQuery(security.currentUserId(), citySlug, minVotes, limit);
         return getBringThemBoard.execute(query).stream().map(CityDemandLeadResponse::from).toList();
+    }
+
+    @GetMapping("/bring-them/milestones")
+    @Operation(summary = "Hitos de votos del último mes",
+            description = "Artistas que han llegado a 25, 50, 100 o 250 votos en mi ciudad, y los míos en cualquiera. El más reciente primero.")
+    @ApiResponse(responseCode = "200", description = "Uno por artista y ciudad, el mayor")
+    @ApiResponse(responseCode = "403", description = "La cuenta no está activa")
+    @ApiResponse(responseCode = "404", description = "La cuenta no tiene perfil de promotora")
+    public List<CityDemandMilestoneResponse> demandMilestones() {
+        return getDemandMilestones.execute(security.currentUserId()).stream().map(CityDemandMilestoneResponse::from).toList();
     }
 
     @PutMapping
