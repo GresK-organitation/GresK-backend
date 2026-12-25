@@ -14,6 +14,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
 import java.util.Optional;
 
 @Repository
@@ -41,6 +42,12 @@ public class TravelPartyPersistenceAdapter implements TravelPartyRepository {
     @Override
     public Optional<TravelParty> findByTour(TourId tourId, PromoterId promoterId) {
         return jpa.findByTourIdAndPromoterId(tourId.value(), promoterId.value()).map(mapper::toDomain);
+    }
+
+    @Override
+    @Transactional
+    public int deleteNeedsOfToursEndedBy(LocalDate date) {
+        return jpa.deleteNeedsOfToursEndedBy(date);
     }
 
     /** Dos altas a la vez para la misma gira pasan las dos la comprobación previa: aquí decide la clave única. */
