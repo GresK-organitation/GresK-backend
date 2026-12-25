@@ -15,7 +15,7 @@ public class TicketWebMapper {
 
     public TicketResponse toResponse(Ticket ticket) {
         return new TicketResponse(ticket.getId().value(), ticket.getEventId().value(), ticket.getStatus().name(), qrOf(ticket),
-                ticket.getPurchasedAt());
+                ticket.getPurchasedAt(), ticket.getRefundDueAt() != null);
     }
 
     public PurchaseTicketResponse toResponse(PurchasedTicket purchased) {

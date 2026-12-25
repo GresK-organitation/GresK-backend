@@ -73,4 +73,7 @@ public interface EventRepository {
 
     /** Los que tienen una rebaja activa que ya ha cumplido su duración. */
     List<EventId> findWithDiscountExpired(Instant now);
+
+    /** Los que siguen a la venta o agotados y empezaron en {@code limit} o antes. */
+    List<EventId> findStartedBefore(Instant limit);
 }

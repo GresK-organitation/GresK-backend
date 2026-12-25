@@ -57,6 +57,7 @@ public class TicketController {
     @ApiResponse(responseCode = "201", description = "Comprada; `Location` apunta a su QR")
     @ApiResponse(responseCode = "400", description = "Datos no válidos")
     @ApiResponse(responseCode = "402", description = "El pago ha fallado; la plaza queda libre")
+    @ApiResponse(responseCode = "403", description = "Está en venta anticipada y no la he canjeado")
     @ApiResponse(responseCode = "404", description = "No existe el evento")
     @ApiResponse(responseCode = "409", description = "Ya tiene entrada, o el evento no está a la venta, ha empezado o está agotado (ver `code`)")
     public ResponseEntity<PurchaseTicketResponse> purchase(@Valid @RequestBody PurchaseTicketRequest request) {
@@ -87,7 +88,7 @@ public class TicketController {
     @Operation(summary = "Validar una entrada en la puerta")
     @ApiResponse(responseCode = "200", description = "Vale: queda marcada como usada")
     @ApiResponse(responseCode = "404", description = "No existe, o su evento es de otra promotora")
-    @ApiResponse(responseCode = "409", description = "Ya usada, cancelada o sin pagar (ver `code`)")
+    @ApiResponse(responseCode = "409", description = "Ya usada, cancelada o sin pagar, o no es la hora: vale desde 6 horas antes del concierto hasta 8 después (ver `code`)")
     public TicketResponse scan(@PathVariable UUID id) {
         return mapper.toResponse(scanTicket.execute(new ScanTicketCommand(id, security.currentUserId())));
     }

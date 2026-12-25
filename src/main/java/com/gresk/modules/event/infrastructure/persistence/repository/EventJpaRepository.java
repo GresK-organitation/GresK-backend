@@ -97,6 +97,9 @@ public interface EventJpaRepository extends JpaRepository<EventEntity, UUID>, Jp
             """, nativeQuery = true)
     List<UUID> findIdsWithDiscountDue(@Param("now") Instant now);
 
+    @Query("SELECT e.id FROM EventEntity e WHERE e.status IN (PUBLISHED, SOLD_OUT) AND e.eventDate <= :limit ORDER BY e.eventDate")
+    List<UUID> findIdsStartedBefore(@Param("limit") Instant limit);
+
     @Query("SELECT e.id FROM EventEntity e WHERE e.flashDealApplied = TRUE AND e.flashDealEndsAt <= :now")
     List<UUID> findIdsWithDiscountExpired(@Param("now") Instant now);
 }

@@ -2,8 +2,10 @@ package com.gresk.modules.passport.infrastructure.web;
 
 import com.gresk.modules.passport.application.command.ConfigureEarlyAccessCommand;
 import com.gresk.modules.passport.application.port.in.ConfigureEarlyAccessUseCase;
+import com.gresk.modules.passport.application.port.in.GetEarlyAccessUseCase;
 import com.gresk.modules.passport.application.port.in.RedeemEarlyAccessUseCase;
 import com.gresk.modules.passport.infrastructure.web.dto.ConfigureEarlyAccessRequest;
+import com.gresk.modules.passport.infrastructure.web.dto.EarlyAccessResponse;
 import com.gresk.shared.infrastructure.security.SecurityContextService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -12,6 +14,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -28,14 +31,24 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class EarlyAccessController {
 
+    private final GetEarlyAccessUseCase getEarlyAccess;
     private final ConfigureEarlyAccessUseCase configure;
     private final RedeemEarlyAccessUseCase redeem;
     private final SecurityContextService security;
 
+    @GetMapping
+    @Operation(summary = "El acceso anticipado de un evento", description = "Público. Con sesión dice además si ya lo he canjeado.")
+    @ApiResponse(responseCode = "200", description = "Su configuración; `enabled: false` si no tiene")
+    public EarlyAccessResponse get(@PathVariable UUID eventId) {
+        return getEarlyAccess.execute(eventId, security.findCurrentUserId().orElse(null)).map(EarlyAccessResponse::of)
+                .orElse(EarlyAccessResponse.NONE);
+    }
+
     @PutMapping
     @PreAuthorize("hasRole('PROMOTER')")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    @Operation(summary = "Configurar el acceso anticipado de un evento mío")
+    @Operation(summary = "Configurar el acceso anticipado de un evento mío",
+            description = "Mientras está activo solo compra quien lo ha canjeado. Al desactivarlo se abre la venta a todos.")
     @ApiResponse(responseCode = "204", description = "Guardado")
     @ApiResponse(responseCode = "400", description = "Datos no válidos")
     @ApiResponse(responseCode = "404", description = "El evento no existe o no es mío")

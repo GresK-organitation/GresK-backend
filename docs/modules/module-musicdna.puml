@@ -27,6 +27,7 @@ Rel(GresK.GresK.musicdna, GresK.GresK.user, "uses", $techn="", $tags="", $link="
 Rel(GresK.GresK.review, GresK.GresK.event, "uses", $techn="", $tags="", $link="")
 Rel(GresK.GresK.review, GresK.GresK.ticket, "uses", $techn="", $tags="", $link="")
 Rel(GresK.GresK.review, GresK.GresK.user, "uses", $techn="", $tags="", $link="")
+Rel(GresK.GresK.ticket, GresK.GresK.event, "listens to", $techn="", $tags="", $link="")
 Rel(GresK.GresK.ticket, GresK.GresK.event, "uses", $techn="", $tags="", $link="")
 Rel(GresK.GresK.user, GresK.GresK.event, "uses", $techn="", $tags="", $link="")
 

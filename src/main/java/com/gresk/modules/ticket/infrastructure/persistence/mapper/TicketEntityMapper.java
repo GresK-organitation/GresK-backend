@@ -21,7 +21,8 @@ public class TicketEntityMapper {
                 entity.getStatus(),
                 entity.getPurchasedAt(),
                 entity.getUsedAt(),
-                entity.getPricePaid()
+                entity.getPricePaid(),
+                entity.getRefundDueAt()
         );
     }
 
@@ -35,6 +36,7 @@ public class TicketEntityMapper {
                 .purchasedAt(ticket.getPurchasedAt())
                 .usedAt(ticket.getUsedAt())
                 .pricePaid(ticket.getPricePaid())
+                .refundDueAt(ticket.getRefundDueAt())
                 .build();
     }
 }

@@ -13,6 +13,7 @@ Qué eventos publica cada módulo, quién los escucha y qué pasa si el que escu
 | `UserRegisteredEvent` | `account` | Se crea la cuenta de un fan | `accountId`, `email`, `name`, `description`, `city`, `musicGenres`, `avatarAssetId` | `user`: crea su perfil | **Síncrono, en la misma transacción** | `users.account_id` es único |
 | `PromoterRegisteredEvent` | `account` | Se crea la cuenta de una promotora | `accountId`, `email`, `companyName`, `description`, `street`, `city`, `country`, `musicalGenres`, `logoAssetId`, `phone`, `website` | `promoter`: crea su perfil | **Síncrono, en la misma transacción** | `promoters.account_id` es único |
 | `TicketPurchasedEvent` | `ticket` | El pago ha ido bien y la entrada pasa a `PURCHASED` | `ticketId`, `userId`, `eventId`, `referralRecommendationId` | `tastemaker`: atribuye la venta a la recomendación que la trajo | Asíncrono | `recommendation_attributions.ticket_id` es único |
+| `EventCancelledEvent` | `event` | Se cancela un concierto, al cancelar su producción | `eventId`, `promoterId` | `ticket`: cancela sus entradas y marca las pagadas por devolver | Asíncrono | Las ya canceladas no se tocan |
 | `TicketUsedEvent` | `ticket` | La entrada se escanea en la puerta y pasa a `USED` | `ticketId`, `userId`, `eventId` | `passport`: emite el sello, recalcula el nivel y concede insignias | Asíncrono | `passport_stamps.ticket_id` es único |
 | `ReviewSubmittedEvent` | `review` | Alguien publica una reseña, verificada o no | `userId` | `musicdna`: calcula su ADN musical si no lo tiene o si tiene más de 30 días | Asíncrono | El segundo ve que ya está al día |
 | `JournalEntryCreatedEvent` | `journal` | Alguien añade una entrada a su diario | `userId` | `musicdna`: igual que con una reseña | Asíncrono | El segundo ve que ya está al día |
@@ -74,6 +75,13 @@ El id de la cuenta, su email, los datos del perfil y el id de la imagen, ya subi
 
 - **Idempotencia:** `passport_stamps.ticket_id` es único y el sello se inserta con `ON CONFLICT DO NOTHING`. Si ya existía, no se
   recalcula el nivel ni se publica `StampEarnedEvent`.
+
+## `EventCancelledEvent`
+
+`eventId`, `promoterId`.
+
+- La venta se cierra antes, en la transacción que cancela el concierto: mientras llega el aviso no se vende ninguna más.
+- **Idempotencia:** solo se tocan las entradas que no están canceladas, con la fila bloqueada.
 
 ## `ReviewSubmittedEvent` y `JournalEntryCreatedEvent`
 

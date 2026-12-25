@@ -6,6 +6,7 @@ import com.gresk.modules.ticket.api.event.TicketPurchasedEvent;
 import com.gresk.modules.ticket.application.command.PurchaseTicketCommand;
 import com.gresk.modules.ticket.application.dto.PurchasedTicket;
 import com.gresk.modules.ticket.domain.exception.DuplicateTicketException;
+import com.gresk.modules.ticket.domain.exception.EarlyAccessRequiredException;
 import com.gresk.modules.ticket.domain.exception.PaymentFailedException;
 import com.gresk.modules.ticket.domain.model.PaymentMode;
 import com.gresk.modules.ticket.domain.model.PaymentResult;
@@ -39,9 +40,10 @@ class PurchaseTicketServiceTest {
     private final InMemoryTickets tickets = new InMemoryTickets();
     private final FakeSeats seats = new FakeSeats();
     private final FakeGateway gateway = new FakeGateway();
+    private boolean canBuy = true;
     private final List<Object> published = new ArrayList<>();
     private final TicketReservationService reservations =
-            new TicketReservationService(tickets, seats, new ZXingQrCodeGenerator(), published::add);
+            new TicketReservationService(tickets, seats, (who, concert) -> canBuy, new ZXingQrCodeGenerator(), published::add);
     private final PurchaseTicketService purchase = new PurchaseTicketService(reservations, gateway);
     private final ExpirePendingTicketsService expire = new ExpirePendingTicketsService(tickets, reservations);
 
@@ -104,6 +106,15 @@ class PurchaseTicketServiceTest {
     }
 
     @Test
+    @DisplayName("En venta anticipada, sin canjearla no se cobra ni queda entrada")
+    void ventaAnticipadaSinCanjear_seRechaza() {
+        canBuy = false;
+        assertThatThrownBy(this::buy).isInstanceOf(EarlyAccessRequiredException.class);
+        assertThat(gateway.charged).isEmpty();
+        assertThat(mine()).isEmpty();
+    }
+
+    @Test
     @DisplayName("Con entrada para el concierto no se cobra una segunda")
     void segundaCompra_seRechazaSinCobrar() {
         buy();
@@ -147,6 +158,11 @@ class PurchaseTicketServiceTest {
         @Override
         public void releaseSeat(UUID eventId) {
             taken--;
+        }
+
+        @Override
+        public void requireDoorsOpen(UUID eventId) {
+            throw new UnsupportedOperationException("La compra no lo usa");
         }
 
         @Override

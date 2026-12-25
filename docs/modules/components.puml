@@ -114,6 +114,7 @@ Rel(GresK.GresK.tastemaker, GresK.GresK.artist, "uses", $techn="", $tags="", $li
 Rel(GresK.GresK.tastemaker, GresK.GresK.event, "uses", $techn="", $tags="", $link="")
 Rel(GresK.GresK.tastemaker, GresK.GresK.promoter, "uses", $techn="", $tags="", $link="")
 Rel(GresK.GresK.tastemaker, GresK.GresK.ticket, "listens to", $techn="", $tags="", $link="")
+Rel(GresK.GresK.ticket, GresK.GresK.event, "listens to", $techn="", $tags="", $link="")
 Rel(GresK.GresK.ticket, GresK.GresK.event, "uses", $techn="", $tags="", $link="")
 Rel(GresK.GresK.user, GresK.GresK.account, "listens to", $techn="", $tags="", $link="")
 Rel(GresK.GresK.user, GresK.GresK.artist, "uses", $techn="", $tags="", $link="")

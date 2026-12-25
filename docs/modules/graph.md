@@ -127,7 +127,7 @@ flowchart BT
     tastemaker --> event
     tastemaker --> promoter
     tastemaker -.-> ticket
-    ticket --> event
+    ticket -.-> event
     user -.-> account
     user --> artist
     user --> event

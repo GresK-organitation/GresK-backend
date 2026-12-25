@@ -58,6 +58,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -155,7 +156,7 @@ class ShowServicesTest {
         UUID id = create("Mía");
         UUID other = UUID.randomUUID();
         assertThatThrownBy(() -> new GetShowService(owned).execute(id, other)).isInstanceOf(ShowNotFoundException.class);
-        assertThatThrownBy(() -> new CancelShowService(owned, log).execute(new CancelShowCommand(id, other, null)))
+        assertThatThrownBy(() -> new CancelShowService(owned, log, listings).execute(new CancelShowCommand(id, other, null)))
                 .isInstanceOf(ShowNotFoundException.class);
         assertThat(api().find(id, other)).isEmpty();
         assertThatThrownBy(() -> api().get(id, other)).isInstanceOf(ShowNotFoundException.class);
@@ -227,11 +228,20 @@ class ShowServicesTest {
 
     @Test
     void cancelar_apuntaElMotivoSiLoHay() {
-        var service = new CancelShowService(owned, log);
+        var service = new CancelShowService(owned, log, listings);
         service.execute(new CancelShowCommand(create("Uno"), PROMOTER, " "));
         assertThat(entries).extracting(ShowLogEntry::type).containsExactly(LogEntryType.STATUS_CHANGE);
         service.execute(new CancelShowCommand(create("Dos"), PROMOTER, "Lluvia"));
         assertThat(entries.getLast().description()).isEqualTo("Motivo de cancelación: Lluvia");
+        verify(listings, never()).cancel(any(), any());
+    }
+
+    @Test
+    void cancelar_cancelaTambienSuConcierto() {
+        UUID id = prepared("Gira");
+        setListing().execute(listing(id, 300, null));
+        new CancelShowService(owned, log, listings).execute(new CancelShowCommand(id, PROMOTER, null));
+        verify(listings).cancel(EVENT, PROMOTER);
     }
 
     @Test

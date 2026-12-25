@@ -28,6 +28,7 @@ bloqueo y que los que van a una hora fija usan la de Madrid.
 | `email-poll-mailboxes` | `email` | Trae los correos nuevos de los buzones | Cada 15 min | — | 1 h | Un mensaje repetido no se guarda dos veces |
 | `email-renew-watches` | `email` | Renueva los avisos de Gmail | Cada 6 horas | — | 1 h | Solo toca los que faltan o caducan en dos días |
 | `event-apply-flash-deals` | `event` | Activa y termina las rebajas de última hora | Cada minuto | — | 5 min | Solo toca las que tienen algo pendiente |
+| `event-finish-past` | `event` | Da por terminados los conciertos que empezaron hace más de 8 horas | Cada 10 min | — | 30 min | Solo toca los que siguen a la venta |
 | `music-dna-recalculate` | `musicdna` | Recalcula el ADN musical de quien está activo | Los domingos a las 4:00 | Madrid | 4 h | Solo añade otra foto igual al histórico |
 | `rider-alerts` | `rider` | Avisa de lo que falta por confirmar para un concierto | Cada hora | — | 50 min | Cada checklist queda marcado al avisar |
 | `show-expire-holds` | `show` | Caduca las opciones vencidas de las producciones | Cada minuto | — | 5 min | Solo toca las que siguen en opción |

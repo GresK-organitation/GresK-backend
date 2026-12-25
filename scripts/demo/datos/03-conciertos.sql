@@ -1,7 +1,9 @@
 -- 19 conciertos (9 pasados, uno hoy y 9 por venir), sus producciones, las entradas y las valoraciones.
 
 CREATE TEMP TABLE cartel ON COMMIT DROP AS
-SELECT c.*, pg_temp.dia(dias, hora) AS cuando, v.name AS sala_nombre, v.address_street AS calle, v.latitude AS lat, v.longitude AS lon,
+-- El de hoy es a su hora, salvo que falte mucho: la puerta solo valida desde 6 horas antes y hay que poder enseñarla.
+SELECT c.*, CASE WHEN dias = 0 THEN LEAST(pg_temp.dia(dias, hora), date_trunc('hour', now()) + INTERVAL '5 hours') ELSE pg_temp.dia(dias, hora) END AS cuando,
+       v.name AS sala_nombre, v.address_street AS calle, v.latitude AS lat, v.longitude AS lon,
        (aforo ->> 'maxCapacity')::int AS plazas, aforo ->> 'label' AS aforo_nombre
   FROM (VALUES
     -- n, promotora, título, artistas, sala, aforo, día, hora, producción, venta, precio, vendidas, géneros, foto, descripción

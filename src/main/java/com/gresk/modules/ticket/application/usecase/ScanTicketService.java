@@ -38,6 +38,8 @@ public class ScanTicketService implements ScanTicketUseCase {
         }
 
         ticket.markAsUsed();
+        // Después de mirar la entrada: si está usada o cancelada, ese es el motivo que interesa en la puerta.
+        eventTicketing.requireDoorsOpen(eventId);
         ticketRepository.save(ticket);
         eventPublisher.publishEvent(new TicketUsedEvent(
                 ticket.getId().value(), ticket.getUserId().value(), eventId));

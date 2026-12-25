@@ -60,6 +60,8 @@ Todos cuelgan de `/api/v1`.
 - **La sala se copia** al elegirla: si después cambia su ficha, el concierto anunciado no.
 - **La rebaja** (`FlashDeal`) es por precio o por porcentaje, en el acto o a unas horas del concierto. La activa y la termina un job cada minuto.
 - **Última hora** son los conciertos de las próximas 48 horas con plazas.
+- **Terminar:** un job lo pasa a `FINISHED` a las 8 horas de empezar.
+- **Cancelar:** se hace desde su producción. También se puede si ya se dio por terminado sin haberse hecho.
 
 ## Casos de error
 
@@ -74,5 +76,4 @@ Todos cuelgan de `/api/v1`.
 
 ## Limitaciones conocidas
 
-- Ningún caso de uso pasa un evento a `FINISHED` ni a `CANCELLED`. Cancelar una producción no retira su evento de la venta.
 - `revealAt` se guarda, pero no oculta nada.

@@ -18,13 +18,13 @@ El backend son 29 módulos en `com.gresk.modules` y una base común, `com.gresk.
 | Módulo | Responsabilidad | API pública | Publica | Escucha |
 |---|---|---|---|---|
 | [`venue`](../src/main/java/com/gresk/modules/venue/README.md) | Salas de conciertos y su ficha técnica, comunes a todas las promotoras | `VenueApi` | — | — |
-| [`event`](../src/main/java/com/gresk/modules/event/README.md) | Ficha de cada concierto y reglas para venderlo | `EventApi`, `EventCatalogApi`, `EventListingApi`, `EventRatingApi`, `EventTicketingApi` | — | — |
+| [`event`](../src/main/java/com/gresk/modules/event/README.md) | Ficha de cada concierto y reglas para venderlo | `EventApi`, `EventCatalogApi`, `EventListingApi`, `EventRatingApi`, `EventTicketingApi` | `EventCancelledEvent` | — |
 
 ## Venta
 
 | Módulo | Responsabilidad | API pública | Publica | Escucha |
 |---|---|---|---|---|
-| [`ticket`](../src/main/java/com/gresk/modules/ticket/README.md) | Vender entradas y validarlas en la puerta | `TicketApi` | `TicketPurchasedEvent`, `TicketUsedEvent` | — |
+| [`ticket`](../src/main/java/com/gresk/modules/ticket/README.md) | Vender entradas y validarlas en la puerta | `EarlyAccessProvider`, `TicketApi` | `TicketPurchasedEvent`, `TicketUsedEvent` | `EventCancelledEvent` |
 
 ## Fan
 
