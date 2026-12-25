@@ -101,7 +101,7 @@ class ObservabilityIT extends AbstractIntegrationTest {
         UUID id = UUID.randomUUID();
         jdbc.update("""
                 INSERT INTO events (id, title, promoter_id, status, event_date, amount, currency, total_capacity, available_capacity)
-                VALUES (?, 'Bolo', ?, 'PUBLISHED', now() + interval '3 days', 20, 'EUR', 10, 10)""", id, PROMOTER);
+                VALUES (?, 'Bolo', ?, 'PUBLISHED', now() + interval '3 hours', 20, 'EUR', 10, 10)""", id, PROMOTER);
         return id;
     }
 }
