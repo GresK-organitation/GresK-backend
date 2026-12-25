@@ -105,6 +105,9 @@ tiene el enlace. El email de las partes no se envía. Ningún otro endpoint púb
 | `Referrer-Policy` | `no-referrer` |
 | `Content-Security-Policy` | `default-src 'none'; frame-ancestors 'none'`. Swagger UI tiene la suya |
 
+La web pone las suyas en `lib/security-headers.ts` del frontend: su CSP solo deja hablar con esta API, Mapbox, Plausible,
+Spotify (reproductor) y Sentry, y nadie puede incrustarla.
+
 CORS acepta solo los orígenes de `GRESK_CORS_ALLOWED_ORIGINS`, sin comodines, con credenciales y con una lista cerrada de
 métodos y cabeceras.
 
@@ -193,6 +196,27 @@ la política de privacidad. Sin `ANTHROPIC_API_KEY` no se manda nada. Con Ollama
 - Para contratos, cambios, liquidaciones y facturas no se guarda ningún borrador, lo proponga o no la IA.
 
 **Coste:** `AI_DAILY_TOKENS_PER_PROMOTER` limita lo que gasta cada promotora al día. Así, llenar un buzón de correos no gasta sin fin.
+
+## Dependencias
+
+La CI rechaza un pull request que añada una dependencia con una vulnerabilidad alta o crítica, y cada lunes Trivy repasa lo
+que ya hay. En el `pom.xml` están las versiones que se adelantan a las de Spring Boot por seguridad: al subir Boot, se quita
+cada una que ya no haga falta.
+
+Quedan diez avisos altos o críticos **sin parche para Spring Boot 3.5**. Están en `.trivyignore` porque GresK no usa lo que
+los hace peligrosos:
+
+| Aviso | Qué haría falta | En GresK |
+|---|---|---|
+| CVE-2026-47884 | Vistas `XsltView` | Es una API: no hay vistas |
+| CVE-2026-47890, CVE-2026-59313 | Server-Sent Events | No hay ninguno |
+| CVE-2026-47889, CVE-2026-47892, CVE-2026-47893 | Un servidor WebFlux | El servidor es MVC en Tomcat; WebFlux solo llega con el cliente de Ollama |
+| CVE-2026-59282 | Enlazar parámetros a objetos con listas (`@ModelAttribute`) | Todo entra por JSON con `@RequestBody` |
+| CVE-2026-59414 | Reglas con `EndpointRequest` o `PathRequest` | Las reglas van por ruta y lo no declarado exige sesión |
+| CVE-2026-59284 | `/actuator/env` abierto a escritura | En producción solo se exponen `health` y `prometheus` |
+| CVE-2026-142242 | Aceptar tokens cifrados (JWE) | El lector solo tiene clave de firma |
+
+La solución de fondo es pasar a Spring Boot 4: la 3.5 ya no recibe parches públicos para ellos.
 
 ## Respuesta a incidentes
 
