@@ -24,7 +24,7 @@ public class SupplierEntityMapper {
     }
 
     public CatalogOffer toOffer(CatalogItemEntity entity) {
-        return new CatalogOffer(SupplierId.of(entity.getSupplier().getId()), toDomain(entity));
+        return new CatalogOffer(SupplierId.of(entity.getSupplier().getId()), entity.getSupplier().getName(), toDomain(entity));
     }
 
     public SupplierEntity toEntity(Supplier supplier) {

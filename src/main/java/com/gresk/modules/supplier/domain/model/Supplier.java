@@ -67,7 +67,7 @@ public final class Supplier {
     public CatalogOffer offer(UUID catalogItemId) {
         if (!active) throw new SupplierInactiveException(id.value());
         return catalog.stream().filter(item -> item.id().equals(catalogItemId) && item.active()).findFirst()
-                .map(item -> new CatalogOffer(id, item))
+                .map(item -> new CatalogOffer(id, name, item))
                 .orElseThrow(() -> new CatalogItemNotFoundException(catalogItemId));
     }
 

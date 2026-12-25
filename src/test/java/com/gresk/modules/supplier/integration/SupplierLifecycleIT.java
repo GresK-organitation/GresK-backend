@@ -124,7 +124,7 @@ class SupplierLifecycleIT extends CommunityIntegrationTest {
         Map<SupplierCategory, SupplierOfferView> offers = api.findCheapestOffers(promoter, "EUR");
         assertThat(offers).containsOnlyKeys(SupplierCategory.SOUND);
         assertThat(offers.get(SupplierCategory.SOUND)).isEqualTo(
-                new SupplierOfferView(UUID.fromString(cheap), UUID.fromString(best), Money.of(new BigDecimal("200.10"), "EUR")));
+                new SupplierOfferView(UUID.fromString(cheap), "Barato", UUID.fromString(best), "PA", Money.of(new BigDecimal("200.10"), "EUR")));
         assertThat(api.findCheapestOffers(promoter, "GBP")).isEmpty();
     }
 
