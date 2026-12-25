@@ -29,7 +29,7 @@ Las normas están en [`conventions.md`](conventions.md). Se actualiza al cerrar 
 | 20 | Frontend: tests, accesibilidad, rendimiento y landing | Hecha | 2026-12-24 | Ver «Fase 20» |
 | 21 | Documentación técnica global y por funcionalidad | Hecha | 2026-12-24 | Ver «Fase 21» |
 | 22 | Observabilidad, despliegue y entorno de demo | Hecha | 2026-12-24 | Ver «Fase 22» |
-| 23 | Fase 23 (por definir) | Pendiente | — | — |
+| 23 | Revisión final y versión 0.1.0-mvp | Hecha a falta de publicar | 2026-12-25 | Ver «Fase 23» |
 
 ## Fase 1
 
@@ -1534,6 +1534,44 @@ Ninguna migración nueva: la siguiente sigue siendo la **V13**. Ningún contrato
 - **Mapas de código en Sentry:** sin ellos, los errores del navegador salen con el código compilado. Hacen falta la cuenta y un token.
 - **Un Prometheus que recoja las métricas** y sus alertas.
 - **La demo no trae** PDF de contratos firmados, dosieres en PDF ni giras.
+
+## Fase 23
+
+Resultado, métricas y deuda ordenada: [`final-review.md`](final-review.md).
+
+Commits principales:
+
+| Repositorio | Commit | Qué hace |
+|---|---|---|
+| backend | `fef6b5e3` | Consultar si la cuenta propia es privada |
+| backend | `97460cc3` | Resumen de una sala para cualquier cuenta |
+| backend | `2f63818b` | El inicio devuelve la ciudad y la descripción del perfil |
+| backend | `d131b713`, `0649e8b3` | Una subida mal formada y un filtro vacío responden 400 y no 500 |
+| backend | `16d114fe` | Sin email o clave no se crea el administrador inicial |
+| backend | `eb5ec6e9` | Spring Boot 3.5.16 y librerías con parches |
+| backend | `6b7ad62b` | Trivy cada semana y en cada pull request |
+| frontend | `d7245f9` | Privacidad, perfil y sala recomendada |
+| frontend | `a7af865` | Cabeceras de seguridad y política de contenido |
+| frontend | `fce20fa`, `a2b736b` | Compartir en última hora y avisos cuando algo falla |
+| frontend | `bf09369` a `6796ef9` | Los componentes de más de 300 líneas, repartidos en piezas |
+
+Ninguna migración nueva: la siguiente sigue siendo la **V13**.
+
+### Contratos de la API que cambian
+
+- **Nuevos:** `GET /users/me/privacy` y `GET /venues/{id}/summary`.
+- `GET /users/me/dashboard` añade la ciudad y la descripción.
+- Una subida mal formada (`MALFORMED_REQUEST`) y un filtro con un valor vacío (`VALIDATION_FAILED`) responden 400. Antes, 500.
+
+### Pendientes de otras fases que se cierran
+
+- El ajuste de privacidad que no se podía leer, la portada por defecto que no existía y el 403 al abrir una sala recomendada.
+- `ExternalClientsTest`, que fallaba a veces con el ordenador cargado.
+
+### Pendientes que deja la fase
+
+- **Publicar:** fusionar `dev` en `main` en los dos repositorios, etiquetar `v0.1.0-mvp` y crear las releases.
+- La deuda conocida, en [`final-review.md`](final-review.md#deuda-técnica-conocida).
 
 ## Módulos
 

@@ -75,6 +75,7 @@ Los valores de ejemplo sirven para empezar. Flyway crea el esquema y carga unos 
 | [`docs/deployment.md`](docs/deployment.md) | Entornos, variables, publicar, copias y volver atrás. También la demo |
 | [`docs/adr/`](docs/adr/README.md) | Decisiones de arquitectura y su porqué |
 | [`docs/engineering/`](docs/engineering/conventions.md) | Convenciones, [checklist de módulo](docs/engineering/module-checklist.md) y [plan de refactorización](docs/engineering/refactor-plan.md) |
+| [`docs/engineering/final-review.md`](docs/engineering/final-review.md) | Revisión de la versión 0.1.0-mvp: métricas, comprobaciones, deuda y siguientes pasos |
 | [`CHANGELOG.md`](CHANGELOG.md) | Qué ha cambiado en cada versión |
 
 ## Estructura
