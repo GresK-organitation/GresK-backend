@@ -10,6 +10,8 @@ RUN mvn -B clean package -DskipTests
 # ── 2. Ejecución ─────────────────────────────────────────────────────────────
 FROM eclipse-temurin:21-jre-alpine
 WORKDIR /app
+# Parches de seguridad de Alpine publicados después de la imagen base
+RUN apk upgrade --no-cache
 RUN addgroup -S gresk && adduser -S -G gresk gresk
 COPY --from=build --chown=gresk:gresk /app/target/*.jar app.jar
 USER gresk
