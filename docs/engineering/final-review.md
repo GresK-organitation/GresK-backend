@@ -46,6 +46,7 @@ siguiendo solo sus README.
 | Secretos en todo el historial (gitleaks) | Ninguno, en los dos repositorios |
 | OWASP ZAP, web | 0 fallos y 4 avisos |
 | OWASP ZAP, escaneo activo de los 406 endpoints | 0 fallos, 117 comprobaciones superadas y 4 avisos |
+| Compilación y 1.631 tests unitarios en un Linux limpio | En verde |
 | Arranque desde un clon limpio, sin nada en caché | Funciona, con la demo incluida |
 | Pantallas con los datos de la demo | Unas 60 visitadas con sesión de fan, promotora y admin, sin errores del servidor |
 | Enlaces de la documentación | 362, ninguno roto |
