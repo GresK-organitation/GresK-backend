@@ -86,7 +86,7 @@ Errores propios: 404 `MUSIC_DNA_NOT_FOUND` y 409 `MUSIC_DNA_NOT_SHAREABLE`.
 
 ## Decisiones y limitaciones conocidas
 
-- **Cualquier persona con sesión ve el ADN de cualquiera**, aunque su cuenta sea privada.
+- **El ADN de una cuenta privada** solo lo ve quien la sigue. A los demás se les responde 404, como si no estuviera calculado.
 - **El mínimo de asistentes** para dar medias es `gresk.musicdna.b2b-min-sample-size`, 5 por defecto.
 - **Las cartas generadas antes del 2026-12-23** conservan su imagen con el id de la persona en la dirección. Se sustituyen al generar otra.
 - **De lo importado en bloque al diario** solo se creen los últimos cinco años.

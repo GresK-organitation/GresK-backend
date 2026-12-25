@@ -68,4 +68,4 @@ Todos cuelgan de `/api/v1`.
 
 ## Limitaciones conocidas
 
-- Cualquiera con sesión puede ver el ADN de otra persona, aunque su cuenta sea privada.
+- Una tarjeta ya compartida se sigue viendo con su enlace aunque la cuenta pase a ser privada.

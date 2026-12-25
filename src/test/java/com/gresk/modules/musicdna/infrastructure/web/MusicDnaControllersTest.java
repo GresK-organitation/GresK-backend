@@ -34,6 +34,8 @@ import static com.gresk.support.Callers.fan;
 import static com.gresk.support.Callers.promoter;
 import static org.hamcrest.Matchers.endsWith;
 import static org.mockito.Mockito.verify;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -75,7 +77,7 @@ class MusicDnaControllersTest {
 
     @Test
     void elDeOtraPersona_404SiNoLoTieneY400SiElIdNoEsValido() throws Exception {
-        when(getOther.execute(FAN_ID)).thenThrow(new MusicDnaNotFoundException(FAN_ID));
+        when(getOther.execute(eq(FAN_ID), any())).thenThrow(new MusicDnaNotFoundException(FAN_ID));
         mvc.perform(get("/api/v1/users/" + FAN + "/music-dna").with(fan(UUID.randomUUID()))).andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("MUSIC_DNA_NOT_FOUND"));
         mvc.perform(get("/api/v1/users/no-es-un-id/music-dna").with(fan(FAN))).andExpect(status().isBadRequest())
