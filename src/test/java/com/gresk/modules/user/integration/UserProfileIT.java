@@ -23,7 +23,7 @@ import static com.gresk.support.Callers.fan;
 import static com.gresk.support.Callers.image;
 import static com.gresk.support.Callers.promoter;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.endsWith;
 import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
@@ -56,7 +56,7 @@ class UserProfileIT extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$.name").value("Fan"))
                 .andExpect(jsonPath("$.tier").value("FREE"))
                 .andExpect(jsonPath("$.points").value(120))
-                .andExpect(jsonPath("$.avatarUrl").value(containsString("https://")))
+                .andExpect(jsonPath("$.avatarUrl").value(endsWith("/images/sin-foto.png")))
                 .andExpect(jsonPath("$.musicGenres[0]").value("FLAMENCO"))
                 .andExpect(jsonPath("$.events", hasSize(1)))
                 .andExpect(jsonPath("$.events[0].id").value(event.toString()))
