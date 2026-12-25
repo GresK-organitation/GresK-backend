@@ -18,6 +18,7 @@ import com.gresk.modules.email.domain.model.valueobject.IncomingEmail.Attachment
 import com.gresk.modules.email.domain.model.valueobject.IncomingEmail;
 import com.gresk.modules.email.domain.port.out.GmailMailboxPort;
 import com.gresk.modules.email.domain.port.out.MalwareScannerPort;
+import com.gresk.shared.domain.exception.ValidationException;
 import com.gresk.shared.domain.id.PromoterId;
 import org.junit.jupiter.api.Test;
 
@@ -33,6 +34,7 @@ import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -55,7 +57,7 @@ class GmailSyncTest {
 
         assertThat(module.emails.all).hasSize(2);
         assertThat(account().getLastHistoryId()).isEqualTo(120);
-        verify(module.mailbox, times(1)).changesSince(any(), eq(100L));
+        verify(module.mailbox, times(1)).changesSince(any(), eq(100L), eq("Label_7"));
     }
 
     @Test
@@ -97,9 +99,9 @@ class GmailSyncTest {
     @Test
     void siGmailOlvidaElHistorialSeLeenLosUltimosYSeSigueDesdeAhora() {
         connect(100L);
-        when(module.mailbox.changesSince(any(), anyLong())).thenThrow(new GmailHistoryExpiredException());
+        when(module.mailbox.changesSince(any(), anyLong(), any())).thenThrow(new GmailHistoryExpiredException());
         when(module.mailbox.profile(any())).thenReturn(new GmailMailboxPort.Profile("promo@example.com", 900L));
-        when(module.mailbox.recentMessageIds(any(), anyInt())).thenReturn(List.of("m1", "borrador"));
+        when(module.mailbox.recentMessageIds(any(), eq("Label_7"), anyInt())).thenReturn(List.of("m1", "borrador"));
         incoming("m1");
         when(module.mailbox.read(any(), eq("borrador"))).thenReturn(Optional.empty());
 
@@ -133,7 +135,9 @@ class GmailSyncTest {
 
     @Test
     void lasCredencialesCaducadasSeRenuevanYSeGuardan() {
-        module.accounts.save(GmailAccount.connect(PROMOTER, "promo@example.com", new GmailTokens("viejo", "r", Instant.now()), 100L));
+        GmailAccount old = GmailAccount.connect(PROMOTER, "promo@example.com", new GmailTokens("viejo", "r", Instant.now()), 100L);
+        old.readOnly(EmailFixtures.LABEL);
+        module.accounts.save(old);
         when(module.google.refresh(any())).thenReturn(EmailFixtures.TOKENS);
         changes(100, 100);
         module.launcher.launch(PROMOTER);
@@ -143,7 +147,7 @@ class GmailSyncTest {
     @Test
     void unErrorInesperadoSueltaLaReserva() {
         connect(100L);
-        when(module.mailbox.changesSince(any(), anyLong())).thenThrow(new IllegalStateException("roto"));
+        when(module.mailbox.changesSince(any(), anyLong(), any())).thenThrow(new IllegalStateException("roto"));
         module.launcher.launch(PROMOTER);
         assertThat(account().getLastError()).isEqualTo(GmailSyncFailure.UNEXPECTED);
         assertThat(account().getSyncingUntil()).isNull();
@@ -168,7 +172,7 @@ class GmailSyncTest {
         SyncRecentEmailsService recent = new SyncRecentEmailsService(module.gmailAccounts, module.mailbox, module.importer);
         assertThatThrownBy(() -> recent.execute(PROMOTER.value(), 10)).isInstanceOf(GmailNotConnectedException.class);
         connect(1L);
-        when(module.mailbox.recentMessageIds(any(), eq(100))).thenReturn(List.of("m1"));
+        when(module.mailbox.recentMessageIds(any(), eq("Label_7"), eq(100))).thenReturn(List.of("m1"));
         incoming("m1");
         assertThat(recent.execute(PROMOTER.value(), 5000)).isEqualTo(1);
     }
@@ -179,7 +183,6 @@ class GmailSyncTest {
         when(module.google.exchange("code")).thenReturn(EmailFixtures.TOKENS);
         when(module.google.authorizationUrl(any())).thenAnswer(call -> call.getArgument(0));
         when(module.mailbox.profile(any())).thenReturn(new GmailMailboxPort.Profile("promo@example.com", 70L));
-        when(module.mailbox.changesSince(any(), eq(70L))).thenReturn(new GmailMailboxPort.Changes(List.of(), 70L));
         when(module.mailbox.watch(any())).thenReturn(Optional.of(Instant.now().plusSeconds(600_000)));
         CompleteGmailConnectionService complete = connection(states);
 
@@ -200,7 +203,6 @@ class GmailSyncTest {
         when(module.mailbox.profile(any())).thenReturn(new GmailMailboxPort.Profile("promo@example.com", 200L), new GmailMailboxPort.Profile("otra@example.com", 5L));
         when(module.mailbox.watch(any())).thenThrow(new GmailUnavailableException("500"));
         changes(100, 200, "m1");
-        when(module.mailbox.changesSince(any(), eq(5L))).thenReturn(new GmailMailboxPort.Changes(List.of(), 5L));
         GmailOAuthStates states = new GmailOAuthStates();
 
         connection(states).execute("code", states.issue(PROMOTER));
@@ -210,6 +212,7 @@ class GmailSyncTest {
         connection(states).execute("code", states.issue(PROMOTER));
         assertThat(account().getGmailAddress()).isEqualTo("otra@example.com");
         assertThat(account().getLastHistoryId()).isEqualTo(5);
+        assertThat(account().getLabel()).as("las etiquetas son de cada buzón").isNull();
     }
 
     @Test
@@ -228,6 +231,31 @@ class GmailSyncTest {
         assertThat(module.accounts.all).isEmpty();
     }
 
+    @Test
+    void sinEtiquetaNoSeLeeNingunCorreo() {
+        module.accounts.save(GmailAccount.connect(PROMOTER, "promo@example.com", EmailFixtures.TOKENS, 100L));
+        when(module.mailbox.profile(any())).thenReturn(new GmailMailboxPort.Profile("promo@example.com", 120L));
+
+        notifications.execute("promo@example.com", 120);
+
+        assertThat(new SyncRecentEmailsService(module.gmailAccounts, module.mailbox, module.importer).execute(PROMOTER.value(), 10)).isZero();
+        assertThat(account().getLastHistoryId()).as("lo de antes de elegirla no se trae después").isEqualTo(120);
+        verify(module.mailbox, never()).changesSince(any(), anyLong(), any());
+        verify(module.mailbox, never()).read(any(), any());
+    }
+
+    @Test
+    void soloSeEligeUnaEtiquetaQueExista() {
+        ChooseGmailLabelService choose = new ChooseGmailLabelService(new ListGmailLabelsService(module.gmailAccounts, module.mailbox), module.gmailAccounts);
+        assertThatThrownBy(() -> choose.execute(PROMOTER.value(), "Label_7")).isInstanceOf(GmailNotConnectedException.class);
+        module.accounts.save(GmailAccount.connect(PROMOTER, "promo@example.com", EmailFixtures.TOKENS, 100L));
+        when(module.mailbox.labels(any())).thenReturn(List.of(EmailFixtures.LABEL));
+
+        assertThatThrownBy(() -> choose.execute(PROMOTER.value(), "Label_9")).isInstanceOf(ValidationException.class);
+        assertThat(choose.execute(PROMOTER.value(), "Label_7").getLabel()).isEqualTo(EmailFixtures.LABEL);
+        assertThat(account().getLabel()).isEqualTo(EmailFixtures.LABEL);
+    }
+
     private CompleteGmailConnectionService connection(GmailOAuthStates states) {
         return new CompleteGmailConnectionService(states, module.google, module.mailbox, module.accounts,
                 new GmailWatches(module.gmailAccounts, module.mailbox), module.launcher, module.transaction);
@@ -242,7 +270,7 @@ class GmailSyncTest {
     }
 
     private void changes(long from, long to, String... messageIds) {
-        when(module.mailbox.changesSince(any(), eq(from))).thenReturn(new GmailMailboxPort.Changes(List.of(messageIds), to));
+        when(module.mailbox.changesSince(any(), eq(from), eq("Label_7"))).thenReturn(new GmailMailboxPort.Changes(List.of(messageIds), to));
         for (String id : messageIds) incoming(id);
     }
 

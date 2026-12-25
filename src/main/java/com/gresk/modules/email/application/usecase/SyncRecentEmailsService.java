@@ -8,6 +8,7 @@ import com.gresk.shared.domain.id.PromoterId;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
+import java.util.List;
 import java.util.UUID;
 
 @Service
@@ -23,7 +24,9 @@ class SyncRecentEmailsService implements SyncRecentEmailsUseCase {
     @Override
     public int execute(UUID promoterId, int max) {
         GmailAccount account = accounts.get(PromoterId.of(promoterId));
+        if (account.getLabel() == null) return 0;
         GmailTokens tokens = accounts.freshTokens(account);
-        return importer.importAll(account.getPromoterId(), tokens, mailbox.recentMessageIds(tokens, Math.clamp(max, 1, MAX))).read();
+        List<String> recent = mailbox.recentMessageIds(tokens, account.getLabel().id(), Math.clamp(max, 1, MAX));
+        return importer.importAll(account.getPromoterId(), tokens, recent).read();
     }
 }

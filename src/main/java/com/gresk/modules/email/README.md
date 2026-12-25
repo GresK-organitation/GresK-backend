@@ -7,7 +7,7 @@ ella las aprueba.
 
 Para la promotora:
 
-- Conectar y desconectar su Gmail, y ver si la conexión funciona.
+- Conectar y desconectar su Gmail, ver si la conexión funciona y elegir la etiqueta de los correos que se leen.
 - Ver su bandeja ya clasificada (rider, caché, horario, contrato, logística, liquidación, factura…) y cada conversación entera.
 - Vincular un correo a una producción o a un evento, o marcarlo como general. El resto de la conversación le sigue.
 - Revisar, corregir, aprobar o descartar los borradores que propone la IA, y contestar a mano con ficheros.
@@ -26,7 +26,7 @@ Para el resto de la plataforma: enviar correos desde el Gmail de la promotora o 
   estar en una producción.
 - **`EmailRiderVersion`** (agregado): una versión del rider de un evento. La que propone la IA no vale hasta que se confirma.
 - **`ThreadNegotiation`** (agregado): el resumen de una conversación.
-- **`GmailAccount`** (agregado): el buzón conectado, hasta dónde se ha leído y el último fallo.
+- **`GmailAccount`** (agregado): el buzón conectado, la etiqueta que se lee, hasta dónde y el último fallo.
 - `EmailEntityRecord`: un dato sacado de un correo.
 - Servicios sin Spring: `RuleBasedClassifier`, `AttachmentClassifier`, `AttachmentPolicy` y `DraftGenerationService`.
 
@@ -67,6 +67,7 @@ stateDiagram-v2
 |---|---|---|---|
 | `StartGmailConnectionUseCase`, `CompleteGmailConnectionUseCase` | Promotora | Conecta su Gmail | — |
 | `GetGmailAccountUseCase`, `DisconnectGmailUseCase` | Promotora | Estado de la conexión; la quita | — |
+| `ListGmailLabelsUseCase`, `ChooseGmailLabelUseCase` | Promotora | Sus etiquetas de Gmail; elige cuál se lee | — |
 | `SyncRecentEmailsUseCase` | Promotora | Lee ya los últimos mensajes | `EmailReceivedEvent`, `ThreadActivityEvent` |
 | `HandleGmailNotificationUseCase` | Gmail | Lee lo nuevo de un buzón | Los mismos |
 | `SyncMailboxesUseCase`, `RenewGmailWatchesUseCase` | Job | Lee todos los buzones; renueva los avisos | Los mismos; ninguno |
@@ -94,7 +95,9 @@ Todas las rutas son para el rol `PROMOTER`, salvo las dos públicas. Lo de otra 
 | GET | `/api/v1/email/gmail/connect` | Dirección de Google para dar permiso |
 | GET | `/api/v1/email/gmail/callback` | **Pública.** Vuelta de Google; siempre redirige a los ajustes |
 | DELETE | `/api/v1/email/gmail/disconnect` | Desconectar |
-| POST | `/api/v1/email/gmail/sync-now` | Leer ya los últimos mensajes |
+| GET | `/api/v1/email/gmail/labels` | Las etiquetas que ha creado en Gmail |
+| PUT | `/api/v1/email/gmail/label` | Elegir la de los correos que se leen |
+| POST | `/api/v1/email/gmail/sync-now` | Leer ya los últimos mensajes con la etiqueta |
 | POST | `/api/v1/email/gmail/webhook` | **Pública.** Avisos de Gmail, con el JWT de Google |
 | GET | `/api/v1/promoters/me/emails` | Bandeja, paginada |
 | GET | `/api/v1/promoters/me/emails/{emailId}` | Un correo |
@@ -151,9 +154,18 @@ Todas las rutas son para el rol `PROMOTER`, salvo las dos públicas. Lo de otra 
 Ninguna llamada va dentro de una transacción. Tiempos, reintentos y circuit breakers:
 [`external-clients.md`](../../../../../../../docs/engineering/external-clients.md).
 
+### Qué correos se leen
+
+Solo las conversaciones con la etiqueta de Gmail que elige la promotora. **Hasta que la elige no se lee ninguno.**
+
+- Entra un mensaje si lleva la etiqueta, si la lleva otro de su conversación (sus respuestas, por ejemplo) o cuando ella se la pone.
+- De los demás solo se miran sus etiquetas y las de su conversación: ni el remitente, ni el asunto ni el texto.
+- El permiso de Google es para todo el buzón, porque Google no ofrece uno por etiqueta. El límite lo pone este código (`GmailMailboxAdapter`).
+- Quitar la etiqueta o cambiarla no borra lo que ya se había leído.
+
 ### Qué se manda a Anthropic
 
-Se lee la bandeja entera, no solo lo que habla de conciertos. A Claude van los correos recibidos que llegan a la tercera capa y las conversaciones
+De lo que se ha leído, a Claude van los correos recibidos que llegan a la tercera capa y las conversaciones
 de dos mensajes o más, o de uno si está vinculado, con lo que ha contestado la promotora:
 
 - **Al clasificar:** el nombre del remitente y el dominio de su dirección, el asunto, los nombres de los ficheros y los primeros 4.000 caracteres.

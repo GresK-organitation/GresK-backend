@@ -70,6 +70,12 @@ public class GmailAccountEntity {
     @Column(name = "last_error", length = 30)
     private GmailSyncFailure lastError;
 
+    @Column(name = "label_id", length = 100)
+    private String labelId;
+
+    @Column(name = "label_name", length = 300)
+    private String labelName;
+
     @Column(name = "connected_at", nullable = false)
     private Instant connectedAt;
 
@@ -86,6 +92,8 @@ public class GmailAccountEntity {
         lastSyncedAt = changed.lastSyncedAt;
         syncingUntil = changed.syncingUntil;
         lastError = changed.lastError;
+        labelId = changed.labelId;
+        labelName = changed.labelName;
         connectedAt = changed.connectedAt;
     }
 }

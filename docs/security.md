@@ -179,7 +179,8 @@ cookie. Si lo que se quiere es echar a todo el mundo, hay que cerrar también la
 
 La usa el módulo [`email`](../src/main/java/com/gresk/modules/email/README.md) para clasificar correos, proponer respuestas y resumir negociaciones.
 
-**Qué sale hacia Anthropic.** Se lee la bandeja entera de la promotora, así que también puede ir un correo personal.
+**Qué sale hacia Anthropic.** Solo se leen las conversaciones con la etiqueta de Gmail que elige la promotora; sin etiqueta, ninguna. Lo personal
+queda fuera mientras no la lleve.
 
 | Para qué | Se manda | No se manda |
 |---|---|---|
