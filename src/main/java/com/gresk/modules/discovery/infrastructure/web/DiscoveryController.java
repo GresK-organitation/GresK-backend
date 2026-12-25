@@ -17,6 +17,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -45,11 +46,11 @@ public class DiscoveryController {
     @ApiResponse(responseCode = "400", description = "Algún filtro no es válido")
     public PageResponse<DiscoveryArtistSummaryResponse> search(
             @Parameter(description = "Parte del nombre o de una etiqueta de estilo") @RequestParam(required = false) String name,
-            @RequestParam(required = false) Set<SizeTier> sizeTiers,
+            @RequestParam(required = false) Set<@NotNull SizeTier> sizeTiers,
             @Parameter(description = "Ciudad del artista") @RequestParam(required = false) String city,
             @Parameter(description = "País del artista, según MusicBrainz") @RequestParam(required = false) String country,
-            @Parameter(example = "INDIE") @RequestParam(required = false) Set<MusicGenre> genres,
-            @RequestParam(required = false) Set<MusicGenre> excludeGenres,
+            @Parameter(example = "INDIE") @RequestParam(required = false) Set<@NotNull MusicGenre> genres,
+            @RequestParam(required = false) Set<@NotNull MusicGenre> excludeGenres,
             @Parameter(description = "Según cuándo toca") @RequestParam(required = false) LiveFilter liveFilter,
             @Parameter(description = "La ciudad del fan, para `IN_MY_CITY` y `onlyWithDemandInMyCity`")
             @RequestParam(required = false) String myCity,

@@ -100,7 +100,8 @@ class DiscoveryControllersTest {
 
     @ParameterizedTest
     @ValueSource(strings = {NEARBY + "?lat=91&lng=1", NEARBY + "?lat=1&lng=181", NEARBY + "?lat=1&lng=1&radiusMeters=199",
-            NEARBY + "?lat=1&lng=1&radiusMeters=10001", NEARBY + "?lat=1&lng=1&maxPriceEur=-1"})
+            NEARBY + "?lat=1&lng=1&radiusMeters=10001", NEARBY + "?lat=1&lng=1&maxPriceEur=-1",
+            NEARBY + "?lat=1&lng=1&genres=INDIE,", ARTISTS + "?genres=INDIE,", ARTISTS + "?sizeTiers=,"})
     void unValorFueraDeRango_400(String url) throws Exception {
         mvc.perform(get(url).with(fan(FAN))).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
         mvc.perform(get(BRING_THEM + "/heatmap?windowDays=0").with(fan(FAN))).andExpect(status().isBadRequest());

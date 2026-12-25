@@ -23,6 +23,7 @@ import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
@@ -127,7 +128,7 @@ public class AgendaController {
     public AgendaViewResponse view(
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
             @Parameter(description = "Incluido") @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
-            @Parameter(description = "Sin tipos, todo") @RequestParam(required = false) Set<AgendaItemType> types) {
+            @Parameter(description = "Sin tipos, todo") @RequestParam(required = false) Set<@NotNull AgendaItemType> types) {
         return mapper.toResponse(getView.execute(new AgendaViewQuery(security.currentUserId(), AgendaPeriod.ofDays(from, to), types)));
     }
 }

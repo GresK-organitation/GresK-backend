@@ -16,6 +16,7 @@ import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.PositiveOrZero;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -48,7 +49,7 @@ public class NearbyArtistsController {
             @Parameter(description = "Latitud", example = "41.3874") @RequestParam @DecimalMin("-90") @DecimalMax("90") double lat,
             @Parameter(description = "Longitud", example = "2.1686") @RequestParam @DecimalMin("-180") @DecimalMax("180") double lng,
             @RequestParam(defaultValue = "3000") @Min(200) @Max(10_000) int radiusMeters,
-            @Parameter(description = "Géneros del concierto", example = "INDIE") @RequestParam(required = false) Set<MusicGenre> genres,
+            @Parameter(description = "Géneros del concierto", example = "INDIE") @RequestParam(required = false) Set<@NotNull MusicGenre> genres,
             @RequestParam(required = false) @PositiveOrZero BigDecimal maxPriceEur,
             @RequestParam(defaultValue = "THIS_WEEK") NearbyDateRange dateRange) {
         Instant now = Instant.now();
