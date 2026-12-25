@@ -46,6 +46,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.MultipartException;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.Map;
@@ -88,6 +89,7 @@ class GlobalExceptionHandlerTest {
             "optimistic,     409, CONCURRENT_MODIFICATION",
             "integrity,      409, DATA_CONFLICT",
             "upload-size,    413, FILE_TOO_LARGE",
+            "multipart,      400, MALFORMED_REQUEST",
             "argument,       400, INVALID_ARGUMENT",
             "constraint,     400, VALIDATION_FAILED",
             "unexpected,     500, INTERNAL_ERROR"})
@@ -239,6 +241,7 @@ class GlobalExceptionHandlerTest {
         @GetMapping("/test/optimistic") void optimistic() { throw new OptimisticLockingFailureException("fila 3"); }
         @GetMapping("/test/integrity") void integrity() { throw new DataIntegrityViolationException("insert into users"); }
         @GetMapping("/test/upload-size") void uploadSize() { throw new MaxUploadSizeExceededException(1); }
+        @GetMapping("/test/multipart") void multipart() { throw new MultipartException("Failed to parse multipart servlet request"); }
         @GetMapping("/test/argument") void argument() { throw new IllegalArgumentException("No enum constant com.gresk.X"); }
         @GetMapping("/test/unexpected") void unexpected() { throw new IllegalStateException("secreto interno"); }
 
