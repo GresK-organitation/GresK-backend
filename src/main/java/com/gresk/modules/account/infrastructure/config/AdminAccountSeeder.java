@@ -14,6 +14,7 @@ import org.springframework.context.event.EventListener;
 import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 
 import java.util.Set;
 import java.util.UUID;
@@ -39,7 +40,7 @@ public class AdminAccountSeeder {
     @EventListener(ApplicationReadyEvent.class)
     @Transactional
     public void seed() {
-        if (adminEmail == null || adminPassword == null) {
+        if (!StringUtils.hasText(adminEmail) || !StringUtils.hasText(adminPassword)) {
             log.warn("[AdminSeeder] ADMIN_EMAIL or ADMIN_PASSWORD not set — skipping admin creation.");
             return;
         }
