@@ -33,8 +33,8 @@ public interface ArtistRepository {
 
     boolean existsByContactAndPromoterId(ArtistContact contact, PromoterId promoterId);
 
-    /** Si ese perfil de Spotify ya es de algún artista, sea de la promotora que sea. */
-    boolean existsOnSpotify(String spotifyArtistId);
+    /** Si esa promotora ya tiene un artista con ese perfil de Spotify. */
+    boolean existsOnSpotify(String spotifyArtistId, PromoterId promoterId);
 
     /** Artistas cuyo nombre contiene el texto, sin distinguir mayúsculas. */
     List<ArtistId> findIdsByName(String text, int limit);

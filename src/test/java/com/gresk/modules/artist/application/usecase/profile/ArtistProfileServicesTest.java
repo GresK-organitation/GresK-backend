@@ -1,6 +1,6 @@
 package com.gresk.modules.artist.application.usecase.profile;
 
-import com.gresk.modules.artist.application.command.profile.CreateArtistCommand;
+import com.gresk.modules.artist.application.command.profile.SaveArtistCommand;
 import com.gresk.modules.artist.application.dto.profile.ArtistWithSummary;
 import com.gresk.modules.artist.application.usecase.Artists;
 import com.gresk.modules.artist.application.usecase.InMemoryArtists;
@@ -23,8 +23,10 @@ import com.gresk.shared.domain.PageQuery;
 import com.gresk.shared.domain.PageResult;
 import com.gresk.shared.domain.exception.ValidationException;
 import com.gresk.shared.domain.id.ArtistId;
+import com.gresk.shared.domain.valueobject.AssetId;
 import com.gresk.support.FakeImageStorage;
 import org.junit.jupiter.api.Test;
+import org.springframework.transaction.support.TransactionOperations;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -47,11 +49,13 @@ class ArtistProfileServicesTest {
     private final InMemoryArtists artists = new InMemoryArtists();
     private final FakeImageStorage images = new FakeImageStorage();
     private final OwnedArtists owned = new OwnedArtists(artists);
-    private final CreateArtistService create = new CreateArtistService(artists, images);
+    private final CreateArtistService create = new CreateArtistService(artists, new ArtistSheets(artists, images));
+    private final UpdateArtistService edit = new UpdateArtistService(owned, artists, new ArtistSheets(artists, images),
+            TransactionOperations.withoutTransaction());
 
-    private static CreateArtistCommand command(UUID promoter, String contact, String spotifyId, FileUpload photo, String... genres) {
-        return new CreateArtistCommand(promoter, "Mourn", "Barcelona", List.of(genres), photo, "Bio", ArtistStatus.AVAILABLE, "2k", null,
-                null, contact, null, null, new CreateArtistCommand.SpotifyLink(spotifyId, "Mourn", null, null));
+    private static SaveArtistCommand command(UUID promoter, String contact, String spotifyId, FileUpload photo, String... genres) {
+        return new SaveArtistCommand(promoter, "Mourn", "Barcelona", List.of(genres), photo, "Bio", ArtistStatus.AVAILABLE, "2k", null,
+                null, contact, null, null, new SaveArtistCommand.SpotifyLink(spotifyId, "Mourn", null, null));
     }
 
     @Test
@@ -79,12 +83,12 @@ class ArtistProfileServicesTest {
 
         assertThatThrownBy(() -> create.execute(command(PROMOTER, " a@example.com ", null, PHOTO, "INDIE")))
                 .isInstanceOf(ArtistAlreadyExistsException.class).hasMessageNotContaining("a@example.com");
-        assertThatThrownBy(() -> create.execute(command(OTHER, "a@example.com", "sp1", PHOTO, "INDIE")))
+        assertThatThrownBy(() -> create.execute(command(PROMOTER, "b@example.com", "sp1", PHOTO, "INDIE")))
                 .isInstanceOf(SpotifyProfileAlreadyLinkedException.class);
         assertThatThrownBy(() -> create.execute(command(PROMOTER, "b@example.com", null, PHOTO, "NO_EXISTE")))
                 .isInstanceOf(ValidationException.class);
         assertThat(images.uploads()).isZero();
-        assertThat(create.execute(command(OTHER, "a@example.com", null, null, "INDIE"))).as("otra promotora sí puede tenerlo").isNotNull();
+        assertThat(create.execute(command(OTHER, "a@example.com", "sp1", null, "INDIE"))).as("otra promotora sí puede tenerlo").isNotNull();
     }
 
     @Test
@@ -95,10 +99,45 @@ class ArtistProfileServicesTest {
                 throw new IllegalStateException("base de datos caída");
             }
         };
-        assertThatThrownBy(() -> new CreateArtistService(broken, images).execute(command(PROMOTER, "a@example.com", null, PHOTO, "INDIE")))
+        assertThatThrownBy(() -> new CreateArtistService(broken, new ArtistSheets(broken, images)).execute(command(PROMOTER, "a@example.com", null, PHOTO, "INDIE")))
                 .hasMessage("base de datos caída");
         assertThat(images.uploads()).isEqualTo(1);
         assertThat(images.stored()).isEmpty();
+    }
+
+    @Test
+    void edicion_sustituyeLaFichaYConservaLaFotoSiNoHayOtra() {
+        Artist artist = create.execute(command(PROMOTER, "a@example.com", "sp1", PHOTO, "INDIE"));
+        AssetId photo = artist.getImageAssetId();
+        artist.countEvent();
+        UUID id = artist.getId().value();
+
+        Artist edited = edit.execute(id, new SaveArtistCommand(PROMOTER, "Mourn Duo", "Girona", List.of("PUNK"), null, "Otra bio",
+                ArtistStatus.CONFIRMED, "3k", "9k", Set.of("fiable"), "a@example.com", null, null,
+                new SaveArtistCommand.SpotifyLink("sp1", "Mourn", null, null)));
+
+        assertThat(edited.getName().value()).isEqualTo("Mourn Duo");
+        assertThat(edited.getGenres()).containsExactly(MusicGenre.PUNK);
+        assertThat(edited.getStatus()).isEqualTo(ArtistStatus.CONFIRMED);
+        assertThat(edited.getFee().value()).isEqualTo("3k");
+        assertThat(edited.getTags()).containsExactly("fiable");
+        assertThat(edited.getImageAssetId()).isEqualTo(photo);
+        assertThat(edited.getEventsPlayed()).isEqualTo(1);
+
+        assertThat(edit.execute(id, command(PROMOTER, "a@example.com", null, PHOTO, "PUNK")).getImageAssetId()).isNotEqualTo(photo);
+    }
+
+    @Test
+    void edicion_niRepiteContactoNiSpotifyNiTocaLoAjeno() {
+        create.execute(command(PROMOTER, "a@example.com", "sp1", null, "INDIE"));
+        UUID id = create.execute(command(PROMOTER, "b@example.com", "sp2", null, "INDIE")).getId().value();
+
+        assertThatThrownBy(() -> edit.execute(id, command(OTHER, "c@example.com", null, PHOTO, "INDIE"))).isInstanceOf(ArtistNotFoundException.class);
+        assertThatThrownBy(() -> edit.execute(id, command(PROMOTER, "b@example.com", "sp1", PHOTO, "INDIE")))
+                .isInstanceOf(SpotifyProfileAlreadyLinkedException.class);
+        assertThatThrownBy(() -> edit.execute(id, command(PROMOTER, "a@example.com", "sp1", PHOTO, "INDIE")))
+                .isInstanceOf(ArtistAlreadyExistsException.class);
+        assertThat(images.uploads()).isZero();
     }
 
     @Test

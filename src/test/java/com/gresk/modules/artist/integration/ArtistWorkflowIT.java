@@ -12,12 +12,14 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.test.web.servlet.result.MockMvcResultMatchers;
 
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
@@ -143,12 +145,36 @@ class ArtistWorkflowIT extends AbstractIntegrationTest {
     }
 
     @Test
-    @DisplayName("Un perfil de Spotify solo se puede vincular a un artista")
+    @DisplayName("Una promotora no puede tener dos artistas con el mismo perfil de Spotify; otra promotora sí puede vincularlo")
     void spotifyYaVinculado() throws Exception {
         String spotify = ", \"spotifyArtistId\": \"" + UUID.randomUUID().toString().substring(0, 22) + "\"";
         create("Primera " + UUID.randomUUID(), spotify);
         assertThat(expect(artistForm(sheet("Copia " + UUID.randomUUID(), spotify)), 409).get("code").asText())
                 .isEqualTo("SPOTIFY_PROFILE_ALREADY_LINKED");
+        mvc.perform(artistForm(sheet("Otra " + UUID.randomUUID(), spotify)).with(promoter(OTHER))).andExpect(MockMvcResultMatchers.status().isCreated());
+    }
+
+    @Test
+    @DisplayName("Editar la ficha cambia todos sus datos y, sin foto nueva, conserva la que tenía")
+    void editar() throws Exception {
+        JsonNode before = create("Antes " + UUID.randomUUID(), ", \"tags\": [\"uno\", \"dos\"]");
+        String url = ARTISTS + "/" + before.get("id").asText();
+        String contact = UUID.randomUUID() + "@example.com";
+        String data = """
+                {"name": "Después", "origin": "Madrid, ES", "genres": ["INDIE", "PUNK"], "bio": "Nueva", "status": "CONFIRMED",
+                 "fee": "900 €", "tags": ["dos", "tres"], "contact": "%s", "instagramUrl": "https://instagram.com/despues"}""".formatted(contact);
+
+        expect(multipart(HttpMethod.PUT, url).file(json("data", data)), 200);
+
+        JsonNode after = expect(get(url), 200);
+        assertThat(after.get("name").asText()).isEqualTo("Después");
+        assertThat(after.get("genres").toString()).contains("INDIE", "PUNK").doesNotContain("ROCK");
+        assertThat(after.get("tags").toString()).contains("dos", "tres").doesNotContain("uno");
+        assertThat(after.get("feeMin").asInt()).isEqualTo(900);
+        assertThat(after.get("contact").asText()).isEqualTo(contact);
+        assertThat(after.get("imageUrl")).isEqualTo(before.get("imageUrl"));
+        mvc.perform(multipart(HttpMethod.PUT, url).file(json("data", data)).with(promoter(OTHER))).andExpect(MockMvcResultMatchers.status().isNotFound());
+        assertThat(expect(multipart(HttpMethod.PUT, url).file(json("data", "{}")), 400).get("code").asText()).isNotBlank();
     }
 
     @Test

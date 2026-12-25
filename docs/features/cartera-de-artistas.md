@@ -39,6 +39,7 @@ Todos cuelgan de `/api/v1`.
 | `POST /artists` | Promotora | Dar de alta un artista |
 | `GET /artists/me` | Promotora | Ver mi cartera |
 | `GET /artists/{id}` | Promotora | Ver la ficha de un artista |
+| `PUT /artists/{id}` | Promotora | Editar la ficha de un artista |
 | `PATCH /artists/{id}/status` | Promotora | Cambiar el estado de un artista |
 | `DELETE /artists/{id}` | Promotora | Borrar un artista |
 | `GET /artists/spotify/search` | Promotora | Buscar un artista en Spotify |
@@ -59,7 +60,7 @@ Todos cuelgan de `/api/v1`.
 
 ## Reglas
 
-- **Cada promotora tiene su propia ficha** de un artista, aunque otra trabaje con el mismo grupo.
+- **Cada promotora tiene su propia ficha** de un artista, aunque otra trabaje con el mismo grupo, y las dos pueden vincularla a su perfil de Spotify.
 - **El EPK va por versiones** que no se sobrescriben. Un enlace da acceso a una versión y deja de valer al caducar, al llegar a su máximo de descargas o al retirarlo.
 - **Documentos:** uno por tipo y músico. Se avisa una vez por documento y fecha; el aviso nunca lleva el número.
 
@@ -68,7 +69,7 @@ Todos cuelgan de `/api/v1`.
 | Código | Estado | Cuándo |
 |---|---|---|
 | `ARTIST_ALREADY_EXISTS` | 409 | Ya hay un artista con ese contacto |
-| `SPOTIFY_PROFILE_ALREADY_LINKED` | 409 | Ese perfil de Spotify ya está vinculado |
+| `SPOTIFY_PROFILE_ALREADY_LINKED` | 409 | La promotora ya tiene otro artista con ese perfil de Spotify |
 | `EPK_ASSET_ARCHIVED` | 409 | El material está archivado |
 | `EPK_SHARE_LINK_EXPIRED` | 410 | El enlace ha caducado o ha agotado sus descargas |
 | `EPK_SHARE_LINK_REVOKED` | 410 | El enlace se ha retirado |
@@ -77,5 +78,4 @@ Todos cuelgan de `/api/v1`.
 
 ## Limitaciones conocidas
 
-- La ficha no se puede editar después del alta, salvo el estado y el perfil de Explora.
 - La audiencia por ciudad sale vacía: Bandsintown no la da.

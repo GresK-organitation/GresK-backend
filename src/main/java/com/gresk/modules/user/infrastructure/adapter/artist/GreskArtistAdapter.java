@@ -12,9 +12,11 @@ import org.springframework.stereotype.Component;
 
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 /** Une los artistas con sus conciertos de esta semana. Se guarda una hora: ni unos ni otros cambian por minutos. */
 @Component
@@ -34,6 +36,12 @@ public class GreskArtistAdapter implements GreskArtistPort {
         return found.stream()
                 .map(artist -> new GreskArtist(artist.spotifyId(), artist.name(), playing.contains(artist.id()),
                         artist.lastRelease(), artist.popularity(), artist.previousPopularity()))
-                .toList();
+                .collect(Collectors.toMap(GreskArtist::spotifyId, artist -> artist, GreskArtistAdapter::merge, LinkedHashMap::new)).values()
+                .stream().toList();
+    }
+
+    /** Varias promotoras pueden llevar al mismo artista: se recomienda una vez, y toca esta semana si toca con alguna. */
+    private static GreskArtist merge(GreskArtist first, GreskArtist other) {
+        return first.playingThisWeek() ? first : other;
     }
 }

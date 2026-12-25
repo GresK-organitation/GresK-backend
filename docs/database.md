@@ -28,12 +28,13 @@ Desde entonces:
 |---|---|
 | `V13__ticket_refunds.sql` | Entradas por devolver de un concierto cancelado |
 | `V14__artist_rating_verified_only.sql` | La nota de los artistas, recalculada solo con reseñas verificadas |
+| `V15__artist_spotify_per_promoter.sql` | El mismo perfil de Spotify, en la cartera de varias promotoras |
 
 Son 127 tablas. Cada una tiene su descripción en la propia base de datos: `\d+` en `psql`, o el panel de pgAdmin.
 
 ### Cómo cambiar el esquema
 
-1. Crea el fichero siguiente, `V<n>__descripcion.sql`. **El primero libre es V15.** Nunca edites uno ya subido: Flyway guarda la suma
+1. Crea el fichero siguiente, `V<n>__descripcion.sql`. **El primero libre es V16.** Nunca edites uno ya subido: Flyway guarda la suma
    de cada fichero y no arranca si cambia.
 2. Un fichero por cambio. Si hay que corregir datos para poder poner una restricción, van en el mismo, antes de ella.
 3. Escribe la migración para una base con datos: una columna obligatoria necesita un valor para las filas que ya existen.
