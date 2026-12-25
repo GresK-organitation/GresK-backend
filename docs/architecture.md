@@ -64,7 +64,7 @@ flowchart TB
     user(["<b>Fan, promotora o admin</b><br/>navegador"])
     subgraph gresk["GresK"]
         web["<b>Frontend</b><br/>Next.js 16, React 19<br/>landing, app de fans y CRM"]
-        api["<b>Backend</b><br/>Java 21, Spring Boot 3.4<br/>API REST, jobs y eventos"]
+        api["<b>Backend</b><br/>Java 21, Spring Boot 3.5<br/>API REST, jobs y eventos"]
         db[("<b>Base de datos</b><br/>PostgreSQL 15<br/>127 tablas, con Flyway")]
     end
     ext["<b>Servicios externos</b><br/>los de la tabla anterior"]

@@ -49,7 +49,7 @@ Los valores de ejemplo sirven para empezar. Flyway crea el esquema y carga unos 
 
 | | |
 |---|---|
-| Lenguaje y framework | Java 21, Spring Boot 3.4 (MVC, Security, Data JPA) |
+| Lenguaje y framework | Java 21, Spring Boot 3.5 (MVC, Security, Data JPA) |
 | Datos | PostgreSQL 15, Flyway |
 | Arquitectura | Monolito modular con Spring Modulith, hexagonal en cada módulo |
 | Integraciones | OpenFeign, Resilience4j, Spring AI (Claude y Ollama) |

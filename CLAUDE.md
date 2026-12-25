@@ -1,6 +1,6 @@
 # GresK Backend
 
-Spring Boot 3.4 (MVC + JPA), Java 21, PostgreSQL 15 y Flyway. Monolito modular con arquitectura hexagonal.
+Spring Boot 3.5 (MVC + JPA), Java 21, PostgreSQL 15 y Flyway. Monolito modular con arquitectura hexagonal.
 
 - Normas de código: `docs/engineering/conventions.md` (obligatorias para todo código nuevo).
 - Cuándo un módulo está terminado: `docs/engineering/module-checklist.md`.

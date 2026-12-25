@@ -25,7 +25,7 @@ con una dependencia sin declarar o con un ciclo, y mantiene al día los diagrama
 - Un job propio, `event-retry-incomplete`, vuelve a entregar cada hora los que tienen entre 10 minutos y dos días. Usa ShedLock, como los demás.
   No se usa la opción de Modulith de reenviar al arrancar: con varias instancias, cada arranque reenviaría lo que otra está procesando.
 
-Se usa Modulith 1.3, la que corresponde a Spring Boot 3.4. Al subir de versión de Boot hay que subir las dos a la vez.
+Se usa Modulith 1.4, la que corresponde a Spring Boot 3.5. Al subir de versión de Boot hay que subir las dos a la vez.
 
 ## Consecuencias
 
