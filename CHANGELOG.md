@@ -3,23 +3,9 @@
 Lo que se nota al usar o desplegar el backend. Formato de [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). El detalle técnico, con sus commits, está en
 [`refactor-plan.md`](docs/engineering/refactor-plan.md).
 
-## [Sin publicar]
+## [0.1.0-mvp] - 2026-12-25
 
-### Añadido
-
-- **Logs en JSON** en producción, con un `traceId` por petición y sin datos personales.
-- **Errores en Sentry,** apagado mientras no haya `SENTRY_DSN`.
-- **Métricas** en `/actuator/prometheus`: entradas vendidas y validadas, registros, correos, fallos de la IA y duración de las operaciones clave.
-- **Despliegue en Render** desde `main`, con etiqueta de versión, copia diaria de la base y scripts para copiar y restaurar.
-- **Demo de Barcelona** y un script que la deja como nueva antes de cada presentación.
-
-### Cambiado
-
-- `/actuator/health` ya no da 503 cuando falla un servicio de terceros: sale como `DEGRADED`.
-
-## [0.1.0-mvp] - 2026-12-24
-
-Primera versión con la que enseñar GresK. No añade negocio nuevo: ordena, corrige y documenta lo que había, en 21 fases.
+Primera versión con la que enseñar GresK. No añade negocio nuevo: ordena, corrige y documenta lo que había, en 23 fases.
 
 ### Añadido
 
@@ -31,6 +17,12 @@ Primera versión con la que enseñar GresK. No añade negocio nuevo: ordena, cor
 - **Cobertura mínima, reglas de arquitectura e integración continua** que impiden subir algo roto.
 - **Swagger por áreas** (público, fan, promotora y admin) con ejemplos.
 - **Documentación** de arquitectura, módulos, funcionalidades, tests y despliegue.
+- **Logs en JSON** en producción, con un `traceId` por petición y sin datos personales.
+- **Errores en Sentry,** apagado mientras no haya `SENTRY_DSN`.
+- **Métricas** en `/actuator/prometheus`: entradas vendidas y validadas, registros, correos, fallos de la IA y duración de las operaciones clave.
+- **Despliegue en Render** desde `main`, con etiqueta de versión, copia diaria de la base y scripts para copiar y restaurar.
+- **Demo de Barcelona** y un script que la deja como nueva antes de cada presentación.
+- **Consultar si la cuenta propia es privada** (`GET /users/me/privacy`) y **nombre y dirección de una sala** para cualquier cuenta (`GET /venues/{id}/summary`).
 
 ### Cambiado
 
@@ -40,6 +32,8 @@ Primera versión con la que enseñar GresK. No añade negocio nuevo: ordena, cor
 - Las 123 migraciones pasan a 12. Los datos de ejemplo solo se cargan en local.
 - Los 29 módulos tienen la misma estructura, sin ciclos, y solo se usan por su `api`.
 - Los borradores de contrato, rider y evento solo los ve su promotora.
+- `/actuator/health` ya no da 503 cuando falla un servicio de terceros: sale como `DEGRADED`.
+- Spring Boot 3.5.16 y librerías con los últimos parches de seguridad. Lo que no tiene parche está explicado en [`security.md`](docs/security.md#dependencias).
 
 ### Corregido
 
@@ -48,6 +42,9 @@ Primera versión con la que enseñar GresK. No añade negocio nuevo: ordena, cor
 - **Pagos a artistas:** los dos últimos plazos a la vez podían dejar una liquidación sin marcar como pagada.
 - **Facturas:** dos a la vez podían llevar el mismo número, y el aviso de desviación comparaba importes con y sin IVA.
 - **Avisos de calendario** sin el secreto correcto: se ignoraban en silencio y ahora se rechazan.
+- **Perfil:** el inicio no devolvía la ciudad ni la descripción, y al editar el perfil se borraban.
+- **Ficheros:** una subida mal formada respondía 500; ahora, 400.
+- **Portada por defecto:** apuntaba a una imagen que no existía.
 
 ### Quitado
 
@@ -66,5 +63,4 @@ Primera versión con la que enseñar GresK. No añade negocio nuevo: ordena, cor
 - Las bases anteriores al 2026-12-24 hay que crearlas de nuevo o trasladarlas: [`database.md`](docs/database.md#bases-creadas-antes-de-la-consolidación).
 - Dominios, variables y orden de publicación: [`deployment.md`](docs/deployment.md).
 
-[Sin publicar]: https://github.com/GresK-organitation/GresK-backend/commits/dev
-[0.1.0-mvp]: https://github.com/GresK-organitation/GresK-backend/tree/dev
+[0.1.0-mvp]: https://github.com/GresK-organitation/GresK-backend/releases/tag/v0.1.0-mvp
