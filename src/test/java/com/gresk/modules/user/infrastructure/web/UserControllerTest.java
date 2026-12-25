@@ -53,10 +53,12 @@ class UserControllerTest {
         EventRecommendation free = new EventRecommendation(UUID.randomUUID(), "Gratis", "Sala",
                 Instant.parse("2026-07-01T19:00:00Z"), "img", null, null);
         when(getDashboard.execute(USER)).thenReturn(
-                new UserDashboard(USER, "Laura", UserTier.FREE, 10, "avatar", Set.of(), List.of(event, free), List.of()));
+                new UserDashboard(USER, "Laura", "Siempre en primera fila", "Barcelona", UserTier.FREE, 10, "avatar", Set.of(), List.of(event, free), List.of()));
 
         mvc.perform(get("/api/v1/users/me/dashboard").with(fan(USER)))
                 .andExpect(status().isOk())
+                .andExpect(jsonPath("$.city").value("Barcelona"))
+                .andExpect(jsonPath("$.description").value("Siempre en primera fila"))
                 .andExpect(jsonPath("$.events[0].date").value("2027-01-01"))
                 .andExpect(jsonPath("$.events[0].time").value("00:30"))
                 .andExpect(jsonPath("$.events[0].price").value("18.5"))

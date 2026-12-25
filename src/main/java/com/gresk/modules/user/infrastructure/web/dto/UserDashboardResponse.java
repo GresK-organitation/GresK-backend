@@ -15,7 +15,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
-public record UserDashboardResponse(UUID userId, String name, UserTier tier, int points, String avatarUrl,
+public record UserDashboardResponse(UUID userId, String name, String description, String city, UserTier tier, int points, String avatarUrl,
                                     Set<MusicGenre> musicGenres, List<Event> events, List<Music> music) {
 
     /** La hora de un concierto es la de la sala, no la del servidor. */
@@ -49,7 +49,8 @@ public record UserDashboardResponse(UUID userId, String name, UserTier tier, int
     }
 
     public static UserDashboardResponse from(UserDashboard dashboard) {
-        return new UserDashboardResponse(dashboard.userId(), dashboard.name(), dashboard.tier(), dashboard.points(),
+        return new UserDashboardResponse(dashboard.userId(), dashboard.name(), dashboard.description(), dashboard.city(),
+                dashboard.tier(), dashboard.points(),
                 dashboard.avatarUrl(), dashboard.genres(),
                 dashboard.events().stream().map(Event::from).toList(),
                 dashboard.music().stream().map(Music::from).toList());

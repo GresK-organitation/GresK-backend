@@ -36,7 +36,8 @@ public class GetUserDashboardService implements GetUserDashboardUseCase {
         List<MusicRecommendation> tracks = music.recommend(userId, user.getMusicGenres(), user.getCity().value()).stream()
                 .map(track -> track.withDefaultImage(defaultImage)).toList();
 
-        return new UserDashboard(userId, user.getName().value(), user.getTier(), user.getLoyaltyPoints(),
+        return new UserDashboard(userId, user.getName().value(), user.getDescription().value(), user.getCity().value(),
+                user.getTier(), user.getLoyaltyPoints(),
                 images.resolveOrDefault(user.getAvatarAssetId()), user.getMusicGenres(),
                 events.findTopEvents(user.getCity(), user.getMusicGenres()), tracks);
     }
