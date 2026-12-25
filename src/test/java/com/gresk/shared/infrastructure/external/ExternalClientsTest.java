@@ -59,7 +59,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE, classes = ExternalClientsTest.Clients.class,
         properties = {
-                "SPOTIFY_READ_TIMEOUT_MS=400", "BANDSINTOWN_READ_TIMEOUT_MS=400", "MUSICBRAINZ_READ_TIMEOUT_MS=400",
+                "BANDSINTOWN_READ_TIMEOUT_MS=400",
                 "SPOTIFY_CLIENT_ID=id", "SPOTIFY_CLIENT_SECRET=secret", "BANDSINTOWN_APP_ID=app",
                 "resilience4j.retry.configs.external.wait-duration=10ms",
                 "resilience4j.retry.instances.musicbrainz.wait-duration=10ms",
