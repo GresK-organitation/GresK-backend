@@ -13,7 +13,7 @@ public record AttendedEventResponse(
         String coverImageUrl,
         String genre,
         LocalDate date,
-        @Schema(description = "Está por valorar: las notas van a cero y no hay reseña") boolean pending,
+        @Schema(description = "Se puede valorar: entró y no lo ha hecho. Sin reseña las notas van a cero") boolean pending,
         UUID reviewId,
         int overallRating,
         int artistRating,

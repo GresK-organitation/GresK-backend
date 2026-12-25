@@ -31,13 +31,13 @@ public class TrendsQueryAdapter implements TrendsQueryPort {
 
     private final JdbcClient jdbc;
 
-    /** Una reseña es de la noche, no de una actuación: cuenta para todos los artistas del cartel. */
+    /** Una reseña es de la noche, no de una actuación: cuenta para todos los artistas del cartel. Solo las de quien entró. */
     @Override
     public List<RatedArtist> findTopRatedArtists(int minReviews, int limit) {
         return jdbc.sql("""
                         SELECT a.id AS artist_id, a.name AS artist_name, AVG(r.overall_rating) AS avg_rating, COUNT(*) AS review_count
                         FROM reviews r JOIN event_artists ea ON ea.event_id = r.event_id JOIN artists a ON a.id = ea.artist_id
-                        WHERE r.status = 'PUBLISHED' AND\s""" + VISIBLE_ARTIST + """
+                        WHERE r.status = 'PUBLISHED' AND r.attendance_verification = 'TICKET_VERIFIED' AND\s""" + VISIBLE_ARTIST + """
 
                         GROUP BY a.id, a.name HAVING COUNT(*) >= :minReviews
                         ORDER BY avg_rating DESC, review_count DESC, a.name, a.id LIMIT :limit""")

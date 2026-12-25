@@ -7,7 +7,7 @@ import com.gresk.modules.review.application.dto.ReviewDetails;
 import com.gresk.modules.review.application.port.in.SubmitReviewUseCase;
 import com.gresk.modules.review.domain.exception.ReviewAlreadyExistsException;
 import com.gresk.modules.review.domain.exception.ReviewableTicketNotFoundException;
-import com.gresk.modules.review.domain.model.AttendanceVerification;
+import com.gresk.modules.review.domain.exception.TicketNotScannedException;
 import com.gresk.modules.review.domain.model.Review;
 import com.gresk.modules.review.domain.port.out.ReviewRepository;
 import com.gresk.modules.ticket.api.TicketApi;
@@ -42,16 +42,14 @@ public class SubmitReviewService implements SubmitReviewUseCase {
         TicketId ticketId = new TicketId(ticket.id());
         if (reviews.existsByTicketId(ticketId)) throw new ReviewAlreadyExistsException();
 
-        // Una entrada sin escanear deja opinar, pero no cuenta en las medias: frena las campañas contra un evento.
-        AttendanceVerification verification = ticket.used() ? AttendanceVerification.TICKET_VERIFIED : AttendanceVerification.UNVERIFIED;
+        // Quien no entró no valora: frena las campañas contra un evento.
+        if (!ticket.used()) throw new TicketNotScannedException();
         EventId eventId = new EventId(ticket.eventId());
-        Review review = reviews.save(Review.create(UserId.of(ticket.userId()), eventId, ticketId, verification, command.sheet().toContent()));
+        Review review = reviews.save(Review.create(UserId.of(ticket.userId()), eventId, ticketId, command.sheet().toContent()));
 
         users.addPoints(ticket.userId(), review.getPointsAwarded());
-        if (review.isVerified()) {
-            eventRatings.addRating(ticket.eventId(), ReviewScores.of(review));
-            artistRatings.recalculateFor(eventId);
-        }
+        eventRatings.addRating(ticket.eventId(), ReviewScores.of(review));
+        artistRatings.recalculateFor(eventId);
         eventPublisher.publishEvent(new ReviewSubmittedEvent(ticket.userId()));
         return details.of(review, command.userId());
     }
