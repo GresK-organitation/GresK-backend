@@ -40,6 +40,7 @@ class SocialServicesTest {
     private final GetFollowStatsService stats = new GetFollowStatsService(social, social);
     private final SearchUsersService search = new SearchUsersService(users, social, social, social);
     private final SetAccountPrivacyService privacy = new SetAccountPrivacyService(social);
+    private final GetAccountPrivacyService myPrivacy = new GetAccountPrivacyService(social);
     private final SocialApiService api = new SocialApiService(social, visibility);
 
     private final UUID ana = users.add("Ana");
@@ -61,6 +62,14 @@ class SocialServicesTest {
         assertThatThrownBy(() -> requestFollow.execute(ana, ana)).isInstanceOf(CannotFollowSelfException.class);
         assertThatThrownBy(() -> requestFollow.execute(ana, UUID.randomUUID())).isInstanceOf(UserNotFoundException.class);
         assertThat(published).isEmpty();
+    }
+
+    @Test
+    void laCuentaEsPublicaMientrasNoSeDigaLoContrario() {
+        assertThat(myPrivacy.isPrivate(berta)).isFalse();
+        privacy.execute(berta, true);
+        assertThat(myPrivacy.isPrivate(berta)).isTrue();
+        assertThat(myPrivacy.isPrivate(ana)).isFalse();
     }
 
     @Test

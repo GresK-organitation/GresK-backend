@@ -5,6 +5,7 @@ import com.gresk.modules.social.application.dto.FollowRequestDetails;
 import com.gresk.modules.social.application.dto.FollowStats;
 import com.gresk.modules.social.application.dto.FoundUser;
 import com.gresk.modules.social.application.port.in.AcceptFollowRequestUseCase;
+import com.gresk.modules.social.application.port.in.GetAccountPrivacyUseCase;
 import com.gresk.modules.social.application.port.in.GetFollowStatsUseCase;
 import com.gresk.modules.social.application.port.in.ListFollowRequestsUseCase;
 import com.gresk.modules.social.application.port.in.ListFollowersUseCase;
@@ -66,6 +67,7 @@ class SocialControllerTest {
     @MockitoBean private ListFollowersUseCase listFollowers;
     @MockitoBean private ListFollowingUseCase listFollowing;
     @MockitoBean private GetFollowStatsUseCase getStats;
+    @MockitoBean private GetAccountPrivacyUseCase getPrivacy;
     @MockitoBean private SetAccountPrivacyUseCase setPrivacy;
     @MockitoBean private ImageUrlResolverPort images;
 
@@ -146,6 +148,14 @@ class SocialControllerTest {
         verify(acceptRequest).accept(ME, LAURA.id());
         mvc.perform(post(USERS + LAURA.id() + "/follow-requests/reject").with(fan(ME))).andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("FOLLOW_REQUEST_NOT_FOUND"));
+    }
+
+    @Test
+    void privacidad_seVeLaMia() throws Exception {
+        when(getPrivacy.isPrivate(ME)).thenReturn(true);
+        mvc.perform(get(USERS + "me/privacy").with(fan(ME)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.isPrivate").value(true));
+        mvc.perform(get(USERS + "me/privacy")).andExpect(status().isUnauthorized());
     }
 
     @Test

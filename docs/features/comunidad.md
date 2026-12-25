@@ -49,6 +49,7 @@ Todos cuelgan de `/api/v1`.
 | `GET /users/me/follow-requests` | Con sesión | Solicitudes que esperan mi respuesta |
 | `POST /users/{requesterId}/follow-requests/accept` | Con sesión | Aceptar una solicitud |
 | `POST /users/{requesterId}/follow-requests/reject` | Con sesión | Rechazar una solicitud |
+| `GET /users/me/privacy` | Con sesión | Ver si mi cuenta es privada |
 | `PUT /users/me/privacy` | Con sesión | Hacer privada o pública mi cuenta |
 | `POST /journal/entries` | Con sesión | Escribir una entrada |
 | `POST /journal/entries/bulk` | Con sesión | Importar conciertos antiguos |

@@ -53,7 +53,9 @@ class SocialGraphIT extends CommunityIntegrationTest {
     @Test
     @DisplayName("Seguir una cuenta privada deja una solicitud, que se acepta, se rechaza o se retira")
     void cuentaPrivada() throws Exception {
+        assertThat(expect(get(USERS + "me/privacy").with(fan(berta)), 200).get("isPrivate").asBoolean()).isFalse();
         privacy(berta, true);
+        assertThat(expect(get(USERS + "me/privacy").with(fan(berta)), 200).get("isPrivate").asBoolean()).isTrue();
         assertThat(follow(ana, berta)).isEqualTo("REQUEST_PENDING");
         assertThat(follow(ana, berta)).isEqualTo("ALREADY_PENDING");
         assertThat(stats(ana, berta).get("viewerHasPendingRequest").asBoolean()).isTrue();

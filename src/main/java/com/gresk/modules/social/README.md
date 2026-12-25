@@ -47,6 +47,7 @@ La regla está en un solo sitio: `AccountVisibility`.
 | `ListFollowersUseCase`, `ListFollowingUseCase` | Fan | Listas de una persona | — |
 | `GetFollowStatsUseCase` | Fan | Contadores y relación con esa persona | — |
 | `SearchUsersUseCase` | Fan | Buscador | — |
+| `GetAccountPrivacyUseCase` | Fan | Dice si su cuenta es privada | — |
 | `SetAccountPrivacyUseCase` | Fan | Hace privada o pública su cuenta | — |
 
 ## API REST
@@ -59,7 +60,7 @@ La regla está en un solo sitio: `AccountVisibility`.
 | GET | `/api/v1/users/{id}/follow-stats` | Con sesión | Contadores |
 | GET | `/api/v1/users/me/follow-requests` | Con sesión | Solicitudes pendientes, paginadas |
 | POST | `/api/v1/users/{id}/follow-requests/accept`, `/reject` | Con sesión | Contestar |
-| PUT | `/api/v1/users/me/privacy` | Con sesión | Cuenta privada o pública |
+| GET, PUT | `/api/v1/users/me/privacy` | Con sesión | Cuenta privada o pública |
 
 ## Integración con otros módulos
 

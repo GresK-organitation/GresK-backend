@@ -1,6 +1,7 @@
 package com.gresk.modules.social.infrastructure.web;
 
 import com.gresk.modules.social.application.port.in.AcceptFollowRequestUseCase;
+import com.gresk.modules.social.application.port.in.GetAccountPrivacyUseCase;
 import com.gresk.modules.social.application.port.in.GetFollowStatsUseCase;
 import com.gresk.modules.social.application.port.in.ListFollowRequestsUseCase;
 import com.gresk.modules.social.application.port.in.ListFollowersUseCase;
@@ -10,6 +11,7 @@ import com.gresk.modules.social.application.port.in.RequestFollowUseCase;
 import com.gresk.modules.social.application.port.in.SearchUsersUseCase;
 import com.gresk.modules.social.application.port.in.SetAccountPrivacyUseCase;
 import com.gresk.modules.social.application.port.in.UnfollowUserUseCase;
+import com.gresk.modules.social.infrastructure.web.dto.AccountPrivacyResponse;
 import com.gresk.modules.social.infrastructure.web.dto.FollowRequestResponse;
 import com.gresk.modules.social.infrastructure.web.dto.FollowResponse;
 import com.gresk.modules.social.infrastructure.web.dto.FollowStatsResponse;
@@ -58,6 +60,7 @@ public class SocialController {
     private final ListFollowersUseCase listFollowers;
     private final ListFollowingUseCase listFollowing;
     private final GetFollowStatsUseCase getStats;
+    private final GetAccountPrivacyUseCase getPrivacy;
     private final SetAccountPrivacyUseCase setPrivacy;
     private final SocialWebMapper mapper;
     private final SecurityContextService security;
@@ -135,6 +138,13 @@ public class SocialController {
     @ApiResponse(responseCode = "404", description = "No hay ninguna pendiente de esa persona")
     public void reject(@PathVariable UUID requesterId) {
         rejectRequest.reject(security.currentUserId(), requesterId);
+    }
+
+    @GetMapping("/me/privacy")
+    @Operation(summary = "Ver si mi cuenta es privada")
+    @ApiResponse(responseCode = "200", description = "Privada o pública")
+    public AccountPrivacyResponse privacy() {
+        return new AccountPrivacyResponse(getPrivacy.isPrivate(security.currentUserId()));
     }
 
     @PutMapping("/me/privacy")
