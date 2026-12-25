@@ -1,0 +1,19 @@
+@startuml
+set separator none
+title artist
+
+top to bottom direction
+
+!include <C4/C4>
+!include <C4/C4_Context>
+!include <C4/C4_Component>
+
+Container_Boundary("GresK.GresK_boundary", "GresK", $tags="") {
+  Component(GresK.GresK.artist, "artist", $techn="Module", $descr="", $tags="", $link="")
+  Component(GresK.GresK.promoter, "promoter", $techn="Module", $descr="", $tags="", $link="")
+}
+
+Rel(GresK.GresK.artist, GresK.GresK.promoter, "uses", $techn="", $tags="", $link="")
+
+SHOW_LEGEND(true)
+@enduml

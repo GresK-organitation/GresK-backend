@@ -1,0 +1,22 @@
+@startuml
+set separator none
+title agenda
+
+top to bottom direction
+
+!include <C4/C4>
+!include <C4/C4_Context>
+!include <C4/C4_Component>
+
+Container_Boundary("GresK.GresK_boundary", "GresK", $tags="") {
+  Component(GresK.GresK.agenda, "agenda", $techn="Module", $descr="", $tags="", $link="")
+  Component(GresK.GresK.event, "event", $techn="Module", $descr="", $tags="", $link="")
+  Component(GresK.GresK.promoter, "promoter", $techn="Module", $descr="", $tags="", $link="")
+}
+
+Rel(GresK.GresK.agenda, GresK.GresK.event, "uses", $techn="", $tags="", $link="")
+Rel(GresK.GresK.agenda, GresK.GresK.promoter, "uses", $techn="", $tags="", $link="")
+Rel(GresK.GresK.event, GresK.GresK.promoter, "uses", $techn="", $tags="", $link="")
+
+SHOW_LEGEND(true)
+@enduml

@@ -3,6 +3,7 @@ target/
 
 # Variables de entorno — contienen credenciales, nunca al repositorio
 .env
+.env.demo
 .mvn/wrapper/maven-wrapper.jar
 !**/src/main/**/target/
 !**/src/test/**/target/
@@ -34,3 +35,11 @@ build/
 
 ### VS Code ###
 .vscode/
+
+### Herramientas y sistema ###
+.claude/
+.DS_Store
+*.log
+
+### Datos locales ###
+/data/

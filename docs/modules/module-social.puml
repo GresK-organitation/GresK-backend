@@ -1,0 +1,19 @@
+@startuml
+set separator none
+title social
+
+top to bottom direction
+
+!include <C4/C4>
+!include <C4/C4_Context>
+!include <C4/C4_Component>
+
+Container_Boundary("GresK.GresK_boundary", "GresK", $tags="") {
+  Component(GresK.GresK.social, "social", $techn="Module", $descr="", $tags="", $link="")
+  Component(GresK.GresK.user, "user", $techn="Module", $descr="", $tags="", $link="")
+}
+
+Rel(GresK.GresK.social, GresK.GresK.user, "uses", $techn="", $tags="", $link="")
+
+SHOW_LEGEND(true)
+@enduml
