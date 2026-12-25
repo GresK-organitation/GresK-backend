@@ -1,6 +1,7 @@
 package com.gresk.shared.infrastructure.spotify;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.stereotype.Component;
 
 import java.nio.charset.StandardCharsets;
@@ -15,13 +16,14 @@ import java.util.Map;
  */
 @Component
 @RequiredArgsConstructor
+@EnableConfigurationProperties(SpotifyProperties.class)
 public class SpotifyTokenService {
 
     private static final int      DEFAULT_LIFETIME_SECONDS = 3600;
     private static final Duration RENEWAL_MARGIN           = Duration.ofMinutes(1);
 
     private final SpotifyAuthClient authClient;
-    private final SpotifyConfig     config;
+    private final SpotifyProperties properties;
 
     private Token current;
 
@@ -41,7 +43,7 @@ public class SpotifyTokenService {
     }
 
     private Token requestToken() {
-        String credentials = config.getClientId() + ":" + config.getClientSecret();
+        String credentials = properties.clientId() + ":" + properties.clientSecret();
         String basicAuth = "Basic " + Base64.getEncoder()
                 .encodeToString(credentials.getBytes(StandardCharsets.UTF_8));
 

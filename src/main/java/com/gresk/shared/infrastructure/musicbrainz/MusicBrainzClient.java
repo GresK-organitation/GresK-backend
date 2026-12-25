@@ -4,6 +4,7 @@ import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
 import io.github.resilience4j.ratelimiter.annotation.RateLimiter;
 import io.github.resilience4j.retry.annotation.Retry;
 import lombok.RequiredArgsConstructor;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.stereotype.Component;
 
 /**
@@ -13,15 +14,16 @@ import org.springframework.stereotype.Component;
  */
 @Component
 @RequiredArgsConstructor
+@EnableConfigurationProperties(MusicBrainzProperties.class)
 public class MusicBrainzClient {
 
     private final MusicBrainzApiClient api;
-    private final MusicBrainzConfig    config;
+    private final MusicBrainzProperties properties;
 
     @RateLimiter(name = "musicbrainz")
     @CircuitBreaker(name = "musicbrainz")
     @Retry(name = "musicbrainz")
     public MusicBrainzDto.ArtistSearchResponse searchArtists(String artistName, int limit) {
-        return api.searchArtists(config.getUserAgent(), "artist:" + artistName, "json", limit);
+        return api.searchArtists(properties.userAgent(), "artist:" + artistName, "json", limit);
     }
 }

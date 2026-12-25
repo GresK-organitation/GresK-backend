@@ -10,11 +10,9 @@ import com.gresk.shared.infrastructure.bandsintown.BandsintownConfig;
 import com.gresk.shared.infrastructure.config.CacheConfig;
 import com.gresk.shared.infrastructure.musicbrainz.MusicBrainzApiClient;
 import com.gresk.shared.infrastructure.musicbrainz.MusicBrainzClient;
-import com.gresk.shared.infrastructure.musicbrainz.MusicBrainzConfig;
 import com.gresk.shared.infrastructure.spotify.SpotifyApiClient;
 import com.gresk.shared.infrastructure.spotify.SpotifyAuthClient;
 import com.gresk.shared.infrastructure.spotify.SpotifyClient;
-import com.gresk.shared.infrastructure.spotify.SpotifyConfig;
 import com.gresk.shared.infrastructure.spotify.SpotifyTokenService;
 import feign.FeignException;
 import feign.RetryableException;
@@ -74,9 +72,8 @@ class ExternalClientsTest {
     @ImportAutoConfiguration({FeignAutoConfiguration.class, HttpMessageConvertersAutoConfiguration.class,
             JacksonAutoConfiguration.class, AopAutoConfiguration.class, CircuitBreakerAutoConfiguration.class,
             RetryAutoConfiguration.class, RateLimiterAutoConfiguration.class})
-    @Import({CacheConfig.class, TrendsConfig.class, SpotifyConfig.class, SpotifyTokenService.class,
-            SpotifyClient.class, BandsintownConfig.class, BandsintownClient.class, MusicBrainzConfig.class,
-            MusicBrainzClient.class})
+    @Import({CacheConfig.class, TrendsConfig.class, SpotifyTokenService.class,
+            SpotifyClient.class, BandsintownConfig.class, BandsintownClient.class, MusicBrainzClient.class})
     static class Clients {}
 
     private static final WireMockServer API = new WireMockServer(options().dynamicPort());
