@@ -31,6 +31,7 @@ Las decisiones de producto que quedaban abiertas. Todas, con su estado, en el [p
 ### Corregido
 
 - **PDF del libro de gira:** los viajes llevan su hora y ya no salen códigos en inglés.
+- **Carta del ADN musical:** la cabecera ya no pisa el nombre de la primera dimensión. Las cartas ya creadas conservan su imagen hasta que cambie el ADN.
 
 ## [0.1.0-mvp] - 2026-12-25
 

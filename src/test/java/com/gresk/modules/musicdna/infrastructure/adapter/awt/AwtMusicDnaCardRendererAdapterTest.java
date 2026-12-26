@@ -23,4 +23,14 @@ class AwtMusicDnaCardRendererAdapterTest {
         assertThat(image.getHeight()).isEqualTo(1350);
         assertThat(png).isNotEqualTo(renderer.renderPng(MusicDnaFixtures.dna(fan, 0)));
     }
+
+    @Test
+    void laCabeceraNoPisaElNombreDeLaPrimeraDimension() throws Exception {
+        byte[] png = new AwtMusicDnaCardRendererAdapter().renderPng(MusicDnaFixtures.dna(UserId.of(UUID.randomUUID()), 4));
+        BufferedImage image = ImageIO.read(new ByteArrayInputStream(png));
+        int gapTop = 170;
+        int gapHeight = 35;
+        int[] gap = image.getRGB(0, gapTop, image.getWidth(), gapHeight, null, 0, image.getWidth());
+        assertThat(gap).containsOnly(image.getRGB(0, 0));
+    }
 }

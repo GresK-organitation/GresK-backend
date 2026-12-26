@@ -26,8 +26,8 @@ public class AwtMusicDnaCardRendererAdapter implements MusicDnaCardRendererPort 
     private static final int WIDTH = 1080;
     private static final int HEIGHT = 1350;
     private static final int CENTER_X = WIDTH / 2;
-    private static final int CENTER_Y = 620;
-    private static final int RADIUS = 380;
+    private static final int CENTER_Y = 680;
+    private static final int RADIUS = 350;
 
     private static final Color BACKGROUND = new Color(0x12, 0x12, 0x16);
     private static final Color GRID = new Color(0x3A, 0x3A, 0x45);
@@ -65,10 +65,10 @@ public class AwtMusicDnaCardRendererAdapter implements MusicDnaCardRendererPort 
     private void drawHeader(Graphics2D g) {
         g.setColor(TEXT);
         g.setFont(new Font("SansSerif", Font.BOLD, 56));
-        drawCentered(g, "MI ADN MUSICAL", CENTER_X, 130);
+        drawCentered(g, "MI ADN MUSICAL", CENTER_X, 110);
         g.setFont(new Font("SansSerif", Font.PLAIN, 28));
         g.setColor(GRID);
-        drawCentered(g, "GresK", CENTER_X, 175);
+        drawCentered(g, "GresK", CENTER_X, 155);
     }
 
     private void drawGrid(Graphics2D g, int axisCount) {
