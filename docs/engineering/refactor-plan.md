@@ -1630,7 +1630,6 @@ Commits principales:
 
 ### Pendientes que deja la fase
 
-- **El PDF del libro de gira** no lleva la hora de los viajes y enseña algunos códigos en inglés. Ya era así.
 - **El libro solo trae los días con concierto:** la vuelta de una gira en un día libre no sale.
 - No se puede borrar una gira ni un hotel, ni volver a dar de alta a alguien del equipo.
 - El CSV para el hotel lleva las cabeceras en inglés.

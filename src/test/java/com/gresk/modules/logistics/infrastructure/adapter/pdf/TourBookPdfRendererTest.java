@@ -1,5 +1,6 @@
 package com.gresk.modules.logistics.infrastructure.adapter.pdf;
 
+import com.gresk.modules.booking.domain.model.valueobject.DaySheetItemType;
 import com.gresk.modules.logistics.domain.model.Tour;
 import com.gresk.modules.logistics.domain.model.TourBook;
 import com.gresk.modules.logistics.domain.model.Trips;
@@ -11,9 +12,12 @@ import com.gresk.shared.domain.valueobject.IdentityDocumentType;
 import com.lowagie.text.pdf.PdfReader;
 import com.lowagie.text.pdf.parser.PdfTextExtractor;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 
 import java.io.IOException;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
 import java.util.UUID;
@@ -36,6 +40,26 @@ class TourBookPdfRendererTest {
         String text = textOf(new TourBook(tour, List.of(new TourBook.DocumentAlert("Leo", IdentityDocumentType.PASSPORT, Trips.END)), List.of(full, empty)));
         assertThat(text).contains("Gira", "01/03/2027", "Leo", "10/03/2027", "Apolo, Barcelona", "18:30", "Prueba (Puntual)", "Iberia", "Hotel",
                 "Zoe", "Farmacia Sol", "Mar");
+        assertThat(text).contains("Vuelo", "09:00 Madrid", "Prueba de sonido", "Pasaporte")
+                .doesNotContain("FLIGHT", "SOUNDCHECK", "PASSPORT", "PHARMACY");
+    }
+
+    @Test
+    void unViajeDeNoche_llevaLaFechaDelOtroDia() {
+        var overnight = new TourBook.Transport(Trips.trip(Instant.parse("2027-03-01T21:30:00Z"), Instant.parse("2027-03-02T05:00:00Z")), List.of());
+        TourBook.Day departure = new TourBook.Day(LocalDate.of(2027, 3, 1), "Apolo", null, List.of(), List.of(overnight), null);
+        TourBook.Day arrival = new TourBook.Day(LocalDate.of(2027, 3, 2), "Sala", null, List.of(), List.of(overnight), null);
+
+        assertThat(TourBookHtml.of(new TourBook(tour, List.of(), List.of(departure))))
+                .contains("<strong>22:30</strong> Madrid", "<strong>02/03 06:00</strong> Girona");
+        assertThat(TourBookHtml.of(new TourBook(tour, List.of(), List.of(arrival))))
+                .contains("<strong>01/03 22:30</strong> Madrid", "<strong>06:00</strong> Girona");
+    }
+
+    @ParameterizedTest
+    @EnumSource(DaySheetItemType.class)
+    void todoLoDeLaHojaDeRutaTieneNombreEnEspanol(DaySheetItemType type) {
+        assertThat(TourBookLabels.ofSchedule(type.name())).isNotEqualTo(type.name());
     }
 
     @Test
