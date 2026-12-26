@@ -28,6 +28,10 @@ Las decisiones de producto que quedaban abiertas. Todas, con su estado, en el [p
 - **Las líneas de una cotización** nacen sin proveedor y cuentan cero hasta que se elige.
 - **Dos promotoras pueden vincular el mismo perfil de Spotify.**
 
+### Corregido
+
+- **PDF del libro de gira:** los viajes llevan su hora y ya no salen códigos en inglés.
+
 ## [0.1.0-mvp] - 2026-12-25
 
 Primera versión con la que enseñar GresK. No añade negocio nuevo: ordena, corrige y documenta lo que había, en 23 fases.

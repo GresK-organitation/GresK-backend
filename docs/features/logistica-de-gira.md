@@ -77,5 +77,4 @@ Todos cuelgan de `/api/v1`.
 
 - El reparto automático va por orden y no busca la mejor combinación. Se puede corregir a mano.
 - El libro de gira solo trae los días con concierto: un viaje o un hotel de un día libre no sale.
-- En el PDF, los viajes no llevan la hora y algunos nombres salen con su código en inglés (`GROUND_TRANSPORT`, `NATIONAL_ID`).
 - No se puede borrar una gira ni un hotel, ni volver a dar de alta a alguien del equipo.

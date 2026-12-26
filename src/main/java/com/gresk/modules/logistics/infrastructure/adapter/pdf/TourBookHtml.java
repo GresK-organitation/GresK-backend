@@ -5,6 +5,8 @@ import com.gresk.modules.logistics.domain.model.valueobject.ItinerarySegment;
 import com.gresk.modules.logistics.domain.model.valueobject.TourDetails;
 import org.springframework.web.util.HtmlUtils;
 
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.function.Function;
@@ -14,6 +16,7 @@ final class TourBookHtml {
 
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm");
+    private static final DateTimeFormatter OTHER_DAY = DateTimeFormatter.ofPattern("dd/MM HH:mm");
     private static final String CSS = """
             body { font-family: Helvetica, Arial, sans-serif; font-size: 11px; color: #111; }
             h1 { font-size: 20px; text-align: center; margin-bottom: 2px; }
@@ -34,12 +37,12 @@ final class TourBookHtml {
         html.body.append("<h1>").append(text(details.name())).append("</h1><div class=\"subtitle\">")
                 .append(DATE.format(details.startDate())).append(" - ").append(DATE.format(details.endDate())).append("</div>");
         html.table("<h2>Avisos de documentación</h2>", List.of("Persona", "Documento", "Caduca"), book.documentAlerts(),
-                alert -> List.of(text(alert.travelerName()), text(alert.documentType().name()), DATE.format(alert.expiryDate())));
+                alert -> List.of(text(alert.travelerName()), TourBookLabels.of(alert.documentType()), DATE.format(alert.expiryDate())));
         book.days().forEach(html::day);
         html.table("<h2>Contactos de emergencia</h2>", List.of("Nombre", "Rol", "Teléfono"), book.tour().getEmergencyContacts(),
                 contact -> List.of(text(contact.name()), text(contact.role()), text(contact.phone())));
         html.table("<h2>Restaurantes y otros puntos de interés</h2>", List.of("Nombre", "Categoría", "Dirección"),
-                book.tour().getPointsOfInterest(), place -> List.of(text(place.name()), text(place.category().name()), text(place.address())));
+                book.tour().getPointsOfInterest(), place -> List.of(text(place.name()), TourBookLabels.of(place.category()), text(place.address())));
         return "<html><head><style>" + CSS + "</style></head><body>" + html.body + "</body></html>";
     }
 
@@ -52,13 +55,20 @@ final class TourBookHtml {
             if (day.hotel().hotelAddress() != null) body.append(" — ").append(text(day.hotel().hotelAddress()));
             body.append("</p>");
         }
-        table("<h3>Horario</h3>", List.of("Hora", "Tipo", "Detalle"), day.schedule(), line -> List.of(TIME.format(line.time()), text(line.type()),
+        table("<h3>Horario</h3>", List.of("Hora", "Tipo", "Detalle"), day.schedule(), line -> List.of(TIME.format(line.time()), text(TourBookLabels.ofSchedule(line.type())),
                 text(line.label()) + (line.notes() == null ? "" : " (" + text(line.notes()) + ")")));
         table("<h3>Transporte</h3>", List.of("Tipo", "Salida", "Llegada", "Operador", "Localizador"), day.transport(), trip -> {
             ItinerarySegment segment = trip.segment();
-            return List.of(text(segment.type().name()), text(segment.departureLocation()), text(segment.arrivalLocation()),
+            return List.of(TourBookLabels.of(segment.type()), at(segment.localDeparture(), day.date()) + text(segment.departureLocation()),
+                    at(segment.localArrival(), day.date()) + text(segment.arrivalLocation()),
                     text(segment.carrierOrOperator()), text(segment.confirmationReference()));
         });
+    }
+
+    /** La hora, con la fecha si no es la de ese día: un viaje de noche sale en los dos. Sin hora, nada. */
+    private static String at(LocalDateTime when, LocalDate day) {
+        if (when == null) return "";
+        return "<strong>" + (when.toLocalDate().equals(day) ? TIME : OTHER_DAY).format(when) + "</strong> ";
     }
 
     /** Sin filas no se pinta nada. @param cells las celdas de una fila, ya escapadas */
