@@ -8,6 +8,7 @@ import com.gresk.modules.email.domain.model.valueobject.EmailClassification;
 import com.gresk.modules.email.domain.model.valueobject.EmailContent;
 import com.gresk.modules.email.domain.model.valueobject.GmailTokens;
 import com.gresk.modules.email.domain.model.valueobject.IncomingEmail;
+import com.gresk.modules.email.domain.model.valueobject.MailLabel;
 import com.gresk.shared.domain.id.PromoterId;
 
 import java.time.Instant;
@@ -19,6 +20,7 @@ import java.util.UUID;
 public final class EmailFixtures {
 
     public static final PromoterId PROMOTER = PromoterId.of(UUID.fromString("aaaaaaaa-0000-0000-0000-000000000001"));
+    public static final MailLabel LABEL = new MailLabel("Label_7", "Conciertos");
     public static final GmailTokens TOKENS = new GmailTokens("access", "refresh", Instant.now().plusSeconds(3600));
 
     private EmailFixtures() {}
@@ -54,7 +56,10 @@ public final class EmailFixtures {
         return new ClassificationResult(classification, confidence, source);
     }
 
+    /** Con la etiqueta ya elegida. */
     public static GmailAccount account(Long historyId) {
-        return GmailAccount.connect(PROMOTER, "promo@example.com", TOKENS, historyId);
+        GmailAccount account = GmailAccount.connect(PROMOTER, "promo@example.com", TOKENS, historyId);
+        account.readOnly(LABEL);
+        return account;
     }
 }

@@ -6,6 +6,7 @@ import com.gresk.modules.musicdna.domain.model.MusicDnaFixtures;
 import com.gresk.modules.musicdna.domain.model.UserMusicDna;
 import com.gresk.modules.musicdna.domain.port.out.MusicDnaSignalsPort;
 import com.gresk.shared.domain.id.UserId;
+import com.gresk.support.FakeSocial;
 import org.junit.jupiter.api.Test;
 
 import java.time.Duration;
@@ -23,6 +24,7 @@ import static org.mockito.Mockito.when;
 class MusicDnaServicesTest {
 
     private final InMemoryMusicDna db = new InMemoryMusicDna();
+    private final FakeSocial social = new FakeSocial();
     private final MusicDnaSignalsPort signals = mock(MusicDnaSignalsPort.class);
     private final List<UserId> refreshed = new ArrayList<>();
     private final CalculateUserMusicDnaService calculate = new CalculateUserMusicDnaService((scope, user) -> {}, signals, db);
@@ -67,10 +69,23 @@ class MusicDnaServicesTest {
 
     @Test
     void elDeOtraPersona() {
-        GetUserMusicDnaService getOther = new GetUserMusicDnaService(db);
-        assertThatThrownBy(() -> getOther.execute(fan)).isInstanceOf(MusicDnaNotFoundException.class);
+        GetUserMusicDnaService getOther = new GetUserMusicDnaService(db, social);
+        UserId viewer = UserId.of(UUID.randomUUID());
+        assertThatThrownBy(() -> getOther.execute(fan, viewer)).isInstanceOf(MusicDnaNotFoundException.class);
         savedDaysAgo(1);
-        assertThat(getOther.execute(fan).userId()).isEqualTo(fan);
+        assertThat(getOther.execute(fan, viewer).userId()).isEqualTo(fan);
+    }
+
+    @Test
+    void elDeUnaCuentaPrivadaSoloLoVeQuienLaSigue() {
+        GetUserMusicDnaService getOther = new GetUserMusicDnaService(db, social);
+        UserId viewer = UserId.of(UUID.randomUUID());
+        savedDaysAgo(1);
+        social.makePrivate(fan.value());
+        assertThatThrownBy(() -> getOther.execute(fan, viewer)).isInstanceOf(MusicDnaNotFoundException.class);
+        assertThat(getOther.execute(fan, fan).userId()).isEqualTo(fan);
+        social.follow(viewer.value(), fan.value());
+        assertThat(getOther.execute(fan, viewer).userId()).isEqualTo(fan);
     }
 
     @Test

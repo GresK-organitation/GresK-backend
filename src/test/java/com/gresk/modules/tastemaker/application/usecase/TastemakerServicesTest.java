@@ -63,7 +63,7 @@ class TastemakerServicesTest {
     private final GetRecommendationService read = new GetRecommendationService(access);
     private final ListRecommendationsService list = new ListRecommendationsService(store, access);
     private final GetTastemakerFeedService feed = new GetTastemakerFeedService(store, store);
-    private final AttributePurchaseService attribute = new AttributePurchaseService(store, store);
+    private final AttributePurchaseService attribute = new AttributePurchaseService(store, store, store);
 
     @Test
     void unaCuentaSoloTieneUnPerfil() {
@@ -115,6 +115,23 @@ class TastemakerServicesTest {
         assertThat(feed.execute(FAN, PAGE).total()).isZero();
         unfollow.execute(id, FAN);
         assertThat(followed.execute(FAN, PAGE).total()).isZero();
+    }
+
+    @Test
+    void alRetirarAUnCreadorDesapareceLoQuePublico_salvoParaEl() {
+        UUID id = invite(TastemakerType.JOURNALIST);
+        UUID recommendation = published(RecommendationTargetType.EVENT, EVENT).getId().value();
+        follow.execute(id, FAN);
+        assertThat(feed.execute(FAN, PAGE).total()).isEqualTo(1);
+
+        manage.execute(id);
+
+        assertThat(feed.execute(FAN, PAGE).total()).isZero();
+        assertThat(list.execute(id, PAGE).total()).isZero();
+        assertThatThrownBy(() -> read.execute(recommendation, FAN)).isInstanceOf(RecommendationNotFoundException.class);
+        assertThat(read.execute(recommendation, CREATOR).isPublished()).isTrue();
+        attribute.execute(new AttributePurchaseCommand(recommendation, UUID.randomUUID(), FAN, EVENT));
+        assertThat(store.attributions()).isEmpty();
     }
 
     @Test

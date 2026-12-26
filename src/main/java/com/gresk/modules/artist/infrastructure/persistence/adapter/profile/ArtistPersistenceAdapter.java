@@ -79,8 +79,8 @@ public class ArtistPersistenceAdapter implements ArtistRepository {
     }
 
     @Override
-    public boolean existsOnSpotify(String spotifyArtistId) {
-        return jpa.existsBySpotifyArtistId(spotifyArtistId);
+    public boolean existsOnSpotify(String spotifyArtistId, PromoterId promoterId) {
+        return jpa.existsBySpotifyArtistIdAndPromoterId(spotifyArtistId, promoterId.value());
     }
 
     @Override

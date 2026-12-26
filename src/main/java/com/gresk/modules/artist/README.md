@@ -38,6 +38,7 @@ Un subpaquete por subdominio en cada capa: `profile`, `epk`, `roster`, `document
 | `CreateArtistUseCase` | Promotora | Da de alta un artista, con foto opcional | — |
 | `ListMyArtistsUseCase` | Promotora | Su cartera por páginas, con la actividad de cada artista | — |
 | `GetArtistUseCase` | Promotora | Una ficha | — |
+| `UpdateArtistUseCase` | Promotora | Edita la ficha entera; sin foto nueva conserva la que tenía | — |
 | `UpdateArtistStatusUseCase` | Promotora | Cambia el estado | — |
 | `DeleteArtistUseCase` | Promotora | Borra el artista y lo que cuelga de él | — |
 | `SearchSpotifyArtistsUseCase` | Promotora | Hasta 5 perfiles de Spotify para vincular | — |
@@ -60,7 +61,7 @@ Un subpaquete por subdominio en cada capa: `profile`, `epk`, `roster`, `document
 |---|---|---|---|
 | POST | `/api/v1/artists` | PROMOTER | Alta (`multipart`: `data` e `image`) |
 | GET | `/api/v1/artists/me?page=&size=` | PROMOTER | Mi cartera, paginada |
-| GET, DELETE | `/api/v1/artists/{id}` | PROMOTER | Ver o borrar |
+| GET, PUT, DELETE | `/api/v1/artists/{id}` | PROMOTER | Ver, editar (`multipart`, como el alta) o borrar |
 | PATCH | `/api/v1/artists/{id}/status` | PROMOTER | Cambiar el estado |
 | GET | `/api/v1/artists/spotify/search?name=` | PROMOTER | Sugerencias de Spotify |
 | GET | `/api/v1/artists/{artistId}/spotify-metrics`, `/traction` | PROMOTER | Mediciones |
@@ -135,9 +136,8 @@ Un artista o un músico que falla no para a los demás.
 
 ## Decisiones y limitaciones conocidas
 
-- **La ficha no se puede editar** después del alta: solo cambian el estado y el perfil de Explora.
-- **Un perfil de Spotify solo se puede vincular una vez en todo Gresk**, aunque dos promotoras trabajen con el mismo grupo.
-- **El contacto repetido** se comprueba al dar de alta, sin índice único: dos altas simultáneas podrían pasar.
+- **Un perfil de Spotify se vincula una vez por promotora.** Si dos llevan al mismo grupo, las recomendaciones lo cuentan una vez.
+- **El contacto repetido** se comprueba al dar de alta y al editar, sin índice único: dos altas simultáneas podrían pasar.
 - **Puede haber varios contactos principales** en el equipo de un artista.
 - **La audiencia por ciudad sale vacía**: Bandsintown no la da y no hay pantalla para escribirla.
-- **Al borrar un artista**, su foto y su material se quedan en Cloudinary.
+- **Al borrar un artista o cambiar su foto**, la foto anterior y el material borrado se quedan en Cloudinary.

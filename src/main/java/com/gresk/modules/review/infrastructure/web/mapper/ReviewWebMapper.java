@@ -52,7 +52,7 @@ public class ReviewWebMapper {
         Review review = attended.review();
         if (review == null) {
             return new AttendedEventResponse(ticketId, event.id(), event.title(), event.venueName(), event.coverAssetId(),
-                    event.genresText(), date, true, null, 0, 0, 0, 0, 0, 0, null, null, 0, community, checkedIn);
+                    event.genresText(), date, checkedIn, null, 0, 0, 0, 0, 0, 0, null, null, 0, community, checkedIn);
         }
         ReviewContent content = review.getContent();
         DetailedRating rating = content.rating();

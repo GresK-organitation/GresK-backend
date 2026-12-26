@@ -31,6 +31,9 @@ public interface TicketRepository {
      */
     Optional<Ticket> findByIdForUpdate(TicketId id);
 
+    /** Las entradas de un concierto que no están canceladas, bloqueadas hasta que acabe la transacción. */
+    List<Ticket> findActiveForUpdate(EventId eventId);
+
     /** Entradas en {@code PENDING_PAYMENT} reservadas antes de {@code limit}, las más antiguas primero. */
     List<TicketId> findPendingPaymentBefore(Instant limit);
 

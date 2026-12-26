@@ -70,7 +70,7 @@ class SupplierServicesTest {
     void getOffer_daElPrecioDeUnProveedorActivo() {
         UUID id = supplier("Norte");
         CatalogItem item = addItem.execute(id, PROMOTER, price("PA", "300"));
-        assertThat(api.getOffer(id, item.id(), PROMOTER)).isEqualTo(new SupplierOfferView(id, item.id(), euros("300")));
+        assertThat(api.getOffer(id, item.id(), PROMOTER)).isEqualTo(new SupplierOfferView(id, "Norte", item.id(), "PA", euros("300")));
         deactivate.execute(id, PROMOTER);
         assertThatThrownBy(() -> api.getOffer(id, item.id(), PROMOTER)).isInstanceOf(SupplierInactiveException.class);
     }
@@ -81,7 +81,7 @@ class SupplierServicesTest {
         UUID cheap = supplier("Barato");
         CatalogItem best = addItem.execute(cheap, PROMOTER, price("PA", "299.99"));
         assertThat(api.findCheapestOffers(PROMOTER, "EUR"))
-                .isEqualTo(Map.of(SupplierCategory.SOUND, new SupplierOfferView(cheap, best.id(), euros("299.99"))));
+                .isEqualTo(Map.of(SupplierCategory.SOUND, new SupplierOfferView(cheap, "Barato", best.id(), "PA", euros("299.99"))));
         assertThat(api.findCheapestOffers(PROMOTER, "USD")).isEmpty();
     }
 
@@ -121,7 +121,7 @@ class SupplierServicesTest {
         @Override
         public List<CatalogOffer> findOffersByPrice(PromoterId promoterId, String currency) {
             return saved.values().stream().filter(supplier -> supplier.getPromoterId().equals(promoterId))
-                    .flatMap(supplier -> supplier.getCatalog().stream().map(item -> new CatalogOffer(supplier.getId(), item)))
+                    .flatMap(supplier -> supplier.getCatalog().stream().map(item -> new CatalogOffer(supplier.getId(), supplier.getName(), item)))
                     .filter(offer -> offer.item().details().unitPrice().currency().equals(currency))
                     .sorted(Comparator.comparing(offer -> offer.item().details().unitPrice().amount())).toList();
         }

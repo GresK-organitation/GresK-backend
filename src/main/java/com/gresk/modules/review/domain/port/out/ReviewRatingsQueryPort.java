@@ -7,7 +7,7 @@ import com.gresk.shared.domain.id.EventId;
 import java.util.Collection;
 import java.util.Map;
 
-/** Medias de grupos de reseñas, calculadas en la base de datos. */
+/** Medias de grupos de reseñas, calculadas en la base de datos. Solo cuentan las verificadas: las de quien entró. */
 public interface ReviewRatingsQueryPort {
 
     /** Reseñas publicadas de los conciertos de un artista. Sin reseñas, todo a cero. */
@@ -16,6 +16,6 @@ public interface ReviewRatingsQueryPort {
     /** Reseñas publicadas de cada evento. Los que no tienen no aparecen. */
     Map<EventId, ReviewRatings> ofEvents(Collection<EventId> eventIds);
 
-    /** La nota que se enseña en la ficha del artista: cuenta todas sus reseñas, también las no verificadas y las ocultas. */
+    /** La nota que se enseña en la ficha del artista: también cuentan las ocultas. */
     double averageArtistRating(ArtistId artistId);
 }

@@ -110,7 +110,8 @@ public class SecurityConfig {
                         .requestMatchers(POST, "/api/v1/email/gmail/webhook",
                                 "/api/v1/agenda/calendar-sync/webhook/*").permitAll()
                         // Catálogo: lo que ve quien aún no tiene cuenta
-                        .requestMatchers(GET, "/api/v1/events", "/api/v1/events/last-minute", "/api/v1/events/{id}").permitAll()
+                        .requestMatchers(GET, "/api/v1/events", "/api/v1/events/last-minute", "/api/v1/events/{id}",
+                                "/api/v1/events/{id}/early-access").permitAll()
                         .requestMatchers(GET, "/api/v1/tendencias/chronicles", "/api/v1/tendencias/artists/**",
                                 "/api/v1/tendencias/venues/**", "/api/v1/tendencias/genres/**",
                                 "/api/v1/tendencias/events/**").permitAll()

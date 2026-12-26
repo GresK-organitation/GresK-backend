@@ -46,10 +46,11 @@ class TastemakerAccess {
         return new Owned(recommendation, tastemaker);
     }
 
-    /** Los borradores y las retiradas solo los ve quien las escribió. */
+    /** Los borradores, las retiradas y las de un creador retirado solo los ve quien las escribió. */
     Recommendation visible(UUID recommendationId, UUID viewerId) {
         Recommendation recommendation = findRecommendation(recommendationId);
-        return recommendation.isPublished() ? recommendation : ownedRecommendation(recommendationId, viewerId).recommendation();
+        boolean published = recommendation.isPublished() && find(recommendation.getTastemakerId().value()).isActive();
+        return published ? recommendation : ownedRecommendation(recommendationId, viewerId).recommendation();
     }
 
     static void requireActive(TastemakerProfile tastemaker) {

@@ -1,6 +1,7 @@
 package com.gresk.modules.event.domain.model;
 
 import com.gresk.modules.event.domain.exception.EventAlreadyStartedException;
+import com.gresk.modules.event.domain.exception.EventDoorsClosedException;
 import com.gresk.modules.event.domain.exception.EventNotOnSaleException;
 import com.gresk.modules.event.domain.exception.EventSoldOutException;
 import com.gresk.modules.event.domain.exception.IncompleteEventException;
@@ -12,6 +13,7 @@ import com.gresk.shared.domain.id.PromoterId;
 import com.gresk.shared.domain.valueobject.AssetId;
 
 import java.math.BigDecimal;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Set;
@@ -19,6 +21,11 @@ import java.util.UUID;
 
 /** Un concierto a la venta o en preparación: su ficha, su aforo, su precio y las medias de sus valoraciones. */
 public final class Event {
+
+    /** Cuánto antes del concierto se empiezan a validar entradas en la puerta. */
+    public static final Duration DOORS_OPEN_BEFORE = Duration.ofHours(6);
+    /** Pasado este tiempo desde que empieza, el concierto se da por terminado. */
+    public static final Duration MAX_LENGTH = Duration.ofHours(8);
 
     private final EventId    id;
     private final PromoterId promoterId;
@@ -94,6 +101,15 @@ public final class Event {
         transitionTo(EventStatus.FINISHED, "terminar");
     }
 
+    /** Lo termina si estaba a la venta y ya ha pasado {@link #MAX_LENGTH}. Devuelve si lo ha terminado. */
+    public boolean finishIfOver(Instant now) {
+        boolean announced = status == EventStatus.PUBLISHED || status == EventStatus.SOLD_OUT;
+        if (!announced || eventDate == null || eventDate.plus(MAX_LENGTH).isAfter(now)) return false;
+        endDiscount();
+        finish();
+        return true;
+    }
+
     public void cancel() {
         transitionTo(EventStatus.CANCELLED, "cancelar");
     }
@@ -133,6 +149,18 @@ public final class Event {
         }
         if (status == EventStatus.SOLD_OUT || !hasFreeSeats()) {
             throw new EventSoldOutException();
+        }
+    }
+
+    /** Las entradas pasan en la puerta desde {@link #DOORS_OPEN_BEFORE} hasta que el concierto se da por terminado. */
+    public void assertDoorsOpen(Instant now) {
+        if (status == EventStatus.CANCELLED) throw new EventDoorsClosedException("Este concierto está cancelado.");
+        if (eventDate == null) return;
+        if (now.isBefore(eventDate.minus(DOORS_OPEN_BEFORE))) {
+            throw new EventDoorsClosedException("Todavía no se puede entrar: las entradas pasan desde 6 horas antes del concierto.");
+        }
+        if (now.isAfter(eventDate.plus(MAX_LENGTH))) {
+            throw new EventDoorsClosedException("Este concierto ya ha terminado.");
         }
     }
 

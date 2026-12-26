@@ -48,6 +48,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -83,7 +84,8 @@ class EmailEngineIT extends AbstractIntegrationTest {
         connect();
         assertThat(jdbc.queryForObject("SELECT refresh_token FROM promoter_gmail_tokens WHERE promoter_id = ?", String.class, owner)).doesNotContain("r1");
         HTTP.stubFor(WireMock.get(urlPathEqualTo(GMAIL + "/history")).withQueryParam("startHistoryId", equalTo("100"))
-                .willReturn(okJson("{\"historyId\": \"120\", \"history\": [{\"messagesAdded\": [{\"message\": {\"id\": \"m1\"}}]}]}")));
+                .willReturn(okJson("{\"historyId\": \"120\", \"history\": [{\"messagesAdded\": [{\"message\": {\"id\": \"m1\", \"labelIds\": [\"Label_7\"]}}, "
+                        + "{\"message\": {\"id\": \"personal\", \"labelIds\": [\"INBOX\"]}}]}]}")));
         HTTP.stubFor(WireMock.get(urlPathEqualTo(GMAIL + "/messages/m1")).willReturn(okJson(message("m1", "Horario de llegada"))));
         HTTP.stubFor(WireMock.get(urlPathEqualTo(GMAIL + "/messages/m1/attachments/a1")).willReturn(okJson("{\"data\": \"JVBERi0xLjcK\"}")));
 
@@ -213,6 +215,11 @@ class EmailEngineIT extends AbstractIntegrationTest {
         mvc.perform(get("/api/v1/email/gmail/callback").param("code", "c").param("state", state)).andExpect(status().isFound())
                 .andExpect(header().string("Location", endsWith("connected=true")));
         await().until(() -> !read(get("/api/v1/email/gmail/status")).get("lastSyncedAt").isNull());
+        assertThat(read(get("/api/v1/email/gmail/status")).get("label").isNull()).as("hasta elegirla no se lee nada").isTrue();
+        HTTP.stubFor(WireMock.get(urlPathEqualTo(GMAIL + "/labels")).willReturn(okJson("{\"labels\": [{\"id\": \"Label_7\", \"name\": \"Conciertos\", \"type\": \"user\"}]}")));
+        send(put("/api/v1/email/gmail/label"), "{\"labelId\": \"Label_9\"}").andExpect(status().isBadRequest());
+        send(put("/api/v1/email/gmail/label"), "{\"labelId\": \"Label_7\"}").andExpect(status().isOk());
+        assertThat(read(get("/api/v1/email/gmail/status")).get("label").get("name").asText()).isEqualTo("Conciertos");
     }
 
     private int push(long historyId) throws Exception {

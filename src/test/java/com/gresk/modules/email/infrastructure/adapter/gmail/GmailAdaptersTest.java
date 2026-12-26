@@ -12,6 +12,7 @@ import com.gresk.modules.email.domain.model.valueobject.EmailContent;
 import com.gresk.modules.email.domain.model.valueobject.GmailTokens;
 import com.gresk.modules.email.domain.model.valueobject.IncomingEmail.AttachmentRef;
 import com.gresk.modules.email.domain.model.valueobject.IncomingEmail;
+import com.gresk.modules.email.domain.model.valueobject.MailLabel;
 import com.gresk.modules.email.domain.port.out.EmailSenderPort.OutgoingEmail;
 import com.gresk.modules.email.domain.port.out.EmailSenderPort;
 import com.gresk.modules.email.domain.port.out.GmailMailboxPort;
@@ -43,7 +44,9 @@ import static com.github.tomakehurst.wiremock.client.WireMock.post;
 import static com.github.tomakehurst.wiremock.client.WireMock.postRequestedFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.serverError;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlPathEqualTo;
+import static com.github.tomakehurst.wiremock.client.WireMock.urlPathMatching;
 import static com.github.tomakehurst.wiremock.core.WireMockConfiguration.options;
+import static com.gresk.modules.email.EmailFixtures.LABEL;
 import static com.gresk.modules.email.EmailFixtures.TOKENS;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -112,18 +115,27 @@ class GmailAdaptersTest {
     }
 
     @Test
-    void elHistorialSeLeeEnteroYSinRepetidos() {
+    void delHistorialSoloSalenLasConversacionesConLaEtiquetaYSinRepetidos() {
         GOOGLE.stubFor(get(urlPathEqualTo(ME + "/history")).willReturn(okJson("""
-                {"historyId": "110", "nextPageToken": "p2", "history": [{"messagesAdded": [{"message": {"id": "m1"}}]}, {"id": "5"}]}""")));
+                {"historyId": "110", "nextPageToken": "p2", "history": [
+                  {"messagesAdded": [{"message": {"id": "m1", "threadId": "t1", "labelIds": ["INBOX", "Label_7"]}}]}, {"id": "5"},
+                  {"messagesAdded": [{"message": {"id": "personal", "threadId": "t2", "labelIds": ["INBOX"]}}]},
+                  {"messagesAdded": [{"message": {"id": "personal2", "threadId": "t2"}}, {"message": {"id": "borrado", "threadId": "t3"}}]}]}""")));
         GOOGLE.stubFor(get(urlPathEqualTo(ME + "/history")).withQueryParam("pageToken", equalTo("p2")).willReturn(okJson("""
-                {"historyId": "120", "history": [{"messagesAdded": [{"message": {"id": "m1"}}, {"message": {"id": "m2"}}]}]}""")));
+                {"historyId": "120", "history": [
+                  {"messagesAdded": [{"message": {"id": "m1", "threadId": "t1", "labelIds": ["Label_7"]}}, {"message": {"id": "respuesta", "threadId": "t1", "labelIds": ["SENT"]}}]},
+                  {"labelsAdded": [{"message": {"id": "etiquetado"}, "labelIds": ["Label_7"]}, {"message": {"id": "otro"}, "labelIds": ["STARRED"]}]}]}""")));
+        answer("/threads/t1", "{\"messages\": [{\"labelIds\": [\"Label_7\"]}, {\"labelIds\": [\"SENT\"]}]}");
+        answer("/threads/t2", "{\"messages\": [{\"labelIds\": [\"INBOX\"]}]}");
 
-        assertThat(mailbox.changesSince(TOKENS, 100)).isEqualTo(new GmailMailboxPort.Changes(List.of("m1", "m2"), 120L));
+        assertThat(mailbox.changesSince(TOKENS, 100, "Label_7")).isEqualTo(new GmailMailboxPort.Changes(List.of("m1", "respuesta", "etiquetado"), 120L));
+        GOOGLE.verify(1, getRequestedFor(urlPathEqualTo(ME + "/threads/t2")).withQueryParam("fields", equalTo("messages/labelIds")));
+        GOOGLE.verify(0, getRequestedFor(urlPathMatching(ME + "/messages/.*")));
     }
 
     @Test
     void elHistorialCaducadoNoSeReintenta() {
-        assertThatThrownBy(() -> mailbox.changesSince(TOKENS, 1)).isInstanceOf(GmailHistoryExpiredException.class);
+        assertThatThrownBy(() -> mailbox.changesSince(TOKENS, 1, "Label_7")).isInstanceOf(GmailHistoryExpiredException.class);
         GOOGLE.verify(1, getRequestedFor(urlPathEqualTo(ME + "/history")));
     }
 
@@ -136,11 +148,20 @@ class GmailAdaptersTest {
         GOOGLE.stubFor(post(urlPathEqualTo(ME + "/stop")).willReturn(aResponse().withStatus(204)));
 
         assertThat(mailbox.profile(TOKENS)).isEqualTo(new GmailMailboxPort.Profile("promo@example.com", 7L));
-        assertThat(mailbox.recentMessageIds(TOKENS, 2)).containsExactly("m2", "m1");
+        assertThat(mailbox.recentMessageIds(TOKENS, "Label_7", 2)).containsExactly("m2", "m1");
         assertThat(mailbox.download(TOKENS, "m1", "a1")).asString().isEqualTo("Hola");
         assertThat(mailbox.watch(TOKENS)).contains(Instant.ofEpochMilli(1764583200000L));
         mailbox.stopWatch(TOKENS);
+        GOOGLE.verify(getRequestedFor(urlPathEqualTo(ME + "/messages")).withQueryParam("labelIds", equalTo("Label_7")));
         GOOGLE.verify(postRequestedFor(urlPathEqualTo(ME + "/watch")).withRequestBody(containing("projects/x/topics/y")));
+    }
+
+    @Test
+    void lasEtiquetasSonLasDeLaPromotoraPorNombre() {
+        answer("/labels", """
+                {"labels": [{"id": "INBOX", "name": "INBOX", "type": "system"}, {"id": "Label_8", "name": "salas", "type": "user"},
+                            {"id": "Label_7", "name": "Conciertos", "type": "user"}]}""");
+        assertThat(mailbox.labels(TOKENS)).containsExactly(LABEL, new MailLabel("Label_8", "salas"));
     }
 
     @Test

@@ -31,7 +31,7 @@ stateDiagram-v2
 |---|---|---|
 | Nombre, ciudad, avatar y contadores | Todos | Todos |
 | Listas de seguidores y seguidos | Todos | Ella y sus seguidores; el resto, 403 `PRIVATE_ACCOUNT` |
-| Actividad de otros módulos (diario, listas) | Lo que diga cada módulo | Ella y sus seguidores, con `SocialApi.canSeeActivityOf` |
+| Actividad de otros módulos (diario, listas, ADN musical) | Lo que diga cada módulo | Ella y sus seguidores, con `SocialApi.canSeeActivityOf` |
 
 La regla está en un solo sitio: `AccountVisibility`.
 

@@ -52,7 +52,7 @@ class TicketControllerTest {
     private static final UUID PROMOTER = UUID.randomUUID();
     private static final UUID EVENT = UUID.randomUUID();
     private static final Ticket TICKET = Ticket.reconstitute(TicketId.generate(), UserId.of(USER), new EventId(EVENT), QrCode.of("qr"),
-            TicketStatus.PURCHASED, Instant.parse("2026-12-01T10:00:00Z"), null, BigDecimal.TEN);
+            TicketStatus.PURCHASED, Instant.parse("2026-12-01T10:00:00Z"), null, BigDecimal.TEN, null);
     private static final UUID ID = TICKET.getId().value();
 
     @Autowired private MockMvc mvc;

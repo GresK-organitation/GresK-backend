@@ -22,7 +22,7 @@ class ReviewTest {
     private static final DetailedRating RATING = DetailedRating.of(5, 4, 4, 5, 4);
 
     private static Review review(String comment, String photo) {
-        return Review.create(UserId.of(UUID.randomUUID()), EventId.generate(), TicketId.generate(), AttendanceVerification.TICKET_VERIFIED,
+        return Review.create(UserId.of(UUID.randomUUID()), EventId.generate(), TicketId.generate(),
                 new ReviewContent(RATING, new ReviewComment(comment), ImageUrl.of(photo), null));
     }
 

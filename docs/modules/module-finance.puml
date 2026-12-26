@@ -19,6 +19,7 @@ Rel(GresK.GresK.contract, GresK.GresK.event, "uses", $techn="", $tags="", $link=
 Rel(GresK.GresK.finance, GresK.GresK.contract, "uses", $techn="", $tags="", $link="")
 Rel(GresK.GresK.finance, GresK.GresK.event, "uses", $techn="", $tags="", $link="")
 Rel(GresK.GresK.finance, GresK.GresK.ticket, "uses", $techn="", $tags="", $link="")
+Rel(GresK.GresK.ticket, GresK.GresK.event, "listens to", $techn="", $tags="", $link="")
 Rel(GresK.GresK.ticket, GresK.GresK.event, "uses", $techn="", $tags="", $link="")
 
 SHOW_LEGEND(true)

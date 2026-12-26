@@ -10,9 +10,14 @@ import com.gresk.modules.logistics.domain.exception.TravelPartyAlreadyExistsExce
 import com.gresk.modules.logistics.domain.exception.TravelPartyNotFoundException;
 import com.gresk.modules.logistics.domain.model.Trips;
 import com.gresk.modules.logistics.domain.model.valueobject.CrewProfile;
+import com.gresk.modules.logistics.domain.model.valueobject.IndividualNeed;
+import com.gresk.modules.logistics.domain.model.valueobject.NeedType;
+import com.gresk.modules.logistics.domain.model.valueobject.PersonRef;
+import com.gresk.modules.logistics.domain.model.valueobject.PersonType;
 import com.gresk.modules.logistics.domain.model.valueobject.RoomAssignment;
 import com.gresk.modules.logistics.domain.model.valueobject.RoomType;
 import com.gresk.modules.logistics.domain.model.valueobject.TravelPartyMember;
+import com.gresk.modules.logistics.domain.model.valueobject.TravelRole;
 import com.gresk.shared.domain.PageQuery;
 import com.gresk.shared.domain.valueobject.IdentityDocument;
 import com.gresk.shared.domain.valueobject.IdentityDocumentType;
@@ -49,6 +54,21 @@ class TravelServicesTest {
         GetTravelPartyByTourService get = new GetTravelPartyByTourService(db.lookups);
         assertThat(get.execute(tour, PROMOTER).getMembers()).hasSize(1);
         assertThatThrownBy(() -> get.execute(tour, OTHER)).isInstanceOf(TravelPartyNotFoundException.class);
+    }
+
+    @Test
+    void necesidades_seBorranA30DiasDeAcabarLaGira() {
+        UUID party = createParty.execute(tour, PROMOTER).getId().value();
+        TravelPartyMember ana = new TravelPartyMember(null, new PersonRef(PersonType.CREW, UUID.randomUUID()), "Ana", TravelRole.OTHER,
+                List.of(new IndividualNeed(NeedType.MEDICAL, "Insulina")), null, true);
+        new UpdateTravelPartyMembersService(db.lookups, db.travelParties).execute(party, PROMOTER, List.of(ana));
+        PurgeTravelNeedsService purge = new PurgeTravelNeedsService(db.travelParties);
+
+        assertThat(purge.execute(Trips.END.plusDays(29))).isZero();
+        assertThat(purge.execute(Trips.END.plusDays(30))).isEqualTo(1);
+        assertThat(new GetTravelPartyByTourService(db.lookups).execute(tour, PROMOTER).getMembers()).singleElement()
+                .satisfies(member -> assertThat(member.needs()).isEmpty());
+        assertThat(purge.execute(Trips.END.plusDays(31))).isZero();
     }
 
     @Test

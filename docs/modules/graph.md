@@ -93,6 +93,7 @@ flowchart BT
     musicdna --> event
     musicdna -.-> journal
     musicdna -.-> review
+    musicdna --> social
     musicdna --> ticket
     musicdna --> user
     overview --> agenda
@@ -127,7 +128,7 @@ flowchart BT
     tastemaker --> event
     tastemaker --> promoter
     tastemaker -.-> ticket
-    ticket --> event
+    ticket -.-> event
     user -.-> account
     user --> artist
     user --> event
@@ -150,7 +151,7 @@ flowchart BT
 | `finance` | `contract`, `event`, `ticket` | `expense`, `overview` |
 | `journal` | `artist`, `event`, `social`, `user` | `curation`, `musicdna` |
 | `logistics` | `artist`, `booking` | — |
-| `musicdna` | `event`, `journal`, `review`, `ticket`, `user` | — |
+| `musicdna` | `event`, `journal`, `review`, `social`, `ticket`, `user` | — |
 | `overview` | `agenda`, `artist`, `contract`, `email`, `event`, `finance`, `rider`, `show`, `ticket` | — |
 | `passport` | `event`, `ticket` | — |
 | `promoter` | `account` | `agenda`, `artist`, `event`, `tastemaker` |
@@ -159,7 +160,7 @@ flowchart BT
 | `rider` | `artist`, `email`, `event` | `contract`, `overview`, `quotation` |
 | `setlist` | `event` | — |
 | `show` | `event`, `venue` | `contract`, `email`, `expense`, `overview` |
-| `social` | `user` | `curation`, `journal`, `review` |
+| `social` | `user` | `curation`, `journal`, `musicdna`, `review` |
 | `supplier` | — | `quotation` |
 | `tastemaker` | `account`, `artist`, `event`, `promoter`, `ticket` | — |
 | `ticket` | `event` | `expense`, `finance`, `musicdna`, `overview`, `passport`, `review`, `tastemaker` |

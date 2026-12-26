@@ -31,6 +31,41 @@ Las normas están en [`conventions.md`](conventions.md). Se actualiza al cerrar 
 | 22 | Observabilidad, despliegue y entorno de demo | Hecha | 2026-12-24 | Ver «Fase 22» |
 | 23 | Revisión final y versión 0.1.0-mvp | Hecha a falta de publicar | 2026-12-25 | Ver «Fase 23» |
 
+## Decisiones de producto cerradas
+
+Tomadas el 25 de diciembre de 2026 sobre lo que las fases dejaron abierto. Lo programado está en esta rama, con las migraciones V13 a V16; el detalle, en
+[`CHANGELOG.md`](../../CHANGELOG.md).
+
+| Tema | Decisión | Estado |
+|---|---|---|
+| Cancelar una producción | Cancela su concierto y sus entradas, que quedan marcadas para devolver | Hecho |
+| Concierto terminado | 8 horas después de empezar | Hecho |
+| Hora de entrada | Desde 6 horas antes hasta 8 después | Hecho |
+| Cobro que no se confirma | Se devuelve solo | Con el pago real |
+| Quién valora | Quien tiene la entrada escaneada, sin plazo | Hecho |
+| Nota de un artista | Solo reseñas verificadas | Hecho |
+| Venta anticipada | Se comprueba al comprar | Hecho |
+| ADN de una cuenta privada | Solo para quien la sigue | Hecho |
+| NIF y dirección en el enlace público de un contrato | Se mantienen: quien lo abre es la otra parte | Sin cambios |
+| Creador retirado | Lo que publicó deja de verse | Hecho |
+| Diario reportado | Decide el administrador; nada se retira solo | Sin cambios |
+| Necesidades de los viajeros | Se borran 30 días después de la gira | Hecho |
+| Mismo Spotify en dos promotoras | Permitido | Hecho |
+| Editar un artista | Con el mismo formulario que el alta | Hecho |
+| Proveedor de cada línea de la cotización | Lo elige la promotora; el más barato es una sugerencia | Hecho |
+| Fecha nueva que choca con una exclusividad | Avisa y deja guardar | Hecho |
+| Viabilidad al crear una producción | Obligatoria para vender: ya no pone «opcional» | Hecho |
+| Umbral de votos en una ciudad | El panel avisa durante un mes | Hecho |
+| Qué correos lee la IA | Solo las conversaciones con la etiqueta de Gmail que elige la promotora | Hecho |
+| Pantallas de la logística de gira | Se hacen antes de presentar | En su propia rama |
+| Dónde se enseña la demo | En el portátil de Javier. Para presentar no hace falta publicar nada | Decidido |
+
+**Se queda como está:** Vercel y Render, licencia propietaria, Claude Haiku 4.5, firma de contratos fuera de la aplicación y los ocho módulos que leen por SQL.
+
+**Después de presentar:** Spring Boot 4, pasar la demo de la base antigua a la nueva, y las series y los calendarios externos de la agenda.
+
+**Al publicar:** activar Plausible y que cada despliegue lo apruebe Javier (entorno `production` de GitHub).
+
 ## Fase 1
 
 Commits principales:
@@ -168,9 +203,9 @@ podía escanear. La V91 corrige también las que ya existían.
 
 Decisiones pendientes:
 
-- **Día del evento:** el escaneo no comprueba la fecha, así que una entrada se puede validar cualquier día.
+- **Día del evento:** el escaneo no comprueba la fecha, así que una entrada se puede validar cualquier día. **→ [decidido](#decisiones-de-producto-cerradas).**
 - **Cobro sin entrada:** si el pago va bien y la confirmación falla, queda un error en el log con el id del cobro, pero no hay
-  devolución automática. Con la pasarela simulada no hay dinero; hay que resolverlo antes de conectar una real.
+  devolución automática. Con la pasarela simulada no hay dinero; hay que resolverlo antes de conectar una real. **→ [decidido](#decisiones-de-producto-cerradas).**
 - **Sellos y atribuciones:** si el listener falla no se reintenta.
 
 Pendientes para la Fase 7 (`event`):
@@ -461,11 +496,11 @@ concierto haya pasado, y no hay ventana de 48 h. Cada regla tiene su test.
 
 Decisiones de producto:
 
-- **Quién puede valorar:** el documento de producto pide entrada usada y 48 h de plazo; el código no hace ninguna de las dos.
-- **Media del artista:** cuenta todas las reseñas, pero solo se recalcula cuando llega una verificada.
+- **Quién puede valorar:** el documento de producto pide entrada usada y 48 h de plazo; el código no hace ninguna de las dos. **→ [decidido](#decisiones-de-producto-cerradas).**
+- **Media del artista:** cuenta todas las reseñas, pero solo se recalcula cuando llega una verificada. **→ [decidido](#decisiones-de-producto-cerradas).**
 - **Eventos terminados y cancelados:** nada pasa un evento a `FINISHED` ni a `CANCELLED`, así que el historial de giras de un
-  artista sale vacío. Al cancelar un show, su evento sigue a la venta.
-- **De la Fase 3, aplazadas:** cuándo vale una entrada y qué pasa si se cobra y no se confirma.
+  artista sale vacío. Al cancelar un show, su evento sigue a la venta. **→ [decidido](#decisiones-de-producto-cerradas).**
+- **De la Fase 3, aplazadas:** cuándo vale una entrada y qué pasa si se cobra y no se confirma. **→ [decidido](#decisiones-de-producto-cerradas).**
 
 Técnicos:
 
@@ -633,8 +668,8 @@ del backend queda en el 61,1 %.
 
 Decisiones de producto:
 
-- **ADN de una cuenta privada:** hoy lo ve cualquiera con sesión. Falta decidir si debe ocultarse.
-- **Avisar a las promotoras** cuando una ciudad llega a un umbral: el evento se publica, pero no lo escucha nadie.
+- **ADN de una cuenta privada:** hoy lo ve cualquiera con sesión. Falta decidir si debe ocultarse. **→ [decidido](#decisiones-de-producto-cerradas).**
+- **Avisar a las promotoras** cuando una ciudad llega a un umbral: el evento se publica, pero no lo escucha nadie. **→ [decidido](#decisiones-de-producto-cerradas).**
 - **Filtro «Oyentes» del radar:** la app lo enseña y el backend no lo aplica.
 
 Técnicos:
@@ -714,11 +749,11 @@ Bugs corregidos y cambios que se notan desde fuera:
 
 Decisiones de producto:
 
-- **ADN de una cuenta privada** (viene de la Fase 9): sigue visible para cualquiera con sesión, mientras que su diario y sus listas ya no.
+- **ADN de una cuenta privada** (viene de la Fase 9): sigue visible para cualquiera con sesión, mientras que su diario y sus listas ya no. **→ [decidido](#decisiones-de-producto-cerradas).**
 - **Reseñas de una cuenta privada:** se ven en la ficha del concierto. Falta decidir si deben ocultarse.
-- **Acceso anticipado:** canjearlo solo lo apunta; la compra de entradas no lo comprueba.
-- **Creador retirado:** lo que ya publicó sigue saliendo a sus seguidores.
-- **Moderación del diario:** ni se retira sola una entrada muy reportada ni se avisa a su autor.
+- **Acceso anticipado:** canjearlo solo lo apunta; la compra de entradas no lo comprueba. **→ [decidido](#decisiones-de-producto-cerradas).**
+- **Creador retirado:** lo que ya publicó sigue saliendo a sus seguidores. **→ [decidido](#decisiones-de-producto-cerradas).**
+- **Moderación del diario:** ni se retira sola una entrada muy reportada ni se avisa a su autor. **→ [decidido](#decisiones-de-producto-cerradas).**
 
 Técnicos:
 
@@ -803,8 +838,8 @@ Bugs corregidos y cambios que se notan desde fuera:
 
 Decisiones de producto:
 
-- **Cancelar una producción deja su concierto a la venta.** Falta decidir si se cancela también y qué pasa con las entradas vendidas.
-- **Cambiar la fecha de una reserva** no vuelve a comprobar la exclusividad.
+- **Cancelar una producción deja su concierto a la venta.** Falta decidir si se cancela también y qué pasa con las entradas vendidas. **→ [decidido](#decisiones-de-producto-cerradas).**
+- **Cambiar la fecha de una reserva** no vuelve a comprobar la exclusividad. **→ [decidido](#decisiones-de-producto-cerradas).**
 - **Series:** el correo de recordatorio solo sale la primera vez, y completar una tarea que se repite las completa todas.
 - **Calendarios:** las series no se llevan fuera, ni lo que se cambia o se borra aquí después de haberlo llevado.
 
@@ -1170,7 +1205,7 @@ Bugs corregidos y cambios que se notan desde fuera:
 
 Decisiones de producto:
 
-- **Qué correos lee la IA.** Hoy, la bandeja entera, también lo personal. Se puede limitar a una etiqueta de Gmail o a contactos conocidos.
+- **Qué correos lee la IA.** Hoy, la bandeja entera, también lo personal. Se puede limitar a una etiqueta de Gmail o a contactos conocidos. **→ [decidido](#decisiones-de-producto-cerradas).**
 - **Política de privacidad:** Anthropic tiene que constar como encargado del tratamiento.
 - **Modelo de Claude:** se mantiene Haiku 4.5. Cambiarlo exige revisar las respuestas y quitar `temperature`, que los modelos nuevos no aceptan.
 
@@ -1456,7 +1491,7 @@ El backend no cambia. Cómo se lanzan los recorridos está en `e2e/README.md` de
 - **Columna nueva en la hoja de la encuesta** (`docs/LANDING_SURVEY_SHEETS.md`).
 - **Borrar la cuenta:** no hay endpoint. La política de privacidad remite al correo.
 - **El límite de la encuesta por IP** vive en memoria: con varias instancias, cada una cuenta por su lado.
-- **La viabilidad figura como «opcional»** al crear un show, pero sin ella el backend no deja abrir la venta.
+- **La viabilidad figura como «opcional»** al crear un show, pero sin ella el backend no deja abrir la venta. **→ [decidido](#decisiones-de-producto-cerradas).**
 
 ## Fase 21
 
@@ -1523,8 +1558,8 @@ Ninguna migración nueva: la siguiente sigue siendo la **V13**. Ningún contrato
 ### Decisiones pendientes
 
 - **Dónde se despliega.** Por defecto, Vercel y Render ([ADR-008](../adr/ADR-008-despliegue-vercel-render.md)). Se puede cambiar sin tocar el código.
-- **Dónde se publica la demo.** Por defecto, en un servicio aparte que hace también de *staging*. En local funciona ya.
-- **Quién aprueba cada despliegue a producción.** Por defecto, nadie: basta con llevarlo a `main`. Se cambia en GitHub, en el entorno `production`.
+- **Dónde se publica la demo.** Por defecto, en un servicio aparte que hace también de *staging*. En local funciona ya. **→ [decidido](#decisiones-de-producto-cerradas).**
+- **Quién aprueba cada despliegue a producción.** Por defecto, nadie: basta con llevarlo a `main`. Se cambia en GitHub, en el entorno `production`. **→ [decidido](#decisiones-de-producto-cerradas).**
 
 ### Pendientes que deja la fase
 

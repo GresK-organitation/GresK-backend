@@ -3,6 +3,7 @@ package com.gresk.modules.email.infrastructure.persistence.mapper;
 import com.gresk.modules.email.domain.model.GmailAccount;
 import com.gresk.modules.email.domain.model.valueobject.GmailStatus;
 import com.gresk.modules.email.domain.model.valueobject.GmailTokens;
+import com.gresk.modules.email.domain.model.valueobject.MailLabel;
 import com.gresk.modules.email.infrastructure.adapter.gmail.GmailTokenCipher;
 import com.gresk.modules.email.infrastructure.persistence.entity.GmailAccountEntity;
 import com.gresk.shared.domain.id.PromoterId;
@@ -32,6 +33,8 @@ public class GmailAccountEntityMapper {
                 .lastSyncedAt(source.getLastSyncedAt())
                 .syncingUntil(source.getSyncingUntil())
                 .lastError(source.getLastError())
+                .labelId(source.getLabel() == null ? null : source.getLabel().id())
+                .labelName(source.getLabel() == null ? null : source.getLabel().name())
                 .connectedAt(source.getConnectedAt())
                 .build();
     }
@@ -58,6 +61,7 @@ public class GmailAccountEntityMapper {
                 .lastSyncedAt(entity.getLastSyncedAt())
                 .syncingUntil(entity.getSyncingUntil())
                 .lastError(entity.getLastError())
+                .label(entity.getLabelId() == null ? null : new MailLabel(entity.getLabelId(), entity.getLabelName()))
                 .connectedAt(entity.getConnectedAt())
                 .build();
     }

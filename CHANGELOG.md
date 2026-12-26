@@ -3,6 +3,31 @@
 Lo que se nota al usar o desplegar el backend. Formato de [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). El detalle técnico, con sus commits, está en
 [`refactor-plan.md`](docs/engineering/refactor-plan.md).
 
+## Sin publicar
+
+Las decisiones de producto que quedaban abiertas. Todas, con su estado, en el [plan](docs/engineering/refactor-plan.md#decisiones-de-producto-cerradas).
+
+### Añadido
+
+- **Etiqueta de Gmail:** la promotora elige una (`GET /email/gmail/labels`, `PUT /email/gmail/label`) y solo se leen las conversaciones que la llevan.
+- **Editar la ficha de un artista** (`PUT /artists/{id}`).
+- **Hitos de votos** de Bring Them en el panel (`GET /promoters/me/bring-them/milestones`).
+- **Proveedores sugeridos** para una cotización (`GET /events/{eventId}/quote/suggestions`).
+- **Las necesidades de los viajeros** se borran 30 días después de la gira.
+- **Un concierto pasa a terminado** 8 horas después de empezar.
+
+### Cambiado
+
+- **Gmail no se lee hasta elegir etiqueta,** tampoco en las cuentas ya conectadas.
+- **Cancelar una producción** cancela su concierto y sus entradas, que quedan marcadas para devolver. No devuelve dinero: el pago es simulado.
+- **Entrada en puerta** desde 6 horas antes hasta 8 después; fuera de ahí, 409 `EVENT_DOORS_CLOSED`.
+- **Venta anticipada:** se comprueba al comprar; sin acceso, 403 `EARLY_ACCESS_REQUIRED`.
+- **Solo valora quien tiene la entrada escaneada** (422 `REVIEW_TICKET_NOT_SCANNED`), y la nota de un artista cuenta solo esas reseñas.
+- **El ADN musical de una cuenta privada** responde 404 a quien no la sigue.
+- **Lo que publicó un creador retirado** deja de verse.
+- **Las líneas de una cotización** nacen sin proveedor y cuentan cero hasta que se elige.
+- **Dos promotoras pueden vincular el mismo perfil de Spotify.**
+
 ## [0.1.0-mvp] - 2026-12-25
 
 Primera versión con la que enseñar GresK. No añade negocio nuevo: ordena, corrige y documenta lo que había, en 23 fases.

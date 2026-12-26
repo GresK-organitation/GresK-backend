@@ -37,6 +37,7 @@ class SupplierApiService implements SupplierApi {
     }
 
     private static SupplierOfferView toView(CatalogOffer offer) {
-        return new SupplierOfferView(offer.supplierId().value(), offer.item().id(), offer.item().details().unitPrice());
+        return new SupplierOfferView(offer.supplierId().value(), offer.supplierName(), offer.item().id(), offer.item().details().name(),
+                offer.item().details().unitPrice());
     }
 }

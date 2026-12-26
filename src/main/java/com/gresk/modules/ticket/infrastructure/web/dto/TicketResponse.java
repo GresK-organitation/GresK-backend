@@ -10,4 +10,5 @@ public record TicketResponse(
         UUID eventId,
         @Schema(example = "PURCHASED") String status,
         @Schema(description = "Contenido del QR; null si el pago no se ha completado") String qrCode,
-        Instant purchasedAt) {}
+        Instant purchasedAt,
+        @Schema(description = "El concierto se ha cancelado y falta devolver el importe") boolean refundPending) {}

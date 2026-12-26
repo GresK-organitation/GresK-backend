@@ -4,7 +4,7 @@ import com.gresk.modules.quotation.domain.model.EventQuote;
 
 import java.util.UUID;
 
-/** Cotiza un concierto con el último rider listo de su cabeza de cartel y el proveedor más barato de cada categoría. */
+/** Cotiza un concierto con el último rider listo de su cabeza de cartel, todavía sin proveedores. */
 public interface GenerateEventQuoteUseCase {
 
     /**

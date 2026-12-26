@@ -56,12 +56,12 @@ public class ReviewController {
     private final SecurityContextService security;
 
     @PostMapping
-    @Operation(summary = "Valorar un concierto", description = "Hace falta una entrada pagada. Suma puntos de fidelidad.")
+    @Operation(summary = "Valorar un concierto", description = "Hace falta una entrada escaneada en la puerta. Suma puntos de fidelidad.")
     @ApiResponse(responseCode = "201", description = "Publicada; `Location` apunta a ella")
     @ApiResponse(responseCode = "400", description = "Datos no válidos")
     @ApiResponse(responseCode = "404", description = "No tengo entrada para ese evento")
     @ApiResponse(responseCode = "409", description = "Ya lo he valorado")
-    @ApiResponse(responseCode = "422", description = "Atributos no válidos")
+    @ApiResponse(responseCode = "422", description = "Mi entrada no se escaneó, o atributos no válidos (ver `code`)")
     public ResponseEntity<ReviewResponse> submit(@Valid @RequestBody SubmitReviewRequest request) {
         ReviewResponse created = mapper.toResponse(submitReview.execute(request.toCommand(security.currentUserId())));
         return ResponseEntity.created(URI.create("/api/v1/reviews/" + created.reviewId())).body(created);

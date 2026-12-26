@@ -18,9 +18,10 @@ import java.util.UUID;
 public record QuoteLine(UUID id, RiderItemReference source, RiderItemCategory category, String description, int quantity,
                         FulfillmentSource fulfillmentSource, SupplierAssignment assignment) {
 
-    public static QuoteLine from(UUID riderId, RiderView.Item item, SupplierAssignment assignment) {
+    /** Nace sin proveedor: lo elige la promotora. */
+    public static QuoteLine from(UUID riderId, RiderView.Item item) {
         return new QuoteLine(UUID.randomUUID(), new RiderItemReference(RiderType.of(item.category()), riderId, item.id()), item.category(),
-                item.description(), item.quantity(), item.fulfillmentSource(), assignment);
+                item.description(), item.quantity(), item.fulfillmentSource(), null);
     }
 
     QuoteLine assignedTo(SupplierAssignment changed) {

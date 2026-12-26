@@ -103,8 +103,9 @@ class EventQuoteTest {
     }
 
     private static QuoteLine line(int quantity, String price) {
-        return QuoteLine.from(UUID.randomUUID(), new RiderView.Item(UUID.randomUUID(), RiderItemCategory.SOUND_PA, "PA", quantity,
-                FulfillmentSource.UNRESOLVED), price == null ? null : assignment(money(price, "EUR")));
+        QuoteLine line = QuoteLine.from(UUID.randomUUID(), new RiderView.Item(UUID.randomUUID(), RiderItemCategory.SOUND_PA, "PA", quantity,
+                FulfillmentSource.UNRESOLVED));
+        return price == null ? line : line.assignedTo(assignment(money(price, "EUR")));
     }
 
     private static SupplierAssignment assignment(Money unitCost) {

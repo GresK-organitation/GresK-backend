@@ -5,6 +5,7 @@ import com.gresk.modules.artist.api.ArtistView;
 import com.gresk.modules.event.api.EventListingApi;
 import com.gresk.modules.event.api.EventRatingApi;
 import com.gresk.modules.event.api.EventView;
+import com.gresk.modules.event.api.event.EventCancelledEvent;
 import com.gresk.modules.event.application.command.CreateEventCommand;
 import com.gresk.modules.event.application.command.EventSheet;
 import com.gresk.modules.event.application.command.SetDiscountCommand;
@@ -43,6 +44,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.YearMonth;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -74,12 +76,14 @@ class EventServicesTest {
     private final TransactionOperations transaction = TransactionOperations.withoutTransaction();
     private final EventLineups lineups = new EventLineups(artists);
     private final EventSheets sheets = new EventSheets(images, venues);
+    private final List<Object> published = new ArrayList<>();
     private final OwnedEvents owned = new OwnedEvents(events);
     private final CreateEventService create = new CreateEventService(events, promoters, sheets, lineups, transaction);
     private final UpdateEventService update = new UpdateEventService(events, owned, promoters, sheets, lineups, transaction);
     private final PublishEventService publish = new PublishEventService(events, owned, promoters, artists, lineups);
     private final ManageDiscountService discounts = new ManageDiscountService(events, owned, lineups);
-    private final EventListingApi listings = new EventListingService(create, update, publish);
+    private final EventListingApi listings = new EventListingService(create, update, publish,
+            new CancelEventService(events, owned, published::add));
     private final EventApiService api = new EventApiService(events);
 
     @BeforeEach
@@ -184,6 +188,42 @@ class EventServicesTest {
         assertThat(event.getStatus()).isEqualTo(EventStatus.PUBLISHED);
         assertThatThrownBy(() -> publish.execute(event.getId().value(), PROMOTER)).isInstanceOf(InvalidEventTransitionException.class);
         verify(artists, times(1)).countEvent(List.of(HEADLINER.id(), SUPPORT.id()));
+    }
+
+    @Test
+    @DisplayName("Cancelar avisa una sola vez, y solo lo hace su promotora")
+    void cancelar() {
+        Event event = published();
+        UUID id = event.getId().value();
+
+        assertThatThrownBy(() -> listings.cancel(id, OTHER)).isInstanceOf(EventNotFoundException.class);
+        listings.cancel(id, PROMOTER);
+        listings.cancel(id, PROMOTER);
+
+        assertThat(event.getStatus()).isEqualTo(EventStatus.CANCELLED);
+        assertThat(published).containsExactly(new EventCancelledEvent(id, PROMOTER));
+    }
+
+    @Test
+    @DisplayName("A las 8 horas de empezar el concierto se da por terminado; si uno falla, los demás siguen")
+    void terminarLosPasados() {
+        FinishPastEventsService finish = new FinishPastEventsService(events, transaction);
+        Event running = published();
+        running.reschedule(Instant.now().minus(Duration.ofHours(7)));
+        Event over = published();
+        over.reschedule(Instant.now().minus(Duration.ofHours(9)));
+        Event draft = created();
+        draft.reschedule(Instant.now().minus(Duration.ofHours(9)));
+
+        events.failOnSave = true;
+        assertThatCode(finish::execute).doesNotThrowAnyException();
+        events.failOnSave = false;
+        finish.execute();
+
+        assertThat(List.of(running, over, draft)).extracting(Event::getStatus)
+                .containsExactly(EventStatus.PUBLISHED, EventStatus.FINISHED, EventStatus.DRAFT);
+        listings.cancel(over.getId().value(), PROMOTER);   // al final no se hizo
+        assertThat(over.getStatus()).isEqualTo(EventStatus.CANCELLED);
     }
 
     @Test

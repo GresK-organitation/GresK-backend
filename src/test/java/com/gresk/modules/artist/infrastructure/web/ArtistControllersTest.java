@@ -21,6 +21,7 @@ import com.gresk.modules.artist.application.port.in.profile.GetArtistUseCase;
 import com.gresk.modules.artist.application.port.in.profile.ListMyArtistsUseCase;
 import com.gresk.modules.artist.application.port.in.profile.SearchSpotifyArtistsUseCase;
 import com.gresk.modules.artist.application.port.in.profile.UpdateArtistStatusUseCase;
+import com.gresk.modules.artist.application.port.in.profile.UpdateArtistUseCase;
 import com.gresk.modules.artist.application.port.in.roster.AddBandMemberUseCase;
 import com.gresk.modules.artist.application.port.in.roster.AddRosterMemberUseCase;
 import com.gresk.modules.artist.application.port.in.roster.DeactivateRosterMemberUseCase;
@@ -136,6 +137,7 @@ class ArtistControllersTest {
     @MockitoBean private CreateArtistUseCase createArtist;
     @MockitoBean private ListMyArtistsUseCase listArtists;
     @MockitoBean private GetArtistUseCase getArtist;
+    @MockitoBean private UpdateArtistUseCase updateArtist;
     @MockitoBean private UpdateArtistStatusUseCase updateStatus;
     @MockitoBean private DeleteArtistUseCase deleteArtist;
     @MockitoBean private SearchSpotifyArtistsUseCase searchSpotify;

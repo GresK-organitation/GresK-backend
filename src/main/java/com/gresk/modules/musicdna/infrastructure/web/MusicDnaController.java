@@ -47,9 +47,9 @@ public class MusicDnaController {
     @GetMapping("/{userId}/music-dna")
     @Operation(summary = "El ADN musical de otra persona")
     @ApiResponse(responseCode = "200", description = "Su último ADN calculado")
-    @ApiResponse(responseCode = "404", description = "Esa persona no existe o no lo tiene calculado")
+    @ApiResponse(responseCode = "404", description = "Esa persona no existe o no lo tiene calculado, o su cuenta es privada y no la sigues")
     public UserMusicDnaResponse getOther(@PathVariable UUID userId) {
-        return mapper.toResponse(getOther.execute(UserId.of(userId)));
+        return mapper.toResponse(getOther.execute(UserId.of(userId), currentUser()));
     }
 
     @GetMapping("/me/music-dna/history")

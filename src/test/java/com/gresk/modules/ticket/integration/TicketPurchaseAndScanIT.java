@@ -2,6 +2,8 @@ package com.gresk.modules.ticket.integration;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.gresk.modules.event.api.EventListingApi;
+import com.gresk.modules.event.application.port.in.FinishPastEventsUseCase;
 import com.gresk.modules.passport.application.usecase.RegisterCheckInService;
 import com.gresk.modules.passport.infrastructure.event.PassportModuleEventListener;
 import com.gresk.modules.ticket.api.TicketApi;
@@ -58,6 +60,8 @@ class TicketPurchaseAndScanIT extends AbstractIntegrationTest {
     @Autowired private TicketReservationService reservations;
     @Autowired private ExpirePendingTicketsUseCase expirePendingTickets;
     @Autowired private TicketApi tickets;
+    @Autowired private EventListingApi listings;
+    @Autowired private FinishPastEventsUseCase finishPastEvents;
     @Autowired private PassportModuleEventListener passportListener;
     @MockitoSpyBean private PaymentGateway paymentGateway;
     @MockitoSpyBean private RegisterCheckInService registerCheckIn;
@@ -165,6 +169,73 @@ class TicketPurchaseAndScanIT extends AbstractIntegrationTest {
     }
 
     @Test
+    @DisplayName("En la puerta se valida desde 6 horas antes hasta 8 después")
+    void escaneoFueraDeHora_409() throws Exception {
+        UUID event = event("PUBLISHED", 10);
+        String id = json(buy(user(), event), 201).get("id").asText();
+
+        for (String date : List.of("now() + interval '7 hours'", "now() - interval '9 hours'")) {
+            jdbc.update("UPDATE events SET event_date = " + date + " WHERE id = ?", event);
+            assertProblem(scan(OWNER, id), 409, "EVENT_DOORS_CLOSED");
+        }
+        assertThat(status(id)).isEqualTo("PURCHASED");
+        jdbc.update("UPDATE events SET event_date = now() - interval '7 hours' WHERE id = ?", event);
+        assertThat(scan(OWNER, id).getStatus()).isEqualTo(200);
+    }
+
+    @Test
+    @DisplayName("Al cancelar el concierto sus entradas dejan de valer y las pagadas quedan por devolver")
+    void conciertoCancelado() throws Exception {
+        UUID event = event("PUBLISHED", 10);
+        UUID fan = user();
+        String paid = json(buy(fan, event), 201).get("id").asText();
+        UUID pending = reservations.reserve(user(), event).id().value();
+
+        listings.cancel(event, OWNER);
+        listings.cancel(event, OWNER);
+
+        await().atMost(Duration.ofSeconds(10)).until(() -> tickets(event, "CANCELLED") == 2);
+        assertThat(eventStatus(event)).isEqualTo("CANCELLED");
+        assertThat(count("SELECT count(*) FROM tickets WHERE event_id = ? AND refund_due_at IS NOT NULL", event)).isEqualTo(1);
+        assertThat(status(pending.toString())).isEqualTo("CANCELLED");
+        assertProblem(scan(OWNER, paid), 409, "TICKET_CANCELLED");
+        assertProblem(buy(user(), event), 409, "EVENT_NOT_ON_SALE");
+        JsonNode mine = json(as(fan, "USER", get("/api/v1/users/me/tickets")), 200);
+        assertThat(mine.findValue("refundPending").asBoolean()).isTrue();
+    }
+
+    @Test
+    @DisplayName("Con el acceso anticipado activo solo compra quien lo ha canjeado")
+    void ventaAnticipada() throws Exception {
+        UUID event = event("PUBLISHED", 10);
+        UUID fan = user();
+        jdbc.update("INSERT INTO early_access_configs (event_id, enabled, min_level, quota) VALUES (?, true, 'BRONZE', 5)", event);
+
+        assertProblem(buy(fan, event), 403, "EARLY_ACCESS_REQUIRED");
+        assertThat(available(event)).isEqualTo(10);
+
+        assertThat(as(fan, "USER", post("/api/v1/events/" + event + "/early-access/redeem")).getStatus()).isEqualTo(204);
+        assertThat(buy(fan, event).getStatus()).isEqualTo(201);
+
+        jdbc.update("UPDATE early_access_configs SET enabled = false WHERE event_id = ?", event);
+        assertThat(buy(user(), event).getStatus()).isEqualTo(201);
+    }
+
+    @Test
+    @DisplayName("El job da por terminados los conciertos a las 8 horas de empezar")
+    void conciertosPasados_seTerminan() {
+        UUID over = event("PUBLISHED", 10);
+        UUID running = event("PUBLISHED", 10);
+        jdbc.update("UPDATE events SET event_date = now() - interval '9 hours' WHERE id = ?", over);
+        jdbc.update("UPDATE events SET event_date = now() - interval '7 hours' WHERE id = ?", running);
+
+        finishPastEvents.execute();
+
+        assertThat(eventStatus(over)).isEqualTo("FINISHED");
+        assertThat(eventStatus(running)).isEqualTo("PUBLISHED");
+    }
+
+    @Test
     @DisplayName("Dos lectores a la vez: la entrada pasa una vez")
     void escaneosSimultaneos_soloUnoPasa() throws Exception {
         String id = json(buy(user(), event("PUBLISHED", 10)), 201).get("id").asText();
@@ -257,7 +328,7 @@ class TicketPurchaseAndScanIT extends AbstractIntegrationTest {
         UUID id = UUID.randomUUID();
         jdbc.update("""
                 INSERT INTO events (id, title, promoter_id, status, event_date, amount, currency, total_capacity, available_capacity)
-                VALUES (?, 'Bolo', ?, ?, now() + interval '3 days', 20, 'EUR', ?, ?)""", id, OWNER, status, capacity, capacity);
+                VALUES (?, 'Bolo', ?, ?, now() + interval '3 hours', 20, 'EUR', ?, ?)""", id, OWNER, status, capacity, capacity);
         return id;
     }
 

@@ -77,6 +77,7 @@ Todos cuelgan de `/api/v1`.
 - **Los datos, el recinto y la simulación** se editan hasta confirmar; la ficha de venta, hasta abrir la venta.
 - **El recinto es una copia:** cambiar la ficha de la sala no cambia las producciones que ya la eligieron.
 - **La bitácora** no se edita ni se borra.
+- **Cancelar** cancela también su concierto: deja de venderse y las entradas pagadas quedan por devolver.
 
 ## Casos de error
 
@@ -92,4 +93,3 @@ Todos cuelgan de `/api/v1`.
 ## Limitaciones conocidas
 
 - La opción es interna: no avisa a la sala ni impide que otra promotora pida la misma fecha.
-- Cancelar una producción no cancela su evento.

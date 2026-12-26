@@ -22,6 +22,13 @@ public class OwnedArtists {
         return artists.findByIdAndPromoterId(id, PromoterId.of(promoterId)).orElseThrow(() -> new ArtistNotFoundException(id));
     }
 
+    /** Lo bloquea hasta que termina la transacción. */
+    public Artist findForUpdate(UUID artistId, UUID promoterId) {
+        ArtistId id = ArtistId.of(artistId);
+        return artists.findByIdForUpdate(id).filter(artist -> artist.getPromoterId().equals(PromoterId.of(promoterId)))
+                .orElseThrow(() -> new ArtistNotFoundException(id));
+    }
+
     /** Comprueba que el artista es suyo sin cargarlo. */
     public ArtistId require(UUID artistId, UUID promoterId) {
         ArtistId id = ArtistId.of(artistId);

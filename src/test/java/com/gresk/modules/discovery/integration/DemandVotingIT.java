@@ -15,6 +15,7 @@ import java.util.concurrent.Callable;
 import java.util.stream.Stream;
 
 import static com.gresk.support.Callers.fan;
+import static com.gresk.support.Callers.promoter;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -140,6 +141,38 @@ class DemandVotingIT extends CommunityIntegrationTest {
         expect(delete(votes()).with(fan(fan)), 204);
         expect(vote(fan), 200);
         assertThat(thresholds()).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("El hito lo ven la promotora del artista y las de esa ciudad durante un mes; solo el mayor")
+    void avisoDelUmbral() throws Exception {
+        for (int i = 0; i < 24; i++) seedVote("girona");
+        expect(vote(user("Girona")), 200);
+        UUID local = newPromoter();
+        UUID elsewhere = newPromoter();
+        jdbc.update("UPDATE promoters SET city = 'Cuenca' WHERE id = ?", elsewhere);
+
+        for (UUID promoter : List.of(PROMOTER, local)) {
+            JsonNode milestone = milestone(promoter);
+            assertThat(milestone.get("votes").asInt()).isEqualTo(25);
+            assertThat(milestone.get("citySlug").asText()).isEqualTo("girona");
+        }
+        assertThat(milestone(elsewhere)).isNull();
+
+        for (int i = 0; i < 24; i++) seedVote("girona");
+        expect(vote(user("Girona")), 200);
+        assertThat(milestone(local).get("votes").asInt()).isEqualTo(50);
+
+        jdbc.update("UPDATE artist_city_demand_thresholds SET reached_at = now() - interval '31 days' WHERE artist_id = ?", artist);
+        assertThat(milestone(local)).isNull();
+    }
+
+    /** El de este artista, o {@code null}. */
+    private JsonNode milestone(UUID promoter) throws Exception {
+        for (JsonNode one : expect(get("/api/v1/promoters/me/bring-them/milestones").with(promoter(promoter)), 200)) {
+            if (one.get("artistId").asText().equals(artist.toString())) return one;
+        }
+        return null;
     }
 
     void seedVote(String city) {

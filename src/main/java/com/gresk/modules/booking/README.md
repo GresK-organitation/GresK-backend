@@ -105,7 +105,7 @@ cambiarla, así que repetirlo no cambia nada.
 ## Decisiones y limitaciones conocidas
 
 - **La exclusividad no mide distancias**: un recinto fuera del catálogo no tiene coordenadas.
-- **Cambiar la fecha no vuelve a comprobar la exclusividad.** Se puede consultar antes con `/exclusivity/check`.
+- **Cambiar la fecha no comprueba la exclusividad en el servidor**: el panel llama antes a `/exclusivity/check` y avisa, sin bloquear.
 - **Confirmar no crea la producción**: la crea la promotora desde la reserva. `linkedEventId` y `linkedContractId` existen en la
   tabla, pero nada los rellena todavía.
 - **La opción es interna**: no avisa a la sala ni impide que otra promotora pida la misma fecha.
