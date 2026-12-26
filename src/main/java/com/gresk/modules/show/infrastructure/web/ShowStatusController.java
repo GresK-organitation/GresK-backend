@@ -107,7 +107,8 @@ public class ShowStatusController {
     }
 
     @PostMapping("/cancel")
-    @Operation(summary = "Cancelar", description = "Solo antes de empezar el concierto. No cancela el evento si ya está a la venta.")
+    @Operation(summary = "Cancelar", description = "Solo antes de empezar el concierto. Cancela también su evento: "
+            + "las entradas vendidas dejan de valer y quedan por devolver.")
     @ApiResponse(responseCode = "200", description = "La producción, en `CANCELADO`")
     @ApiResponse(responseCode = "400", description = "Datos no válidos")
     @ApiResponse(responseCode = "404", description = "No existe o es de otra promotora")

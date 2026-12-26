@@ -1,6 +1,6 @@
 # Email inteligente con IA
 
-GresK lee el Gmail de la promotora, dice de qué va cada correo y a qué producción pertenece, y propone respuestas. **Nada sale sin que una persona lo apruebe.**
+GresK lee los correos que la promotora marca con una etiqueta en su Gmail, dice de qué va cada correo y a qué producción pertenece, y propone respuestas. **Nada sale sin que una persona lo apruebe.**
 
 ```mermaid
 sequenceDiagram
@@ -11,7 +11,7 @@ sequenceDiagram
     participant C as Claude
     participant DB as PostgreSQL
     G->>E: aviso (Pub/Sub) o lectura cada 15 minutos
-    E->>G: mensajes nuevos
+    E->>G: mensajes nuevos con la etiqueta elegida
     E->>DB: correo en PENDING
     E--)E: EmailReceivedEvent
     E->>E: 1. reglas, sin coste
@@ -49,6 +49,8 @@ Todos cuelgan de `/api/v1`.
 | `GET /email/gmail/connect` | Promotora | Empezar a conectar Gmail |
 | `GET /email/gmail/callback` | Cualquiera | Vuelta de Google |
 | `GET /email/gmail/status` | Promotora | ¿Está conectado mi Gmail? |
+| `GET /email/gmail/labels` | Promotora | Las etiquetas de mi Gmail |
+| `PUT /email/gmail/label` | Promotora | Elegir qué correos lee GresK |
 | `POST /email/gmail/sync-now` | Promotora | Leer ya los últimos correos |
 | `DELETE /email/gmail/disconnect` | Promotora | Desconectar Gmail |
 | `POST /email/gmail/webhook` | Cualquiera | Recibir un aviso de correo nuevo |
@@ -72,6 +74,7 @@ Todos cuelgan de `/api/v1`.
 
 ## Reglas
 
+- **Solo entran las conversaciones con la etiqueta de Gmail elegida.** Sin elegirla no se lee nada; lo que no la lleva no se abre.
 - **Tres capas:** reglas, Ollama y Claude. Claude se usa si aún hay dudas o si el correo es un rider, un cambio, una continuación, una liquidación o una factura.
 - **Borradores** solo para riders, cachés, horarios y confirmaciones. Es una regla del código, no del prompt.
 - **Presupuesto de IA:** 300.000 tokens al día por promotora (`AI_DAILY_TOKENS_PER_PROMOTER`), que se renuevan a las 00:00 de Madrid.
@@ -85,6 +88,7 @@ Todos cuelgan de `/api/v1`.
 | Código | Estado | Cuándo |
 |---|---|---|
 | `GMAIL_NOT_CONNECTED` | 409 | No hay Gmail conectado |
+| `GMAIL_LABEL_NOT_FOUND` | 400 | La etiqueta elegida ya no está en Gmail |
 | `INVALID_OAUTH_STATE` | 400 | El permiso ha caducado o no es suyo |
 | `INVALID_DRAFT_REPLY_STATUS` | 409 | El borrador ya se envió o se descartó |
 | `EMAIL_SEND_FAILED` | 502 | Gmail no ha aceptado el correo |
@@ -96,4 +100,5 @@ Todos cuelgan de `/api/v1`.
 
 ## Limitaciones conocidas
 
+- Si la promotora borra la etiqueta en Gmail, dejan de entrar correos; los ajustes se lo dicen al abrirlos.
 - Si Gmail tarda más de 20 segundos en contestar a un envío, no se sabe si salió: al aprobarlo otra vez puede llegar repetido.

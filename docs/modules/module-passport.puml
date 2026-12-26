@@ -16,6 +16,7 @@ Container_Boundary("GresK.GresK_boundary", "GresK", $tags="") {
 
 Rel(GresK.GresK.passport, GresK.GresK.event, "uses", $techn="", $tags="", $link="")
 Rel(GresK.GresK.passport, GresK.GresK.ticket, "listens to", $techn="", $tags="", $link="")
+Rel(GresK.GresK.ticket, GresK.GresK.event, "listens to", $techn="", $tags="", $link="")
 Rel(GresK.GresK.ticket, GresK.GresK.event, "uses", $techn="", $tags="", $link="")
 
 SHOW_LEGEND(true)

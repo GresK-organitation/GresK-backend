@@ -29,7 +29,7 @@ class QuotationLifecycleIT extends CommunityIntegrationTest {
     private static final String SUPPLIERS = "/api/v1/suppliers";
 
     @Test
-    @DisplayName("Se genera desde el rider con el precio más barato, se completa a mano y se confirma")
+    @DisplayName("Se genera desde el rider sin proveedores, sugiere el más barato, la promotora elige y se confirma")
     void recorrido() throws Exception {
         retireSuppliers();
         UUID artist = artist("Cotizado");
@@ -46,14 +46,21 @@ class QuotationLifecycleIT extends CommunityIntegrationTest {
         JsonNode sound = line(quote, "PA");
         assertThat(sound.get("riderType").asText()).isEqualTo("TECHNICAL");
         assertThat(sound.get("quantity").asInt()).isEqualTo(2);
-        assertThat(sound.get("supplierId").asText()).isEqualTo(cheap);
-        assertThat(sound.get("catalogItemId").asText()).isEqualTo(cheapItem);
-        assertThat(sound.get("subtotal").decimalValue()).isEqualByComparingTo("200.20");
+        assertThat(sound.get("supplierId").isNull()).isTrue();
         JsonNode water = line(quote, "Agua");
         assertThat(water.get("riderType").asText()).isEqualTo("HOSPITALITY");
         assertThat(water.get("supplierId").isNull()).isTrue();
         assertThat(water.get("subtotal").decimalValue()).isZero();
+        assertThat(quote.get("totalEstimatedCost").decimalValue()).isZero();
+
+        JsonNode suggestions = expect(mine(get(url + "/suggestions")), 200);
+        assertThat(suggestions.findValuesAsText("lineId")).containsExactly(sound.get("id").asText());
+        assertThat(suggestions.at("/0/supplierId").asText()).isEqualTo(cheap);
+        assertThat(suggestions.at("/0/catalogItemId").asText()).isEqualTo(cheapItem);
+        String chosen = "{\"supplierId\":\"" + cheap + "\",\"catalogItemId\":\"" + cheapItem + "\"}";
+        quote = expect(send(post(url + "/lines/" + sound.get("id").asText() + "/supplier"), chosen), 200);
         assertThat(quote.get("totalEstimatedCost").decimalValue()).isEqualByComparingTo("200.20");
+        assertThat(expect(mine(get(url + "/suggestions")), 200)).isEmpty();
 
         String catering = supplier("Cocina", "CATERING");
         String bottle = price(catering, "CATERING", "Botella", "0.35", "EUR");
@@ -112,7 +119,7 @@ class QuotationLifecycleIT extends CommunityIntegrationTest {
         jdbc.update("UPDATE suppliers SET promoter_id = ?, active = false WHERE id = ?", PROMOTER, UUID.fromString(dollars));
         assertThat(problem(send(post(line), body.formatted(dollars, euros)), 422)).isEqualTo("SUPPLIER_INACTIVE");
 
-        for (MockHttpServletRequestBuilder request : List.of(get(url), post(url + "/confirm"), post(line).content(body.formatted(dollars, euros)),
+        for (MockHttpServletRequestBuilder request : List.of(get(url), get(url + "/suggestions"), post(url + "/confirm"), post(line).content(body.formatted(dollars, euros)),
                 post(url).content("{\"currency\":\"EUR\"}"))) {
             expect(request.with(promoter(other)).contentType(MediaType.APPLICATION_JSON), 404);
         }

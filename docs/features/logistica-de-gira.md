@@ -59,6 +59,7 @@ Todos cuelgan de `/api/v1`.
 - **Estados de la gira:** `PLANNED` → `ACTIVE` → `COMPLETED`, o `CANCELLED` antes de terminar.
 - **Un grupo y un itinerario por gira**, y nadie está dos veces en el grupo.
 - **Habitaciones:** no se reparten más de las contratadas, nadie duerme en dos y no se pasa de la capacidad. Cambiar cuántas hay vacía el reparto.
+- **Las necesidades de cada persona** (dieta, movilidad, medicación) se borran 30 días después de acabar la gira.
 - **El libro de gira** se compone en cada consulta y avisa de los documentos que caducan antes de que acabe la gira.
 
 ## Casos de error

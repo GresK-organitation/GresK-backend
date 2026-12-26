@@ -71,6 +71,7 @@ Cada endpoint declara su rol con `@PreAuthorize`, y los que tocan datos de algui
 | `POST /email/gmail/webhook` | Avisos de Gmail | JWT de Google o token compartido |
 | `POST /agenda/calendar-sync/webhook/*` | Avisos de calendario | Secreto de cada canal o suscripción |
 | `GET /events`, `/events/last-minute`, `/events/{id}` | Catálogo | Un borrador solo lo ve su promotora; para el resto, 404 |
+| `GET /events/{id}/early-access` | La ficha dice si está en venta anticipada | Solo el nivel, el cupo y cuántos canjes quedan |
 | `GET /tendencias/**` (salvo `admin`) | Clasificaciones y crónicas | Solo datos agregados o ya publicados; ni reseñas ocultas ni artistas que no quieren salir. Máximo 100 filas, en caché |
 | `GET /music-dna/cards/{token}`, `POST …/shares` | Tarjeta para redes sociales | Token opaco; ni la respuesta ni la dirección de la imagen identifican a la persona. Límite por IP, y compartir cuenta una vez por canal y día |
 | `GET /contracts/public/{token}` | La otra parte lee el contrato sin cuenta | Token, caducidad y revocación; nunca borradores ni anulados |
@@ -178,7 +179,8 @@ cookie. Si lo que se quiere es echar a todo el mundo, hay que cerrar también la
 
 La usa el módulo [`email`](../src/main/java/com/gresk/modules/email/README.md) para clasificar correos, proponer respuestas y resumir negociaciones.
 
-**Qué sale hacia Anthropic.** Se lee la bandeja entera de la promotora, así que también puede ir un correo personal.
+**Qué sale hacia Anthropic.** Solo se leen las conversaciones con la etiqueta de Gmail que elige la promotora; sin etiqueta, ninguna. Lo personal
+queda fuera mientras no la lleve.
 
 | Para qué | Se manda | No se manda |
 |---|---|---|

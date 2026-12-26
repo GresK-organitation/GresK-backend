@@ -40,7 +40,7 @@ flowchart LR
 
 | Servicio | Lo usa | Para qué | Si falla o no está configurado |
 |---|---|---|---|
-| Gmail y Pub/Sub | `email` | Leer la bandeja de la promotora y enviar en su nombre | Se reintenta a los 15 minutos |
+| Gmail y Pub/Sub | `email` | Leer los correos que etiqueta la promotora y enviar en su nombre | Se reintenta a los 15 minutos |
 | Google Calendar, Outlook | `agenda` | Sincronizar la agenda en los dos sentidos | La cuenta queda en error y se reintenta |
 | Anthropic (Claude) | `email` | Clasificar correos dudosos, sacar datos y resumir | El correo se ve con lo que digan las reglas |
 | Ollama | `email` | Clasificar con un modelo local, sin coste | Se pasa a Claude |

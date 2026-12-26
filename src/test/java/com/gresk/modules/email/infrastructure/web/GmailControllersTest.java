@@ -1,10 +1,12 @@
 package com.gresk.modules.email.infrastructure.web;
 
 import com.gresk.modules.email.EmailFixtures;
+import com.gresk.modules.email.application.port.in.ChooseGmailLabelUseCase;
 import com.gresk.modules.email.application.port.in.CompleteGmailConnectionUseCase;
 import com.gresk.modules.email.application.port.in.DisconnectGmailUseCase;
 import com.gresk.modules.email.application.port.in.GetGmailAccountUseCase;
 import com.gresk.modules.email.application.port.in.HandleGmailNotificationUseCase;
+import com.gresk.modules.email.application.port.in.ListGmailLabelsUseCase;
 import com.gresk.modules.email.application.port.in.StartGmailConnectionUseCase;
 import com.gresk.modules.email.application.port.in.SyncRecentEmailsUseCase;
 import com.gresk.modules.email.domain.exception.InvalidOAuthStateException;
@@ -20,8 +22,10 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 import java.util.Base64;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -38,6 +42,7 @@ import static org.mockito.Mockito.when;
 import static org.springframework.http.MediaType.APPLICATION_JSON;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -53,6 +58,8 @@ class GmailControllersTest {
     @MockitoBean private CompleteGmailConnectionUseCase complete;
     @MockitoBean private DisconnectGmailUseCase disconnect;
     @MockitoBean private SyncRecentEmailsUseCase syncRecent;
+    @MockitoBean private ListGmailLabelsUseCase listLabels;
+    @MockitoBean private ChooseGmailLabelUseCase chooseLabel;
     @MockitoBean private HandleGmailNotificationUseCase notifications;
     @MockitoBean private PubSubPushVerifier verifier;
 
@@ -66,8 +73,26 @@ class GmailControllersTest {
         account.failSync(GmailSyncFailure.AUTHORIZATION_LOST);
         mvc.perform(get("/api/v1/email/gmail/status").with(promoter(promoter))).andExpect(status().isOk())
                 .andExpect(jsonPath("$.connected").value(false)).andExpect(jsonPath("$.gmailAddress").value("promo@example.com"))
-                .andExpect(jsonPath("$.status").value("EXPIRED")).andExpect(jsonPath("$.lastError").value("AUTHORIZATION_LOST"));
+                .andExpect(jsonPath("$.status").value("EXPIRED")).andExpect(jsonPath("$.lastError").value("AUTHORIZATION_LOST"))
+                .andExpect(jsonPath("$.label.name").value("Conciertos"));
         mvc.perform(get("/api/v1/email/gmail/status").with(fan(promoter))).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void laPromotoraEligeLaEtiquetaDeLosCorreosQueSeLeen() throws Exception {
+        UUID promoter = PROMOTER.value();
+        when(listLabels.execute(promoter)).thenReturn(List.of(EmailFixtures.LABEL));
+        when(chooseLabel.execute(promoter, "Label_7")).thenReturn(EmailFixtures.account(1L));
+
+        mvc.perform(get("/api/v1/email/gmail/labels").with(promoter(promoter))).andExpect(jsonPath("$[0].id").value("Label_7"));
+        chooseLabel(promoter(promoter), "{\"labelId\": \"Label_7\"}").andExpect(status().isOk()).andExpect(jsonPath("$.label.id").value("Label_7"));
+        chooseLabel(promoter(promoter), "{}").andExpect(status().isBadRequest());
+        chooseLabel(fan(promoter), "{\"labelId\": \"Label_7\"}").andExpect(status().isForbidden());
+        mvc.perform(get("/api/v1/email/gmail/labels").with(fan(promoter))).andExpect(status().isForbidden());
+    }
+
+    private ResultActions chooseLabel(RequestPostProcessor caller, String body) throws Exception {
+        return mvc.perform(put("/api/v1/email/gmail/label").with(caller).contentType(APPLICATION_JSON).content(body));
     }
 
     @Test

@@ -30,11 +30,12 @@ stateDiagram-v2
     DRAFT --> PUBLISHED: publicar (género, precio, aforo y fecha)
     PUBLISHED --> SOLD_OUT: última plaza vendida
     SOLD_OUT --> PUBLISHED: plaza liberada o aforo ampliado
-    PUBLISHED --> FINISHED
+    PUBLISHED --> FINISHED: 8 horas después de empezar
     SOLD_OUT --> FINISHED
     DRAFT --> CANCELLED
     PUBLISHED --> CANCELLED
     SOLD_OUT --> CANCELLED
+    FINISHED --> CANCELLED: al final no se hizo
 ```
 
 ## Casos de uso
@@ -49,6 +50,8 @@ stateDiagram-v2
 | `ListEventsUseCase` | Cualquiera | Busca entre los publicados | — |
 | `GetLastMinuteEventsUseCase` | Cualquiera | Los de las próximas 48 horas con plazas | — |
 | `GetCalendarEventsUseCase`, `GetHeatmapUseCase` | Promotora | Su calendario y su ocupación | — |
+| `CancelEventUseCase` | Promotora, desde su producción | Cancela el concierto | `EventCancelledEvent` |
+| `FinishPastEventsUseCase` | Job | Da por terminados los que empezaron hace 8 horas | — |
 | `ApplyFlashDealsUseCase` | Job | Activa y termina rebajas | — |
 
 ## API REST
@@ -74,12 +77,13 @@ Ofrece cinco interfaces, una por necesidad:
 - `EventApi`: la vista resumida de un evento y su propietaria. La usan `agenda`, `finance`, `journal`, `musicdna`, `passport`,
   `quotation`, `review`, `rider`, `show`, `tastemaker` y `ticket`.
 - `EventCatalogApi`: los conciertos de un artista o de una ciudad, para `artist`, `discovery` y `user`.
-- `EventTicketingApi`: ocupar y liberar plazas, para `ticket`.
+- `EventTicketingApi`: ocupar y liberar plazas y saber si ya se puede entrar, para `ticket`.
 - `EventRatingApi`: sumar o corregir una valoración, para `review`.
-- `EventListingApi`: crear, editar y publicar la ficha de una producción, para `show`.
+- `EventListingApi`: crear, editar, publicar y cancelar la ficha de una producción, para `show`.
 
-Usa `PromoterApi` (cuenta aprobada), `VenueApi` (datos de la sala) y `ArtistApi` (nombres del cartel y conciertos tocados). No
-publica ni escucha eventos.
+Usa `PromoterApi` (cuenta aprobada), `VenueApi` (datos de la sala) y `ArtistApi` (nombres del cartel y conciertos tocados). 
+Publica `EventCancelledEvent`, que escucha `ticket`: ver [`docs/domain-events.md`](../../../../../../../docs/domain-events.md). No escucha
+ninguno.
 
 `trends` y la búsqueda por cercanía de `discovery` leen las tablas `events` y `event_genres` con SQL propio: son estadísticas
 que no caben en una vista por evento.
@@ -101,6 +105,7 @@ sin ella; si lo que falla es guardar el evento, la imagen se borra.
 
 | Job | Cuándo | Qué hace |
 |---|---|---|
+| `event-finish-past` | Cada 10 minutos | Da por terminados los que empezaron hace más de 8 horas |
 | `event-apply-flash-deals` | Cada minuto | Activa las rebajas a las que les toca y termina las que han cumplido su duración |
 
 ## Tests
@@ -116,9 +121,7 @@ sin ella; si lo que falla es guardar el evento, la imagen se borra.
 
 ## Decisiones y limitaciones conocidas
 
-- **Nadie pasa un evento a `FINISHED` ni a `CANCELLED`**: el dominio lo permite, pero ningún caso de uso lo hace. Por eso el
-  historial de conciertos de un artista, que solo mira los terminados, sale vacío, y cancelar una producción en `show` no retira
-  su evento de la venta. Falta decidir qué pasa con las entradas vendidas.
+- **Se da por terminado por la hora**, no porque nadie lo confirme. Por eso la promotora aún lo puede cancelar si al final no se hizo.
 - **`revealAt` se guarda y se devuelve, pero no oculta nada**: la sala y el cartel se ven desde que se publica.
 - **El calendario corta los días en UTC**, no en hora de Madrid: un concierto a las 00:30 cuenta en el día anterior.
 - **La búsqueda por artista** mira como mucho los 1000 primeros nombres que coinciden.

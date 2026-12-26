@@ -27,13 +27,17 @@ public class ReviewRatingsQueryAdapter implements ReviewRatingsQueryPort {
             AVG(r.venue_rating) AS venue, AVG(r.setlist_rating) AS setlist, AVG(r.overall_rating) AS overall
             """;
 
+    /** Las de quien entró de verdad. */
+    private static final String VERIFIED = "r.attendance_verification = 'TICKET_VERIFIED'";
+    private static final String COUNTED = "r.status = 'PUBLISHED' AND " + VERIFIED;
+
     private final JdbcClient jdbc;
 
     @Override
     public ReviewRatings ofArtist(ArtistId artistId) {
         return jdbc.sql("SELECT " + AVERAGES + """
                         FROM reviews r JOIN event_artists ea ON ea.event_id = r.event_id
-                        WHERE ea.artist_id = :artistId AND r.status = 'PUBLISHED'""")
+                        WHERE ea.artist_id = :artistId AND\s""" + COUNTED)
                 .param("artistId", artistId.value())
                 .query((row, n) -> toRatings(row)).single();
     }
@@ -41,7 +45,7 @@ public class ReviewRatingsQueryAdapter implements ReviewRatingsQueryPort {
     @Override
     public Map<EventId, ReviewRatings> ofEvents(Collection<EventId> eventIds) {
         Map<EventId, ReviewRatings> ratings = new HashMap<>();
-        jdbc.sql("SELECT r.event_id, " + AVERAGES + "FROM reviews r WHERE r.event_id IN (:eventIds) AND r.status = 'PUBLISHED' GROUP BY r.event_id")
+        jdbc.sql("SELECT r.event_id, " + AVERAGES + "FROM reviews r WHERE r.event_id IN (:eventIds) AND " + COUNTED + " GROUP BY r.event_id")
                 .param("eventIds", eventIds.stream().map(EventId::value).toList())
                 .query(row -> {
                     ratings.put(new EventId(row.getObject("event_id", UUID.class)), toRatings(row));
@@ -53,7 +57,7 @@ public class ReviewRatingsQueryAdapter implements ReviewRatingsQueryPort {
     public double averageArtistRating(ArtistId artistId) {
         return jdbc.sql("""
                         SELECT COALESCE(AVG(r.artist_rating), 0) FROM reviews r JOIN event_artists ea ON ea.event_id = r.event_id
-                        WHERE ea.artist_id = :artistId""")
+                        WHERE ea.artist_id = :artistId AND\s""" + VERIFIED)
                 .param("artistId", artistId.value()).query(Double.class).single();
     }
 

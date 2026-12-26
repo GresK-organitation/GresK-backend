@@ -76,7 +76,8 @@ class InMemoryTastemakers implements TastemakerRepository, RecommendationReposit
 
     @Override
     public PageResult<Recommendation> findPublishedBy(Collection<TastemakerId> tastemakerIds, PageQuery page) {
-        return page(recommendations.values().stream().filter(item -> item.isPublished() && tastemakerIds.contains(item.getTastemakerId())), page);
+        return page(recommendations.values().stream().filter(item -> item.isPublished() && tastemakerIds.contains(item.getTastemakerId())
+                && tastemakers.get(item.getTastemakerId()).isActive()), page);
     }
 
     @Override

@@ -126,6 +126,12 @@ class InMemoryEvents implements EventRepository {
         return where(event -> event.getFlashDeal() != null && event.getFlashDeal().applied()).stream().map(Event::getId).toList();
     }
 
+    @Override
+    public List<EventId> findStartedBefore(Instant limit) {
+        return where(event -> (event.getStatus() == EventStatus.PUBLISHED || event.getStatus() == EventStatus.SOLD_OUT)
+                && !event.getEventDate().isAfter(limit)).stream().map(Event::getId).toList();
+    }
+
     private static boolean isBetween(Event event, Instant from, Instant to) {
         return event.getEventDate() != null && !event.getEventDate().isBefore(from) && event.getEventDate().isBefore(to);
     }

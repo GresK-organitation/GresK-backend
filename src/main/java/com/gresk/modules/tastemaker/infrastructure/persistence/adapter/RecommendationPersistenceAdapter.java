@@ -5,6 +5,7 @@ import com.gresk.modules.tastemaker.domain.model.RecommendationAttribution;
 import com.gresk.modules.tastemaker.domain.model.RecommendationId;
 import com.gresk.modules.tastemaker.domain.model.RecommendationStatus;
 import com.gresk.modules.tastemaker.domain.model.TastemakerId;
+import com.gresk.modules.tastemaker.domain.model.TastemakerStatus;
 import com.gresk.modules.tastemaker.domain.port.out.RecommendationAttributionRepository;
 import com.gresk.modules.tastemaker.domain.port.out.RecommendationRepository;
 import com.gresk.modules.tastemaker.infrastructure.persistence.entity.RecommendationEntity;
@@ -55,8 +56,8 @@ public class RecommendationPersistenceAdapter implements RecommendationRepositor
 
     @Override
     public PageResult<Recommendation> findPublishedBy(Collection<TastemakerId> tastemakerIds, PageQuery page) {
-        return Pages.toResult(jpa.findByTastemakerIdInAndStatus(tastemakerIds.stream().map(TastemakerId::value).toList(),
-                RecommendationStatus.PUBLISHED, Pages.toPageable(page, LATEST_PUBLISHED_FIRST)), page, mapper::toDomain);
+        return Pages.toResult(jpa.findByTastemakers(tastemakerIds.stream().map(TastemakerId::value).toList(),
+                RecommendationStatus.PUBLISHED, TastemakerStatus.VERIFIED, Pages.toPageable(page, LATEST_PUBLISHED_FIRST)), page, mapper::toDomain);
     }
 
     @Override

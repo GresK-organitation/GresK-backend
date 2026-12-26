@@ -17,8 +17,12 @@ import com.gresk.modules.review.domain.exception.ReviewAlreadyExistsException;
 import com.gresk.modules.review.domain.exception.ReviewAlreadyLikedException;
 import com.gresk.modules.review.domain.exception.ReviewNotFoundException;
 import com.gresk.modules.review.domain.exception.ReviewableTicketNotFoundException;
+import com.gresk.modules.review.domain.exception.TicketNotScannedException;
+import com.gresk.modules.review.domain.model.AttendanceVerification;
 import com.gresk.modules.review.domain.model.Review;
+import com.gresk.shared.domain.id.ReviewId;
 import com.gresk.modules.review.domain.model.ReviewRatings;
+import com.gresk.modules.review.domain.model.ReviewStatus;
 import com.gresk.modules.review.domain.port.out.ReviewRatingsQueryPort;
 import com.gresk.modules.social.api.SocialApi;
 import com.gresk.modules.ticket.api.TicketApi;
@@ -29,6 +33,8 @@ import com.gresk.shared.domain.PageQuery;
 import com.gresk.shared.domain.PageResult;
 import com.gresk.shared.domain.id.ArtistId;
 import com.gresk.shared.domain.id.EventId;
+import com.gresk.shared.domain.id.TicketId;
+import com.gresk.shared.domain.id.UserId;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -115,20 +121,24 @@ class ReviewServicesTest {
     }
 
     @Test
-    @DisplayName("Con la entrada pagada sin escanear se puede opinar, pero no cuenta en las medias ni al corregirla")
-    void entradaSinUsar_noCuentaEnLasMedias() {
-        Review review = submit(ticket(user, event("Bolo", Instant.now()), false), 1).review();
-        update.execute(new UpdateReviewCommand(review.getId().value(), user, sheet(5)));
+    @DisplayName("Con la entrada sin escanear no se puede valorar")
+    void entradaSinUsar_seRechaza() {
+        assertThatThrownBy(() -> submit(ticket(user, event("Bolo", Instant.now()), false), 1)).isInstanceOf(TicketNotScannedException.class);
+        verifyNoInteractions(users, eventRatings, artists);
+    }
 
-        assertThat(review.isVerified()).isFalse();
-        verify(users).addPoints(user, 75);
+    @Test
+    @DisplayName("Una reseña antigua sin verificar se puede corregir, pero sigue sin contar en las medias")
+    void resenaSinVerificar_noCuentaAlCorregirla() {
+        Review old = reviews.save(Review.reconstitute(ReviewId.generate(), UserId.of(user), EventId.generate(), TicketId.generate(),
+                AttendanceVerification.UNVERIFIED, sheet(1).toContent(), 50, ReviewStatus.PUBLISHED, Instant.now(), Instant.now()));
+        update.execute(new UpdateReviewCommand(old.getId().value(), user, sheet(5)));
         verifyNoInteractions(eventRatings, artists);
     }
 
     @Test
-    @DisplayName("Hoy no se exige que el concierto haya empezado ni hay plazo para valorar (decisión pendiente)")
+    @DisplayName("No hay plazo para valorar")
     void sinPlazoParaValorar() {
-        assertThat(submit(ticket(user, event("Futuro", Instant.now().plus(Duration.ofDays(30))), false), 3)).isNotNull();
         assertThat(submit(ticket(user, event("Antiguo", Instant.now().minus(Duration.ofDays(400))), true), 3)).isNotNull();
     }
 

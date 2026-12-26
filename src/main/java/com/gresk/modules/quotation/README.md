@@ -7,7 +7,7 @@ proveedores.
 
 Para la promotora:
 
-- Generar la cotización de un concierto: una línea por cada ítem del último rider listo del cabeza de cartel, con el proveedor más barato.
+- Generar la cotización de un concierto: una línea por cada ítem del último rider listo del cabeza de cartel, sin proveedor. Para lo que falta sugiere el más barato, y elige la promotora.
 - Elegir a mano otro proveedor y otro precio para una línea.
 - Confirmarla: desde ese momento no se cambia.
 - Ver con qué proveedores ha contado, en qué conciertos y por cuánto.
@@ -27,6 +27,7 @@ Los importes son `Money`: céntimos exactos, redondeo `HALF_EVEN`. El total es l
 |---|---|---|---|
 | `GenerateEventQuoteUseCase` | Promotora | Cotiza un concierto | — |
 | `GetEventQuoteUseCase` | Promotora | La cotización | — |
+| `SuggestSuppliersUseCase` | Promotora | El más barato para cada línea sin proveedor | — |
 | `AssignSupplierUseCase` | Promotora | Cambia quién pone una línea | — |
 | `ConfirmEventQuoteUseCase` | Promotora | La cierra | — |
 | `SummarizeSupplierUsageUseCase`, `ListSupplierUsageUseCase` | Promotora | Uso de los proveedores | — |
@@ -39,6 +40,7 @@ Todo es para el rol `PROMOTER`. Lo de otra promotora responde 404.
 |---|---|---|---|
 | POST | `/api/v1/events/{eventId}/quote` | `PROMOTER` | Generar |
 | GET | `/api/v1/events/{eventId}/quote` | `PROMOTER` | Verla |
+| GET | `/api/v1/events/{eventId}/quote/suggestions` | `PROMOTER` | Proveedores sugeridos |
 | POST | `/api/v1/events/{eventId}/quote/lines/{lineId}/supplier` | `PROMOTER` | Elegir proveedor |
 | POST | `/api/v1/events/{eventId}/quote/confirm` | `PROMOTER` | Confirmar |
 | GET | `/api/v1/suppliers/usage-summary` | `PROMOTER` | Resumen por proveedor, paginado |
@@ -75,6 +77,6 @@ Ninguno.
 
 - **El subtotal es siempre precio por cantidad**, también en los precios cerrados (`FLAT`), por día o por hora. Es lo que ha hecho siempre;
   cambiarlo es una decisión de producto.
-- **El precio automático es el más barato de la categoría**, no el que más se parece a lo que pide el rider. Conviene revisarlo.
+- **La sugerencia es el más barato de la categoría**, no el que más se parece a lo que pide el rider.
 - **No se puede regenerar** si cambia el rider, ni volver a abrir una confirmada.
 - **No se mezclan monedas**: un precio en otra moneda no se puede asignar, y los totales por proveedor van separados.

@@ -73,4 +73,4 @@ Todos cuelgan de `/api/v1`.
 ## Limitaciones conocidas
 
 - Confirmar una reserva no crea la producción: la crea la promotora desde ella.
-- Cambiar la fecha no vuelve a comprobar la exclusividad.
+- Cambiar la fecha no comprueba la exclusividad en el servidor: el panel la consulta antes y avisa, sin bloquear.

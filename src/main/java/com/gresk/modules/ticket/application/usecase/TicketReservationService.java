@@ -2,8 +2,10 @@ package com.gresk.modules.ticket.application.usecase;
 
 import com.gresk.modules.event.api.EventTicketingApi;
 import com.gresk.modules.event.api.ReservedSeatView;
+import com.gresk.modules.ticket.api.EarlyAccessProvider;
 import com.gresk.modules.ticket.api.event.TicketPurchasedEvent;
 import com.gresk.modules.ticket.domain.exception.DuplicateTicketException;
+import com.gresk.modules.ticket.domain.exception.EarlyAccessRequiredException;
 import com.gresk.modules.ticket.domain.exception.TicketNotFoundException;
 import com.gresk.modules.ticket.domain.model.Ticket;
 import com.gresk.modules.ticket.domain.model.TicketStatus;
@@ -30,6 +32,7 @@ public class TicketReservationService {
 
     private final TicketRepository ticketRepository;
     private final EventTicketingApi eventTicketing;
+    private final EarlyAccessProvider earlyAccess;
     private final QrCodeGenerator qrCodeGenerator;
     private final ApplicationEventPublisher eventPublisher;
 
@@ -39,6 +42,8 @@ public class TicketReservationService {
             throw new DuplicateTicketException();
         }
         ReservedSeatView seat = eventTicketing.reserveSeat(eventId);
+        // Después de la plaza: si está agotado o no está a la venta, ese es el motivo. Al fallar, la plaza queda libre.
+        if (!earlyAccess.canBuy(userId, eventId)) throw new EarlyAccessRequiredException();
         Ticket ticket = ticketRepository.save(Ticket.reserve(userId, eventId, seat.price()));
         return new ReservedTicket(ticket.getId(), seat.price(), seat.currency());
     }

@@ -16,7 +16,6 @@ import com.gresk.modules.review.application.port.in.GetUserReviewsUseCase;
 import com.gresk.modules.review.application.port.in.RemoveReviewLikeUseCase;
 import com.gresk.modules.review.application.port.in.SubmitReviewUseCase;
 import com.gresk.modules.review.application.port.in.UpdateReviewUseCase;
-import com.gresk.modules.review.domain.model.AttendanceVerification;
 import com.gresk.modules.review.domain.model.DetailedRating;
 import com.gresk.modules.review.domain.model.Review;
 import com.gresk.modules.review.domain.model.ReviewComment;
@@ -61,7 +60,7 @@ class ReviewControllerTest {
     private static final UUID USER = UUID.randomUUID();
     private static final PageQuery PAGE = PageQuery.of(0, 20);
     private static final Review REVIEW = Review.create(UserId.of(USER), EventId.generate(), TicketId.generate(),
-            AttendanceVerification.TICKET_VERIFIED, new ReviewContent(DetailedRating.of(5, 4, 4, 5, 4), new ReviewComment("Bien"),
+            new ReviewContent(DetailedRating.of(5, 4, 4, 5, 4), new ReviewComment("Bien"),
                     ImageUrl.of("https://fotos.test/1.jpg"), ReviewCustomAttributes.of(Map.of("dresscode", "formal"))));
     private static final ReviewDetails DETAILS = new ReviewDetails(REVIEW, 3, true, "Ana");
     private static final UUID ID = REVIEW.getId().value();

@@ -129,6 +129,11 @@ public class EventPersistenceAdapter implements EventRepository {
         return jpa.findIdsWithDiscountExpired(now).stream().map(EventId::new).toList();
     }
 
+    @Override
+    public List<EventId> findStartedBefore(Instant limit) {
+        return jpa.findIdsStartedBefore(limit).stream().map(EventId::new).toList();
+    }
+
     private List<Event> toDomain(List<EventEntity> entities) {
         return entities.stream().map(mapper::toDomain).toList();
     }

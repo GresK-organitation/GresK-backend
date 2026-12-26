@@ -63,8 +63,9 @@ public class InMemoryArtists implements ArtistRepository {
     }
 
     @Override
-    public boolean existsOnSpotify(String spotifyArtistId) {
-        return stored.values().stream().anyMatch(artist -> spotifyArtistId.equals(artist.getSpotifyProfile().artistId()));
+    public boolean existsOnSpotify(String spotifyArtistId, PromoterId promoterId) {
+        return stored.values().stream().anyMatch(artist -> spotifyArtistId.equals(artist.getSpotifyProfile().artistId())
+                && artist.getPromoterId().equals(promoterId));
     }
 
     @Override

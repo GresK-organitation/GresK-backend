@@ -1,16 +1,19 @@
 package com.gresk.modules.quotation.infrastructure.web;
 
+import com.gresk.modules.quotation.application.dto.SupplierSuggestion;
 import com.gresk.modules.quotation.application.port.in.AssignSupplierUseCase;
 import com.gresk.modules.quotation.application.port.in.ConfirmEventQuoteUseCase;
 import com.gresk.modules.quotation.application.port.in.GenerateEventQuoteUseCase;
 import com.gresk.modules.quotation.application.port.in.GetEventQuoteUseCase;
 import com.gresk.modules.quotation.application.port.in.ListSupplierUsageUseCase;
+import com.gresk.modules.quotation.application.port.in.SuggestSuppliersUseCase;
 import com.gresk.modules.quotation.application.port.in.SummarizeSupplierUsageUseCase;
 import com.gresk.modules.quotation.domain.exception.EventQuoteNotFoundException;
 import com.gresk.modules.quotation.domain.exception.QuoteCurrencyMismatchException;
 import com.gresk.modules.quotation.domain.model.EventQuote;
 import com.gresk.modules.quotation.domain.model.SupplierUsageSummary;
 import com.gresk.modules.quotation.infrastructure.web.mapper.QuotationWebMapper;
+import com.gresk.modules.supplier.api.SupplierOfferView;
 import com.gresk.shared.domain.PageQuery;
 import com.gresk.shared.domain.PageResult;
 import com.gresk.shared.domain.id.EventId;
@@ -52,6 +55,7 @@ class QuotationControllersTest {
     @Autowired private MockMvc mvc;
     @MockitoBean private GenerateEventQuoteUseCase generate;
     @MockitoBean private GetEventQuoteUseCase getQuote;
+    @MockitoBean private SuggestSuppliersUseCase suggest;
     @MockitoBean private AssignSupplierUseCase assign;
     @MockitoBean private ConfirmEventQuoteUseCase confirm;
     @MockitoBean private SummarizeSupplierUsageUseCase summarize;
@@ -87,6 +91,16 @@ class QuotationControllersTest {
         mvc.perform(post(line).with(promoter(PROMOTER)).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"supplierId\":\"" + EVENT + "\",\"catalogItemId\":\"" + EVENT + "\"}"))
                 .andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.detail").value("La cotización está en EUR y este precio en USD."));
+    }
+
+    @Test
+    void sugerencias_dicenQuienYACuanto() throws Exception {
+        UUID line = UUID.randomUUID();
+        when(suggest.execute(EVENT, PROMOTER)).thenReturn(List.of(new SupplierSuggestion(line,
+                new SupplierOfferView(EVENT, "Sonido Uno", UUID.randomUUID(), "PA", Money.of(new BigDecimal("20.5"), "EUR")))));
+        mvc.perform(get(URL + "/suggestions").with(promoter(PROMOTER))).andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].lineId").value(line.toString())).andExpect(jsonPath("$[0].supplierName").value("Sonido Uno"))
+                .andExpect(jsonPath("$[0].itemName").value("PA")).andExpect(jsonPath("$[0].unitCostAmount").value(20.5));
     }
 
     @Test

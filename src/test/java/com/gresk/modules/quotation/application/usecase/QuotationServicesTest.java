@@ -2,6 +2,7 @@ package com.gresk.modules.quotation.application.usecase;
 
 import com.gresk.modules.event.api.EventApi;
 import com.gresk.modules.event.api.EventView;
+import com.gresk.modules.quotation.application.dto.SupplierSuggestion;
 import com.gresk.modules.quotation.domain.exception.EventHasNoArtistException;
 import com.gresk.modules.quotation.domain.exception.EventQuoteAlreadyExistsException;
 import com.gresk.modules.quotation.domain.exception.EventQuoteNotFoundException;
@@ -52,7 +53,8 @@ class QuotationServicesTest {
     private final RiderApi riders = mock(RiderApi.class);
     private final SupplierApi suppliers = mock(SupplierApi.class);
     private final QuoteLookup lookup = new QuoteLookup(quotes);
-    private final GenerateEventQuoteService generate = new GenerateEventQuoteService(quotes, events, riders, suppliers);
+    private final GenerateEventQuoteService generate = new GenerateEventQuoteService(quotes, events, riders);
+    private final SuggestSuppliersService suggest = new SuggestSuppliersService(lookup, suppliers);
     private final AssignSupplierService assign = new AssignSupplierService(lookup, quotes, suppliers);
     private final ConfirmEventQuoteService confirm = new ConfirmEventQuoteService(lookup, quotes);
 
@@ -65,22 +67,23 @@ class QuotationServicesTest {
     @ParameterizedTest
     @CsvSource({"SOUND_PA, SOUND", "MICROPHONE, SOUND", "BACKLINE, BACKLINE_RENTAL", "LIGHTING, LIGHTING", "STAGE, STAGING", "CATERING, CATERING",
             "DIET, CATERING", "ACCOMMODATION, ACCOMMODATION", "TRANSPORT, TRANSPORT", "DRESSING_ROOM, OTHER", "OTHER, OTHER"})
-    void generar_buscaCadaItemEntreLosProveedoresDeSuCategoria(RiderItemCategory asked, SupplierCategory offered) {
-        SupplierOfferView offer = new SupplierOfferView(UUID.randomUUID(), UUID.randomUUID(), euros("12.50"));
+    void sugerir_buscaCadaItemEntreLosProveedoresDeSuCategoria_sinAsignarlo(RiderItemCategory asked, SupplierCategory offered) {
+        SupplierOfferView offer = offer("12.50");
         rider(item(asked, 4));
         when(suppliers.findCheapestOffers(PROMOTER, "EUR")).thenReturn(Map.of(offered, offer));
         EventQuote quote = generate.execute(EVENT, PROMOTER, "EUR");
-        assertThat(quote.totalEstimatedCost()).isEqualTo(euros("50"));
-        assertThat(quote.getLines().getFirst().assignment().supplierId()).isEqualTo(SupplierId.of(offer.supplierId()));
+        assertThat(quote.totalEstimatedCost()).isEqualTo(euros("0"));
+        assertThat(suggest.execute(EVENT, PROMOTER)).containsExactly(new SupplierSuggestion(quote.getLines().getFirst().id(), offer));
     }
 
     @Test
-    void generar_conservaElOrdenDelRiderYDejaSinPrecioLoQueNadieOfrece() {
+    void generar_conservaElOrdenDelRiderYNoEligeProveedor() {
         rider(item(RiderItemCategory.TRANSPORT, 1), item(RiderItemCategory.CATERING, 2));
-        when(suppliers.findCheapestOffers(PROMOTER, "EUR")).thenReturn(Map.of());
         EventQuote quote = generate.execute(EVENT, PROMOTER, "EUR");
         assertThat(quote.getLines()).extracting(QuoteLine::category).containsExactly(RiderItemCategory.TRANSPORT, RiderItemCategory.CATERING);
         assertThat(quote.getLines()).extracting(QuoteLine::assignment).containsOnlyNulls();
+        when(suppliers.findCheapestOffers(PROMOTER, "EUR")).thenReturn(Map.of());
+        assertThat(suggest.execute(EVENT, PROMOTER)).isEmpty();
     }
 
     @Test
@@ -99,9 +102,11 @@ class QuotationServicesTest {
     void asignarYConfirmar_quedanGuardados() {
         rider(item(RiderItemCategory.SOUND_PA, 2));
         UUID line = generate.execute(EVENT, PROMOTER, "EUR").getLines().getFirst().id();
-        SupplierOfferView offer = new SupplierOfferView(UUID.randomUUID(), UUID.randomUUID(), euros("99.99"));
+        SupplierOfferView offer = offer("99.99");
         when(suppliers.getOffer(offer.supplierId(), offer.catalogItemId(), PROMOTER)).thenReturn(offer);
+        when(suppliers.findCheapestOffers(PROMOTER, "EUR")).thenReturn(Map.of(SupplierCategory.SOUND, offer));
         assign.execute(EVENT, PROMOTER, line, offer.supplierId(), offer.catalogItemId());
+        assertThat(suggest.execute(EVENT, PROMOTER)).as("lo que ya está elegido no se sugiere").isEmpty();
         confirm.execute(EVENT, PROMOTER);
         EventQuote saved = new GetEventQuoteService(lookup).execute(EVENT, PROMOTER);
         assertThat(saved.totalEstimatedCost()).isEqualTo(euros("199.98"));
@@ -134,6 +139,10 @@ class QuotationServicesTest {
 
     private static RiderView.Item item(RiderItemCategory category, int quantity) {
         return new RiderView.Item(UUID.randomUUID(), category, category.name(), quantity, FulfillmentSource.UNRESOLVED);
+    }
+
+    private static SupplierOfferView offer(String price) {
+        return new SupplierOfferView(UUID.randomUUID(), "Sonido Uno", UUID.randomUUID(), "PA", euros(price));
     }
 
     private static EventView event(List<UUID> artists) {

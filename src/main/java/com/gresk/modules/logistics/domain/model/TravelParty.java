@@ -6,11 +6,15 @@ import com.gresk.shared.domain.id.PromoterId;
 import lombok.Getter;
 
 import java.time.Instant;
+import java.time.Period;
 import java.util.List;
 
 /** Quién va de gira: músicos y equipo. Cada gira tiene uno. */
 @Getter
 public final class TravelParty {
+
+    /** Cuánto se guardan las necesidades de cada persona al acabar la gira: pueden ser datos de salud. */
+    public static final Period NEEDS_RETENTION = Period.ofDays(30);
 
     private final TravelPartyId id;
     private final TourId tourId;

@@ -4,9 +4,11 @@ import com.gresk.modules.quotation.application.port.in.AssignSupplierUseCase;
 import com.gresk.modules.quotation.application.port.in.ConfirmEventQuoteUseCase;
 import com.gresk.modules.quotation.application.port.in.GenerateEventQuoteUseCase;
 import com.gresk.modules.quotation.application.port.in.GetEventQuoteUseCase;
+import com.gresk.modules.quotation.application.port.in.SuggestSuppliersUseCase;
 import com.gresk.modules.quotation.infrastructure.web.dto.AssignSupplierRequest;
 import com.gresk.modules.quotation.infrastructure.web.dto.EventQuoteResponse;
 import com.gresk.modules.quotation.infrastructure.web.dto.GenerateEventQuoteRequest;
+import com.gresk.modules.quotation.infrastructure.web.dto.SupplierSuggestionResponse;
 import com.gresk.modules.quotation.infrastructure.web.mapper.QuotationWebMapper;
 import com.gresk.shared.infrastructure.security.SecurityContextService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -24,6 +26,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.net.URI;
+import java.util.List;
 import java.util.UUID;
 
 @RestController
@@ -35,6 +38,7 @@ public class QuotationController {
 
     private final GenerateEventQuoteUseCase generateQuote;
     private final GetEventQuoteUseCase getQuote;
+    private final SuggestSuppliersUseCase suggestSuppliers;
     private final AssignSupplierUseCase assignSupplier;
     private final ConfirmEventQuoteUseCase confirmQuote;
     private final QuotationWebMapper mapper;
@@ -42,7 +46,7 @@ public class QuotationController {
 
     @PostMapping
     @Operation(summary = "Cotizar un concierto",
-            description = "Una línea por cada ítem del último rider listo del cabeza de cartel, con el precio más barato de tus proveedores activos en esa moneda.")
+            description = "Una línea por cada ítem del último rider listo del cabeza de cartel, sin proveedor: lo eliges tú.")
     @ApiResponse(responseCode = "201", description = "La cotización, en borrador, con su dirección en `Location`")
     @ApiResponse(responseCode = "400", description = "Moneda no válida")
     @ApiResponse(responseCode = "404", description = "El concierto no existe o es de otra promotora")
@@ -59,6 +63,15 @@ public class QuotationController {
     @ApiResponse(responseCode = "404", description = "No tiene, o el concierto es de otra promotora")
     public EventQuoteResponse get(@PathVariable UUID eventId) {
         return mapper.toResponse(getQuote.execute(eventId, security.currentUserId()));
+    }
+
+    @GetMapping("/suggestions")
+    @Operation(summary = "Proveedores sugeridos para lo que falta",
+            description = "El precio más barato de la categoría entre mis proveedores activos, solo para las líneas sin proveedor de un borrador.")
+    @ApiResponse(responseCode = "200", description = "Una por línea; las que no tienen ningún precio en esa moneda no salen")
+    @ApiResponse(responseCode = "404", description = "No tiene cotización, o el concierto es de otra promotora")
+    public List<SupplierSuggestionResponse> suggestions(@PathVariable UUID eventId) {
+        return suggestSuppliers.execute(eventId, security.currentUserId()).stream().map(mapper::toResponse).toList();
     }
 
     @PostMapping("/lines/{lineId}/supplier")

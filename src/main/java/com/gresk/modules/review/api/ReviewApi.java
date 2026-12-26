@@ -9,9 +9,9 @@ public interface ReviewApi {
 
     boolean exists(UUID reviewId);
 
-    /** Medias de las reseñas publicadas de todos los conciertos de un artista, verificadas o no. */
+    /** Medias de las reseñas publicadas y verificadas de todos los conciertos de un artista. */
     ArtistRatingsView getArtistRatings(UUID artistId);
 
-    /** Nota global de cada evento con sus reseñas publicadas. Los eventos sin reseñas no aparecen. */
+    /** Nota global de cada evento con sus reseñas publicadas y verificadas. Los eventos sin reseñas no aparecen. */
     Map<UUID, EventRatingView> getEventRatings(Collection<UUID> eventIds);
 }

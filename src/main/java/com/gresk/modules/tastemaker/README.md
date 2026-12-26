@@ -82,9 +82,9 @@ Ninguno.
 
 ## Decisiones y limitaciones conocidas
 
-- **La recomendación que trajo una compra la dice la app de quien compra.** Solo cuenta si estaba publicada y era de ese concierto.
-- **Retirar un perfil no retira lo que ya publicó**: sigue saliendo a quien le sigue. Un administrador no puede retirar una
-  recomendación suelta.
+- **La recomendación que trajo una compra la dice la app de quien compra.** Solo cuenta si estaba publicada, era de ese concierto y el creador sigue activo.
+- **Al retirar un perfil deja de verse lo que publicó.** No se borra: él lo sigue encontrando en su gestión. Un administrador no puede
+  retirar una recomendación suelta.
 - **Al recomendar no se comprueba que lo recomendado exista.** La app solo deja elegir del catálogo.
 - **Los seguidores se devuelven solo con su id**, y los puede ver cualquiera con sesión.
 - **Las recomendaciones de Inicio cuentan hasta 500 creadores seguidos**, los últimos.

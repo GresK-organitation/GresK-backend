@@ -91,7 +91,7 @@ Todos cuelgan de `/api/v1`.
 - **Diario:** hasta 10 fotos y 5 vídeos de 15 segundos por entrada. Se puede apuntar cualquier concierto, con entrada o sin ella. No cuenta en ninguna media.
 - **Reportes:** quien reporta una entrada deja de verla en sus listas. Solo un administrador la retira para el resto.
 - **Listas:** hasta 200 elementos, privadas o públicas. Guardan la referencia, no una copia: si algo deja de ser visible, sale como no disponible.
-- **Creadores:** los invita un administrador. Una recomendación va de `DRAFT` a `PUBLISHED` y a `RETRACTED`, y no se edita. El creador declara si está patrocinada; el conflicto de interés lo calcula el servidor al publicar.
+- **Creadores:** los invita un administrador. Una recomendación va de `DRAFT` a `PUBLISHED` y a `RETRACTED`, y no se edita. El creador declara si está patrocinada; el conflicto de interés lo calcula el servidor al publicar. Al retirar a un creador deja de verse lo que publicó.
 - **Ventas de una recomendación:** la compra se le apunta solo si estaba publicada y era de ese concierto.
 - **Lo que no se puede ver** responde 404, salvo las listas de seguidores de una cuenta privada, que responden 403.
 

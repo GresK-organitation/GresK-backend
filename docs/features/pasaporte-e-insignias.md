@@ -38,6 +38,7 @@ Todos cuelgan de `/api/v1`.
 | Ruta | Quién | Qué hace |
 |---|---|---|
 | `GET /users/me/passport` | Con sesión | Mi pasaporte |
+| `GET /events/{eventId}/early-access` | Cualquiera | El acceso anticipado de un evento, y si ya lo he canjeado |
 | `PUT /events/{eventId}/early-access` | Promotora | Configurar el acceso anticipado de un evento mío |
 | `POST /events/{eventId}/early-access/redeem` | Con sesión | Canjear el acceso anticipado |
 | `POST /passport/stamps/{stampId}/revoke` | Admin | Retirar un sello |
@@ -48,6 +49,7 @@ Todos cuelgan de `/api/v1`.
 - **Insignias:** `FIRST_CONCERT` (primer sello), `LOCAL_GUARDIAN` (3 conciertos con aforo de 300 o menos), `NOMAD` (3 ciudades) y `EARLY_DISCOVERER` (ver a un artista pequeño descubierto antes en Explora).
 - **Retirar un sello** (solo un administrador) puede bajar el nivel. Las insignias no se pierden.
 - **El sello es una foto fija** del concierto: no cambia si después se edita el evento.
+- **Acceso anticipado:** mientras está activo solo compra quien lo ha canjeado. Al desactivarlo se abre la venta a todos.
 
 ## Casos de error
 
@@ -62,4 +64,4 @@ Todos cuelgan de `/api/v1`.
 
 ## Limitaciones conocidas
 
-- Canjear el acceso anticipado solo lo apunta: la compra de entradas todavía no lo comprueba.
+- El acceso anticipado no se abre solo a una hora: lo desactiva la promotora.

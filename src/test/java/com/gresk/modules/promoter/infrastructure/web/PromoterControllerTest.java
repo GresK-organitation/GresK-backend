@@ -2,6 +2,7 @@ package com.gresk.modules.promoter.infrastructure.web;
 
 import com.gresk.modules.promoter.application.command.UpdatePromoterProfileCommand;
 import com.gresk.modules.promoter.application.port.in.GetBringThemBoardUseCase;
+import com.gresk.modules.promoter.application.port.in.GetDemandMilestonesUseCase;
 import com.gresk.modules.promoter.application.port.in.GetPromoterDashboardUseCase;
 import com.gresk.modules.promoter.application.port.in.GetPromoterEventsUseCase;
 import com.gresk.modules.promoter.application.port.in.GetPromoterProfileUseCase;
@@ -51,6 +52,7 @@ class PromoterControllerTest {
     @MockitoBean private GetPromoterEventsUseCase getEvents;
     @MockitoBean private GetRecentArtistsUseCase getRecentArtists;
     @MockitoBean private GetBringThemBoardUseCase getBringThemBoard;
+    @MockitoBean private GetDemandMilestonesUseCase getDemandMilestones;
     @MockitoBean private UpdatePromoterProfileUseCase updateProfile;
     @MockitoBean private UpdatePromoterLogoUseCase updateLogo;
 
@@ -110,9 +112,9 @@ class PromoterControllerTest {
 
     @Test
     void unFanNoEntra() throws Exception {
-        for (String path : List.of("", "/dashboard", "/events", "/artists/recent", "/bring-them/demand")) {
+        for (String path : List.of("", "/dashboard", "/events", "/artists/recent", "/bring-them/demand", "/bring-them/milestones")) {
             mvc.perform(get(ME + path).with(fan(PROMOTER))).andExpect(status().isForbidden());
         }
-        verifyNoInteractions(getProfile, getDashboard, getEvents, getRecentArtists, getBringThemBoard);
+        verifyNoInteractions(getProfile, getDashboard, getEvents, getRecentArtists, getBringThemBoard, getDemandMilestones);
     }
 }

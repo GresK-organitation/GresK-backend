@@ -33,6 +33,11 @@ public class EarlyAccessPersistenceAdapter implements EarlyAccessRepository {
     }
 
     @Override
+    public Optional<EarlyAccessConfig> findConfig(UUID eventId) {
+        return configs.findById(eventId).map(mapper::toDomain);
+    }
+
+    @Override
     @Transactional
     public Optional<EarlyAccessConfig> lockConfig(UUID eventId) {
         return configs.lockByEventId(eventId).map(mapper::toDomain);

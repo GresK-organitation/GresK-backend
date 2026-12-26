@@ -59,8 +59,7 @@ class ReviewLifecycleIT extends AbstractIntegrationTest {
         UUID ana = user();
         UUID berta = user();
         String id = expect(submit(ana, ticket(ana, "USED"), 4), 201).get("reviewId").asText();
-        JsonNode unverified = expect(submit(berta, ticket(berta, "PURCHASED"), 1), 201);
-        assertThat(unverified.get("attendanceVerification").asText()).isEqualTo("UNVERIFIED");
+        unverifiedReview(berta, 1);
         assertThat(eventAverage()).isEqualTo(4);
 
         expect(put(REVIEWS + "/" + id).with(fan(ana)).contentType("application/json").content("{" + scores(2) + "}"), 200);
@@ -68,22 +67,23 @@ class ReviewLifecycleIT extends AbstractIntegrationTest {
         assertThat(count("SELECT loyalty_points FROM users WHERE id = ?", ana)).isEqualTo(50);
 
         expect(put(REVIEWS + "/" + id).with(fan(berta)).contentType("application/json").content("{" + scores(5) + "}"), 404);
-        // La ficha del artista cuenta todas las reseñas, verificadas o no.
-        assertThat(reviews.getArtistRatings(artist).reviewCount()).isEqualTo(2);
-        assertThat(reviews.getArtistRatings(artist).avgArtist()).isEqualTo(1.5);
-        assertThat(jdbc.queryForObject("SELECT avg_rating FROM artists WHERE id = ?", Double.class, artist)).isEqualTo(1.5);
+        assertThat(reviews.getArtistRatings(artist).reviewCount()).isEqualTo(1);
+        assertThat(reviews.getArtistRatings(artist).avgArtist()).isEqualTo(2);
+        assertThat(jdbc.queryForObject("SELECT avg_rating FROM artists WHERE id = ?", Double.class, artist)).isEqualTo(2);
         assertThat(reviews.getArtistRatings(UUID.randomUUID()).reviewCount()).isZero();
         assertThat(reviews.getEventRatings(List.of(event, UUID.randomUUID()))).containsOnlyKeys(event);
         assertThat(reviews.exists(UUID.fromString(id))).isTrue();
     }
 
     @Test
-    @DisplayName("Con la entrada cancelada, de otra persona o ya valorada no se puede")
+    @DisplayName("Con la entrada sin escanear, cancelada, de otra persona o ya valorada no se puede")
     void entradasQueNoValen() throws Exception {
         UUID ana = user();
         UUID used = ticket(ana, "USED");
         assertThat(expect(submit(ana, ticket(ana, "CANCELLED"), 4), 404).get("code").asText()).isEqualTo("REVIEW_TICKET_NOT_FOUND");
         assertThat(expect(submit(user(), used, 4), 404).get("code").asText()).isEqualTo("REVIEW_TICKET_NOT_FOUND");
+        UUID berta = user();
+        assertThat(expect(submit(berta, ticket(berta, "PURCHASED"), 4), 422).get("code").asText()).isEqualTo("REVIEW_TICKET_NOT_SCANNED");
         expect(submit(ana, used, 4), 201);
         assertThat(expect(submit(ana, used, 4), 409).get("code").asText()).isEqualTo("REVIEW_ALREADY_EXISTS");
     }
@@ -137,7 +137,9 @@ class ReviewLifecycleIT extends AbstractIntegrationTest {
         UUID ana = user();
         UUID berta = user();
         expect(submit(ana, ticket(ana, "USED"), 4), 201);
-        ticket(berta, "PURCHASED");
+        ticket(berta, "USED");
+        UUID outside = user();
+        ticket(outside, "PURCHASED");
         jdbc.update("INSERT INTO user_follows (follower_id, followee_id) VALUES (?, ?)", berta, ana);
 
         assertThat(expect(get(REVIEWS + "/events/" + event).with(fan(berta)), 200).at("/content/0/authorName").asText()).isEqualTo("Persona");
@@ -147,6 +149,7 @@ class ReviewLifecycleIT extends AbstractIntegrationTest {
         assertThat(expect(get("/api/v1/users/me/events").with(fan(ana)), 200).at("/content/0/pending").asBoolean()).isFalse();
         JsonNode pending = expect(get("/api/v1/users/me/events").with(fan(berta)), 200).at("/content/0");
         assertThat(pending.get("pending").asBoolean()).isTrue();
+        assertThat(expect(get("/api/v1/users/me/events").with(fan(outside)), 200).at("/content/0/pending").asBoolean()).isFalse();
         assertThat(pending.get("communityAvgRating").asDouble()).isEqualTo(4);
     }
 
@@ -164,6 +167,15 @@ class ReviewLifecycleIT extends AbstractIntegrationTest {
         jdbc.update("INSERT INTO tickets (id, user_id, event_id, qr_code, status, purchased_at, price_paid) VALUES (?, ?, ?, ?, ?, now(), 20)",
                 id, user, event, id.toString(), status);
         return id;
+    }
+
+    /** Como las que se podían escribir antes sin haber entrado. */
+    private void unverifiedReview(UUID user, int score) {
+        jdbc.update("""
+                INSERT INTO reviews (id, user_id, event_id, ticket_id, attendance_verification, artist_rating, sound_rating, ambience_rating,
+                                     venue_rating, setlist_rating, overall_rating, points_awarded, status, created_at, updated_at)
+                VALUES (?, ?, ?, ?, 'UNVERIFIED', ?, ?, ?, ?, ?, ?, 50, 'PUBLISHED', now(), now())""", UUID.randomUUID(), user, event,
+                ticket(user, "PURCHASED"), score, score, score, score, score, score);
     }
 
     private double eventAverage() throws Exception {

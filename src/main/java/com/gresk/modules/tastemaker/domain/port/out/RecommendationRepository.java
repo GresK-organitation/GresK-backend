@@ -19,6 +19,6 @@ public interface RecommendationRepository {
     /** Todas las de un creador, en cualquier estado, la más nueva primero. */
     PageResult<Recommendation> findByTastemaker(TastemakerId tastemakerId, PageQuery page);
 
-    /** Las publicadas de esos creadores, la última publicada primero. */
+    /** Las publicadas de esos creadores, sin las de los retirados; la última publicada primero. */
     PageResult<Recommendation> findPublishedBy(Collection<TastemakerId> tastemakerIds, PageQuery page);
 }

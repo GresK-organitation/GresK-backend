@@ -70,6 +70,11 @@ public final class EventQuote {
         return lines.stream().map(line -> line.subtotal(currency)).reduce(Money.zero(currency), Money::add);
     }
 
+    /** Las líneas que todavía no pone nadie, mientras se pueden cambiar. */
+    public List<QuoteLine> pendingLines() {
+        return status == QuoteStatus.CONFIRMED ? List.of() : lines.stream().filter(line -> line.assignment() == null).toList();
+    }
+
     private void requireEditable() {
         if (status == QuoteStatus.CONFIRMED) throw new QuoteAlreadyConfirmedException();
     }

@@ -24,6 +24,11 @@ public interface TicketJpaRepository extends JpaRepository<TicketEntity, UUID> {
     @Query("SELECT t FROM TicketEntity t WHERE t.id = :id")
     Optional<TicketEntity> findByIdWithLock(@Param("id") UUID id);
 
+    /** Siempre en el mismo orden: dos a la vez no se bloquean entre sí. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT t FROM TicketEntity t WHERE t.eventId = :eventId AND t.status <> :status ORDER BY t.id")
+    List<TicketEntity> findByEventIdAndStatusNotWithLock(@Param("eventId") UUID eventId, @Param("status") TicketStatus status);
+
     @Query("SELECT t.id FROM TicketEntity t WHERE t.status = :status AND t.purchasedAt < :limit ORDER BY t.purchasedAt")
     List<UUID> findIdsByStatusBefore(@Param("status") TicketStatus status, @Param("limit") Instant limit);
 

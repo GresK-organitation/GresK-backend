@@ -2,8 +2,10 @@ package com.gresk.modules.passport.infrastructure.web;
 
 import com.gresk.modules.passport.application.command.ConfigureEarlyAccessCommand;
 import com.gresk.modules.passport.application.command.RevokeStampCommand;
+import com.gresk.modules.passport.application.dto.EarlyAccessDetails;
 import com.gresk.modules.passport.application.dto.PassportDetails;
 import com.gresk.modules.passport.application.port.in.ConfigureEarlyAccessUseCase;
+import com.gresk.modules.passport.application.port.in.GetEarlyAccessUseCase;
 import com.gresk.modules.passport.application.port.in.GetPassportUseCase;
 import com.gresk.modules.passport.application.port.in.RedeemEarlyAccessUseCase;
 import com.gresk.modules.passport.application.port.in.RevokeStampUseCase;
@@ -11,6 +13,7 @@ import com.gresk.modules.passport.domain.exception.EarlyAccessQuotaExceededExcep
 import com.gresk.modules.passport.domain.model.BadgeType;
 import com.gresk.modules.passport.domain.model.CulturalBadge;
 import com.gresk.modules.passport.domain.model.DigitalPassport;
+import com.gresk.modules.passport.domain.model.EarlyAccessConfig;
 import com.gresk.modules.passport.domain.model.LoyaltyLevel;
 import com.gresk.modules.passport.domain.model.Stamp;
 import com.gresk.modules.passport.domain.model.StampArtwork;
@@ -27,6 +30,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 import static com.gresk.support.Callers.admin;
@@ -55,6 +59,7 @@ class PassportControllerTest {
     @Autowired private MockMvc mvc;
     @MockitoBean private GetPassportUseCase getPassport;
     @MockitoBean private RevokeStampUseCase revokeStamp;
+    @MockitoBean private GetEarlyAccessUseCase getEarlyAccess;
     @MockitoBean private ConfigureEarlyAccessUseCase configure;
     @MockitoBean private RedeemEarlyAccessUseCase redeem;
     @MockitoBean private ImageUrlResolverPort images;
@@ -100,6 +105,18 @@ class PassportControllerTest {
 
         mvc.perform(put(EARLY_ACCESS).with(promoter(ME)).contentType(MediaType.APPLICATION_JSON).content(CONFIG)).andExpect(status().isNoContent());
         verify(configure).execute(new ConfigureEarlyAccessCommand(ME, EVENT, true, LoyaltyLevel.GOLD, 20));
+    }
+
+    @Test
+    void elAccesoAnticipadoSeVeSinSesion() throws Exception {
+        mvc.perform(get(EARLY_ACCESS)).andExpect(status().isOk()).andExpect(jsonPath("$.enabled").value(false))
+                .andExpect(jsonPath("$.minLevel").isEmpty());
+
+        when(getEarlyAccess.execute(EVENT, ME)).thenReturn(Optional.of(
+                new EarlyAccessDetails(new EarlyAccessConfig(EVENT, true, LoyaltyLevel.GOLD, 20), 19, true)));
+        mvc.perform(get(EARLY_ACCESS).with(fan(ME))).andExpect(status().isOk()).andExpect(jsonPath("$.enabled").value(true))
+                .andExpect(jsonPath("$.minLevel").value("GOLD")).andExpect(jsonPath("$.quota").value(20))
+                .andExpect(jsonPath("$.remaining").value(19)).andExpect(jsonPath("$.redeemed").value(true));
     }
 
     @Test

@@ -67,7 +67,7 @@ class SupplierTest {
     @Test
     void offer_soloDeSuCatalogo() {
         CatalogItem item = supplier.addCatalogItem(details("PA"));
-        assertThat(supplier.offer(item.id())).isEqualTo(new CatalogOffer(supplier.getId(), item));
+        assertThat(supplier.offer(item.id())).isEqualTo(new CatalogOffer(supplier.getId(), supplier.getName(), item));
         assertThatThrownBy(() -> supplier.offer(UUID.randomUUID())).isInstanceOf(CatalogItemNotFoundException.class);
     }
 

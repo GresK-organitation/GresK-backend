@@ -6,6 +6,7 @@ import com.gresk.modules.passport.api.event.StampEarnedEvent;
 import com.gresk.modules.passport.application.command.ConfigureEarlyAccessCommand;
 import com.gresk.modules.passport.application.command.RegisterCheckInCommand;
 import com.gresk.modules.passport.application.command.RevokeStampCommand;
+import com.gresk.modules.passport.application.dto.EarlyAccessDetails;
 import com.gresk.modules.passport.application.dto.PassportDetails;
 import com.gresk.modules.passport.domain.exception.EarlyAccessAlreadyRedeemedException;
 import com.gresk.modules.passport.domain.exception.EarlyAccessNotConfiguredException;
@@ -15,6 +16,7 @@ import com.gresk.modules.passport.domain.exception.StampAlreadyRevokedException;
 import com.gresk.modules.passport.domain.exception.StampNotFoundException;
 import com.gresk.modules.passport.domain.model.BadgeType;
 import com.gresk.modules.passport.domain.model.CulturalBadge;
+import com.gresk.modules.passport.domain.model.EarlyAccessConfig;
 import com.gresk.modules.passport.domain.model.LoyaltyLevel;
 import com.gresk.modules.passport.domain.model.Stamp;
 import com.gresk.modules.passport.domain.model.StampArtwork;
@@ -149,6 +151,28 @@ class PassportServicesTest {
 
         configure.execute(new ConfigureEarlyAccessCommand(PROMOTER, event, true, LoyaltyLevel.BRONZE, 1));
         assertThatThrownBy(() -> redeem.execute(UUID.randomUUID(), event)).isInstanceOf(EarlyAccessQuotaExceededException.class);
+    }
+
+    @Test
+    void mientrasEstaActivoSoloCompraQuienLoHaCanjeado() {
+        UUID event = UUID.randomUUID();
+        UUID other = UUID.randomUUID();
+        EarlyAccessService sale = new EarlyAccessService(store);
+        GetEarlyAccessService details = new GetEarlyAccessService(store);
+        assertThat(sale.canBuy(ANA, event)).isTrue();
+        assertThat(details.execute(event, ANA)).isEmpty();
+
+        EarlyAccessConfig config = new EarlyAccessConfig(event, true, LoyaltyLevel.BRONZE, 5);
+        store.save(config);
+        redeem.execute(ANA, event);
+        assertThat(sale.canBuy(ANA, event)).isTrue();
+        assertThat(sale.canBuy(other, event)).isFalse();
+        assertThat(details.execute(event, ANA)).contains(new EarlyAccessDetails(config, 4, true));
+        assertThat(details.execute(event, null)).contains(new EarlyAccessDetails(config, 4, false));
+
+        store.save(new EarlyAccessConfig(event, false, LoyaltyLevel.BRONZE, 0));
+        assertThat(sale.canBuy(other, event)).isTrue();
+        assertThat(details.execute(event, other)).get().extracting(EarlyAccessDetails::remaining).isEqualTo(0);
     }
 
     private void attend(String city, Integer capacity) {

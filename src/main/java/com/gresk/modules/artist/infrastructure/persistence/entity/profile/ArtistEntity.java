@@ -92,7 +92,7 @@ public class ArtistEntity {
     @Column(name = "spotify_url", length = 500)
     private String spotifyUrl;
 
-    @Column(name = "spotify_artist_id", length = 50, unique = true)
+    @Column(name = "spotify_artist_id", length = 50)
     private String spotifyArtistId;
 
     @Column(name = "spotify_name", length = 200)
@@ -124,12 +124,34 @@ public class ArtistEntity {
     @Column(nullable = false)
     private Long version;
 
-    /** Copia lo que cambia después del alta. Los datos de la ficha todavía no se pueden editar. */
+    /** Copia todo menos lo que no cambia nunca: de quién es y cuándo se dio de alta. */
     public void update(ArtistEntity changed) {
+        name = changed.name;
+        origin = changed.origin;
+        replace(genres, changed.genres);
         imageAssetId = changed.imageAssetId;
+        bio = changed.bio;
         status = changed.status;
+        fee = changed.fee;
+        feeMin = changed.feeMin;
+        feeMax = changed.feeMax;
+        followers = changed.followers;
+        replace(tags, changed.tags);
+        contact = changed.contact;
+        instagramUrl = changed.instagramUrl;
+        spotifyUrl = changed.spotifyUrl;
+        spotifyArtistId = changed.spotifyArtistId;
+        spotifyName = changed.spotifyName;
+        spotifyImageUrl = changed.spotifyImageUrl;
+        replace(spotifyGenres, changed.spotifyGenres);
         eventsPlayed = changed.eventsPlayed;
         avgRating = changed.avgRating;
         updatedAt = Instant.now();
+    }
+
+    /** Solo toca las filas que cambian. */
+    private static <T> void replace(Set<T> current, Set<T> changed) {
+        current.retainAll(changed);
+        current.addAll(changed);
     }
 }

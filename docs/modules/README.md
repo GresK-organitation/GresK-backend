@@ -19,7 +19,7 @@ Todo menos este fichero lo genera `ModulithTest`, que falla si no está al día:
 - **No hay ciclos.** Si A ya usa a B y B necesita algo de A, hay dos salidas:
   - **Un evento**, si es un efecto: B publica y A escucha.
   - **Un `*Provider`**, si es un dato: B declara en su `api` la interfaz de lo que necesita y A la implementa. Hoy son `finance.api.ProductionCostProvider`,
-    que implementa `expense`, y `rider.api.PromoterLogoProvider`, que implementa `contract`.
+    que implementa `expense`, `ticket.api.EarlyAccessProvider`, que implementa `passport`, y `rider.api.PromoterLogoProvider`, que implementa `contract`.
 - `shared` no usa ningún módulo.
 
 ## SQL que lee tablas de otros módulos

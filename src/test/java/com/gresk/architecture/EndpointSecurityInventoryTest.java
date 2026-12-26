@@ -73,6 +73,7 @@ class EndpointSecurityInventoryTest {
             "GET /api/v1/events",
             "GET /api/v1/events/last-minute",
             "GET /api/v1/events/{id}",
+            "GET /api/v1/events/{eventId}/early-access",
             "GET /api/v1/tendencias/artists/most-reviewed",
             "GET /api/v1/tendencias/artists/top-rated",
             "GET /api/v1/tendencias/chronicles",

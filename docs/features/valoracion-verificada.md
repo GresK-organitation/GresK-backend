@@ -1,6 +1,6 @@
 # Valoración verificada
 
-Quien compró la entrada valora el concierto. Si además la escanearon en la puerta, la reseña sale como verificada y cuenta en las medias.
+Quien entró al concierto lo valora. Solo cuenta quien estuvo: hace falta que la entrada se escaneara en la puerta.
 
 ```mermaid
 sequenceDiagram
@@ -15,12 +15,11 @@ sequenceDiagram
     R->>T: TicketApi (entrada vendida y suya)
     alt no es suya o es de otro concierto
         R-->>F: 404 REVIEW_TICKET_NOT_FOUND
-    else entrada válida
-        R->>R: TICKET_VERIFIED si se escaneó, UNVERIFIED si no
-        opt verificada
-            R->>E: EventRatingApi (medias del concierto)
-            R->>A: ArtistApi (nota del artista)
-        end
+    else no se escaneó
+        R-->>F: 422 REVIEW_TICKET_NOT_SCANNED
+    else entró
+        R->>E: EventRatingApi (medias del concierto)
+        R->>A: ArtistApi (nota del artista)
         R->>U: UserApi (puntos)
         R-->>F: 201
         R--)M: ReviewSubmittedEvent
@@ -55,16 +54,18 @@ Todos cuelgan de `/api/v1`.
 
 ## Reglas
 
+- **Solo valora quien entró:** hace falta la entrada escaneada en la puerta. No hay plazo.
 - **Notas de 1 a 5** para artista, sonido, ambiente, sala y setlist. La global es la media redondeada.
 - **Una por entrada.** Se puede corregir, pero la verificación y los puntos no cambian.
 - **Puntos:** 50, más 25 con comentario y 20 con foto.
-- **En las medias del concierto** solo cuentan las verificadas.
+- **En las medias del concierto y del artista** solo cuentan las verificadas. La nota vale para todo el cartel.
 
 ## Casos de error
 
 | Código | Estado | Cuándo |
 |---|---|---|
 | `REVIEW_TICKET_NOT_FOUND` | 404 | La entrada no existe, no es suya, no está pagada o es de otro concierto |
+| `REVIEW_TICKET_NOT_SCANNED` | 422 | Tiene entrada, pero no se escaneó en la puerta |
 | `REVIEW_ALREADY_EXISTS` | 409 | Esa entrada ya tiene reseña |
 | `INVALID_RATING` | 422 | Una nota fuera de 1 a 5 |
 | `REVIEW_ALREADY_LIKED` | 409 | Ya le había dado «me gusta» |
@@ -72,5 +73,5 @@ Todos cuelgan de `/api/v1`.
 
 ## Limitaciones conocidas
 
-- No hay plazo: se puede valorar antes del concierto o años después. Es una decisión de producto pendiente.
+- Las reseñas antiguas de quien no entró siguen publicadas, sin contar en las medias.
 - No hay moderación de reseñas.

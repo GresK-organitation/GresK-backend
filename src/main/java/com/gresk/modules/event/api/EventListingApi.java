@@ -28,6 +28,12 @@ public interface EventListingApi {
      */
     void publish(UUID eventId, UUID promoterId);
 
+    /**
+     * Cancela el evento, también si ya se dio por terminado sin haberse hecho. Sus entradas se cancelan y las pagadas quedan por
+     * devolver. Repetirlo no hace nada.
+     */
+    void cancel(UUID eventId, UUID promoterId);
+
     /** @param coverImage {@code null} para no cambiar la que haya */
     record EventListing(UUID promoterId, String title, String description, List<String> genres, BigDecimal price, String currency,
                         Integer totalCapacity, Instant eventDate, UUID venueId, List<UUID> artistIds, FileUpload coverImage) {}

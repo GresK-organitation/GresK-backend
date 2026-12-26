@@ -7,5 +7,6 @@ package com.gresk.modules.review.domain.model;
  */
 public enum AttendanceVerification {
     TICKET_VERIFIED,
+    /** Solo en reseñas antiguas: antes se podía valorar sin que la entrada se hubiera escaneado. */
     UNVERIFIED
 }

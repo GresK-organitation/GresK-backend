@@ -51,6 +51,10 @@ public class TicketEntity {
     @Column(name = "price_paid", precision = 10, scale = 2, updatable = false)
     private BigDecimal pricePaid;
 
+    /** Desde cuándo hay que devolver el importe. */
+    @Column(name = "refund_due_at")
+    private Instant refundDueAt;
+
     @Version
     private Long version;
 
@@ -60,5 +64,6 @@ public class TicketEntity {
         status = changed.status;
         purchasedAt = changed.purchasedAt;
         usedAt = changed.usedAt;
+        refundDueAt = changed.refundDueAt;
     }
 }

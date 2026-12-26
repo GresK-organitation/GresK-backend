@@ -43,7 +43,7 @@ siguiendo solo sus README.
 | Lighthouse en móvil: rendimiento / accesibilidad / buenas prácticas | Landing 90-92 / 100 / 96; Descubre con sesión 91 / 100 / 96. La landing daba lo mismo antes de esta fase en el mismo ordenador |
 | Vulnerabilidades en `npm` | 0 |
 | Vulnerabilidades altas o críticas en el backend | 0 con parche disponible; 10 sin parche para Spring Boot 3.5, [explicadas una a una](../security.md#dependencias) |
-| Secretos en todo el historial (gitleaks) | Ninguno, en los dos repositorios |
+| Secretos (gitleaks) | Ninguno en el código actual. En el historial público del backend hay un `JWT_SECRET` y una contraseña de PostgreSQL antiguos, que gitleaks no señaló: [hay que darlos por filtrados](../security.md) |
 | OWASP ZAP, web | 0 fallos y 4 avisos |
 | OWASP ZAP, escaneo activo de los 406 endpoints | 0 fallos, 117 comprobaciones superadas y 4 avisos |
 | Compilación y 1.631 tests unitarios en un Linux limpio | En verde |
@@ -82,7 +82,7 @@ El escaneo activo se hizo con una sesión de promotora y duró 12 minutos.
 1. **Cobrar de verdad.** Hay un pago simulado detrás de un puerto. Falta el proveedor, las devoluciones y qué hacer con un cobro que no llega a confirmarse.
 2. **Verificar el email, recuperar la contraseña y borrar la cuenta.** No existen. Lo último lo exige el RGPD.
 3. **Textos legales y licencia.** Tienen datos sin rellenar, marcados con `[COMPLETAR]`.
-4. **Renovar todas las claves** antes de usarlas en producción.
+4. **Renovar todas las claves** antes de usarlas en producción, empezando por las dos que están en el historial.
 5. **Desplegar y probar una restauración** en la base de producción.
 
 ### En los próximos meses

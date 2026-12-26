@@ -41,6 +41,11 @@ public class EventTicketingService implements EventTicketingApi {
     }
 
     @Override
+    public void requireDoorsOpen(UUID eventId) {
+        events.findById(new EventId(eventId)).orElseThrow(() -> new EventNotFoundException(eventId)).assertDoorsOpen(Instant.now());
+    }
+
+    @Override
     public boolean isOwnedBy(UUID eventId, UUID promoterId) {
         return events.existsByIdAndPromoter(new EventId(eventId), PromoterId.of(promoterId));
     }

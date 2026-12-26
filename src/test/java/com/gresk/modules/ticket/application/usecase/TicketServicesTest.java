@@ -14,6 +14,7 @@ import com.gresk.modules.ticket.domain.model.Ticket;
 import com.gresk.modules.ticket.domain.model.TicketStatus;
 import com.gresk.modules.ticket.infrastructure.adapter.qr.ZXingQrCodeGenerator;
 import com.gresk.shared.domain.PageQuery;
+import com.gresk.shared.domain.exception.ConflictException;
 import com.gresk.shared.domain.id.EventId;
 import com.gresk.shared.domain.id.TicketId;
 import com.gresk.shared.domain.id.UserId;
@@ -28,6 +29,7 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -47,7 +49,7 @@ class TicketServicesTest {
     private Ticket saved(UUID owner, TicketStatus status, String price) {
         QrCode code = status == TicketStatus.PENDING_PAYMENT ? null : QrCode.of("qr");
         return tickets.save(Ticket.reconstitute(TicketId.generate(), UserId.of(owner), new EventId(event), code, status, Instant.now(),
-                null, price != null ? new BigDecimal(price) : null));
+                null, price != null ? new BigDecimal(price) : null, null));
     }
 
     @Test
@@ -57,6 +59,35 @@ class TicketServicesTest {
 
         assertThat(scan.execute(new ScanTicketCommand(ticket.getId().value(), PROMOTER)).getStatus()).isEqualTo(TicketStatus.USED);
         assertThat(published).containsExactly(new TicketUsedEvent(ticket.getId().value(), user, event));
+    }
+
+    @Test
+    void escanearFueraDeHora_seRechaza() {
+        when(events.isOwnedBy(event, PROMOTER)).thenReturn(true);
+        doThrow(new ConflictException("EVENT_DOORS_CLOSED", "Pronto")).when(events).requireDoorsOpen(event);
+        Ticket ticket = saved(user, TicketStatus.PURCHASED, "10");
+
+        assertThatThrownBy(() -> scan.execute(new ScanTicketCommand(ticket.getId().value(), PROMOTER))).isInstanceOf(ConflictException.class);
+        assertThat(published).isEmpty();
+    }
+
+    @Test
+    void siSeCancelaElConcierto_lasPagadasQuedanPorDevolver() {
+        Ticket paid = saved(user, TicketStatus.PURCHASED, "10");
+        Ticket inside = saved(user, TicketStatus.USED, "10");
+        Ticket imported = saved(user, TicketStatus.PURCHASED, null);
+        Ticket free = saved(user, TicketStatus.PURCHASED, "0");
+        Ticket pending = saved(user, TicketStatus.PENDING_PAYMENT, "10");
+        Ticket before = saved(user, TicketStatus.CANCELLED, "10");
+        CancelEventTicketsService cancel = new CancelEventTicketsService(tickets);
+
+        cancel.execute(event);
+        Instant due = paid.getRefundDueAt();
+        cancel.execute(event);
+
+        assertThat(List.of(paid, inside, imported, free, pending, before)).extracting(Ticket::getStatus).containsOnly(TicketStatus.CANCELLED);
+        assertThat(List.of(paid, inside, imported)).extracting(Ticket::getRefundDueAt).containsOnly(due).doesNotContainNull();
+        assertThat(List.of(free, pending, before)).extracting(Ticket::getRefundDueAt).containsOnlyNulls();
     }
 
     @Test

@@ -39,12 +39,11 @@ public final class Review {
         this.updatedAt = updatedAt;
     }
 
-    /** Una reseña nueva, que se publica al momento. Escribir un comentario o poner una foto da más puntos. */
-    public static Review create(UserId userId, EventId eventId, TicketId ticketId, AttendanceVerification attendanceVerification,
-                                ReviewContent content) {
+    /** Una reseña nueva de alguien que entró; se publica al momento. Escribir un comentario o poner una foto da más puntos. */
+    public static Review create(UserId userId, EventId eventId, TicketId ticketId, ReviewContent content) {
         int points = BASE_POINTS + (content.comment().isEmpty() ? 0 : COMMENT_POINTS) + (content.photoUrl() == null ? 0 : PHOTO_POINTS);
         Instant now = Instant.now();
-        return new Review(ReviewId.generate(), userId, eventId, ticketId, attendanceVerification, content, points,
+        return new Review(ReviewId.generate(), userId, eventId, ticketId, AttendanceVerification.TICKET_VERIFIED, content, points,
                 ReviewStatus.PUBLISHED, now, now);
     }
 

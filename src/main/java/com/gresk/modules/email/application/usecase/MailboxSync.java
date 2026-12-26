@@ -59,16 +59,18 @@ class MailboxSync {
     }
 
     private Changes changes(GmailAccount account, GmailTokens tokens) {
+        // Sin etiqueta no se lee nada: solo se avanza, para no traer después lo que llegó antes de elegirla
+        if (account.getLabel() == null) return new Changes(List.of(), mailbox.profile(tokens).historyId(), false);
         // Una cuenta antigua sin posición empieza en el primer aviso que recibe
         Long from = account.getLastHistoryId() != null ? account.getLastHistoryId() : account.getNotifiedHistoryId();
         if (from == null) return new Changes(List.of(), mailbox.profile(tokens).historyId(), false);
         try {
-            GmailMailboxPort.Changes changes = mailbox.changesSince(tokens, from);
+            GmailMailboxPort.Changes changes = mailbox.changesSince(tokens, from, account.getLabel().id());
             return new Changes(changes.messageIds(), changes.historyId(), false);
         } catch (GmailHistoryExpiredException e) {
             log.warn("Gmail ya no guarda el historial de la promotora {}: se leen los últimos {} mensajes", account.getPromoterId(), RECENT);
             Long current = mailbox.profile(tokens).historyId();
-            return new Changes(mailbox.recentMessageIds(tokens, RECENT), current, true);
+            return new Changes(mailbox.recentMessageIds(tokens, account.getLabel().id(), RECENT), current, true);
         }
     }
 

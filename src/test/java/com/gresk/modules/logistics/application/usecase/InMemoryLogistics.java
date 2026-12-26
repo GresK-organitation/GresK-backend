@@ -11,6 +11,7 @@ import com.gresk.modules.logistics.domain.model.TourId;
 import com.gresk.modules.logistics.domain.model.TourStatus;
 import com.gresk.modules.logistics.domain.model.TravelParty;
 import com.gresk.modules.logistics.domain.model.TravelPartyId;
+import com.gresk.modules.logistics.domain.model.valueobject.TravelPartyMember;
 import com.gresk.modules.logistics.domain.port.out.CrewMemberRepository;
 import com.gresk.modules.logistics.domain.port.out.ItineraryRepository;
 import com.gresk.modules.logistics.domain.port.out.RoomingListRepository;
@@ -20,6 +21,7 @@ import com.gresk.shared.domain.PageQuery;
 import com.gresk.shared.domain.PageResult;
 import com.gresk.shared.domain.id.PromoterId;
 
+import java.time.LocalDate;
 import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -69,6 +71,18 @@ class InMemoryLogistics {
         @Override
         public Optional<TravelParty> findByTour(TourId tourId, PromoterId promoterId) {
             return savedParties.values().stream().filter(party -> party.getTourId().equals(tourId) && party.getPromoterId().equals(promoterId)).findFirst();
+        }
+
+        @Override
+        public int deleteNeedsOfToursEndedBy(LocalDate date) {
+            int deleted = 0;
+            for (TravelParty party : savedParties.values()) {
+                if (savedTours.get(party.getTourId()).getDetails().endDate().isAfter(date)) continue;
+                deleted += party.getMembers().stream().mapToInt(member -> member.needs().size()).sum();
+                party.replaceMembers(party.getMembers().stream().map(member -> new TravelPartyMember(member.id(), member.person(), member.displayName(),
+                        member.role(), null, member.roomingPreference(), member.active())).toList());
+            }
+            return deleted;
         }
     };
 

@@ -92,3 +92,10 @@ SELECT pg_temp.id(43, d.artista * 10000 + p.n), pg_temp.id(6, d.artista), pg_tem
   JOIN geo_cities g ON g.slug = d.ciudad
   CROSS JOIN LATERAL generate_series(d.desde, d.hasta) p(n)
   CROSS JOIN LATERAL (SELECT pg_temp.dia(-1 - (110 * pg_temp.azar('pide' || d.artista || '-' || p.n))::int, '19:00') AS momento) t;
+
+-- Los hitos de votos, con la fecha del voto que los alcanzó: el panel avisa de los del último mes.
+INSERT INTO artist_city_demand_thresholds (id, artist_id, city_slug, threshold, active_count_at_crossing, reached_at)
+SELECT gen_random_uuid(), v.artist_id, v.city_slug, v.orden, v.orden, v.first_raised_at
+  FROM (SELECT artist_id, city_slug, first_raised_at, row_number() OVER (PARTITION BY artist_id, city_slug ORDER BY first_raised_at, id) AS orden
+          FROM artist_demand_signals) v
+ WHERE v.orden IN (25, 50, 100, 250);

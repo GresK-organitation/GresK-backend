@@ -31,7 +31,7 @@ La app todavía no tiene pantallas para esto: se usa por la API.
 
 ## Casos de uso
 
-Todos son de la promotora y ninguno publica eventos.
+Todos son de la promotora, menos el del job, y ninguno publica eventos.
 
 | Caso de uso | Actor | Qué hace | Eventos que publica |
 |---|---|---|---|
@@ -40,6 +40,7 @@ Todos son de la promotora y ninguno publica eventos.
 | `ChangeTourStatusUseCase` | Promotora | Pone en marcha, termina o cancela | — |
 | `GenerateTourBookUseCase`, `GenerateTourBookPdfUseCase` | Promotora | Libro de gira | — |
 | `CreateTravelPartyUseCase`, `GetTravelPartyByTourUseCase`, `UpdateTravelPartyMembersUseCase` | Promotora | Grupo de viaje | — |
+| `PurgeTravelNeedsUseCase` | Job | Borra las necesidades de los viajeros 30 días después de la gira | — |
 | `CreateItineraryUseCase`, `GetItineraryByTourUseCase`, `UpdateItinerarySegmentsUseCase` | Promotora | Trayectos | — |
 | `CreateRoomingListUseCase`, `GetRoomingListUseCase`, `ListRoomingListsByTourUseCase`, `UpdateRoomingListUseCase` | Promotora | Estancias de hotel | — |
 | `GenerateRoomAssignmentsUseCase`, `UpdateRoomAssignmentsUseCase`, `ExportRoomingListUseCase` | Promotora | Reparto de habitaciones | — |
@@ -88,7 +89,7 @@ Todo cuelga de `/api/v1/logistics` y es para el rol `PROMOTER`. Lo de otra promo
 
 ## Jobs programados
 
-Ninguno.
+`purge-travel-needs`, cada día a las 4:30: borra las necesidades de los viajeros 30 días después de acabar la gira.
 
 ## Tests
 
@@ -108,5 +109,5 @@ Ninguno.
 - **La reserva de una fecha no se comprueba al guardarla.** Si no existe o es de otra promotora, el libro usa el recinto escrito en la gira.
 - **Quitar a alguien del grupo** no lo quita de los trayectos ni de las habitaciones: sale su id en lugar de su nombre.
 - **Las fechas, el grupo, los trayectos y los hoteles** se pueden cambiar aunque la gira esté cerrada.
-- **Las necesidades pueden ser datos de salud** (medicación, movilidad). Solo las ve la promotora, no salen en el libro de gira y no se
-  borran solas al terminar la gira.
+- **Las necesidades pueden ser datos de salud** (medicación, movilidad). Solo las ve la promotora, no salen en el libro de gira y se
+  borran a los 30 días de acabar la gira. Las que se añadan después se borran esa misma noche.

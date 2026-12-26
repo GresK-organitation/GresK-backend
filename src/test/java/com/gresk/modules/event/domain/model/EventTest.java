@@ -1,6 +1,7 @@
 package com.gresk.modules.event.domain.model;
 
 import com.gresk.modules.event.domain.exception.CapacityBelowSoldException;
+import com.gresk.modules.event.domain.exception.EventDoorsClosedException;
 import com.gresk.modules.event.domain.exception.IncompleteEventException;
 import com.gresk.modules.event.domain.exception.InvalidEventTransitionException;
 import com.gresk.shared.domain.MusicGenre;
@@ -13,6 +14,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 
 import java.math.BigDecimal;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Set;
@@ -81,9 +83,21 @@ class EventTest {
         cancelled.cancel();
         for (Event closed : List.of(finished, cancelled)) {
             assertThatThrownBy(closed::assertEditable).isInstanceOf(InvalidEventTransitionException.class);
-            assertThatThrownBy(closed::cancel).isInstanceOf(InvalidEventTransitionException.class);
         }
+        assertThatThrownBy(cancelled::cancel).isInstanceOf(InvalidEventTransitionException.class);
         assertThatThrownBy(() -> draft().finish()).isInstanceOf(InvalidEventTransitionException.class);
+    }
+
+    @Test
+    @DisplayName("Las entradas pasan en la puerta desde 6 horas antes del concierto hasta 8 después, salvo si está cancelado")
+    void assertDoorsOpen() {
+        Event event = in(EventStatus.PUBLISHED, 5);
+        for (Duration ok : List.of(Duration.ofHours(-6), Duration.ZERO, Duration.ofHours(8))) event.assertDoorsOpen(DATE.plus(ok));
+        for (Duration wrong : List.of(Duration.ofMinutes(-361), Duration.ofMinutes(481))) {
+            assertThatThrownBy(() -> event.assertDoorsOpen(DATE.plus(wrong))).isInstanceOf(EventDoorsClosedException.class);
+        }
+        event.cancel();
+        assertThatThrownBy(() -> event.assertDoorsOpen(DATE)).isInstanceOf(EventDoorsClosedException.class);
     }
 
     @Test

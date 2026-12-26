@@ -1,14 +1,17 @@
 package com.gresk.modules.logistics.integration;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.gresk.modules.logistics.application.port.in.PurgeTravelNeedsUseCase;
 import com.gresk.support.CommunityIntegrationTest;
 import com.gresk.support.Concurrently;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -29,6 +32,8 @@ class LogisticsLifecycleIT extends CommunityIntegrationTest {
 
     private static final String BASE = "/api/v1/logistics";
     private static final UUID OTHER = UUID.fromString("11111111-1111-1111-1111-111111111102");
+
+    @Autowired private PurgeTravelNeedsUseCase purgeTravelNeeds;
 
     @Test
     @DisplayName("La gira guarda sus fechas en orden, sus contactos y sus sitios, y avanza por sus estados")
@@ -164,6 +169,23 @@ class LogisticsLifecycleIT extends CommunityIntegrationTest {
         String csv = mvc.perform(mine(get(list + "/export.csv"))).andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
         assertThat(csv).endsWith("SINGLE,\"101\",1,\"Uno\"\n");
         assertThat(problem(mine(get(BASE + "/rooming-lists/" + UUID.randomUUID())), 404)).isEqualTo("ROOMING_LIST_NOT_FOUND");
+    }
+
+    @Test
+    @DisplayName("Las necesidades de los viajeros se borran a los 30 días de acabar la gira, y nada más")
+    void necesidades() throws Exception {
+        String tour = tour(artist("Salud"), "");
+        String party = BASE + "/travel-parties/" + expect(send(post(BASE + "/travel-parties"), "{\"tourId\":\"" + tour + "\"}"), 201).get("id").asText();
+        expect(send(put(party + "/members"), members(member(null, "CREW", crew("Eva Sol"), "Eva", "DRIVER"))), 200);
+        LocalDate end = jdbc.queryForObject("SELECT end_date FROM tours WHERE id = ?::uuid", LocalDate.class, tour);
+
+        purgeTravelNeeds.execute(end.plusDays(29));
+        assertThat(expect(mine(get(BASE + "/travel-parties/by-tour/" + tour)), 200).at("/members/0/needs")).hasSize(1);
+
+        purgeTravelNeeds.execute(end.plusDays(30));
+        JsonNode members = expect(mine(get(BASE + "/travel-parties/by-tour/" + tour)), 200).get("members");
+        assertThat(members.at("/0/needs")).isEmpty();
+        assertThat(members.at("/0/displayName").asText()).isEqualTo("Eva");
     }
 
     @Test

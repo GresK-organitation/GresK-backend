@@ -17,16 +17,16 @@ public final class Artist {
 
     private final ArtistId        id;
     private final PromoterId      promoterId;
-    private final Name            name;
-    private final City            origin;
-    private final Set<MusicGenre> genres;
-    private final Description     bio;
-    private final ArtistFee       fee;
-    private final FollowerCount   followers;
-    private final Set<String>     tags;
-    private final ArtistContact   contact;
-    private final SocialLinks     socialLinks;
-    private final SpotifyProfile  spotifyProfile;
+    private Name                  name;
+    private City                  origin;
+    private Set<MusicGenre>       genres;
+    private Description           bio;
+    private ArtistFee             fee;
+    private FollowerCount         followers;
+    private Set<String>           tags;
+    private ArtistContact         contact;
+    private SocialLinks           socialLinks;
+    private SpotifyProfile        spotifyProfile;
     private final Instant         createdAt;
 
     private AssetId               imageAssetId;    // vacío si no tiene foto
@@ -71,6 +71,22 @@ public final class Artist {
                                       SpotifyProfile spotifyProfile, int eventsPlayed, double avgRating, Instant createdAt) {
         return new Artist(id, promoterId, name, origin, genres, imageAssetId, bio, status, fee, followers, tags, contact,
                 socialLinks, spotifyProfile, eventsPlayed, avgRating, createdAt);
+    }
+
+    /** Sustituye toda la ficha. La foto, los conciertos y la nota se cambian aparte. */
+    public void edit(Name name, City origin, Set<MusicGenre> genres, Description bio, ArtistStatus status, ArtistFee fee,
+                     FollowerCount followers, Set<String> tags, ArtistContact contact, SocialLinks socialLinks, SpotifyProfile spotifyProfile) {
+        this.name           = Objects.requireNonNull(name);
+        this.origin         = Objects.requireNonNull(origin);
+        this.genres         = Set.copyOf(genres);
+        this.bio            = Objects.requireNonNull(bio);
+        this.status         = Objects.requireNonNull(status);
+        this.fee            = Objects.requireNonNull(fee);
+        this.followers      = Objects.requireNonNull(followers);
+        this.tags           = Set.copyOf(tags);
+        this.contact        = Objects.requireNonNull(contact);
+        this.socialLinks    = Objects.requireNonNull(socialLinks);
+        this.spotifyProfile = Objects.requireNonNull(spotifyProfile);
     }
 
     public void changePhoto(AssetId photo) {

@@ -76,6 +76,11 @@ class InMemoryPassports implements PassportRepository, StampRepository, EarlyAcc
     }
 
     @Override
+    public Optional<EarlyAccessConfig> findConfig(UUID eventId) {
+        return Optional.ofNullable(configs.get(eventId));
+    }
+
+    @Override
     public Optional<EarlyAccessConfig> lockConfig(UUID eventId) {
         return Optional.ofNullable(configs.get(eventId));
     }

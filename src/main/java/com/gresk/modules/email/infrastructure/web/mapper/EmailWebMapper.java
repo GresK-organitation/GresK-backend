@@ -15,6 +15,7 @@ import com.gresk.modules.email.infrastructure.web.dto.DraftReplyResponse;
 import com.gresk.modules.email.infrastructure.web.dto.EmailAttachmentResponse;
 import com.gresk.modules.email.infrastructure.web.dto.EmailDetailResponse;
 import com.gresk.modules.email.infrastructure.web.dto.EmailResponse;
+import com.gresk.modules.email.infrastructure.web.dto.GmailLabelResponse;
 import com.gresk.modules.email.infrastructure.web.dto.GmailStatusResponse;
 import com.gresk.modules.email.infrastructure.web.dto.NegotiationResponse;
 import com.gresk.modules.email.infrastructure.web.dto.RiderVersionResponse;
@@ -81,7 +82,8 @@ public class EmailWebMapper {
     /** Sin cuenta, todo null y {@code connected} a false. */
     public GmailStatusResponse toResponse(Optional<GmailAccount> account) {
         return account.map(gmail -> new GmailStatusResponse(gmail.canSync(), gmail.getGmailAddress(), gmail.getStatus().name(),
-                name(gmail.getLastError()), gmail.getLastSyncedAt())).orElseGet(() -> new GmailStatusResponse(false, null, null, null, null));
+                name(gmail.getLastError()), gmail.getLastSyncedAt(), GmailLabelResponse.from(gmail.getLabel())))
+                .orElseGet(() -> new GmailStatusResponse(false, null, null, null, null, null));
     }
 
     private static String name(Enum<?> value) {

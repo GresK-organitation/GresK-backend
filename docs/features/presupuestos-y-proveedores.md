@@ -14,8 +14,9 @@ sequenceDiagram
     P->>Q: POST /events/{eventId}/quote
     Q->>E: EventApi (dueña y cabeza de cartel)
     Q->>R: RiderApi (último rider listo)
+    Q-->>P: una línea por ítem, en DRAFT y sin proveedor
+    P->>Q: GET /events/{eventId}/quote/suggestions
     Q->>S: SupplierApi (lo más barato por categoría)
-    Q-->>P: una línea por ítem, en DRAFT
     P->>Q: POST /events/{eventId}/quote/lines/{lineId}/supplier
     P->>Q: POST /events/{eventId}/quote/confirm
     Q-->>P: CONFIRMED, ya no cambia
@@ -41,6 +42,7 @@ Todos cuelgan de `/api/v1`.
 | `PATCH /suppliers/{supplierId}/deactivate` | Promotora | Dar de baja un proveedor |
 | `POST /events/{eventId}/quote` | Promotora | Cotizar un concierto |
 | `GET /events/{eventId}/quote` | Promotora | La cotización de un concierto |
+| `GET /events/{eventId}/quote/suggestions` | Promotora | Proveedores sugeridos para lo que falta |
 | `POST /events/{eventId}/quote/lines/{lineId}/supplier` | Promotora | Elegir quién pone una línea |
 | `POST /events/{eventId}/quote/confirm` | Promotora | Confirmar la cotización |
 | `GET /suppliers/usage-summary` | Promotora | Con qué proveedores he contado |
@@ -49,6 +51,7 @@ Todos cuelgan de `/api/v1`.
 ## Reglas
 
 - **Una cotización por concierto y en una sola moneda.** El precio se copia: si cambia el catálogo, la cotización no.
+- **El proveedor lo elige la promotora.** La cotización nace sin ninguno y sugiere el más barato de cada categoría.
 - **Sin proveedor**, una línea cuenta cero.
 - **Un proveedor de baja** sigue en las cotizaciones donde estaba, pero no se puede asignar.
 
@@ -66,4 +69,4 @@ Todos cuelgan de `/api/v1`.
 ## Limitaciones conocidas
 
 - No se puede regenerar si cambia el rider, ni editar un proveedor ya creado.
-- El precio automático es el más barato de la categoría, no el que más se parece a lo que pide el rider.
+- El proveedor sugerido es el más barato de la categoría, no el que más se parece a lo que pide el rider.

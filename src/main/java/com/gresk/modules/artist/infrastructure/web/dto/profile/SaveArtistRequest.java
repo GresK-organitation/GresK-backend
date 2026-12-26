@@ -1,6 +1,6 @@
 package com.gresk.modules.artist.infrastructure.web.dto.profile;
 
-import com.gresk.modules.artist.application.command.profile.CreateArtistCommand;
+import com.gresk.modules.artist.application.command.profile.SaveArtistCommand;
 import com.gresk.modules.artist.domain.model.profile.ArtistStatus;
 import com.gresk.shared.domain.FileUpload;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -13,8 +13,8 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
-/** Datos del artista nuevo. Los de Spotify se rellenan solos al elegirlo en la búsqueda. */
-public record CreateArtistRequest(
+/** La ficha de un artista, para darlo de alta o editarla entera. Los de Spotify se rellenan solos al elegirlo en la búsqueda. */
+public record SaveArtistRequest(
         @Schema(example = "Mourn") @NotBlank @Size(min = 2, max = 60) String name,
         @Schema(description = "Ciudad de origen", example = "Barcelona") @NotBlank @Size(max = 150) String origin,
         @Schema(example = "[\"INDIE\", \"PUNK\"]") @NotEmpty List<@NotBlank String> genres,
@@ -32,9 +32,9 @@ public record CreateArtistRequest(
         @Size(max = 500) String spotifyImageUrl,
         List<@NotBlank @Size(max = 100) String> spotifyGenres) {
 
-    public CreateArtistCommand toCommand(UUID promoterId, FileUpload photo) {
-        return new CreateArtistCommand(promoterId, name, origin, genres, photo, bio, status, fee, followers, tags, contact,
+    public SaveArtistCommand toCommand(UUID promoterId, FileUpload photo) {
+        return new SaveArtistCommand(promoterId, name, origin, genres, photo, bio, status, fee, followers, tags, contact,
                 instagramUrl, spotifyUrl,
-                new CreateArtistCommand.SpotifyLink(spotifyArtistId, spotifyName, spotifyImageUrl, spotifyGenres));
+                new SaveArtistCommand.SpotifyLink(spotifyArtistId, spotifyName, spotifyImageUrl, spotifyGenres));
     }
 }

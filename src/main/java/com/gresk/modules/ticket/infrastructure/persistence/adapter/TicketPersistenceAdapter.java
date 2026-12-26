@@ -71,6 +71,12 @@ public class TicketPersistenceAdapter implements TicketRepository {
     }
 
     @Override
+    @Transactional
+    public List<Ticket> findActiveForUpdate(EventId eventId) {
+        return toDomain(jpa.findByEventIdAndStatusNotWithLock(eventId.value(), TicketStatus.CANCELLED));
+    }
+
+    @Override
     public List<TicketId> findPendingPaymentBefore(Instant limit) {
         return jpa.findIdsByStatusBefore(TicketStatus.PENDING_PAYMENT, limit).stream().map(TicketId::new).toList();
     }

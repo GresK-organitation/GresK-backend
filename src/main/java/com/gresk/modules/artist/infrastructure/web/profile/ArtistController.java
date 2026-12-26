@@ -6,9 +6,10 @@ import com.gresk.modules.artist.application.port.in.profile.GetArtistUseCase;
 import com.gresk.modules.artist.application.port.in.profile.ListMyArtistsUseCase;
 import com.gresk.modules.artist.application.port.in.profile.SearchSpotifyArtistsUseCase;
 import com.gresk.modules.artist.application.port.in.profile.UpdateArtistStatusUseCase;
+import com.gresk.modules.artist.application.port.in.profile.UpdateArtistUseCase;
 import com.gresk.modules.artist.domain.model.profile.Artist;
 import com.gresk.modules.artist.infrastructure.web.dto.profile.ArtistResponse;
-import com.gresk.modules.artist.infrastructure.web.dto.profile.CreateArtistRequest;
+import com.gresk.modules.artist.infrastructure.web.dto.profile.SaveArtistRequest;
 import com.gresk.modules.artist.infrastructure.web.dto.profile.SpotifyArtistSuggestionResponse;
 import com.gresk.modules.artist.infrastructure.web.dto.profile.UpdateArtistStatusRequest;
 import com.gresk.modules.artist.infrastructure.web.mapper.profile.ArtistWebMapper;
@@ -33,6 +34,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -57,6 +59,7 @@ public class ArtistController {
     private final CreateArtistUseCase createArtist;
     private final ListMyArtistsUseCase listMyArtists;
     private final GetArtistUseCase getArtist;
+    private final UpdateArtistUseCase updateArtist;
     private final UpdateArtistStatusUseCase updateStatus;
     private final DeleteArtistUseCase deleteArtist;
     private final SearchSpotifyArtistsUseCase searchSpotify;
@@ -67,9 +70,9 @@ public class ArtistController {
     @Operation(summary = "Dar de alta un artista", description = "La foto es opcional, de 10 MB como mucho.")
     @ApiResponse(responseCode = "201", description = "Creado")
     @ApiResponse(responseCode = "400", description = "Falta algún dato o no es válido")
-    @ApiResponse(responseCode = "409", description = "Ya tengo un artista con ese contacto o ese perfil de Spotify ya está vinculado")
+    @ApiResponse(responseCode = "409", description = "Ya tengo un artista con ese contacto o con ese perfil de Spotify")
     @ApiResponse(responseCode = "422", description = "La foto no es una imagen")
-    public ResponseEntity<ArtistResponse> create(@RequestPart("data") @Valid CreateArtistRequest request,
+    public ResponseEntity<ArtistResponse> create(@RequestPart("data") @Valid SaveArtistRequest request,
                                                  @RequestPart(value = "image", required = false) MultipartFile image) {
         Artist artist = createArtist.execute(request.toCommand(security.currentUserId(), FileUploads.coverImage(image)));
         return ResponseEntity.created(URI.create("/api/v1/artists/" + artist.getId().value())).body(mapper.toResponse(artist));
@@ -91,6 +94,18 @@ public class ArtistController {
         return mapper.toResponse(getArtist.execute(id, security.currentUserId()));
     }
 
+    @PutMapping(path = "/{id}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @Operation(summary = "Editar la ficha de un artista", description = "Sustituye todos los datos. Sin foto nueva conserva la que tenía.")
+    @ApiResponse(responseCode = "200", description = "Guardada")
+    @ApiResponse(responseCode = "400", description = "Falta algún dato o no es válido")
+    @ApiResponse(responseCode = "404", description = NOT_MINE)
+    @ApiResponse(responseCode = "409", description = "Ya tengo otro artista con ese contacto o con ese perfil de Spotify")
+    @ApiResponse(responseCode = "422", description = "La foto no es una imagen")
+    public ArtistResponse update(@PathVariable UUID id, @RequestPart("data") @Valid SaveArtistRequest request,
+                                 @RequestPart(value = "image", required = false) MultipartFile image) {
+        return mapper.toResponse(updateArtist.execute(id, request.toCommand(security.currentUserId(), FileUploads.coverImage(image))));
+    }
+
     @PatchMapping("/{id}/status")
     @Operation(summary = "Cambiar el estado de un artista")
     @ApiResponse(responseCode = "200", description = "Cambiado")
@@ -110,7 +125,7 @@ public class ArtistController {
     }
 
     @GetMapping("/spotify/search")
-    @Operation(summary = "Buscar un artista en Spotify", description = "Para vincular su perfil al darlo de alta.")
+    @Operation(summary = "Buscar un artista en Spotify", description = "Para vincular su perfil a la ficha.")
     @ApiResponse(responseCode = "200", description = "Hasta 5 resultados; ninguno si Spotify no responde")
     @ApiResponse(responseCode = "400", description = "Falta el nombre")
     public List<SpotifyArtistSuggestionResponse> searchSpotify(@RequestParam @NotBlank @Size(max = 100) String name) {

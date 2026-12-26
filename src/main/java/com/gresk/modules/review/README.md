@@ -16,24 +16,24 @@ Responsabilidad: las valoraciones de los conciertos y la confianza que merece ca
 - **`Review`** (agregado): de quién es, con qué entrada, si está verificada, los puntos que dio y su contenido.
   - `ReviewContent`: lo que se puede corregir: `DetailedRating`, `ReviewComment`, foto y `ReviewCustomAttributes`.
   - `Rating`: de 1 a 5. La nota global es la media redondeada de las cinco.
-  - `AttendanceVerification`: `TICKET_VERIFIED` si la entrada se escaneó en la puerta, `UNVERIFIED` si no.
+  - `AttendanceVerification`: `TICKET_VERIFIED`, la entrada se escaneó en la puerta. `UNVERIFIED` solo queda en reseñas antiguas.
 - `ReviewRatings`: medias de un grupo de reseñas.
 
 ### Reglas
 
 | Regla | Qué hace el código |
 |---|---|
-| Quién puede valorar | Quien tiene una entrada **pagada** para ese evento, escaneada o no |
+| Quién puede valorar | Quien **entró**: su entrada de ese evento se escaneó en la puerta |
 | Cuántas veces | Una por entrada, y solo se puede tener una entrada por evento |
-| Qué cuenta en las medias del evento | Solo las verificadas |
-| Plazo | **No hay**: ni se exige que el concierto haya empezado ni caduca |
+| Qué cuenta en las medias del evento y del artista | Solo las verificadas. Una nota vale para todo el cartel |
+| Plazo | No hay |
 | Puntos | 50, más 25 con comentario y 20 con foto. Corregirla no los cambia |
 
 ## Casos de uso
 
 | Caso de uso | Actor | Qué hace | Eventos que publica |
 |---|---|---|---|
-| `SubmitReviewUseCase` | Fan con entrada | Publica la reseña, suma puntos y, si es verificada, actualiza las medias | `ReviewSubmittedEvent` |
+| `SubmitReviewUseCase` | Fan que entró | Publica la reseña, suma puntos y actualiza las medias | `ReviewSubmittedEvent` |
 | `UpdateReviewUseCase` | Autor | Cambia el contenido y rehace las medias | — |
 | `AddReviewLikeUseCase`, `RemoveReviewLikeUseCase` | Persona con sesión | «Me gusta» | — |
 | `GetEventReviewsUseCase`, `GetUserReviewsUseCase`, `GetFollowingReviewsUseCase` | Persona con sesión | Listas | — |
@@ -92,14 +92,6 @@ Ninguno.
 
 ## Decisiones y limitaciones conocidas
 
-Pendientes de decidir como producto:
-
-- **Quién puede valorar y cuándo.** El documento de producto pide entrada usada y un plazo de 48 horas. El código admite una entrada
-  sin escanear, incluso antes del concierto, y no tiene plazo.
-- **Qué cuenta en la nota del artista.** Se calcula con todas sus reseñas, también las no verificadas, pero solo se recalcula al
-  entrar o corregirse una verificada. La del evento usa solo las verificadas.
-
-Limitaciones:
-
+- **Las reseñas antiguas sin verificar siguen publicadas**, pero no cuentan en ninguna media (V14 recalculó las guardadas).
 - **No hay moderación**: una reseña se puede ocultar en el dominio, pero ningún caso de uso lo hace.
 - **La foto es una dirección web** que escribe quien valora; no se sube al almacén de imágenes.

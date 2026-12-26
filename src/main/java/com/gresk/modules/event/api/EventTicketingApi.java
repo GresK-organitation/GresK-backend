@@ -17,6 +17,13 @@ public interface EventTicketingApi {
     /** Libera una plaza ocupada con {@link #reserveSeat}. Participa en la transacción de quien llama. */
     void releaseSeat(UUID eventId);
 
+    /**
+     * Comprueba que ya se puede entrar: desde 6 horas antes del concierto hasta 8 después de que empiece.
+     *
+     * @throws com.gresk.shared.domain.exception.ConflictException {@code EVENT_DOORS_CLOSED} fuera de ese rato
+     */
+    void requireDoorsOpen(UUID eventId);
+
     /** Si el evento existe y es de esa promotora. */
     boolean isOwnedBy(UUID eventId, UUID promoterId);
 }

@@ -47,6 +47,7 @@ Rel(GresK.GresK.rider, GresK.GresK.artist, "uses", $techn="", $tags="", $link=""
 Rel(GresK.GresK.rider, GresK.GresK.email, "uses", $techn="", $tags="", $link="")
 Rel(GresK.GresK.rider, GresK.GresK.event, "uses", $techn="", $tags="", $link="")
 Rel(GresK.GresK.show, GresK.GresK.event, "uses", $techn="", $tags="", $link="")
+Rel(GresK.GresK.ticket, GresK.GresK.event, "listens to", $techn="", $tags="", $link="")
 Rel(GresK.GresK.ticket, GresK.GresK.event, "uses", $techn="", $tags="", $link="")
 
 SHOW_LEGEND(true)

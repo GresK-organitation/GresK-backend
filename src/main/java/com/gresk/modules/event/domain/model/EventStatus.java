@@ -15,7 +15,8 @@ public enum EventStatus {
         DRAFT.allowedTargets     = Set.of(PUBLISHED, CANCELLED);
         PUBLISHED.allowedTargets = Set.of(SOLD_OUT, FINISHED, CANCELLED);
         SOLD_OUT.allowedTargets  = Set.of(PUBLISHED, FINISHED, CANCELLED);
-        FINISHED.allowedTargets  = Set.of();
+        // Un concierto se da por terminado solo, por la hora: si al final no se hizo, la promotora aún lo puede cancelar.
+        FINISHED.allowedTargets  = Set.of(CANCELLED);
         CANCELLED.allowedTargets = Set.of();
     }
 

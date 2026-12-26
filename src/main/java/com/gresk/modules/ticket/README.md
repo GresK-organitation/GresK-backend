@@ -27,7 +27,8 @@ stateDiagram-v2
     PENDING_PAYMENT --> PURCHASED: pago correcto
     PENDING_PAYMENT --> CANCELLED: pago fallido o 15 minutos sin pagar
     PURCHASED --> USED: escaneo en la puerta
-    PURCHASED --> CANCELLED: cancelar
+    PURCHASED --> CANCELLED: concierto cancelado
+    USED --> CANCELLED: concierto cancelado
 ```
 
 En todo el módulo, *vendida* significa `PURCHASED` o `USED`.
@@ -42,6 +43,7 @@ En todo el módulo, *vendida* significa `PURCHASED` o `USED`.
 | `ScanTicketUseCase` | Promotora del evento | Da la entrada por usada | `TicketUsedEvent` |
 | `GetEventAccessStatsUseCase` | Promotora del evento | Entrada de público en directo | — |
 | `GetEventSalesTimelineUseCase` | Promotora del evento | Ventas por día y por precio | — |
+| `CancelEventTicketsUseCase` | Sistema | Cancela las de un concierto cancelado y marca las pagadas por devolver | — |
 | `ExpirePendingTicketsUseCase` | Job | Cancela reservas sin pagar y libera su plaza | — |
 
 ## API REST
@@ -61,14 +63,15 @@ Una entrada o un evento ajenos responden 404, igual que si no existieran.
 
 - Ofrece `TicketApi`: una entrada vendida y las de una persona (`review`), quién entró de verdad (`musicdna`) y lo vendido por
   evento, con cuántas se han usado (`finance`, `expense` y `overview`).
-- Usa `EventTicketingApi` para ocupar y liberar plazas, y `EventApi` para las estadísticas de la promotora.
+- Usa `EventTicketingApi` para ocupar y liberar plazas y para saber si es la hora de entrar, y `EventApi` para las estadísticas de la promotora.
 - Publica `TicketPurchasedEvent` (lo escucha `tastemaker`) y `TicketUsedEvent` (lo escucha `passport`): ver
-  [`docs/domain-events.md`](../../../../../../../docs/domain-events.md). No escucha ninguno.
+  [`docs/domain-events.md`](../../../../../../../docs/domain-events.md). Escucha `EventCancelledEvent` (`event`).
+- Declara `EarlyAccessProvider`, que implementa `passport`: mientras un concierto está en venta anticipada solo compra quien la ha canjeado.
 - Cuenta las entradas vendidas y validadas ([métricas](../../../../../../../docs/observability.md#métricas)).
 
 ## Persistencia
 
-`tickets` (V4). Un índice único parcial impide dos entradas sin cancelar de la misma persona para el mismo evento.
+`tickets` (V4 y V13). `refund_due_at` dice desde cuándo hay que devolver una entrada: `SELECT * FROM tickets WHERE refund_due_at IS NOT NULL`. Un índice único parcial impide dos entradas sin cancelar de la misma persona para el mismo evento.
 
 - La compra son dos transacciones cortas, reservar y confirmar, con el cobro en medio y sin conexión abierta.
 - Todo cambio de estado bloquea antes la fila (`findByIdForUpdate`), y `version` detecta lo que se escape.
@@ -100,7 +103,7 @@ Una entrada o un evento ajenos responden 404, igual que si no existieran.
 
 ## Decisiones y limitaciones conocidas
 
-- **Una entrada pagada se puede escanear cualquier día**, no solo alrededor del concierto. Decisión de producto aplazada.
-- **Si el cobro sale bien y falla la confirmación, no hay reembolso automático**: queda en el log. Hay que resolverlo antes de
-  conectar una pasarela real.
-- **No hay devoluciones**: el dominio permite cancelar una entrada pagada, pero ningún caso de uso lo hace.
+- **Se escanea desde 6 horas antes hasta 8 después** de empezar el concierto (lo decide `event`). Si está usada o cancelada, se dice eso antes.
+- **Si el cobro sale bien y falla la confirmación, no hay reembolso automático**: queda en el log. Está decidido que se devuelva solo, y se
+  programa al conectar una pasarela real.
+- **Devolver el dinero de un concierto cancelado** también espera a la pasarela real: hoy la entrada solo queda marcada.

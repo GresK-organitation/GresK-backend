@@ -5,6 +5,7 @@ import com.gresk.modules.email.domain.exception.GmailNotConnectedException;
 import com.gresk.modules.email.domain.exception.GmailUnavailableException;
 import com.gresk.modules.email.domain.model.valueobject.GmailTokens;
 import com.gresk.modules.email.domain.model.valueobject.IncomingEmail;
+import com.gresk.modules.email.domain.model.valueobject.MailLabel;
 
 import java.time.Instant;
 import java.util.List;
@@ -18,11 +19,19 @@ public interface GmailMailboxPort {
 
     Profile profile(GmailTokens tokens);
 
-    /** @throws GmailHistoryExpiredException si Gmail ya no guarda esa parte del historial */
-    Changes changesSince(GmailTokens tokens, long historyId);
+    /** Las etiquetas que ha creado la promotora, no las de Gmail. */
+    List<MailLabel> labels(GmailTokens tokens);
 
-    /** Los últimos mensajes, el más reciente primero. */
-    List<String> recentMessageIds(GmailTokens tokens, int max);
+    /**
+     * Los mensajes nuevos de las conversaciones con esa etiqueta y los que se han etiquetado desde entonces. De los demás no se pide nada
+     * que diga de qué van.
+     *
+     * @throws GmailHistoryExpiredException si Gmail ya no guarda esa parte del historial
+     */
+    Changes changesSince(GmailTokens tokens, long historyId, String labelId);
+
+    /** Los últimos mensajes con esa etiqueta, el más reciente primero. */
+    List<String> recentMessageIds(GmailTokens tokens, String labelId, int max);
 
     /** Vacío si es un borrador de Gmail o ya no existe. */
     Optional<IncomingEmail> read(GmailTokens tokens, String messageId);

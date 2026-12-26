@@ -42,6 +42,11 @@ class InMemoryTickets implements TicketRepository {
     }
 
     @Override
+    public List<Ticket> findActiveForUpdate(EventId eventId) {
+        return where(t -> t.getEventId().equals(eventId) && t.getStatus() != TicketStatus.CANCELLED);
+    }
+
+    @Override
     public List<TicketId> findPendingPaymentBefore(Instant limit) {
         return where(t -> t.getStatus() == TicketStatus.PENDING_PAYMENT && t.getPurchasedAt().isBefore(limit))
                 .stream().map(Ticket::getId).toList();

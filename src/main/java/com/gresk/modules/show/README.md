@@ -57,7 +57,7 @@ Los datos, el recinto y la simulación se editan en `BORRADOR` y `OPCION_HOLD`; 
 | `OpenSalesUseCase` | Promotora | Publica la ficha de venta | — |
 | `StartExecutionUseCase`, `FinishShowUseCase` | Promotora | Empieza y termina el concierto | — |
 | `SettleShowUseCase` | Promotora, módulo `expense` | Guarda el resultado real | — |
-| `CancelShowUseCase` | Promotora | Cancela y apunta el motivo | — |
+| `CancelShowUseCase` | Promotora | Cancela, también su evento, y apunta el motivo | — |
 | `GetShowTimelineUseCase`, `AddLogEntryUseCase` | Promotora | Lee y amplía la bitácora | — |
 | `ExpireShowHoldsUseCase` | Job | Devuelve a borrador las opciones caducadas | — |
 
@@ -83,7 +83,7 @@ Todas las rutas son para el rol `PROMOTER`. Una producción de otra promotora re
   transacción), `contract` y `email` (para enlazar documentos).
 - **Ofrece** `ShowFinancesApi`: los datos, las cifras de cierre y los costes previstos de las producciones (`expense`).
 - **Ofrece** `ShowDirectoryApi`: las producciones en una línea, para listarlas y buscarlas. La usa `overview`.
-- **Usa** `VenueApi` (sala, aforo y si está verificada), `EventListingApi` (crear, cambiar y publicar la ficha de venta) y `EventApi`
+- **Usa** `VenueApi` (sala, aforo y si está verificada), `EventListingApi` (crear, cambiar, publicar y cancelar la ficha de venta) y `EventApi`
   (leerla al duplicar).
 - No publica ni escucha eventos.
 
@@ -114,8 +114,7 @@ vuelve a leer antes de cambiarla, así que repetirlo no cambia nada.
 
 ## Decisiones y limitaciones conocidas
 
-- **Cancelar una producción no cancela su evento**: si estaba a la venta, sigue estándolo. Qué hacer con las entradas vendidas es una
-  decisión de producto pendiente.
+- **Cancelar una producción cancela su evento** en la misma transacción. Las entradas las cancela después `ticket`.
 - **Cambiar el nombre o la fecha no cambia la ficha de venta**: hay que volver a guardarla. Hoy lo hace el frontend.
 - **La opción es interna**: no avisa a la sala ni impide que otra promotora pida la misma fecha.
 - **Los estados van en español** (`BORRADOR`, `EN_VENTA`...): están guardados así y los usa el frontend.

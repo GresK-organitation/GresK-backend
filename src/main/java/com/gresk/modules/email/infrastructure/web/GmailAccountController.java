@@ -1,11 +1,15 @@
 package com.gresk.modules.email.infrastructure.web;
 
+import com.gresk.modules.email.application.port.in.ChooseGmailLabelUseCase;
 import com.gresk.modules.email.application.port.in.CompleteGmailConnectionUseCase;
 import com.gresk.modules.email.application.port.in.DisconnectGmailUseCase;
 import com.gresk.modules.email.application.port.in.GetGmailAccountUseCase;
+import com.gresk.modules.email.application.port.in.ListGmailLabelsUseCase;
 import com.gresk.modules.email.application.port.in.StartGmailConnectionUseCase;
 import com.gresk.modules.email.application.port.in.SyncRecentEmailsUseCase;
+import com.gresk.modules.email.infrastructure.web.dto.ChooseGmailLabelRequest;
 import com.gresk.modules.email.infrastructure.web.dto.GmailAuthorizationUrlResponse;
+import com.gresk.modules.email.infrastructure.web.dto.GmailLabelResponse;
 import com.gresk.modules.email.infrastructure.web.dto.GmailStatusResponse;
 import com.gresk.modules.email.infrastructure.web.dto.SyncNowResponse;
 import com.gresk.modules.email.infrastructure.web.mapper.EmailWebMapper;
@@ -18,6 +22,7 @@ import io.swagger.v3.oas.annotations.media.ExampleObject;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
@@ -26,6 +31,8 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -33,6 +40,8 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.util.UriComponentsBuilder;
 
 import java.net.URI;
+import java.util.List;
+import java.util.Optional;
 
 @Slf4j
 @RestController
@@ -45,19 +54,24 @@ public class GmailAccountController {
     private final CompleteGmailConnectionUseCase completeConnection;
     private final DisconnectGmailUseCase disconnect;
     private final SyncRecentEmailsUseCase syncRecent;
+    private final ListGmailLabelsUseCase listLabels;
+    private final ChooseGmailLabelUseCase chooseLabel;
     private final EmailWebMapper mapper;
     private final SecurityContextService security;
     private final String settingsPage;
 
     public GmailAccountController(GetGmailAccountUseCase getAccount, StartGmailConnectionUseCase startConnection,
                                   CompleteGmailConnectionUseCase completeConnection, DisconnectGmailUseCase disconnect,
-                                  SyncRecentEmailsUseCase syncRecent, EmailWebMapper mapper, SecurityContextService security,
+                                  SyncRecentEmailsUseCase syncRecent, ListGmailLabelsUseCase listLabels, ChooseGmailLabelUseCase chooseLabel,
+                                  EmailWebMapper mapper, SecurityContextService security,
                                   @Value("${gresk.frontend.public-url}") String frontendUrl) {
         this.getAccount = getAccount;
         this.startConnection = startConnection;
         this.completeConnection = completeConnection;
         this.disconnect = disconnect;
         this.syncRecent = syncRecent;
+        this.listLabels = listLabels;
+        this.chooseLabel = chooseLabel;
         this.mapper = mapper;
         this.security = security;
         this.settingsPage = frontendUrl + "/promoter/emails/settings";
@@ -68,7 +82,7 @@ public class GmailAccountController {
     @Operation(summary = "¿Está conectado mi Gmail?")
     @ApiResponse(responseCode = "200", description = "El estado; `connected` es false si nunca se ha conectado", content = @Content(examples = @ExampleObject("""
             {"connected": true, "gmailAddress": "promotora@example.com", "status": "CONNECTED", "lastError": null,
-             "lastSyncedAt": "2026-12-01T10:00:00Z"}""")))
+             "lastSyncedAt": "2026-12-01T10:00:00Z", "label": {"id": "Label_7", "name": "Conciertos"}}""")))
     public GmailStatusResponse status() {
         return mapper.toResponse(getAccount.execute(security.currentUserId()));
     }
@@ -109,10 +123,32 @@ public class GmailAccountController {
         disconnect.execute(security.currentUserId());
     }
 
+    @GetMapping("/labels")
+    @PreAuthorize("hasRole('PROMOTER')")
+    @Operation(summary = "Las etiquetas de mi Gmail", description = "Las que ha creado la promotora, por nombre.")
+    @ApiResponse(responseCode = "200", description = "Vacía si no ha creado ninguna")
+    @ApiResponse(responseCode = "409", description = "Gmail no está conectado o ha retirado el permiso")
+    @ApiResponse(responseCode = "502", description = "Gmail no contesta")
+    public List<GmailLabelResponse> labels() {
+        return listLabels.execute(security.currentUserId()).stream().map(GmailLabelResponse::from).toList();
+    }
+
+    @PutMapping("/label")
+    @PreAuthorize("hasRole('PROMOTER')")
+    @Operation(summary = "Elegir qué correos lee GresK", description = """
+            Solo se leen las conversaciones con esa etiqueta. Hasta que se elige una no se lee ningún correo. Lo que ya se había leído se queda.""")
+    @ApiResponse(responseCode = "200", description = "El estado, con la etiqueta nueva")
+    @ApiResponse(responseCode = "409", description = "Gmail no está conectado o ha retirado el permiso")
+    @ApiResponse(responseCode = "400", description = "`GMAIL_LABEL_NOT_FOUND`: la etiqueta ya no existe")
+    @ApiResponse(responseCode = "502", description = "Gmail no contesta")
+    public GmailStatusResponse chooseLabel(@Valid @RequestBody ChooseGmailLabelRequest request) {
+        return mapper.toResponse(Optional.of(chooseLabel.execute(security.currentUserId(), request.labelId())));
+    }
+
     @PostMapping("/sync-now")
     @PreAuthorize("hasRole('PROMOTER')")
-    @Operation(summary = "Leer ya los últimos correos", description = "No hace falta para el uso normal: el correo nuevo llega solo.")
-    @ApiResponse(responseCode = "200", description = "Cuántos se han leído")
+    @Operation(summary = "Leer ya los últimos correos", description = "Los que llevan la etiqueta elegida. No hace falta para el uso normal: el correo nuevo llega solo.")
+    @ApiResponse(responseCode = "200", description = "Cuántos se han leído; 0 si no se ha elegido etiqueta")
     @ApiResponse(responseCode = "409", description = "Gmail no está conectado o ha retirado el permiso")
     @ApiResponse(responseCode = "502", description = "Gmail no contesta")
     public SyncNowResponse syncNow(@Parameter(description = "Hasta 100") @RequestParam(defaultValue = "50") int max) {

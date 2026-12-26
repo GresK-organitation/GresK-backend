@@ -48,13 +48,14 @@ Todos cuelgan de `/api/v1`.
 | `GET /discovery/bring-them/artists/{artistId}/summary` | Con sesión | Cuánta gente pide a un artista |
 | `GET /discovery/bring-them/artists/{artistId}/heatmap` | Con sesión | El mapa de demanda de un artista |
 | `GET /promoters/me/bring-them/demand` | Promotora | Artistas que piden los fans de una ciudad |
+| `GET /promoters/me/bring-them/milestones` | Promotora | Hitos de votos del último mes |
 
 ## Reglas
 
 - **Un voto por persona y artista**, desde la ciudad de su perfil. Se puede retirar y volver a dar. Votar dos veces no cuenta dos.
 - **10 votos al día** como mucho.
 - **Solo artistas que no sean `ESTABLISHED`**: la idea es ayudar a los que empiezan.
-- **Umbrales** de 25, 50, 100 y 250 votos por ciudad; cada uno avisa una vez.
+- **Umbrales** de 25, 50, 100 y 250 votos por ciudad, una vez cada uno. El panel avisa durante un mes a las promotoras de esa ciudad y a la del artista.
 - **El mapa** cuenta los votos de los últimos 28 días.
 
 ## Casos de error
@@ -65,7 +66,3 @@ Todos cuelgan de `/api/v1`.
 | `ARTIST_NOT_ELIGIBLE_FOR_DEMAND` | 409 | El artista ya es demasiado grande |
 | `DEMAND_VOTE_RATE_LIMIT_EXCEEDED` | 429 | Más de 10 votos en un día |
 | `ARTIST_NOT_FOUND` | 404 | El artista no existe |
-
-## Limitaciones conocidas
-
-- Los umbrales se registran y publican su evento, pero todavía no avisan a nadie.

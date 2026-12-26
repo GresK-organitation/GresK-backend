@@ -27,7 +27,7 @@ class TicketTest {
 
     private static Ticket in(TicketStatus status) {
         return Ticket.reconstitute(TicketId.generate(), UserId.of(UUID.randomUUID()), EventId.generate(),
-                QR, status, Instant.now(), null, BigDecimal.TEN);
+                QR, status, Instant.now(), null, BigDecimal.TEN, null);
     }
 
     @Test

@@ -5,6 +5,7 @@ import com.gresk.modules.logistics.domain.model.TravelParty;
 import com.gresk.modules.logistics.domain.model.TravelPartyId;
 import com.gresk.shared.domain.id.PromoterId;
 
+import java.time.LocalDate;
 import java.util.Optional;
 
 public interface TravelPartyRepository {
@@ -15,4 +16,7 @@ public interface TravelPartyRepository {
     Optional<TravelParty> findById(TravelPartyId id, PromoterId promoterId);
 
     Optional<TravelParty> findByTour(TourId tourId, PromoterId promoterId);
+
+    /** Borra las necesidades de quienes viajaron en giras acabadas ese día o antes. @return cuántas */
+    int deleteNeedsOfToursEndedBy(LocalDate date);
 }

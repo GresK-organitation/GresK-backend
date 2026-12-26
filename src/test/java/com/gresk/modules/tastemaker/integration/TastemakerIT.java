@@ -94,6 +94,21 @@ class TastemakerIT extends CommunityIntegrationTest {
     }
 
     @Test
+    @DisplayName("Al retirar a un creador, lo que publicó deja de verse; él todavía lo encuentra en su gestión")
+    void loDeUnCreadorRetiradoNoSeVe() throws Exception {
+        expect(post(TASTEMAKERS + "/" + tastemaker + "/follow").with(fan(follower)), 204);
+        String id = draft();
+        expect(post(RECOMMENDATIONS + "/" + id + "/publish").with(fan(creator)), 200);
+        assertThat(feed()).contains(id);
+
+        expect(post(TASTEMAKERS + "/" + tastemaker + "/revoke").with(admin()), 204);
+        assertThat(feed()).doesNotContain(id);
+        assertThat(expect(get(TASTEMAKERS + "/" + tastemaker + "/recommendations").with(fan(follower)), 200).toString()).doesNotContain(id);
+        expect(get(RECOMMENDATIONS + "/" + id).with(fan(follower)), 404);
+        assertThat(expect(get(TASTEMAKERS + "/" + tastemaker + "/recommendations/manage").with(fan(creator)), 200).toString()).contains(id);
+    }
+
+    @Test
     @DisplayName("Los borradores, las retiradas y la gestión de otro creador responden como si no existieran")
     void loAjenoNoSeVe() throws Exception {
         String id = draft();

@@ -3,6 +3,7 @@ package com.gresk.modules.email.domain.model;
 import com.gresk.modules.email.domain.model.valueobject.GmailStatus;
 import com.gresk.modules.email.domain.model.valueobject.GmailSyncFailure;
 import com.gresk.modules.email.domain.model.valueobject.GmailTokens;
+import com.gresk.modules.email.domain.model.valueobject.MailLabel;
 import com.gresk.shared.domain.id.PromoterId;
 import lombok.Builder;
 import lombok.Getter;
@@ -16,6 +17,8 @@ import java.time.Instant;
  * <p>{@code lastHistoryId} es la posición en el historial del buzón. Solo avanza cuando se ha guardado todo lo anterior: si algo falla, la
  * siguiente sincronización vuelve a pedirlo. Se sincroniza una vez a la vez; un aviso que llega a media sincronización se apunta y se atiende al
  * acabar. Si el proceso muere, la reserva caduca sola.
+ *
+ * <p>Solo se leen las conversaciones con la etiqueta que elige la promotora. Sin etiqueta, ninguna.
  */
 @Getter
 public final class GmailAccount {
@@ -34,10 +37,13 @@ public final class GmailAccount {
     private Instant lastSyncedAt;
     private Instant syncingUntil;
     private GmailSyncFailure lastError;
+    /** Null si todavía no ha elegido ninguna. */
+    private MailLabel label;
 
     @Builder(builderMethodName = "reconstitute", builderClassName = "Reconstitution")
     private GmailAccount(PromoterId promoterId, String gmailAddress, Instant connectedAt, GmailTokens tokens, GmailStatus status, Long lastHistoryId,
-                         Long notifiedHistoryId, Instant watchExpiresAt, Instant lastSyncedAt, Instant syncingUntil, GmailSyncFailure lastError) {
+                         Long notifiedHistoryId, Instant watchExpiresAt, Instant lastSyncedAt, Instant syncingUntil, GmailSyncFailure lastError,
+                         MailLabel label) {
         this.promoterId = promoterId;
         this.gmailAddress = gmailAddress;
         this.connectedAt = connectedAt;
@@ -49,6 +55,7 @@ public final class GmailAccount {
         this.lastSyncedAt = lastSyncedAt;
         this.syncingUntil = syncingUntil;
         this.lastError = lastError;
+        this.label = label;
     }
 
     /** @param historyId posición actual del buzón: lo anterior a conectar no se lee */
@@ -67,6 +74,11 @@ public final class GmailAccount {
 
     public void renewTokens(GmailTokens renewed) {
         tokens = renewed;
+    }
+
+    /** A partir de ahora solo entran las conversaciones con esta etiqueta. Lo que ya se había leído se queda. */
+    public void readOnly(MailLabel chosen) {
+        label = chosen;
     }
 
     public boolean isMailbox(String address) {

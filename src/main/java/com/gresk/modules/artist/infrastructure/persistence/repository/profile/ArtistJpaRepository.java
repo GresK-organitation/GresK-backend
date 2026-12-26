@@ -28,7 +28,7 @@ public interface ArtistJpaRepository extends JpaRepository<ArtistEntity, UUID> {
 
     boolean existsByContactAndPromoterId(String contact, UUID promoterId);
 
-    boolean existsBySpotifyArtistId(String spotifyArtistId);
+    boolean existsBySpotifyArtistIdAndPromoterId(String spotifyArtistId, UUID promoterId);
 
     @Query("SELECT a.id FROM ArtistEntity a WHERE LOWER(a.name) LIKE CONCAT('%', LOWER(:text), '%') ORDER BY a.name, a.id")
     List<UUID> findIdsByName(@Param("text") String text, Limit limit);

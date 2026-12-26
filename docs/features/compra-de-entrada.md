@@ -55,6 +55,8 @@ Todos cuelgan de `/api/v1`.
 - **No se cobra dentro de una transacción**, para no retener una conexión mientras responde la pasarela.
 - **Una entrada por persona y concierto.** Lo garantiza la restricción `uq_tickets_user_event`, también con dos compras a la vez.
 - **Reserva sin pagar:** a los 15 minutos un job la cancela y libera la plaza.
+- **Venta anticipada:** mientras el concierto tenga activo el acceso anticipado, solo compra quien lo ha canjeado ([pasaporte](pasaporte-e-insignias.md)).
+- **Concierto cancelado:** sus entradas se cancelan y las pagadas quedan marcadas por devolver (`refundPending`).
 - **Producción:** con la pasarela simulada, el perfil `prod` no arranca salvo que se ponga `GRESK_PAYMENTS_ALLOW_FAKE=true`.
 
 ## Casos de error
@@ -63,6 +65,7 @@ Todos cuelgan de `/api/v1`.
 |---|---|---|
 | `TICKET_ALREADY_PURCHASED` | 409 | Ya tiene entrada para ese concierto |
 | `TICKETS_SOLD_OUT` | 409 | No quedan plazas |
+| `EARLY_ACCESS_REQUIRED` | 403 | Está en venta anticipada y no la ha canjeado |
 | `EVENT_NOT_ON_SALE` | 409 | No está publicado, está cancelado o ha terminado |
 | `EVENT_ALREADY_STARTED` | 409 | El concierto ya ha empezado |
 | `EVENT_NOT_FOUND` | 404 | El concierto no existe |
@@ -71,5 +74,5 @@ Todos cuelgan de `/api/v1`.
 
 ## Limitaciones conocidas
 
-- **Si el cobro sale bien y falla la confirmación, no hay reembolso automático**: queda en el log. Hay que resolverlo antes de conectar una pasarela real.
-- No hay devoluciones ni transferencia de entradas.
+- **Si el cobro sale bien y falla la confirmación, no hay reembolso automático**: queda en el log. Decidido: se devolverá solo, y se programa al conectar la pasarela real.
+- Las entradas de un concierto cancelado quedan por devolver, pero el dinero lo devolverá la pasarela real. Tampoco hay transferencia de entradas.
