@@ -14,7 +14,7 @@ Para la promotora:
 - Contratar hoteles, repartir las habitaciones solas o a mano y mandar el reparto al hotel en CSV.
 - Ver o descargar en PDF el libro de gira: todo lo anterior día a día, con los documentos que caducan antes de que acabe.
 
-La app todavía no tiene pantallas para esto: se usa por la API.
+En la web, `/promoter/tours` y `/promoter/crew`.
 
 ## Modelo de dominio
 
@@ -106,7 +106,7 @@ Ninguno.
 - **El reparto automático no busca la mejor combinación.** Va por orden, y puede decir que no hay sitio cuando otra combinación cabría o
   cuando a alguien solo le queda una doble para él. En ese caso se reparte a mano.
 - **La reserva de una fecha no se comprueba al guardarla.** Si no existe o es de otra promotora, el libro usa el recinto escrito en la gira.
-- **Quitar a alguien del grupo** no lo quita de los trayectos ni de las habitaciones: sale su id en lugar de su nombre.
+- **Quitar a alguien del grupo** no lo quita de los trayectos ni de las habitaciones: sale su id en lugar de su nombre. La web lo saca antes de ellos.
 - **Las fechas, el grupo, los trayectos y los hoteles** se pueden cambiar aunque la gira esté cerrada.
 - **Las necesidades pueden ser datos de salud** (medicación, movilidad). Solo las ve la promotora, no salen en el libro de gira y no se
   borran solas al terminar la gira.

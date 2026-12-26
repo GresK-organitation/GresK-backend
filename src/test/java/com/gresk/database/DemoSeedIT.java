@@ -134,7 +134,8 @@ class DemoSeedIT {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"promoters/me/dashboard", "shows", "expenses/summary", "riders", "contracts", "bookings?from=2026-01-01T00:00:00Z&to=2026-12-31T00:00:00Z", "suppliers", "promoters/me/emails",
+    @ValueSource(strings = {"promoters/me/dashboard", "shows", "expenses/summary", "riders", "contracts", "bookings?from=2026-01-01T00:00:00Z&to=2026-12-31T00:00:00Z", "suppliers", "promoters/me/emails", "logistics/tours", "logistics/crew-members",
+            "logistics/tours/de300000-0081-4000-8000-000000000001/tour-book",
             "shows/de300000-0023-4000-8000-000000000001/overview", "contracts/de300000-0058-4000-8000-000000000001",
             "finance/events/de300000-0020-4000-8000-000000000001/pnl", "finance/settlements/de300000-0066-4000-8000-000000000001",
             "finance/installments/contracts/de300000-0058-4000-8000-000000000001", "events/de300000-0020-4000-8000-000000000010/quote",
