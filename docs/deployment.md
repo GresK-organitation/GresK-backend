@@ -264,7 +264,7 @@ completo, de la reserva a la liquidación. Salvo las salas, **todo es inventado*
 
 | Cuenta | Qué enseña |
 |---|---|
-| Promotora, *Marea Alta Concerts* | Producciones en cada etapa, un concierto esta noche, contratos, riders, gastos, una negociación por correo y borradores por revisar |
+| Promotora, *Marea Alta Concerts* | Producciones en cada etapa, un concierto esta noche, contratos, riders, gastos, una gira con un hotel por repartir, una negociación por correo y borradores por revisar |
 | Fan, *Júlia Serrat* | Nueve conciertos vividos, pasaporte de nivel Oro, ADN musical, diario, listas y entrada para hoy |
 | Admin | Una promotora por aprobar |
 

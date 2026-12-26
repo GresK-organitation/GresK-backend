@@ -100,7 +100,6 @@ scripts/            copias, demo, despliegue, trasladar una base antigua y smoke
 
 - **El pago es simulado:** no se cobra a nadie. Conectar una pasarela es escribir un adaptador.
 - **La firma de contratos** es subir el PDF firmado o marcarla a mano. No hay proveedor de firma electrónica.
-- **La logística de gira** solo tiene API: aún no hay pantallas.
 - **No existen** recuperar la contraseña, verificar el email ni borrar la cuenta.
 
 Lo que falta en cada módulo está al final de su README.
