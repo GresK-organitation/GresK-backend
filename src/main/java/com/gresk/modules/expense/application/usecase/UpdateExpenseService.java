@@ -3,8 +3,9 @@ package com.gresk.modules.expense.application.usecase;
 import com.gresk.modules.expense.application.command.ExpenseCommand;
 import com.gresk.modules.expense.application.port.in.UpdateExpenseUseCase;
 import com.gresk.modules.expense.domain.exception.ExpenseRuleException;
-import com.gresk.modules.expense.domain.model.valueobject.ArtistFeeExtras;
 import com.gresk.modules.expense.domain.model.Expense;
+import com.gresk.modules.expense.domain.model.valueobject.ArtistFeeExtras;
+import com.gresk.modules.expense.domain.model.valueobject.ExpenseDetails;
 import com.gresk.modules.expense.domain.model.valueobject.ExpenseFields;
 import com.gresk.modules.expense.domain.model.valueobject.ExpenseLine;
 import com.gresk.modules.expense.domain.model.valueobject.ExpenseRegister;
@@ -25,6 +26,7 @@ class UpdateExpenseService implements UpdateExpenseUseCase {
     private final OwnedExpenses owned;
     private final ExpenseRepository expenses;
     private final EmailInvoices emailInvoices;
+    private final DuplicateInvoices duplicates;
 
     @Override
     public void execute(UUID showId, UUID expenseId, UUID promoterId, ExpenseCommand command) {
@@ -36,7 +38,9 @@ class UpdateExpenseService implements UpdateExpenseUseCase {
             return;
         }
         Expense expense = owned.find(line, promoterId);
+        ExpenseDetails before = expense.getDetails();
         expense.change(command.details(), closed);
+        if (!command.confirmDuplicate() && !expense.getDetails().sameNumber(before)) duplicates.requireNone(expense);
         emailInvoices.attach(expense, command.emailAttachmentId());
         expenses.save(expense);
     }

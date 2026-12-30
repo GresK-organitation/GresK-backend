@@ -228,6 +228,13 @@ class InMemoryFinance {
         }
 
         @Override
+        public boolean existsByNumber(PromoterId promoterId, String supplierName, String invoiceNumber) {
+            return supplierInvoiceRows.values().stream().anyMatch(invoice -> invoice.getPromoterId().equals(promoterId)
+                    && supplierName.strip().equalsIgnoreCase(invoice.getSupplier().name())
+                    && invoiceNumber.strip().equalsIgnoreCase(invoice.getSupplierInvoiceNumber()));
+        }
+
+        @Override
         public PageResult<SupplierInvoice> findByEvent(EventId eventId, PromoterId promoterId, PageQuery page) {
             return page(supplierInvoiceRows.values().stream()
                     .filter(invoice -> invoice.getEventId().equals(eventId) && invoice.getPromoterId().equals(promoterId)).toList(), page);

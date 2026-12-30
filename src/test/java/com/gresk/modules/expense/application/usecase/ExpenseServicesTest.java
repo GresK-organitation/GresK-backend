@@ -8,6 +8,7 @@ import com.gresk.modules.email.api.EmailAttachmentApi;
 import com.gresk.modules.event.api.EventApi;
 import com.gresk.modules.expense.application.command.ExpenseCommand;
 import com.gresk.modules.expense.application.command.PayExpensesCommand;
+import com.gresk.modules.expense.domain.exception.DuplicateExpenseInvoiceException;
 import com.gresk.modules.expense.domain.exception.ExpenseNotFoundException;
 import com.gresk.modules.expense.domain.exception.ExpenseRuleException;
 import com.gresk.modules.expense.domain.exception.InvalidClosingException;
@@ -93,8 +94,9 @@ class ExpenseServicesTest {
     private final OwnedExpenses owned = new OwnedExpenses(expenses);
     private final EmailInvoices emailInvoices = new EmailInvoices(emailAttachments);
     private final ExpenseDocuments documents = new ExpenseDocuments(registers, owned, expenses, storage);
-    private final CreateExpenseService create = new CreateExpenseService(registers, expenses, emailInvoices);
-    private final UpdateExpenseService update = new UpdateExpenseService(registers, owned, expenses, emailInvoices);
+    private final DuplicateInvoices duplicates = new DuplicateInvoices(expenses);
+    private final CreateExpenseService create = new CreateExpenseService(registers, expenses, emailInvoices, duplicates);
+    private final UpdateExpenseService update = new UpdateExpenseService(registers, owned, expenses, emailInvoices, duplicates);
     private final ApproveExpenseService approve = new ApproveExpenseService(registers, owned, expenses);
     private final ReopenExpenseService reopen = new ReopenExpenseService(registers, owned, expenses);
     private final DeleteExpenseService delete = new DeleteExpenseService(documents);
@@ -122,6 +124,24 @@ class ExpenseServicesTest {
 
         assertThatThrownBy(() -> create.execute(SHOW, PROMOTER, command("100", null, UUID.randomUUID()))).isInstanceOf(InvalidExpenseException.class);
         assertThat(expenses.all).hasSize(1);
+    }
+
+    @Test
+    void facturaRepetida_avisaSalvoQueSeConfirme() {
+        create.execute(SHOW, PROMOTER, numbered("Sala", "A-1", false));
+        assertThatThrownBy(() -> create.execute(SHOW, PROMOTER, numbered("SALA", " a-1 ", false))).isInstanceOf(DuplicateExpenseInvoiceException.class)
+                .hasMessageContaining("a-1");
+        create.execute(SHOW, PROMOTER, numbered("Otra sala", "A-1", false));
+        create.execute(SHOW, PROMOTER, numbered("Sala", null, false));
+        UUID confirmed = create.execute(SHOW, PROMOTER, numbered("Sala", "A-1", true)).value();
+        assertThat(expenses.all).hasSize(4);
+
+        // La que ya se confirmó no vuelve a avisar mientras no cambie de número.
+        update.execute(SHOW, confirmed, PROMOTER, numbered("Sala", "A-1", false));
+        update.execute(SHOW, confirmed, PROMOTER, numbered("Sala", "A-2", false));
+        assertThatThrownBy(() -> update.execute(SHOW, confirmed, PROMOTER, numbered("Sala", "A-1", false)))
+                .isInstanceOf(DuplicateExpenseInvoiceException.class);
+        assertThat(line(confirmed).invoiceNumber()).isEqualTo("A-2");
     }
 
     @Test
@@ -328,12 +348,16 @@ class ExpenseServicesTest {
     }
 
     private static ExpenseCommand command(String actual, String iban, UUID attachment) {
-        return new ExpenseCommand(CostSubcategory.OTHER, "Sala", null, null, null, new BigDecimal(actual), null, null, null, null, null, iban, attachment);
+        return new ExpenseCommand(CostSubcategory.OTHER, "Sala", null, null, null, new BigDecimal(actual), null, null, null, null, null, iban, attachment, false);
+    }
+
+    private static ExpenseCommand numbered(String beneficiary, String number, boolean confirmed) {
+        return new ExpenseCommand(CostSubcategory.OTHER, beneficiary, null, null, null, BigDecimal.TEN, null, null, null, null, number, null, null, confirmed);
     }
 
     private static ExpenseCommand taxes(String vat, String withholding, String iban) {
         return new ExpenseCommand(null, null, null, null, null, null, vat == null ? null : new BigDecimal(vat),
-                withholding == null ? null : new BigDecimal(withholding), null, null, null, iban, null);
+                withholding == null ? null : new BigDecimal(withholding), null, null, null, iban, null, false);
     }
 
     private static FileUpload file() {
@@ -369,6 +393,12 @@ class ExpenseServicesTest {
         @Override
         public List<Expense> findByPromoter(PromoterId promoterId) {
             return all.values().stream().filter(expense -> expense.getPromoterId().equals(promoterId)).toList();
+        }
+
+        @Override
+        public boolean existsOtherWithInvoice(ExpenseId id, PromoterId promoterId, String beneficiary, String invoiceNumber) {
+            return findByPromoter(promoterId).stream().filter(expense -> !expense.getId().equals(id)).map(Expense::getDetails)
+                    .anyMatch(details -> beneficiary.equalsIgnoreCase(details.beneficiary()) && invoiceNumber.equalsIgnoreCase(details.invoiceNumber()));
         }
 
         @Override

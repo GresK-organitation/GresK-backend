@@ -119,7 +119,7 @@ class ExpenseControllersTest {
         mvc.perform(json(post(BASE + "/expenses"), EXPENSE)).andExpect(status().isCreated()).andExpect(header().string("Location", BASE + "/expenses"))
                 .andExpect(jsonPath("$.id").value(ID.toString())).andExpect(jsonPath("$.register.production.name").value("Bolo"));
         verify(createExpense).execute(SHOW, PROMOTER, new ExpenseCommand(CostSubcategory.OTHER, "Sala", null, null, null, BigDecimal.TEN, null, null, null,
-                null, null, null, null));
+                null, null, null, null, false));
     }
 
     @Test

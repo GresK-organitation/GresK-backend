@@ -12,6 +12,7 @@ import com.gresk.modules.finance.application.command.CostLineCommand;
 import com.gresk.modules.finance.application.command.RegisterSupplierInvoiceCommand;
 import com.gresk.modules.finance.domain.exception.CostLineInUseException;
 import com.gresk.modules.finance.domain.exception.CostLineNotFoundException;
+import com.gresk.modules.finance.domain.exception.DuplicateSupplierInvoiceException;
 import com.gresk.modules.finance.domain.exception.EventFinancialPlanAlreadyExistsException;
 import com.gresk.modules.finance.domain.exception.EventFinancialPlanNotFoundException;
 import com.gresk.modules.finance.domain.exception.FinanceCurrencyMismatchException;
@@ -116,6 +117,18 @@ class BudgetServicesTest {
     }
 
     @Test
+    void facturaDeProveedorRepetida_avisaSalvoQueSeConfirme() {
+        UUID plan = create.execute(EVENT, PROMOTER, null).getId().value();
+        UUID line = add.execute(plan, PROMOTER, fixed("100", null)).id().value();
+        register.execute(invoice(line, "100", null, "A-1", false));
+        assertThatThrownBy(() -> register.execute(invoice(line, "100", null, " a-1", false))).isInstanceOf(DuplicateSupplierInvoiceException.class);
+        register.execute(invoice(line, "100", null, "A-1", true));
+        register.execute(invoice(line, "100", null, "A-2", false));
+        register.execute(invoice(line, "100", null, " ", false));
+        assertThat(db.supplierInvoiceRows).hasSize(4);
+    }
+
+    @Test
     void facturaDeProveedor_soloSePagaValidada() {
         UUID plan = create.execute(EVENT, PROMOTER, null).getId().value();
         UUID line = add.execute(plan, PROMOTER, fixed("100", null)).id().value();
@@ -196,9 +209,13 @@ class BudgetServicesTest {
     }
 
     private static RegisterSupplierInvoiceCommand invoice(UUID costLine, String amount, String currency) {
+        return invoice(costLine, amount, currency, null, false);
+    }
+
+    private static RegisterSupplierInvoiceCommand invoice(UUID costLine, String amount, String currency, String number, boolean confirmed) {
         BigDecimal base = new BigDecimal(amount);
-        return new RegisterSupplierInvoiceCommand(PROMOTER, EVENT, costLine, new InvoiceParty("Sonido SL", null, null, null, null), "A-1", base,
-                base.multiply(new BigDecimal("0.21")), currency, null, null);
+        return new RegisterSupplierInvoiceCommand(PROMOTER, EVENT, costLine, new InvoiceParty("Sonido SL", null, null, null, null), number, base,
+                base.multiply(new BigDecimal("0.21")), currency, null, null, confirmed);
     }
 
     private static Money euros(String amount) {

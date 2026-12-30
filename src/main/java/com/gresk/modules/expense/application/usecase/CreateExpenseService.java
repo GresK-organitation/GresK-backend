@@ -21,11 +21,13 @@ class CreateExpenseService implements CreateExpenseUseCase {
     private final ExpenseRegisters registers;
     private final ExpenseRepository expenses;
     private final EmailInvoices emailInvoices;
+    private final DuplicateInvoices duplicates;
 
     @Override
     public ExpenseId execute(UUID showId, UUID promoterId, ExpenseCommand command) {
         registers.lock(showId, promoterId).requireOpen();
         Expense expense = Expense.create(PromoterId.of(promoterId), showId, command.details(), Instant.now());
+        if (!command.confirmDuplicate()) duplicates.requireNone(expense);
         emailInvoices.attach(expense, command.emailAttachmentId());
         return expenses.save(expense).getId();
     }

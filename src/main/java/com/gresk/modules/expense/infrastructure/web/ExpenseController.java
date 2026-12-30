@@ -76,6 +76,7 @@ public class ExpenseController {
     @ApiResponse(responseCode = "201", description = "El gasto, con la dirección del registro en `Location`")
     @ApiResponse(responseCode = "400", description = "Datos no válidos")
     @ApiResponse(responseCode = "404", description = "No existe o es de otra promotora")
+    @ApiResponse(responseCode = "409", description = "Ya hay otra factura con ese número del mismo beneficiario")
     @ApiResponse(responseCode = "422", description = "La producción ya está cerrada")
     public ResponseEntity<CreatedExpenseResponse> create(@PathVariable UUID showId, @Valid @RequestBody ExpenseRequest request) {
         UUID id = createExpense.execute(showId, security.currentUserId(), request.toCommand()).value();
@@ -88,6 +89,7 @@ public class ExpenseController {
     @ApiResponse(responseCode = "200", description = "Los gastos de la producción, ya recalculados")
     @ApiResponse(responseCode = "400", description = "Datos no válidos")
     @ApiResponse(responseCode = "404", description = "El gasto o la producción no existen o son de otra promotora")
+    @ApiResponse(responseCode = "409", description = "Ya hay otra factura con ese número del mismo beneficiario")
     @ApiResponse(responseCode = "422", description = "Ya está pagado o la producción está cerrada")
     public ExpenseRegisterResponse update(@PathVariable UUID showId, @PathVariable UUID expenseId, @Valid @RequestBody ExpenseRequest request) {
         updateExpense.execute(showId, expenseId, security.currentUserId(), request.toCommand());

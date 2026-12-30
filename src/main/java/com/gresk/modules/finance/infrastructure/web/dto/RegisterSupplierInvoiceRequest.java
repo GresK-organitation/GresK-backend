@@ -29,11 +29,12 @@ public record RegisterSupplierInvoiceRequest(
         @Schema(description = "Sin indicar, la del concierto. Ninguna otra vale", example = "EUR")
         @Pattern(regexp = "[A-Z]{3}", message = "tiene que ser un código de moneda como EUR") String currency,
         LocalDate issueDate,
-        LocalDate dueDate) {
+        LocalDate dueDate,
+        @Schema(description = "Para registrarla aunque ya haya otra con ese número del mismo proveedor") boolean confirmDuplicate) {
 
     public RegisterSupplierInvoiceCommand toCommand(UUID promoterId) {
         return new RegisterSupplierInvoiceCommand(promoterId, linkedEventId, linkedCostLineId,
                 new InvoiceParty(supplierName, supplierTaxId, supplierAddress, supplierCountry, supplierEmail), supplierInvoiceNumber, amount, taxAmount,
-                currency, issueDate, dueDate);
+                currency, issueDate, dueDate, confirmDuplicate);
     }
 }

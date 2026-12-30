@@ -174,9 +174,13 @@ class FinanceLifecycleIT extends CommunityIntegrationTest {
         String plan = send(post(BASE + "/events/" + event + "/plan"), "{}", 201).get("id").asText();
         String line = send(post(BASE + "/plans/" + plan + "/cost-lines"), """
                 {"category":"FIXED","subcategory":"PRODUCTION","description":"Sonido","budgetedAmount":100}""", 201).get("id").asText();
-        JsonNode invoice = send(post(BASE + "/supplier-invoices"), "{\"linkedEventId\":\"" + event + "\",\"linkedCostLineId\":\"" + line + "\","
-                + "\"supplierName\":\"Sonido SL\",\"supplierInvoiceNumber\":\"A-1\",\"amount\":150,\"taxAmount\":31.50,"
-                + "\"issueDate\":\"" + TODAY + "\",\"dueDate\":\"" + TODAY.plusDays(30) + "\"}", 201);
+        String number = "A-" + UUID.randomUUID(); // la base de datos se comparte y el número no se puede repetir
+        String body = "{\"linkedEventId\":\"" + event + "\",\"linkedCostLineId\":\"" + line + "\","
+                + "\"supplierName\":\"Sonido SL\",\"supplierInvoiceNumber\":\"" + number + "\",\"amount\":150,\"taxAmount\":31.50,"
+                + "\"issueDate\":\"" + TODAY + "\",\"dueDate\":\"" + TODAY.plusDays(30) + "\"}";
+        JsonNode invoice = send(post(BASE + "/supplier-invoices"), body, 201);
+        assertThat(send(post(BASE + "/supplier-invoices"), body.replace("Sonido SL", "SONIDO SL "), 409).get("code").asText())
+                .isEqualTo("DUPLICATE_SUPPLIER_INVOICE");
         amount(invoice, "total", "181.50");
         amount(invoice, "deviationPercentage", "50.00");
         assertThat(invoice.get("deviationExceedsThreshold").asBoolean()).isTrue();

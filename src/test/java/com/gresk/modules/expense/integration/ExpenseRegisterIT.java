@@ -53,6 +53,15 @@ class ExpenseRegisterIT extends AbstractIntegrationTest {
     }
 
     @Test
+    @DisplayName("La misma factura del mismo beneficiario avisa, y se apunta si se confirma")
+    void duplicateInvoiceNeedsConfirmation() throws Exception {
+        String invoice = "{\"category\":\"OTHER\",\"beneficiary\":\"%s\",\"actualAmount\":10,\"invoiceNumber\":\"" + UUID.randomUUID() + "\"%s}";
+        create(invoice.formatted("Sala Uno", ""));
+        assertThat(send(post(base + "/expenses"), OWNER, invoice.formatted("SALA UNO", ""), 409)).contains("DUPLICATE_EXPENSE_INVOICE");
+        create(invoice.formatted("Sala Uno", ",\"confirmDuplicate\":true"));
+    }
+
+    @Test
     @DisplayName("Un gasto pasa por sin factura, por revisar, aprobado y pagado, con IVA y retención")
     void expenseLifecycle() throws Exception {
         String id = create("{\"category\":\"VENUE_RENTAL\",\"beneficiary\":\"Sala Uno\",\"budgetAmount\":1000}");
