@@ -171,14 +171,15 @@ INSERT INTO settlement_agreements (id, promoter_id, linked_contract_id, linked_e
 SELECT pg_temp.id(65, t.n), pg_temp.id(1, 9001), pg_temp.id(58, t.n), pg_temp.id(20, t.concierto), CASE t.n WHEN 1 THEN 'VERSUS' ELSE 'FLAT_FEE' END, t.cache,
        CASE t.n WHEN 1 THEN 45 END, t.cache, t.razon, t.nif, 'ES', TRUE, t.creado + INTERVAL '4 days'
   FROM tratos t WHERE t.n IN (1, 6, 7);
-INSERT INTO settlements (id, settlement_agreement_id, linked_event_id, promoter_id, status, deal_type, gross_box_office, net_box_office, ticketing_commission_deducted,
-                         guaranteed_component, percentage_component, artist_payable_amount, calculated_at, approved_at)
-SELECT pg_temp.id(66, t.n), a.id, a.linked_event_id, a.promoter_id, CASE t.n WHEN 6 THEN 'DRAFT' ELSE 'PAID' END, a.deal_type, b.bruta, b.bruta - b.comision, b.comision,
+INSERT INTO settlements (id, settlement_agreement_id, linked_event_id, promoter_id, status, deal_type, gross_box_office, ticket_vat_rate, vat_deducted, net_box_office,
+                         ticketing_commission_deducted, guaranteed_component, percentage_component, artist_payable_amount, calculated_at, approved_at)
+SELECT pg_temp.id(66, t.n), a.id, a.linked_event_id, a.promoter_id, CASE t.n WHEN 6 THEN 'DRAFT' ELSE 'PAID' END, a.deal_type, b.bruta, 10, b.iva, b.bruta - b.iva - b.comision, b.comision,
        t.cache, p.porcentaje, GREATEST(t.cache, p.porcentaje), LEAST(t.cuando + INTERVAL '2 days', pg_temp.dia(0, '00:05')),
        CASE WHEN t.n <> 6 THEN t.cuando + INTERVAL '5 days' END
   FROM tratos t JOIN settlement_agreements a ON a.id = pg_temp.id(65, t.n) JOIN cartel c ON c.n = t.concierto
-  CROSS JOIN LATERAL (SELECT c.vendidas * c.precio::numeric AS bruta, round(c.vendidas * c.precio * 0.05, 2) AS comision) b
-  CROSS JOIN LATERAL (SELECT round((b.bruta - b.comision) * a.artist_percentage / 100, 2) AS porcentaje) p;
+  CROSS JOIN LATERAL (SELECT c.vendidas * c.precio::numeric AS bruta, round(c.vendidas * c.precio * 0.05, 2) AS comision,
+                             c.vendidas * c.precio::numeric - round(c.vendidas * c.precio::numeric / 1.1, 2) AS iva) b
+  CROSS JOIN LATERAL (SELECT round((b.bruta - b.iva - b.comision) * a.artist_percentage / 100, 2) AS porcentaje) p;
 
 INSERT INTO payment_installments (id, promoter_id, purpose, linked_contract_id, linked_settlement_id, amount, description, due_date, status, paid_date, payment_method,
                                   wht_kind, wht_rate_percentage, wht_tax_base, wht_withheld_amount)
