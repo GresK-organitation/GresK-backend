@@ -60,6 +60,11 @@ public class PaymentInstallmentPersistenceAdapter implements PaymentInstallmentR
     }
 
     @Override
+    public List<PaymentInstallment> findReplacedBy(SettlementId settlementId) {
+        return jpa.findByReplacedBySettlementId(settlementId.value()).stream().map(mapper::toDomain).toList();
+    }
+
+    @Override
     public List<PaymentInstallment> findByContracts(Collection<ContractId> contractIds, PromoterId promoterId) {
         return jpa.findByContractIdInAndPromoterIdOrderByDueDateAscIdAsc(contractIds.stream().map(ContractId::value).toList(), promoterId.value())
                 .stream().map(mapper::toDomain).toList();

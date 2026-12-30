@@ -136,6 +136,11 @@ class InMemoryFinance {
         public List<PaymentInstallment> findBySettlement(SettlementId settlementId) {
             return installmentRows.values().stream().filter(installment -> settlementId.equals(installment.getSettlementId())).toList();
         }
+
+        @Override
+        public List<PaymentInstallment> findReplacedBy(SettlementId settlementId) {
+            return installmentRows.values().stream().filter(installment -> settlementId.equals(installment.getReplacedBy())).toList();
+        }
     };
 
     final SettlementAgreementRepository agreements = new SettlementAgreementRepository() {

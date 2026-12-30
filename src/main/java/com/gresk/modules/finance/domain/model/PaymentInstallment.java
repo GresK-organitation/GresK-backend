@@ -25,14 +25,16 @@ public final class PaymentInstallment {
     private final String description;
     private final LocalDate dueDate;
     private InstallmentStatus status;
+    /** La liquidación que lo canceló al aprobarse, por si se anula; {@code null} si no fue así. */
+    private SettlementId replacedBy;
     private LocalDate paidDate;
     private String paymentMethod;
     /** {@code null} hasta que se paga. */
     private Withholding withholding;
 
     private PaymentInstallment(PaymentInstallmentId id, PromoterId promoterId, InstallmentPurpose purpose, ContractId contractId, SettlementId settlementId,
-                               Money amount, String description, LocalDate dueDate, InstallmentStatus status, LocalDate paidDate, String paymentMethod,
-                               Withholding withholding) {
+                               Money amount, String description, LocalDate dueDate, InstallmentStatus status, SettlementId replacedBy, LocalDate paidDate,
+                               String paymentMethod, Withholding withholding) {
         this.id = id;
         this.promoterId = promoterId;
         this.purpose = purpose;
@@ -42,6 +44,7 @@ public final class PaymentInstallment {
         this.description = description;
         this.dueDate = dueDate;
         this.status = status;
+        this.replacedBy = replacedBy;
         this.paidDate = paidDate;
         this.paymentMethod = paymentMethod;
         this.withholding = withholding;
@@ -61,13 +64,13 @@ public final class PaymentInstallment {
                                                Money amount, LocalDate dueDate, String description) {
         if (amount.isZero()) throw new InvalidInstallmentException("El importe del plazo tiene que ser mayor que cero.");
         return new PaymentInstallment(PaymentInstallmentId.generate(), promoterId, purpose, contractId, settlementId, amount, description, dueDate,
-                InstallmentStatus.PENDING, null, null, null);
+                InstallmentStatus.PENDING, null, null, null, null);
     }
 
     public static PaymentInstallment reconstitute(PaymentInstallmentId id, PromoterId promoterId, InstallmentPurpose purpose, ContractId contractId,
                                                   SettlementId settlementId, Money amount, String description, LocalDate dueDate, InstallmentStatus status,
-                                                  LocalDate paidDate, String paymentMethod, Withholding withholding) {
-        return new PaymentInstallment(id, promoterId, purpose, contractId, settlementId, amount, description, dueDate, status, paidDate, paymentMethod,
+                                                  SettlementId replacedBy, LocalDate paidDate, String paymentMethod, Withholding withholding) {
+        return new PaymentInstallment(id, promoterId, purpose, contractId, settlementId, amount, description, dueDate, status, replacedBy, paidDate, paymentMethod,
                 withholding);
     }
 
@@ -83,6 +86,21 @@ public final class PaymentInstallment {
     public void cancel() {
         requirePending();
         status = InstallmentStatus.CANCELLED;
+    }
+
+    /** Lo cancela porque lo que falta por pagar lo dice ahora esa liquidación. */
+    public void replaceWith(SettlementId settlement) {
+        cancel();
+        replacedBy = settlement;
+    }
+
+    /** La liquidación que lo sustituyó se ha anulado: vuelve a estar pendiente. */
+    public void restore() {
+        if (status != InstallmentStatus.CANCELLED || replacedBy == null) {
+            throw new InvalidInstallmentStatusTransitionException("Este plazo no lo canceló ninguna liquidación.");
+        }
+        status = InstallmentStatus.PENDING;
+        replacedBy = null;
     }
 
     public boolean isPending() {

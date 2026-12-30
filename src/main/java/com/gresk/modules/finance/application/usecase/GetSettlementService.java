@@ -15,10 +15,10 @@ import java.util.UUID;
 public class GetSettlementService implements GetSettlementUseCase {
 
     private final FinanceLookup lookup;
+    private final SettlementViews views;
 
     @Override
     public SettlementDetails execute(UUID settlementId, UUID promoterId) {
-        Settlement settlement = lookup.settlement(settlementId, promoterId);
-        return new SettlementDetails(settlement, lookup.agreement(settlement.getAgreementId().value(), promoterId));
+        return views.of(lookup.settlement(settlementId, promoterId));
     }
 }

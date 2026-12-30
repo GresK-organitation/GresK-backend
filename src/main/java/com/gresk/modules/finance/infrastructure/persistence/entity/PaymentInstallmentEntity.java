@@ -49,6 +49,7 @@ public class PaymentInstallmentEntity {
     @Column(nullable = false, length = 20)
     private InstallmentStatus status;
 
+    @Column(name = "replaced_by_settlement_id") private UUID replacedBySettlementId;
     @Column(name = "paid_date") private LocalDate paidDate;
     @Column(name = "payment_method", length = 50) private String paymentMethod;
 
@@ -66,6 +67,7 @@ public class PaymentInstallmentEntity {
 
     public void update(PaymentInstallmentEntity changed) {
         status = changed.status;
+        replacedBySettlementId = changed.replacedBySettlementId;
         paidDate = changed.paidDate;
         paymentMethod = changed.paymentMethod;
         withholdingKind = changed.withholdingKind;

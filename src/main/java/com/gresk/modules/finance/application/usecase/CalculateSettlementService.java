@@ -34,6 +34,7 @@ public class CalculateSettlementService implements CalculateSettlementUseCase {
     private final SettlementRepository settlements;
     private final EventApi events;
     private final EventEconomics economics;
+    private final SettlementViews views;
 
     @Override
     @Timed("gresk.usecase")
@@ -45,7 +46,7 @@ public class CalculateSettlementService implements CalculateSettlementUseCase {
             current.recalculate(breakdown);
             return current;
         }).orElseGet(() -> Settlement.create(agreement, breakdown));
-        return new SettlementDetails(settlements.save(settlement), agreement);
+        return views.of(settlements.save(settlement));
     }
 
     private SettlementBreakdown breakdown(SettlementAgreement agreement, BigDecimal ticketingCommission) {

@@ -36,7 +36,7 @@ class SettlementBalance {
         List<PaymentInstallment> scheduled = installments.findByContract(agreement.getContractId());
         Money payable = settlement.artistPayable();
         Money paid = paid(scheduled, payable.currency());
-        LocalDate dueDate = cancelPending(scheduled);
+        LocalDate dueDate = replacePending(scheduled, settlement);
         if (!payable.isGreaterThan(paid)) {
             settlement.markPaid();
             return settlements.save(settlement);
@@ -47,9 +47,16 @@ class SettlementBalance {
         return approved;
     }
 
-    /** Cancela el saldo de una liquidación anulada. */
-    void cancelPending(Settlement settlement) {
-        cancelPending(installments.findBySettlement(settlement.getId()));
+    /** Al anular una liquidación, su saldo se cancela y vuelven los plazos que había antes de aprobarla. */
+    void undo(Settlement settlement) {
+        installments.findBySettlement(settlement.getId()).stream().filter(PaymentInstallment::isPending).forEach(installment -> {
+            installment.cancel();
+            installments.save(installment);
+        });
+        installments.findReplacedBy(settlement.getId()).forEach(installment -> {
+            installment.restore();
+            installments.save(installment);
+        });
     }
 
     /** Con el último pago, la liquidación aprobada pasa a pagada. */
@@ -72,18 +79,18 @@ class SettlementBalance {
     }
 
     /** @return el vencimiento más tardío de los cancelados, o hoy si no hay ninguno posterior */
-    private LocalDate cancelPending(List<PaymentInstallment> scheduled) {
+    private LocalDate replacePending(List<PaymentInstallment> scheduled, Settlement settlement) {
         LocalDate latest = FinanceCalendar.today();
         for (PaymentInstallment installment : scheduled) {
             if (!installment.isPending()) continue;
             if (installment.getDueDate().isAfter(latest)) latest = installment.getDueDate();
-            installment.cancel();
+            installment.replaceWith(settlement.getId());
             installments.save(installment);
         }
         return latest;
     }
 
-    private static Money paid(List<PaymentInstallment> scheduled, String currency) {
+    static Money paid(List<PaymentInstallment> scheduled, String currency) {
         return scheduled.stream().filter(installment -> installment.getStatus() == InstallmentStatus.PAID).map(PaymentInstallment::getAmount)
                 .reduce(Money.zero(currency), Money::add);
     }

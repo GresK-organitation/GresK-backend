@@ -34,7 +34,10 @@ public class SettlementAgreementPersistenceAdapter implements SettlementAgreemen
     public SettlementAgreement save(SettlementAgreement agreement) {
         SettlementAgreementEntity changed = mapper.toEntity(agreement);
         SettlementAgreementEntity saved = jpa.findById(changed.getId()).orElseGet(() -> insert(changed));
-        if (saved != changed) saved.update(changed);
+        if (saved != changed) {
+            saved.update(changed);
+            jpa.flush(); // al corregir una liquidación, el anulado tiene que dejar sitio al nuevo antes de insertarlo
+        }
         return mapper.toDomain(saved);
     }
 

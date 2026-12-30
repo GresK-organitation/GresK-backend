@@ -127,6 +127,11 @@ class FinanceLifecycleIT extends CommunityIntegrationTest {
         amount(settlement, "percentageComponent", "700.00");
         amount(settlement, "artistPayableAmount", "700.00");
         String id = settlement.get("id").asText();
+        assertThat(send(post(BASE + "/settlements/" + id + "/approve"), null, 422).get("code").asText()).isEqualTo("SETTLEMENT_BEFORE_EVENT");
+        concertIsOver();
+        sell(1, "22.00");
+        assertThat(send(post(BASE + "/settlements/" + id + "/approve"), null, 409).get("code").asText()).isEqualTo("SETTLEMENT_OUTDATED");
+        jdbc.update("DELETE FROM tickets WHERE id = (SELECT id FROM tickets WHERE event_id = ? LIMIT 1)", event);
         assertThat(send(post(BASE + "/settlements/" + id + "/approve"), null, 200).get("status").asText()).isEqualTo("APPROVED");
         send(delete(BASE + "/settlements/agreements/" + agreement), null, 422);
 
@@ -135,6 +140,32 @@ class FinanceLifecycleIT extends CommunityIntegrationTest {
         pay(jdbc.queryForObject("SELECT id::text FROM payment_installments WHERE linked_settlement_id = ?::uuid", String.class, id));
         assertThat(send(get(BASE + "/settlements/" + id), null, 200).get("status").asText()).isEqualTo("PAID");
         send(post(BASE + "/settlements/" + id + "/void"), null, 422);
+    }
+
+    @Test
+    void aWrongSettlementIsReplacedAndItsInstallmentsComeBack() throws Exception {
+        sell(50, "22.00");
+        concertIsOver();
+        UUID contract = contract();
+        String deposit = send(post(BASE + "/installments/deposits"), deposit(contract, "500"), 201).get("id").asText();
+        String agreement = send(post(BASE + "/settlements/agreements"), "{\"linkedContractId\":\"" + contract
+                + "\",\"dealType\":\"FLAT_FEE\",\"guaranteedAmount\":5000}", 201).get("id").asText();
+        String wrong = send(post(BASE + "/settlements/agreements/" + agreement + "/calculate"), null, 200).get("id").asText();
+        send(post(BASE + "/settlements/" + wrong + "/approve"), null, 200);
+        assertThat(installmentStatus(deposit)).isEqualTo("CANCELLED");
+
+        // Si los datos nuevos no valen, todo se queda como estaba.
+        send(post(BASE + "/settlements/" + wrong + "/correct"), "{\"dealType\":\"DOOR_SPLIT\",\"artistPercentage\":70}", 422);
+        assertThat(send(get(BASE + "/settlements/" + wrong), null, 200).get("status").asText()).isEqualTo("APPROVED");
+
+        JsonNode corrected = send(post(BASE + "/settlements/" + wrong + "/correct"),
+                "{\"dealType\":\"DOOR_SPLIT\",\"artistPercentage\":70,\"percentageBase\":\"BOX_OFFICE_WITHOUT_VAT\"}", 201);
+        amount(corrected, "artistPayableAmount", "700.00");
+        assertThat(corrected.get("agreementActive").asBoolean()).isTrue();
+        JsonNode old = send(get(BASE + "/settlements/" + wrong), null, 200);
+        assertThat(old.get("status").asText()).isEqualTo("VOIDED");
+        assertThat(old.get("agreementActive").asBoolean()).isFalse();
+        assertThat(installmentStatus(deposit)).isEqualTo("PENDING");
     }
 
     @Test
@@ -222,6 +253,7 @@ class FinanceLifecycleIT extends CommunityIntegrationTest {
         String agreement = send(post(BASE + "/settlements/agreements"), "{\"linkedContractId\":\"" + contract
                 + "\",\"dealType\":\"FLAT_FEE\",\"guaranteedAmount\":500}", 201).get("id").asText();
         String settlement = send(post(BASE + "/settlements/agreements/" + agreement + "/calculate"), null, 200).get("id").asText();
+        concertIsOver();
         send(post(BASE + "/settlements/" + settlement + "/approve"), null, 200);
         String balance = jdbc.queryForObject("SELECT id::text FROM payment_installments WHERE linked_settlement_id = ?::uuid", String.class, settlement);
         jdbc.update("UPDATE payment_installments SET amount = 300 WHERE id = ?::uuid", balance);
@@ -252,7 +284,8 @@ class FinanceLifecycleIT extends CommunityIntegrationTest {
                 json(post(BASE + "/invoices/" + invoice + "/rectify"), "{\"reason\":\"No\"}"),
                 json(post(BASE + "/installments/deposits"), deposit(contract, "10")), post(BASE + "/installments/" + installment + "/cancel"),
                 post(BASE + "/settlements/agreements/" + agreement + "/calculate"), delete(BASE + "/settlements/agreements/" + agreement),
-                get(BASE + "/settlements/" + settlement), post(BASE + "/settlements/" + settlement + "/approve"))) {
+                get(BASE + "/settlements/" + settlement), post(BASE + "/settlements/" + settlement + "/approve"),
+                json(post(BASE + "/settlements/" + settlement + "/correct"), "{\"dealType\":\"FLAT_FEE\",\"guaranteedAmount\":1}"))) {
             expect(request.with(other), 404);
         }
         for (String list : List.of("/invoices/events/" + event, "/installments/contracts/" + contract, "/settlements", "/supplier-invoices/events/" + event)) {
@@ -292,6 +325,14 @@ class FinanceLifecycleIT extends CommunityIntegrationTest {
                 VALUES (?, ?, 'PERFORMANCE', 'SIGNED', ?, 'Banda', 500, 'EUR', ?, now(), now())""",
                 id, PROMOTER, "T-" + id.toString().substring(0, 8), event);
         return id;
+    }
+
+    private void concertIsOver() {
+        jdbc.update("UPDATE events SET event_date = now() - interval '1 day' WHERE id = ?", event);
+    }
+
+    private String installmentStatus(String id) {
+        return jdbc.queryForObject("SELECT status FROM payment_installments WHERE id = ?::uuid", String.class, id);
     }
 
     private void sell(int tickets, String price) {

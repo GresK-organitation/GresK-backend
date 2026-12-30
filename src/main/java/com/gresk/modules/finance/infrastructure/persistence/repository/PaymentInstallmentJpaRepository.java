@@ -18,6 +18,8 @@ public interface PaymentInstallmentJpaRepository extends JpaRepository<PaymentIn
 
     List<PaymentInstallmentEntity> findByContractIdOrderByDueDateAscIdAsc(UUID contractId);
 
+    List<PaymentInstallmentEntity> findByReplacedBySettlementId(UUID settlementId);
+
     List<PaymentInstallmentEntity> findBySettlementId(UUID settlementId);
 
     List<PaymentInstallmentEntity> findByContractIdInAndPromoterIdOrderByDueDateAscIdAsc(Collection<UUID> contractIds, UUID promoterId);

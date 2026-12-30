@@ -20,6 +20,7 @@ public class PaymentInstallmentEntityMapper {
         return PaymentInstallment.reconstitute(new PaymentInstallmentId(entity.getId()), PromoterId.of(entity.getPromoterId()), entity.getPurpose(),
                 ContractId.of(entity.getContractId()), entity.getSettlementId() == null ? null : new SettlementId(entity.getSettlementId()),
                 Money.of(entity.getAmount(), entity.getCurrency()), entity.getDescription(), entity.getDueDate(), entity.getStatus(),
+                entity.getReplacedBySettlementId() == null ? null : new SettlementId(entity.getReplacedBySettlementId()),
                 entity.getPaidDate(), entity.getPaymentMethod(), withholding);
     }
 
@@ -29,7 +30,8 @@ public class PaymentInstallmentEntityMapper {
                 .contractId(installment.getContractId().value())
                 .settlementId(installment.getSettlementId() == null ? null : installment.getSettlementId().value())
                 .amount(installment.getAmount().amount()).currency(installment.getAmount().currency()).description(installment.getDescription())
-                .dueDate(installment.getDueDate()).status(installment.getStatus()).paidDate(installment.getPaidDate())
+                .dueDate(installment.getDueDate()).status(installment.getStatus())
+                .replacedBySettlementId(installment.getReplacedBy() == null ? null : installment.getReplacedBy().value()).paidDate(installment.getPaidDate())
                 .paymentMethod(installment.getPaymentMethod());
         Withholding withholding = installment.getWithholding();
         if (withholding != null) {

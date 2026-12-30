@@ -22,6 +22,6 @@ public class VoidSettlementService implements VoidSettlementUseCase {
     public void execute(UUID settlementId, UUID promoterId) {
         Settlement settlement = lookup.settlement(settlementId, promoterId);
         settlement.voidSettlement();
-        balance.cancelPending(settlements.save(settlement));
+        balance.undo(settlements.save(settlement));
     }
 }

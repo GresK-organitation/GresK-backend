@@ -16,4 +16,10 @@ import java.math.BigDecimal;
  */
 public record SettlementBreakdown(SettlementDealType dealType, Money grossBoxOffice, BigDecimal ticketVatRate, Money vatDeducted,
                                   Money ticketingCommissionDeducted, Money netBoxOffice, Money guaranteedComponent, Money percentageComponent,
-                                  Money artistPayable) {}
+                                  Money artistPayable) {
+
+    /** Si se calculó con esa misma taquilla. */
+    public boolean isFor(BoxOffice boxOffice) {
+        return grossBoxOffice.equals(boxOffice.gross()) && ticketVatRate.compareTo(boxOffice.vatRate()) == 0;
+    }
+}
