@@ -126,6 +126,16 @@ class EventServicesTest {
     }
 
     @Test
+    @DisplayName("Solo su promotora cambia el IVA de la entrada, y los demás módulos lo ven")
+    void ivaDeLaEntrada() {
+        ChangeTicketVatRateService changeVat = new ChangeTicketVatRateService(events, owned, lineups);
+        UUID id = created().getId().value();
+        changeVat.execute(id, PROMOTER, new BigDecimal("21"));
+        assertThat(api.get(id).ticketVatRate()).isEqualByComparingTo("21");
+        assertThatThrownBy(() -> changeVat.execute(id, OTHER, BigDecimal.TEN)).isInstanceOf(EventNotFoundException.class);
+    }
+
+    @Test
     @DisplayName("Una promotora sin aprobar no crea eventos ni sube imágenes")
     void crear_sinAprobar() {
         doThrow(new ForbiddenException("PROMOTER_NOT_ACTIVE", "Sin aprobar")).when(promoters).requireActive(PROMOTER);

@@ -15,6 +15,7 @@ public record Money(BigDecimal amount, String currency) {
     public static final int SCALE = 2;
     public static final RoundingMode ROUNDING = RoundingMode.HALF_EVEN;
 
+    private static final BigDecimal HUNDRED = BigDecimal.valueOf(100);
     private static final Pattern CURRENCY = Pattern.compile("[A-Z]{3}");
 
     public Money {
@@ -55,6 +56,15 @@ public record Money(BigDecimal amount, String currency) {
     /** @param rate de 0 a 100 */
     public Money percentage(BigDecimal rate) {
         return new Money(amount.multiply(rate).movePointLeft(2), currency);
+    }
+
+    /**
+     * La parte sin IVA de un importe que ya lo lleva dentro.
+     *
+     * @param rate en %
+     */
+    public Money withoutVat(BigDecimal rate) {
+        return new Money(amount.multiply(HUNDRED).divide(HUNDRED.add(rate), SCALE, ROUNDING), currency);
     }
 
     /** @throws InvalidMoneyException si el resultado sería negativo */

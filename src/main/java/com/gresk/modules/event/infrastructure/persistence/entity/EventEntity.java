@@ -65,6 +65,7 @@ public class EventEntity {
 
     @Column(precision = 10, scale = 2)                              private BigDecimal amount;
     @Column(length = 10)                                            private String     currency;
+    @Column(name = "ticket_vat_rate", nullable = false, precision = 5, scale = 2) private BigDecimal ticketVatRate;
     @Column(name = "discounted_amount", precision = 10, scale = 2)  private BigDecimal discountedAmount;
     @Column(name = "flash_deal_enabled", nullable = false)          private boolean    flashDealEnabled;
     @Column(name = "flash_deal_hours_threshold")                    private Integer    flashDealHoursThreshold;
@@ -123,6 +124,7 @@ public class EventEntity {
         }
         amount                   = changed.amount;
         currency                 = changed.currency;
+        ticketVatRate            = changed.ticketVatRate;
         discountedAmount         = changed.discountedAmount;
         flashDealEnabled         = changed.flashDealEnabled;
         flashDealHoursThreshold  = changed.flashDealHoursThreshold;

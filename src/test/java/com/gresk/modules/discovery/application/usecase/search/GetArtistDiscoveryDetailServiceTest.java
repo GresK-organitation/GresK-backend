@@ -12,6 +12,7 @@ import com.gresk.modules.review.api.ReviewApi;
 import com.gresk.shared.domain.id.ArtistId;
 import org.junit.jupiter.api.Test;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -35,7 +36,7 @@ class GetArtistDiscoveryDetailServiceTest {
 
     private static EventView event() {
         return new EventView(UUID.randomUUID(), UUID.randomUUID(), "Bolo", null, EventView.Status.FINISHED, Instant.now(), Set.of(), null,
-                null, null, 0, null, null, List.of(), new EventView.Ratings(0, 0, 0, 0, 0, 0, 0));
+                null, new BigDecimal("10.00"), null, 0, null, null, List.of(), new EventView.Ratings(0, 0, 0, 0, 0, 0, 0));
     }
 
     @Test

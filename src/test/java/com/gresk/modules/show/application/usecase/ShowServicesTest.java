@@ -200,7 +200,7 @@ class ShowServicesTest {
         UUID id = prepared("Residencia");
         setListing().execute(listing(id, 300, null));
         EventView event = new EventView(EVENT, PROMOTER, "Residencia", "Cada jueves", EventView.Status.DRAFT, DATE, Set.of(MusicGenre.JAZZ),
-                BigDecimal.TEN, "EUR", 300, 0, null, null, List.of(), null);
+                BigDecimal.TEN, "EUR", new BigDecimal("10.00"), 300, 0, null, null, List.of(), null);
         when(events.find(EVENT)).thenReturn(Optional.of(event));
         UUID copiedEvent = UUID.randomUUID();
         when(listings.create(any())).thenReturn(copiedEvent);

@@ -1,5 +1,6 @@
 package com.gresk.modules.event.infrastructure.web;
 
+import com.gresk.modules.event.application.port.in.ChangeTicketVatRateUseCase;
 import com.gresk.modules.event.application.port.in.CreateEventUseCase;
 import com.gresk.modules.event.application.port.in.GetCalendarEventsUseCase;
 import com.gresk.modules.event.application.port.in.GetEventUseCase;
@@ -19,6 +20,7 @@ import com.gresk.modules.event.infrastructure.web.dto.CreateEventRequest;
 import com.gresk.modules.event.infrastructure.web.dto.DiscountRequest;
 import com.gresk.modules.event.infrastructure.web.dto.EventResponse;
 import com.gresk.modules.event.infrastructure.web.dto.HeatmapResponse;
+import com.gresk.modules.event.infrastructure.web.dto.TicketVatRateRequest;
 import com.gresk.modules.event.infrastructure.web.dto.UpdateEventRequest;
 import com.gresk.modules.event.infrastructure.web.mapper.CalendarWebMapper;
 import com.gresk.modules.event.infrastructure.web.mapper.EventWebMapper;
@@ -74,6 +76,7 @@ public class EventController {
     private final GetLastMinuteEventsUseCase getLastMinuteEvents;
     private final SetDiscountUseCase setDiscount;
     private final RemoveDiscountUseCase removeDiscount;
+    private final ChangeTicketVatRateUseCase changeTicketVatRate;
     private final GetCalendarEventsUseCase getCalendarEvents;
     private final GetHeatmapUseCase getHeatmap;
     private final EventWebMapper mapper;
@@ -171,6 +174,17 @@ public class EventController {
     @ApiResponse(responseCode = "404", description = NOT_MINE)
     public EventResponse removeDiscount(@PathVariable UUID id) {
         return mapper.toResponse(removeDiscount.execute(id, security.currentUserId()));
+    }
+
+    @PutMapping("/{id}/ticket-vat")
+    @PreAuthorize("hasRole('PROMOTER')")
+    @Operation(summary = "Cambiar el IVA de la entrada",
+            description = "El que lleva dentro el precio: 10 % mientras no se cambie. No altera lo que se cobra, solo las cuentas sin IVA.")
+    @ApiResponse(responseCode = "200", description = "El evento con su IVA")
+    @ApiResponse(responseCode = "400", description = "No está entre 0 y 100")
+    @ApiResponse(responseCode = "404", description = NOT_MINE)
+    public EventResponse changeTicketVatRate(@PathVariable UUID id, @RequestBody @Valid TicketVatRateRequest request) {
+        return mapper.toResponse(changeTicketVatRate.execute(id, security.currentUserId(), request.rate()));
     }
 
     @GetMapping("/calendar")

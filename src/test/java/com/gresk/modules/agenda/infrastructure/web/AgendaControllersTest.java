@@ -51,6 +51,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
+import java.math.BigDecimal;
 import java.time.DayOfWeek;
 import java.time.Instant;
 import java.util.List;
@@ -159,7 +160,7 @@ class AgendaControllersTest {
     @Test
     void view_pintaEntradasYConciertos() throws Exception {
         AgendaEntry entry = series();
-        EventView concert = new EventView(ID, PROMOTER, "Bolo", null, EventView.Status.PUBLISHED, START, Set.of(), null, "EUR", 100, 40,
+        EventView concert = new EventView(ID, PROMOTER, "Bolo", null, EventView.Status.PUBLISHED, START, Set.of(), null, "EUR", new BigDecimal("10.00"), 100, 40,
                 new EventView.Venue(null, "Sala", "Girona"), null, List.of(), null);
         when(getView.execute(any())).thenReturn(List.of(AgendaItem.Entry.occurrence(entry, START), AgendaItem.Entry.single(entry), new AgendaItem.Concert(concert)));
         mvc.perform(get("/api/v1/agenda/view").param("from", "2030-01-01").param("to", "2030-01-31").param("types", "TASK,GRESK_EVENT")

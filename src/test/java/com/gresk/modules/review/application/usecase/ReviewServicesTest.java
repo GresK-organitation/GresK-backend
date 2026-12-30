@@ -38,6 +38,7 @@ import com.gresk.shared.domain.id.UserId;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -84,7 +85,7 @@ class ReviewServicesTest {
 
     private EventView event(String title, Instant date) {
         EventView event = new EventView(UUID.randomUUID(), UUID.randomUUID(), title, null, EventView.Status.PUBLISHED, date, Set.of(), null,
-                null, null, 0, null, "portada", List.of(artist), NO_RATINGS);
+                null, new BigDecimal("10.00"), null, 0, null, "portada", List.of(artist), NO_RATINGS);
         when(events.get(event.id())).thenReturn(event);
         return event;
     }

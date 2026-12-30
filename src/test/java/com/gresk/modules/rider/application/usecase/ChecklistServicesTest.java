@@ -19,6 +19,7 @@ import com.gresk.shared.domain.id.EventId;
 import org.junit.jupiter.api.Test;
 import org.springframework.transaction.support.TransactionOperations;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -50,7 +51,7 @@ class ChecklistServicesTest {
             Riders.item(RiderItemCategory.CATERING, "Agua")));
 
     private static EventView view(UUID id, String title, EventView.Status status, Instant date) {
-        return new EventView(id, PROMOTER, title, null, status, date, Set.of(), null, null, null, 0, null, null, List.of(ARTIST), null);
+        return new EventView(id, PROMOTER, title, null, status, date, Set.of(), null, null, new BigDecimal("10.00"), null, 0, null, null, List.of(ARTIST), null);
     }
 
     private static <T extends Throwable> void missing(org.assertj.core.api.ThrowableAssert.ThrowingCallable call, Class<T> type) {

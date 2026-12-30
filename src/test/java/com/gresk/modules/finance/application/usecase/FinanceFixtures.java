@@ -13,7 +13,7 @@ final class FinanceFixtures {
     private FinanceFixtures() {}
 
     static EventView event(UUID id, UUID promoter, String price, String currency) {
-        return new EventView(id, promoter, "Bolo", null, EventView.Status.PUBLISHED, Instant.EPOCH, Set.of(), new BigDecimal(price), currency, 100, 0, null, null,
+        return new EventView(id, promoter, "Bolo", null, EventView.Status.PUBLISHED, Instant.EPOCH, Set.of(), new BigDecimal(price), currency, new BigDecimal("10.00"), 100, 0, null, null,
                 List.of(), new EventView.Ratings(0, 0, 0, 0, 0, 0, 0));
     }
 }

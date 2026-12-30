@@ -36,6 +36,7 @@ public class EventWebMapper {
                 price != null ? price.amount() : null,
                 discounted != null ? discounted.amount() : null,
                 price != null ? price.currency() : null,
+                event.getTicketVatRate(),
                 capacity != null ? capacity.total() : null,
                 capacity != null ? capacity.available() : null,
                 event.getEventDate(),

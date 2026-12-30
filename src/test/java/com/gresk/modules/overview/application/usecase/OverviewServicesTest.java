@@ -155,7 +155,7 @@ class OverviewServicesTest {
 
     private void lineUp(UUID event, UUID... artistIds) {
         when(events.findAll(List.of(event))).thenReturn(Map.of(event, new EventView(event, PROMOTER, "Capital Live", null, EventView.Status.DRAFT, DATE,
-                Set.of(), null, null, null, 0, null, null, List.of(artistIds), new EventView.Ratings(0, 0, 0, 0, 0, 0, 0))));
+                Set.of(), null, null, new BigDecimal("10.00"), null, 0, null, null, List.of(artistIds), new EventView.Ratings(0, 0, 0, 0, 0, 0, 0))));
         // Sin un orden concreto: el del cartel lo pone el evento
         when(artists.findAll(any())).thenReturn(List.of(new ArtistView(SUPPORT, "Teloneros", null), new ArtistView(HEADLINER, "Capital Boys", null)));
     }

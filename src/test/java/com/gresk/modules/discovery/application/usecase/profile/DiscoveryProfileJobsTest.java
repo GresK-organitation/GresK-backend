@@ -14,6 +14,7 @@ import com.gresk.shared.domain.id.ArtistId;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -47,7 +48,7 @@ class DiscoveryProfileJobsTest {
 
     private void nextConcert(String date) {
         when(events.findNextOfArtist(artist.value())).thenReturn(Optional.of(new EventView(UUID.randomUUID(), UUID.randomUUID(), "Bolo", null,
-                EventView.Status.PUBLISHED, Instant.parse(date), Set.of(), null, null, null, 0, null, null, List.of(),
+                EventView.Status.PUBLISHED, Instant.parse(date), Set.of(), null, null, new BigDecimal("10.00"), null, 0, null, null, List.of(),
                 new EventView.Ratings(0, 0, 0, 0, 0, 0, 0))));
     }
 
