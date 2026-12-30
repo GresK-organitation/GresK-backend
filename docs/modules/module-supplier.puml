@@ -1,0 +1,17 @@
+@startuml
+set separator none
+title supplier
+
+top to bottom direction
+
+!include <C4/C4>
+!include <C4/C4_Context>
+!include <C4/C4_Component>
+
+Container_Boundary("GresK.GresK_boundary", "GresK", $tags="") {
+  Component(GresK.GresK.supplier, "supplier", $techn="Module", $descr="", $tags="", $link="")
+}
+
+
+SHOW_LEGEND(true)
+@enduml

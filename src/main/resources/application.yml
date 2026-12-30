@@ -1,63 +1,411 @@
 spring:
+  data:
+    web:
+      pageable:
+        default-page-size: 20
+        max-page-size: 100   # el mismo tope que PageQuery.MAX_SIZE
   application:
     name: gresk-backend
-    # El nombre de la aplicación es global: lo usan Actuator (/actuator/info),
-    # los logs y herramientas de monitorización. No cambia entre entornos.
+  task:
+    execution:
+      thread-name-prefix: gresk-async-
+      pool:                         # los hilos por encima de core solo se crean con la cola llena
+        core-size: 8
+        max-size: 16
+        queue-capacity: 500
+      shutdown:
+        await-termination: true     # al apagar, termina lo que ya está en marcha
+        await-termination-period: 20s
+  cloud:
+    openfeign:
+      client:
+        config:                     # ms; sin esto una API caída dejaría el hilo esperando 60 s
+          default:
+            connect-timeout: ${EXTERNAL_CONNECT_TIMEOUT_MS:2000}
+            read-timeout: ${EXTERNAL_READ_TIMEOUT_MS:5000}
+          spotify-auth:
+            read-timeout: ${SPOTIFY_READ_TIMEOUT_MS:3000}
+          spotify-api:
+            read-timeout: ${SPOTIFY_READ_TIMEOUT_MS:3000}
+          bandsintown-api:
+            read-timeout: ${BANDSINTOWN_READ_TIMEOUT_MS:5000}
+          musicbrainz-api:
+            read-timeout: ${MUSICBRAINZ_READ_TIMEOUT_MS:8000}
+          google-places-api:
+            read-timeout: ${GOOGLE_PLACES_READ_TIMEOUT_MS:3000}
+          google-calendar-api:
+            read-timeout: ${CALENDAR_READ_TIMEOUT_MS:10000}
+          google-oauth:
+            read-timeout: ${CALENDAR_READ_TIMEOUT_MS:10000}
+          outlook-api:
+            read-timeout: ${CALENDAR_READ_TIMEOUT_MS:10000}
+          microsoft-oauth:
+            read-timeout: ${CALENDAR_READ_TIMEOUT_MS:10000}
+  servlet:
+    multipart:
+      max-file-size: 25MB       # adjuntos de las respuestas por email
+      max-request-size: 30MB
 
-  # ─── Flyway ──────────────────────────────────────────────────────────────
+  # CONFIGURACIÓN CRUCIAL: Debe estar al mismo nivel que 'application'
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://${POSTGRES_HOST:localhost}:${POSTGRES_PORT:5432}/${POSTGRES_DB:gresk_db}}
+    username: ${POSTGRES_USER}
+    password: ${POSTGRES_PASSWORD}
+    driver-class-name: org.postgresql.Driver
+
+  modulith:
+    detection-strategy: explicitly-annotated   # un módulo es un paquete con @ApplicationModule
+    events:
+      completion-mode: delete                  # llevan datos de contratos: no se guardan más de lo necesario
+
   flyway:
     enabled: true
-    # Flyway es síncrono (JDBC). Spring Boot lo ejecuta durante el arranque,
-    # ANTES de que la app empiece a aceptar peticiones reactivas.
-    # Aunque la app usa R2DBC, Flyway necesita su propia URL JDBC (ver dev/prod).
     locations: classpath:db/migration
-    # Patrón de nombre: V{versión}__{descripción}.sql
-    #   V1__init.sql, V2__create_promoters.sql, etc.
+    baseline-on-migrate: true
+    clean-disabled: true        # `flyway clean` borra el esquema: desactivado en todos los entornos
 
-  # ─── R2DBC / Flyway (JDBC) ───────────────────────────────────────────────
-  # La configuración de conexión es específica de cada entorno.
-  # Se define en el perfil correspondiente:
-  #   · application-dev.yml  → r2dbc: (app) + flyway JDBC URL (migraciones)
-  #   · application-test.yml → sin BD (R2DBC y Flyway excluidos)
-  #   · producción           → variables de entorno inyectadas por el sistema
+  jpa:
+    hibernate:
+      ddl-auto: none
+    open-in-view: false
+    show-sql: false
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
 
-# ─── Spring Boot Actuator ────────────────────────────────────────────────────
+  main:
+    web-application-type: servlet
+
+  # ── Agenda: notificaciones por email ────────────────────────────────────────
+  mail:
+    host: ${MAIL_HOST:smtp.gmail.com}
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USERNAME:noreply@gresk.com}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+          # ms; por defecto JavaMail espera sin límite
+          connectiontimeout: 5000
+          timeout: 10000
+          writetimeout: 10000
+
+  # ── Email Intelligence Engine: modelos del pipeline híbrido ─────────────────
+  ai:
+    ollama:
+      base-url: ${OLLAMA_BASE_URL:http://localhost:11434}
+      chat:
+        options:
+          model: ${OLLAMA_MODEL:llama3.2}
+    anthropic:
+      api-key: ${ANTHROPIC_API_KEY:not-configured}
+      chat:
+        options:
+          model: ${CLAUDE_MODEL:claude-haiku-4-5-20251001}
+    # Por defecto Spring AI insiste hasta 10 veces, durante minutos
+    retry:
+      max-attempts: 2
+      on-http-codes: 429
+      backoff:
+        initial-interval: 1s
+        multiplier: 2
+        max-interval: 5s
+
+  # Los modelos son lo único que usa este cliente HTTP. Redactar una respuesta larga puede llevar medio minuto.
+  http:
+    client:
+      connect-timeout: 3s
+      read-timeout: 60s
+
+# --- SECCIONES FUERA DE 'SPRING' ---
+
+server:
+  shutdown: graceful            # termina las peticiones en curso antes de parar
+  error:
+    include-stacktrace: never
+
 management:
   endpoints:
     web:
       exposure:
-        include: health,info
+        include: health,info,metrics,prometheus
   endpoint:
     health:
-      show-details: never
-  info:
-    env:
-      enabled: true
+      show-details: when-authorized
+      probes:
+        enabled: true           # /actuator/health/liveness y /readiness (los usa el Dockerfile)
+      status:
+        order: down, out-of-service, degraded, up, unknown   # degraded: falla un tercero, no GresK. Responde 200
+  health:
+    mail:
+      enabled: false            # lo sustituye smtp (HealthConfig), que no da 503
+  observations:
+    annotations:
+      enabled: true             # @Timed en los casos de uso clave
+  metrics:
+    tags:
+      application: gresk-backend
+    distribution:
+      slo:                      # cuántas peticiones y casos de uso bajan de cada tiempo
+        http.server.requests: 100ms, 300ms, 1s, 3s
+        gresk.usecase: 100ms, 300ms, 1s, 3s, 10s, 30s
 
-# ─── Info endpoint metadata ──────────────────────────────────────────────────
-info:
-  app:
-    name: GresK Backend
-    version: 0.0.1-SNAPSHOT
-    description: GresK application REST API
-    java-version: "@java.version@"
+logging:
+  pattern:
+    level: "%5p [%X{traceId:-}]"   # el mismo traceId que reciben la cabecera X-Trace-Id y los errores
 
-# ─── JWT ─────────────────────────────────────────────────────────────────────
+# Errores en Sentry: apagado mientras no haya SENTRY_DSN (docs/observability.md)
+sentry:
+  dsn: ${SENTRY_DSN:}
+  environment: ${SENTRY_ENVIRONMENT:local}
+  release: "gresk-backend@${gresk.api.version}"
+  send-default-pii: false
+  attach-server-name: false
+  max-request-body-size: none
+  context-tags: traceId, user        # el mismo traceId y el mismo seudónimo que en el log
+  in-app-includes: com.gresk
+  trace-propagation-targets: ""      # nada de Sentry en las llamadas a otros servicios
+  logging:
+    minimum-event-level: error
+    minimum-breadcrumb-level: info
+
 jwt:
   secret: ${JWT_SECRET}
-  # Clave secreta en Base64, mínimo 256 bits para HS256.
-  # Generar con: openssl rand -base64 64
-  # Nunca hardcodeada. Nunca en git. Solo en variables de entorno o secretos del sistema.
-  expiration-ms: ${JWT_EXPIRATION_MS:86400000}
-  # 86_400_000 ms = 24 horas. Configurable por entorno sin recompilar.
+  issuer: gresk-backend
+  audience: gresk-api
+  access-token-ttl: ${JWT_ACCESS_TOKEN_TTL:15m}
 
-# ─── SpringDoc / Swagger UI ──────────────────────────────────────────────────
 springdoc:
   api-docs:
     path: /v3/api-docs
   swagger-ui:
     path: /swagger-ui.html
-    try-it-out-enabled: true
-    operations-sorter: alpha
-    tags-sorter: alpha
-  show-actuator: false
+
+cloudinary:
+  cloud-name: ${CLOUDINARY_CLOUD_NAME}
+  api-key: ${CLOUDINARY_API_KEY}
+  api-secret: ${CLOUDINARY_API_SECRET}
+
+gresk:
+  api:
+    version: "@project.version@"   # la del pom.xml; sale en Swagger
+  i18n:
+    locales: [es]             # idiomas de los errores de la API; ca y en, cuando estén traducidos
+  cors:
+    # Los únicos orígenes que pueden llamar desde un navegador, separados por comas y sin comodines
+    allowed-origins: ${GRESK_CORS_ALLOWED_ORIGINS:http://localhost:3000}
+  metrics:
+    token: ${METRICS_TOKEN:}       # con él, Prometheus lee /actuator/prometheus sin una cuenta ADMIN
+  payments:
+    provider: ${GRESK_PAYMENTS_PROVIDER:fake}        # fake = aprueba todo sin cobrar
+    allow-fake: ${GRESK_PAYMENTS_ALLOW_FAKE:false}   # en prod, sin esto a true no arranca con fake
+  frontend:
+    public-url: ${FRONTEND_PUBLIC_URL:http://localhost:3000}
+  demand-vote:
+    city-thresholds: [25, 50, 100, 250]
+    daily-vote-cap-per-user: 10
+    heatmap-window-days: 28
+  email:
+    ai:
+      confidence-threshold: 0.85
+      max-attempts: 3
+      daily-tokens-per-promoter: ${AI_DAILY_TOKENS_PER_PROMOTER:300000}   # unos 100 correos con Claude
+    gmail:
+      client-id: ${GMAIL_CLIENT_ID:}
+      client-secret: ${GMAIL_CLIENT_SECRET:}
+      redirect-uri: ${APP_BASE_URL:http://localhost:8080}/api/v1/email/gmail/callback
+      api-url: https://gmail.googleapis.com/
+      token-url: https://oauth2.googleapis.com/token
+      connect-timeout: 3s
+      read-timeout: 20s
+      pubsub-topic: ${GMAIL_PUBSUB_TOPIC:}
+      pubsub-verification-token: ${GMAIL_PUBSUB_TOKEN:}
+      # Con audiencia, el webhook exige el JWT que firma Google y el token compartido deja de valer
+      pubsub-audience: ${GMAIL_PUBSUB_AUDIENCE:}
+      pubsub-service-account: ${GMAIL_PUBSUB_SERVICE_ACCOUNT:}
+    encryption:
+      key: ${EMAIL_TOKEN_ENCRYPTION_KEY:}   # 256-bit en base64 (openssl rand -base64 32)
+  security:
+    max-body-size: 1MB           # cuerpos que no son multipart
+    refresh-token:
+      ttl: ${REFRESH_TOKEN_TTL:30d}
+      cookie-secure: ${REFRESH_TOKEN_COOKIE_SECURE:true}
+    malware-scan:
+      provider: ${MALWARE_SCAN_PROVIDER:off}   # off (solo desarrollo) | clamav — activar en producción
+      host: ${CLAMAV_HOST:localhost}
+      port: ${CLAMAV_PORT:3310}
+      timeout-millis: 20000
+  # Peticiones que llegan, por IP o por email y en cada instancia (docs/security.md). Las salas y las oficinas
+  # comparten IP: los límites por IP son más amplios que los de email.
+  rate-limit:
+    rules:
+      login-ip:       { limit: 30,  period: 1m }
+      login-email:    { limit: 10,  period: 15m }
+      register-ip:    { limit: 20,  period: 1h }
+      register-email: { limit: 5,   period: 1h }
+      check-email-ip: { limit: 30,  period: 1m }
+      session-ip:     { limit: 120, period: 1m }
+      card-share-ip:  { limit: 30,  period: 1m }
+      webhook-ip:     { limit: 600, period: 1m }
+  storage:
+    s3:
+      bucket: ${S3_BUCKET:gresk-attachments}
+      region: ${S3_REGION:eu-west-1}
+      endpoint: ${S3_ENDPOINT:}               # vacío = AWS S3; MinIO local: http://localhost:9000
+      access-key: ${S3_ACCESS_KEY:}           # vacío = credenciales por defecto de AWS
+      secret-key: ${S3_SECRET_KEY:}
+      path-style: ${S3_PATH_STYLE:false}      # true para MinIO
+      create-bucket-if-missing: ${S3_CREATE_BUCKET:false}
+  images:
+    default-url: "${gresk.frontend.public-url}/images/sin-foto.png"   # la sirve la web (public/images)
+    # Añadimos la extensión al final del template para asegurar que el navegador la lea bien
+    asset-url-template: "https://res.cloudinary.com/dzfgoh6hu/image/upload/c_fill,g_auto,w_1200,h_675/{assetId}.png"
+  videos:
+    asset-url-template: "https://res.cloudinary.com/dzfgoh6hu/video/upload/{assetId}.mp4"
+  musicdna:
+    # Umbral de k-anonimato: por debajo de este nº de asistentes verificados
+    # no se devuelve el agregado de ADN musical a la promotora.
+    b2b-min-sample-size: ${MUSICDNA_B2B_MIN_SAMPLE_SIZE:5}
+  venue:
+    google-places:
+      api-key: ${GRESK_VENUE_GOOGLE_PLACES_API_KEY:}   # sin clave, el alta de salas no sugiere sitios
+      api-url: https://places.googleapis.com/v1
+  trends:
+    feeds:
+      polling-interval-ms: 1800000   # 30 min
+      max-entries: 30
+      connect-timeout: 3s
+      read-timeout: 5s
+      total-timeout: 15s
+      max-size: 5MB
+  agenda:
+    google-calendar:
+      client-id: ${GOOGLE_CALENDAR_CLIENT_ID:}
+      client-secret: ${GOOGLE_CALENDAR_CLIENT_SECRET:}
+      redirect-uri: ${APP_BASE_URL:http://localhost:8080}/api/v1/agenda/calendar-sync/google/callback
+      webhook-url: ${GOOGLE_CALENDAR_WEBHOOK_URL:}
+      api-url: https://www.googleapis.com
+      oauth-url: https://oauth2.googleapis.com
+    outlook:
+      client-id: ${OUTLOOK_CLIENT_ID:}
+      client-secret: ${OUTLOOK_CLIENT_SECRET:}
+      tenant-id: ${OUTLOOK_TENANT_ID:common}
+      redirect-uri: ${APP_BASE_URL:http://localhost:8080}/api/v1/agenda/calendar-sync/outlook/callback
+      webhook-url: ${OUTLOOK_WEBHOOK_URL:}
+      graph-url: https://graph.microsoft.com/v1.0
+      login-url: https://login.microsoftonline.com
+    calendar-sync:
+      encryption-key: ${CALENDAR_TOKEN_ENCRYPTION_KEY:}   # 256-bit en base64 (openssl rand -base64 32)
+
+# ── Resiliencia de las APIs externas (docs/engineering/external-clients.md) ──
+resilience4j:
+  ratelimiter:
+    instances:
+      claudeApi:
+        limit-for-period: 50
+        limit-refresh-period: 60s
+        timeout-duration: 5s
+      # Módulo Discovery: MusicBrainz exige 1 req/s como máximo
+      musicbrainz:
+        limit-for-period: 1
+        limit-refresh-period: 1s
+        timeout-duration: 2s
+  circuitbreaker:
+    instances:
+      claudeApi:
+        failure-rate-threshold: 50
+        # mínimo 5 llamadas para evaluar la tasa de fallo: con 5 fallos
+        # consecutivos el breaker abre (el issue omitía este parámetro y
+        # con el default de la ventana nunca abriría con 5 fallos)
+        minimum-number-of-calls: 5
+        sliding-window-size: 10
+        wait-duration-in-open-state: 30s
+        permitted-number-of-calls-in-half-open-state: 3
+      spotify:
+        base-config: external
+      bandsintown:
+        base-config: external
+      googlePlaces:
+        base-config: external
+      googleCalendar:
+        base-config: external
+      outlook:
+        base-config: external
+      gmail:
+        failure-rate-threshold: 50
+        minimum-number-of-calls: 5
+        sliding-window-size: 10
+        wait-duration-in-open-state: 60s
+        permitted-number-of-calls-in-half-open-state: 2
+        # Que una promotora retire el permiso no dice nada de la salud de Gmail
+        record-exceptions:
+          - com.gresk.modules.email.domain.exception.GmailUnavailableException
+        ignore-exceptions:
+          - com.gresk.modules.email.domain.exception.GmailHistoryExpiredException
+      musicbrainz:
+        base-config: external
+        minimum-number-of-calls: 3
+        sliding-window-size: 6
+        wait-duration-in-open-state: 5m
+    configs:
+      external:
+        failure-rate-threshold: 50
+        minimum-number-of-calls: 5
+        sliding-window-size: 10
+        wait-duration-in-open-state: 60s
+        permitted-number-of-calls-in-half-open-state: 2
+        # Un 404 o un 400 no dicen nada de la salud del proveedor: no cuentan como fallo
+        record-exceptions:
+          - feign.RetryableException                      # tiempo agotado o sin conexión
+          - feign.FeignException$FeignServerException     # 5xx
+          - feign.FeignException$TooManyRequests          # 429: abrir el circuito le da tregua
+  retry:
+    # Por fuera del circuit breaker: cada intento cuenta. Un 429 no se reintenta.
+    configs:
+      external:
+        max-attempts: 2
+        wait-duration: 300ms
+        retry-exceptions:
+          - feign.RetryableException
+          - feign.FeignException$FeignServerException
+    instances:
+      spotify:
+        base-config: external
+      bandsintown:
+        base-config: external
+      googlePlaces:
+        base-config: external
+      googleCalendar:
+        base-config: external
+      outlook:
+        base-config: external
+      gmail:
+        max-attempts: 3
+        wait-duration: 500ms
+        enable-exponential-backoff: true
+        exponential-backoff-multiplier: 2
+        retry-exceptions:
+          - com.gresk.modules.email.domain.exception.GmailUnavailableException
+        ignore-exceptions:
+          - com.gresk.modules.email.domain.exception.GmailHistoryExpiredException
+      musicbrainz:
+        base-config: external
+        wait-duration: 1s
+
+spotify:
+  client-id: ${SPOTIFY_CLIENT_ID}
+  client-secret: ${SPOTIFY_CLIENT_SECRET}
+  auth-url: https://accounts.spotify.com/api/token
+  api-url: https://api.spotify.com/v1
+
+musicbrainz:
+  api-url: https://musicbrainz.org/ws/2
+  user-agent: "gresk-backend/1.0 (contacto@gresk.app)"
+
+bandsintown:
+  app-id: ${BANDSINTOWN_APP_ID}
+  api-url: https://rest.bandsintown.com

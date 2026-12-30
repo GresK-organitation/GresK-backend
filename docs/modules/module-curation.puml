@@ -1,0 +1,25 @@
+@startuml
+set separator none
+title curation
+
+top to bottom direction
+
+!include <C4/C4>
+!include <C4/C4_Context>
+!include <C4/C4_Component>
+
+Container_Boundary("GresK.GresK_boundary", "GresK", $tags="") {
+  Component(GresK.GresK.curation, "curation", $techn="Module", $descr="", $tags="", $link="")
+  Component(GresK.GresK.journal, "journal", $techn="Module", $descr="", $tags="", $link="")
+  Component(GresK.GresK.review, "review", $techn="Module", $descr="", $tags="", $link="")
+  Component(GresK.GresK.social, "social", $techn="Module", $descr="", $tags="", $link="")
+}
+
+Rel(GresK.GresK.curation, GresK.GresK.journal, "uses", $techn="", $tags="", $link="")
+Rel(GresK.GresK.curation, GresK.GresK.review, "uses", $techn="", $tags="", $link="")
+Rel(GresK.GresK.curation, GresK.GresK.social, "uses", $techn="", $tags="", $link="")
+Rel(GresK.GresK.journal, GresK.GresK.social, "uses", $techn="", $tags="", $link="")
+Rel(GresK.GresK.review, GresK.GresK.social, "uses", $techn="", $tags="", $link="")
+
+SHOW_LEGEND(true)
+@enduml

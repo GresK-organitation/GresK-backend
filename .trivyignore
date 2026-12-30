@@ -1,0 +1,20 @@
+# Vulnerabilidades altas y críticas sin parche publicado para Spring Boot 3.5, revisadas el 2026-12-25.
+# El porqué de cada una está en docs/security.md#dependencias. Se van al pasar a Spring Boot 4.
+
+# Spring MVC y WebFlux: hace falta usar algo que GresK no usa
+CVE-2026-47884
+CVE-2026-47889
+CVE-2026-47890
+CVE-2026-47892
+CVE-2026-47893
+CVE-2026-59282
+CVE-2026-59313
+
+# Spring Boot: reglas de seguridad con EndpointRequest o PathRequest; no hay ninguna
+CVE-2026-59414
+
+# Spring Cloud: /actuator/env con escritura; no está expuesto
+CVE-2026-59284
+
+# JJWT: tokens cifrados (JWE); solo se aceptan firmados
+CVE-2026-142242

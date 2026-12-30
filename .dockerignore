@@ -1,0 +1,10 @@
+.git
+.claude
+.idea
+.env
+target
+data
+docs
+scripts
+*.log
+.DS_Store

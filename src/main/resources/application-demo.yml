@@ -1,0 +1,13 @@
+# ─── Perfil: demo ────────────────────────────────────────────────────────────
+# Para enseñar la demo en local. Va encima de dev: SPRING_PROFILES_ACTIVE=dev,demo
+# Los datos los pone scripts/demo/reiniciar-demo.sh (docs/deployment.md). Publicada, la demo va con el perfil prod y este no hace falta.
+# ─────────────────────────────────────────────────────────────────────────────
+
+spring:
+  flyway:
+    locations: classpath:db/migration   # sin los datos de ejemplo de dev
+
+# Las imágenes, como en producción y no con el recorte redondo de dev
+gresk:
+  images:
+    asset-url-template: "https://res.cloudinary.com/dzfgoh6hu/image/upload/c_fill,g_auto,w_1200,h_675/{assetId}.png"

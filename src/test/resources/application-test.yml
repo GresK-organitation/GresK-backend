@@ -1,0 +1,76 @@
+# ─────────────────────────────────────────────────────────────────────────
+# Perfil de los tests de integración (AbstractIntegrationTest):
+#   · PostgreSQL real vía Testcontainers (@ServiceConnection sustituye al datasource)
+#   · Flyway aplica en el contenedor las migraciones reales y dos promotoras de prueba (db/test-data)
+#   · Servicios externos con dobles (ExternalServices); aquí solo hay valores
+#     ficticios para los placeholders obligatorios de application.yml, de modo
+#     que la suite no necesita ningún .env
+# ─────────────────────────────────────────────────────────────────────────
+
+spring:
+  datasource:
+    url: jdbc:postgresql://sustituido-por-testcontainers/test
+    username: test
+    password: test
+    hikari:
+      maximum-pool-size: 5   # varios contextos comparten el mismo contenedor
+
+  jpa:
+    hibernate:
+      ddl-auto: validate   # las entidades tienen que cuadrar con las migraciones
+
+  flyway:
+    locations: classpath:db/migration, classpath:db/test-data
+
+  mail:
+    # Sin username: JavaMailSender no intenta autenticarse contra GreenMail
+    username: ""
+    password: ""
+    properties:
+      mail:
+        smtp:
+          auth: false
+          starttls:
+            enable: false
+  ai:
+    anthropic:
+      api-key: test-key-not-used
+
+jwt:
+  secret: test-secret-key-with-enough-length-0123456789
+
+cloudinary:
+  cloud-name: test
+  api-key: test
+  api-secret: test
+
+spotify:
+  client-id: test
+  client-secret: test
+
+bandsintown:
+  app-id: test
+
+gresk:
+  agenda:
+    google-calendar: { client-id: test, client-secret: test, webhook-url: "https://api.example.com/google" }
+    outlook:         { client-id: test, client-secret: test, webhook-url: "https://api.example.com/outlook" }
+  email:
+    gmail: { client-id: test, client-secret: test, pubsub-topic: projects/test/topics/gmail, pubsub-verification-token: test-webhook-token }
+  scheduling:
+    enabled: false   # los tests lanzan los casos de uso a mano; un job a destiempo los haría inestables
+  rate-limit:
+    rules:   # todos los tests llaman desde la misma IP; los de límites usan los suyos
+      login-ip:       { limit: 100000, period: 1m }
+      register-ip:    { limit: 100000, period: 1m }
+      check-email-ip: { limit: 100000, period: 1m }
+      session-ip:     { limit: 100000, period: 1m }
+  storage:
+    s3:
+      endpoint: http://localhost:1   # nadie escucha: la salud lo ve caído sin salir a Internet
+      access-key: test
+      secret-key: test
+
+logging:
+  level:
+    com.gresk: INFO

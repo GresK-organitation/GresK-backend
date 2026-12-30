@@ -1,0 +1,42 @@
+# ─── Perfil: prod ────────────────────────────────────────────────────────────
+# Se activa con: SPRING_PROFILES_ACTIVE=prod
+# Hereda de application.yml; aquí solo va lo que cambia en producción.
+# Sin datos demo: AdminAccountSeeder solo existe en el perfil dev.
+# ─────────────────────────────────────────────────────────────────────────────
+
+spring:
+  jpa:
+    hibernate:
+      ddl-auto: validate
+
+# Swagger UI y el contrato OpenAPI, desactivados: las rutas son públicas en
+# SecurityConfig y describirían toda la API a cualquiera. Se consultan en local.
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
+
+# La IP y el https del cliente, de las cabeceras X-Forwarded-* del proxy. Tomcat solo las cree si vienen de una red
+# privada; sin esto, los límites por IP contarían a todos como uno (docs/deployment.md).
+server:
+  forward-headers-strategy: native
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,prometheus
+  endpoint:
+    health:
+      show-details: when-authorized   # la ruta solo la abre ADMIN; liveness y readiness no llevan detalle
+      probes:
+        enabled: true
+
+logging:
+  structured:
+    format:
+      console: com.gresk.shared.infrastructure.logging.JsonLogFormatter   # docs/observability.md
+  level:
+    root: INFO
+    com.gresk: INFO
