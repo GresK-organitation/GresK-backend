@@ -1634,6 +1634,32 @@ Commits principales:
 - No se puede borrar una gira ni un hotel, ni volver a dar de alta a alguien del equipo.
 - El CSV para el hotel lleva las cabeceras en inglés.
 
+## Revisión de Dinero
+
+Los diez fallos encontrados al revisar gastos, cierre, liquidaciones y finanzas como lo harían una promotora y su gestoría. Añade las migraciones V17, V18 y V19: la siguiente
+es la **V20**.
+
+| Repositorio | Commit | Qué arregla |
+|---|---|---|
+| backend | `1b10c36`, `c416213` | El IVA de la entrada contaba como beneficio y entraba en el reparto con el artista. La comisión de venta que faltaba valía cero |
+| backend | `e734e52` | Se aprobaba antes del concierto, no se podía corregir, anular perdía los plazos y no se veía lo pagado de más |
+| backend | `bae20b6` | El resultado no miraba el cierre, ni las facturas emitidas, ni lo que cuesta un cancelado |
+| backend | `ef8f71a` | La misma factura se podía apuntar dos veces |
+| frontend | `04a751f` a `7c51905` | Las pantallas, con lo ya ganado aparte de lo que está por celebrar |
+
+### Decisiones
+
+- **10 % de IVA de serie,** el de los conciertos, también para los eventos que ya existían. Se cambia en cada uno.
+- **La base de serie del porcentaje** es la taquilla sin IVA ni comisión de venta. El contrato puede decir otra.
+- **Las liquidaciones ya hechas no se recalculan.**
+- **Una factura repetida avisa, no se prohíbe:** dos proveedores pueden llamarse igual.
+
+### Pendientes que deja la revisión
+
+- Descontar también los derechos de autor (SGAE) antes de repartir, como piden algunos contratos.
+- Corregir una liquidación ya pagada y marcar como recuperado un saldo a favor.
+- El simulador de viabilidad no distingue si el precio lleva IVA.
+
 ## Módulos
 
 Bloques de la checklist: **A** estructura · **B** arquitectura hexagonal · **C** fronteras · **D** persistencia · **E** API REST ·

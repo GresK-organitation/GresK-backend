@@ -61,6 +61,9 @@ Todos cuelgan de `/api/v1`.
 - **Cambiar la factura** de un gasto aprobado lo devuelve a revisión. Uno pagado no cambia: antes se deshace el pago.
 - **El caché no se apunta a mano:** sale del contrato, su liquidación y sus plazos.
 - **Para cerrar**, el concierto terminado y todas las facturas revisadas. Puede quedar algo por pagar.
+- **Los porcentajes de la taquilla** van sin IVA, menos la comisión de venta, que va sobre lo que paga el público.
+- **Factura repetida:** el mismo beneficiario con el mismo número, en cualquier producción, avisa con un 409. Se guarda con `confirmDuplicate`.
+- **Los ingresos del cierre** van sin IVA. La respuesta trae la taquilla sin él (`netBoxOffice`) y lo facturado aparte (`invoicedIncome`).
 - **Por transferencia** hace falta el IBAN.
 
 ## Casos de error
@@ -68,6 +71,7 @@ Todos cuelgan de `/api/v1`.
 | Código | Estado | Cuándo |
 |---|---|---|
 | `EXPENSE_RULE` | 422 | El estado del gasto o de la producción no lo permite |
+| `DUPLICATE_EXPENSE_INVOICE` | 409 | Ya hay otra factura con ese número de ese beneficiario |
 | `INVALID_EXPENSE` | 400 | Un dato del gasto no es válido |
 | `INVALID_IBAN` | 400 | El IBAN no es correcto |
 | `INVALID_CLOSING` | 400 | Los datos del cierre no son válidos |

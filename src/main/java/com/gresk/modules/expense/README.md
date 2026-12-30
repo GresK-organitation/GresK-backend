@@ -27,6 +27,7 @@ Reglas:
 - Cambiar algo de la factura de un gasto aprobado lo devuelve a `REVIEW`.
 - Los importes de un gasto pagado no cambian: antes hay que deshacer el pago.
 - Se cierra con el concierto terminado y todas las facturas revisadas. Puede quedar algo por pagar.
+- La misma factura del mismo beneficiario avisa antes de guardarse dos veces.
 - Con la producción cerrada solo se paga, o se completa una factura que faltaba.
 
 ## Casos de uso
@@ -59,8 +60,8 @@ Todo es para el rol `PROMOTER`, bajo `/api/v1`. Lo de otra promotora responde 40
 ## Integración con otros módulos
 
 - **Usa** `ShowFinancesApi` y `ShowApi` (`show`), `EventApi`, `TicketApi` (la taquilla), `PerformanceFeeApi` y `ContractApi` (`contract`),
-  `ContractPaymentsApi` y `ArtistPaymentApi` (`finance`), `EmailAttachmentApi` y `AttachmentScreeningApi` (`email`).
-- **Implementa** `ProductionCostProvider`, de `finance`: los gastos reales de un concierto.
+  `ContractPaymentsApi`, `ArtistPaymentApi` e `InvoicedIncomeApi` (`finance`), `EmailAttachmentApi` y `AttachmentScreeningApi` (`email`).
+- **Implementa** `ProductionCostProvider`, de `finance`: los gastos reales de un concierto y las cifras de su cierre.
 - No tiene `api`, y no publica ni escucha eventos.
 
 ## Persistencia

@@ -50,6 +50,7 @@ stateDiagram-v2
 | `ListEventsUseCase` | Cualquiera | Busca entre los publicados | — |
 | `GetLastMinuteEventsUseCase` | Cualquiera | Los de las próximas 48 horas con plazas | — |
 | `GetCalendarEventsUseCase`, `GetHeatmapUseCase` | Promotora | Su calendario y su ocupación | — |
+| `ChangeTicketVatRateUseCase` | Promotora | Cambia el IVA que lleva dentro la entrada; 10 % de serie | — |
 | `CancelEventUseCase` | Promotora, desde su producción | Cancela el concierto | `EventCancelledEvent` |
 | `FinishPastEventsUseCase` | Job | Da por terminados los que empezaron hace 8 horas | — |
 | `ApplyFlashDealsUseCase` | Job | Activa y termina rebajas | — |
@@ -60,6 +61,7 @@ stateDiagram-v2
 |---|---|---|---|
 | POST | `/api/v1/events` | PROMOTER | Crear, `multipart` con `data` y `coverImage` |
 | PUT | `/api/v1/events/{id}` | PROMOTER | Editar, igual que crear |
+| PUT | `/api/v1/events/{id}/ticket-vat` | PROMOTER | El IVA que lleva dentro el precio |
 | PUT | `/api/v1/events/{id}/publish` | PROMOTER | Abrir la venta |
 | PUT, DELETE | `/api/v1/events/{id}/discount` | PROMOTER | Rebaja |
 | GET | `/api/v1/events` | Público | Buscador paginado |
