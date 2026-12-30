@@ -15,6 +15,8 @@ import com.gresk.modules.expense.domain.port.out.ExpenseRepository;
 import com.gresk.modules.expense.domain.service.ExpenseCalculator;
 import com.gresk.modules.finance.api.ContractPaymentsApi;
 import com.gresk.modules.finance.api.ContractPaymentsView;
+import com.gresk.modules.finance.api.InvoicedIncome;
+import com.gresk.modules.finance.api.InvoicedIncomeApi;
 import com.gresk.modules.show.api.ShowFinancesApi;
 import com.gresk.modules.show.api.ShowFinancesView;
 import com.gresk.modules.ticket.api.TicketApi;
@@ -48,6 +50,7 @@ class ExpenseRegisters {
     private final TicketApi tickets;
     private final PerformanceFeeApi fees;
     private final ContractPaymentsApi payments;
+    private final InvoicedIncomeApi invoices;
 
     /** @throws ExpenseNotFoundException si la producción no existe o es de otra promotora */
     @Transactional(readOnly = true)
@@ -75,13 +78,16 @@ class ExpenseRegisters {
         Set<UUID> eventIds = productions.stream().map(ShowFinancesView::eventId).filter(Objects::nonNull).collect(Collectors.toSet());
         Map<UUID, EventView> onSale = events.findAll(eventIds);
         Map<UUID, TicketSalesView> sales = tickets.getSales(eventIds);
+        Map<UUID, List<InvoicedIncome>> invoiced = invoices.findByEvents(eventIds, promoterId).stream()
+                .collect(Collectors.groupingBy(InvoicedIncome::eventId));
         Map<UUID, ContractPaymentsView> paid = payments.findByContracts(contracts.stream().map(PerformanceFeeView::contractId).toList(), promoterId);
         Map<UUID, ArtistFeeExtras> extras = expenses.findExtras(PromoterId.of(promoterId));
         Map<String, String> ibans = expenses.findLatestIbans(PromoterId.of(promoterId));
         Map<UUID, List<Expense>> byShow = recorded.stream().collect(Collectors.groupingBy(Expense::getShowId));
 
         return productions.stream().map(show -> {
-            Production production = toProduction(show, onSale.get(show.eventId()), sales.getOrDefault(show.eventId(), TicketSalesView.NONE));
+            Production production = toProduction(show, onSale.get(show.eventId()), sales.getOrDefault(show.eventId(), TicketSalesView.NONE),
+                    invoiced.getOrDefault(show.eventId(), List.of()));
             Stream<ExpenseLine> artists = contracts.stream().filter(contract -> isFor(contract, show))
                     .map(contract -> toFee(contract, show.id(), paid.getOrDefault(contract.contractId(), ContractPaymentsView.NONE)))
                     .map(fee -> ExpenseCalculator.line(fee, extras.get(fee.contractId()), iban(ibans, fee.artistName()), today));
@@ -97,11 +103,14 @@ class ExpenseRegisters {
         return contract.eventId() != null && contract.eventId().equals(show.eventId());
     }
 
-    private static Production toProduction(ShowFinancesView show, EventView event, TicketSalesView sales) {
+    private static Production toProduction(ShowFinancesView show, EventView event, TicketSalesView sales, List<InvoicedIncome> invoiced) {
+        String currency = event == null || event.currency() == null ? DEFAULT_CURRENCY : event.currency();
+        BigDecimal otherIncome = invoiced.stream().filter(income -> income.currency().equals(currency)).map(InvoicedIncome::amount)
+                .findFirst().orElse(BigDecimal.ZERO);
         ShowFinancesView.Closing closing = show.closing();
         return new Production(show.id(), show.name(), show.status(), show.date(), show.eventId(), sales.sold(), sales.used(),
                 sales.gross(event == null ? null : event.price()), event == null ? BigDecimal.ZERO : event.ticketVatRate(),
-                event == null || event.currency() == null ? DEFAULT_CURRENCY : event.currency(),
+                otherIncome, currency,
                 closing == null ? null : new Production.Closing(closing.attendance(), closing.revenue(), closing.costs(), closing.net(), closing.closedAt()));
     }
 

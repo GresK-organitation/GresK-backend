@@ -24,6 +24,9 @@ import com.gresk.modules.finance.api.ArtistPaymentApi;
 import com.gresk.modules.finance.api.ContractPaymentsApi;
 import com.gresk.modules.finance.api.ContractPaymentsView;
 import com.gresk.modules.finance.api.CostSubcategory;
+import com.gresk.modules.finance.api.InvoicedIncome;
+import com.gresk.modules.finance.api.InvoicedIncomeApi;
+import com.gresk.modules.finance.api.ProductionAccounts;
 import com.gresk.modules.finance.api.ProductionCost;
 import com.gresk.modules.finance.api.WithholdingKind;
 import com.gresk.modules.show.api.PlannedCostView;
@@ -48,6 +51,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -78,13 +82,14 @@ class ExpenseServicesTest {
     private final TicketApi tickets = mock();
     private final PerformanceFeeApi fees = mock();
     private final ContractPaymentsApi payments = mock();
+    private final InvoicedIncomeApi invoices = mock();
     private final ArtistPaymentApi artistPayments = mock();
     private final ContractApi contracts = mock();
     private final EmailAttachmentApi emailAttachments = mock();
     private final AttachmentScreeningApi screening = mock();
     private final FileStoragePort storage = mock();
 
-    private final ExpenseRegisters registers = new ExpenseRegisters(expenses, finances, events, tickets, fees, payments);
+    private final ExpenseRegisters registers = new ExpenseRegisters(expenses, finances, events, tickets, fees, payments, invoices);
     private final OwnedExpenses owned = new OwnedExpenses(expenses);
     private final EmailInvoices emailInvoices = new EmailInvoices(emailAttachments);
     private final ExpenseDocuments documents = new ExpenseDocuments(registers, owned, expenses, storage);
@@ -272,10 +277,26 @@ class ExpenseServicesTest {
     void costesParaFinanzas_siNoHayGastosNoDicenNada() {
         ProductionCostService costs = new ProductionCostService(shows, registers);
         when(shows.findByEvent(EVENT, PROMOTER)).thenReturn(Optional.of(new ShowView(SHOW, "Bolo", EVENT)));
-        assertThat(costs.findCosts(EVENT, PROMOTER)).isEmpty();
+        assertThat(costs.findAccounts(EVENT, PROMOTER)).isEmpty();
         expense("10", null);
-        assertThat(costs.findCosts(EVENT, PROMOTER)).hasValue(List.of(new ProductionCost(CostSubcategory.OTHER, new BigDecimal("10.00"), false)));
-        assertThat(costs.findCosts(UUID.randomUUID(), PROMOTER)).isEmpty();
+        assertThat(costs.findAccounts(EVENT, PROMOTER)).hasValue(
+                new ProductionAccounts(List.of(new ProductionCost(CostSubcategory.OTHER, new BigDecimal("10.00"), false, true)), null));
+        assertThat(costs.findAccounts(UUID.randomUUID(), PROMOTER)).isEmpty();
+    }
+
+    @Test
+    void costesParaFinanzas_siEstaCerradaMandaElCierre() {
+        when(shows.findByEvent(EVENT, PROMOTER)).thenReturn(Optional.of(new ShowView(SHOW, "Bolo", EVENT)));
+        show("LIQUIDADO", new ShowFinancesView.Closing(80, new BigDecimal("2500"), new BigDecimal("900"), new BigDecimal("1600"), Instant.EPOCH));
+        assertThat(new ProductionCostService(shows, registers).findAccounts(EVENT, PROMOTER))
+                .hasValue(new ProductionAccounts(List.of(), new ProductionAccounts.Closing(new BigDecimal("2500"), new BigDecimal("900"))));
+    }
+
+    @Test
+    void loFacturadoAparte_soloEnLaMonedaDelConcierto() {
+        when(invoices.findByEvents(Set.of(EVENT), PROMOTER)).thenReturn(List.of(new InvoicedIncome(EVENT, "USD", BigDecimal.ONE),
+                new InvoicedIncome(EVENT, "EUR", new BigDecimal("3000"))));
+        assertThat(registers.get(SHOW, PROMOTER).production().invoicedIncome()).isEqualByComparingTo("3000");
     }
 
     private void show(String status, ShowFinancesView.Closing closing) {

@@ -20,6 +20,7 @@ import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
+import java.util.stream.StreamSupport;
 
 import static com.gresk.support.Callers.promoter;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -199,12 +200,16 @@ class FinanceLifecycleIT extends CommunityIntegrationTest {
         JsonNode rectifying = send(post(url + "/rectify"), "{\"reason\":\"Patrocinio cancelado\"}", 201);
         assertThat(rectifying.get("invoiceNumber").asText()).startsWith("RECT-" + TODAY.getYear() + "-");
         amount(rectifying, "total", "-121.00");
+        send(post(BASE + "/events/" + event + "/plan"), "{}", 201);
+        amount(send(get(BASE + "/events/" + event + "/pnl"), null, 200), "invoicedIncome", "0");
+        send(post(BASE + "/invoices"), invoice(LINE), 201);
+        amount(send(get(BASE + "/events/" + event + "/pnl"), null, 200), "invoicedIncome", "100.00");
         assertThat(rectifying.get("rectification").get("invoiceNumber").asText()).isEqualTo(invoice.get("invoiceNumber").asText());
         assertThat(send(post(url + "/rectify"), "{\"reason\":\"Otra vez\"}", 409).get("code").asText()).isEqualTo("INVOICE_ALREADY_RECTIFIED");
 
         JsonNode saved = send(get(BASE + "/invoices/events/" + event), null, 200).get("content");
-        assertThat(saved).hasSize(2);
-        JsonNode original = saved.get(0).get("id").equals(invoice.get("id")) ? saved.get(0) : saved.get(1);
+        assertThat(saved).hasSize(3);
+        JsonNode original = StreamSupport.stream(saved.spliterator(), false).filter(row -> row.get("id").equals(invoice.get("id"))).findFirst().orElseThrow();
         assertThat(original.get("status").asText()).isEqualTo("CANCELLED");
         ((ObjectNode) original).remove("status");
         ((ObjectNode) invoice).remove("status");

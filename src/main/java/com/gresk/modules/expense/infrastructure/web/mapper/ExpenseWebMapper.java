@@ -35,7 +35,7 @@ public class ExpenseWebMapper {
         Production.Closing closing = production.closing();
         return new ProductionResponse(production.id(), production.name(), production.status(), production.date(), production.eventId(),
                 production.ticketsSold(), production.ticketsUsed(), production.grossBoxOffice(), production.ticketVatRate(), production.netBoxOffice(),
-                production.currency(), closing == null ? null
+                production.invoicedIncome(), production.currency(), closing == null ? null
                 : new ProductionResponse.Closing(closing.attendance(), closing.revenue(), closing.costs(), closing.net(), closing.closedAt()));
     }
 

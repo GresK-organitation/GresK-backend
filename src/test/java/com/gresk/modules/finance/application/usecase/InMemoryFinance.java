@@ -1,5 +1,6 @@
 package com.gresk.modules.finance.application.usecase;
 
+import com.gresk.modules.finance.api.InvoicedIncome;
 import com.gresk.modules.finance.domain.model.EventFinancialPlan;
 import com.gresk.modules.finance.domain.model.EventFinancialPlanId;
 import com.gresk.modules.finance.domain.model.Invoice;
@@ -82,6 +83,11 @@ class InMemoryFinance {
         @Override
         public boolean isRectified(InvoiceId id) {
             return invoiceRows.values().stream().anyMatch(invoice -> invoice.getRectification() != null && invoice.getRectification().invoiceId().equals(id));
+        }
+
+        @Override
+        public List<InvoicedIncome> sumByEvents(Collection<EventId> eventIds, PromoterId promoterId) {
+            return List.of();
         }
 
         @Override

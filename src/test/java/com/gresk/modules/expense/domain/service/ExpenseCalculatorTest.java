@@ -184,7 +184,7 @@ class ExpenseCalculatorTest {
     }
 
     private static Production production(String status, Production.Closing closing) {
-        return new Production(SHOW, "Bolo", status, null, null, 0, 0, BOX_OFFICE.multiply(new BigDecimal("1.1")), BigDecimal.TEN, "EUR", closing);
+        return new Production(SHOW, "Bolo", status, null, null, 0, 0, BOX_OFFICE.multiply(new BigDecimal("1.1")), BigDecimal.TEN, BigDecimal.ZERO, "EUR", closing);
     }
 
     private static BigDecimal number(String value) {

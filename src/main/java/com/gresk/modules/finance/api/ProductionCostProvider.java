@@ -1,6 +1,5 @@
 package com.gresk.modules.finance.api;
 
-import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -10,6 +9,6 @@ import java.util.UUID;
  */
 public interface ProductionCostProvider {
 
-    /** Los gastos de la producción que vende ese evento. Vacío si la promotora no tiene ninguna o aún no hay gastos apuntados. */
-    Optional<List<ProductionCost>> findCosts(UUID eventId, UUID promoterId);
+    /** Las de la producción que vende ese evento. Vacío si no tiene ninguna, o si sigue abierta y aún no hay gastos apuntados. */
+    Optional<ProductionAccounts> findAccounts(UUID eventId, UUID promoterId);
 }

@@ -14,10 +14,11 @@ import java.util.UUID;
  * @param eventId su ficha de venta; {@code null} si aún no la tiene
  * @param grossBoxOffice con IVA
  * @param ticketVatRate  el que lleva dentro, en %; cero si aún no tiene ficha de venta
+ * @param invoicedIncome lo facturado aparte de las entradas, sin IVA
  * @param closing {@code null} si sigue abierta
  */
 public record Production(UUID id, String name, String status, Instant date, UUID eventId, int ticketsSold, int ticketsUsed, BigDecimal grossBoxOffice,
-                         BigDecimal ticketVatRate, String currency, Closing closing) {
+                         BigDecimal ticketVatRate, BigDecimal invoicedIncome, String currency, Closing closing) {
 
     /** Las cifras con las que se cerró. */
     public record Closing(int attendance, BigDecimal revenue, BigDecimal costs, BigDecimal net, Instant closedAt) {}

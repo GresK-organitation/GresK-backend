@@ -6,6 +6,7 @@ import com.gresk.modules.event.api.EventApi;
 import com.gresk.modules.event.api.EventView;
 import com.gresk.modules.finance.api.ArtistPayment;
 import com.gresk.modules.finance.api.CostSubcategory;
+import com.gresk.modules.finance.api.ProductionAccounts;
 import com.gresk.modules.finance.api.ProductionCost;
 import com.gresk.modules.finance.api.ProductionCostProvider;
 import com.gresk.modules.finance.api.WithholdingKind;
@@ -73,7 +74,7 @@ class SettlementServicesTest {
     private final SettlementBalance balance = new SettlementBalance(db.settlements, db.agreements, db.installments);
     private final CreateSettlementAgreementService createAgreement = new CreateSettlementAgreementService(db.agreements, contracts, events);
     private final VoidSettlementAgreementService voidAgreement = new VoidSettlementAgreementService(db.lookup, db.agreements, db.settlements);
-    private final EventEconomics economics = new EventEconomics(tickets, expenses, db.plans);
+    private final EventEconomics economics = new EventEconomics(tickets, expenses, db.plans, new InvoicedIncomeService(db.invoices));
     private final SettlementViews views = new SettlementViews(db.agreements, db.installments, events);
     private final CalculateSettlementService calculate = new CalculateSettlementService(db.lookup, db.settlements, events, economics, views);
     private final ApproveSettlementService approve = new ApproveSettlementService(db.lookup, balance, events, economics, views);
@@ -87,7 +88,7 @@ class SettlementServicesTest {
     @BeforeEach
     void contrato() {
         concert(Instant.EPOCH);
-        when(expenses.findCosts(EVENT, PROMOTER)).thenReturn(Optional.empty());
+        when(expenses.findAccounts(EVENT, PROMOTER)).thenReturn(Optional.empty());
         boxOffice("1100");
         contract(true, EVENT, "EUR");
     }
@@ -112,9 +113,9 @@ class SettlementServicesTest {
 
     @Test
     void calcular_descuentaLaComisionDeVentaYRecalculaElBorrador() {
-        when(expenses.findCosts(EVENT, PROMOTER)).thenReturn(Optional.of(List.of(
-                new ProductionCost(CostSubcategory.TICKETING_COMMISSION, new BigDecimal("50"), true),
-                new ProductionCost(CostSubcategory.PRODUCTION, new BigDecimal("300"), false))));
+        when(expenses.findAccounts(EVENT, PROMOTER)).thenReturn(Optional.of(new ProductionAccounts(List.of(
+                new ProductionCost(CostSubcategory.TICKETING_COMMISSION, new BigDecimal("50"), true, true),
+                new ProductionCost(CostSubcategory.PRODUCTION, new BigDecimal("300"), false, true)), null)));
         UUID agreement = createAgreement.execute(versus()).getId().value();
         Settlement draft = calculate.execute(agreement, PROMOTER, null).settlement();
         assertThat(draft.getBreakdown().netBoxOffice()).isEqualTo(euros("950"));
