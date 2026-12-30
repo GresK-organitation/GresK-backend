@@ -14,6 +14,7 @@ import com.gresk.shared.domain.exception.NotFoundException;
 import com.gresk.shared.domain.id.EventId;
 import org.junit.jupiter.api.Test;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -33,7 +34,7 @@ class SetlistServicesTest {
     private static final UUID FAN = UUID.randomUUID();
     private static final UUID EVENT = UUID.randomUUID();
     private static final EventView EVENT_VIEW = new EventView(EVENT, PROMOTER, "Bolo", null, EventView.Status.PUBLISHED, null, Set.of(), null,
-            null, null, 0, null, null, List.of(), new EventView.Ratings(0, 0, 0, 0, 0, 0, 0));
+            null, new BigDecimal("10.00"), null, 0, null, null, List.of(), new EventView.Ratings(0, 0, 0, 0, 0, 0, 0));
 
     private final InMemorySetlists setlists = new InMemorySetlists();
     private final EventApi events = mock(EventApi.class);

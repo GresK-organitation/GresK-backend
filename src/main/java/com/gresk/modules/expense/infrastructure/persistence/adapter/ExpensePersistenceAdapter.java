@@ -1,8 +1,8 @@
 package com.gresk.modules.expense.infrastructure.persistence.adapter;
 
-import com.gresk.modules.expense.domain.model.valueobject.ArtistFeeExtras;
 import com.gresk.modules.expense.domain.model.Expense;
 import com.gresk.modules.expense.domain.model.ExpenseId;
+import com.gresk.modules.expense.domain.model.valueobject.ArtistFeeExtras;
 import com.gresk.modules.expense.domain.port.out.ExpenseRepository;
 import com.gresk.modules.expense.infrastructure.persistence.entity.ExpenseEntity;
 import com.gresk.modules.expense.infrastructure.persistence.mapper.ExpenseEntityMapper;
@@ -55,6 +55,11 @@ public class ExpensePersistenceAdapter implements ExpenseRepository {
     @Override
     public List<Expense> findByPromoter(PromoterId promoterId) {
         return jpa.findByPromoter(promoterId.value()).stream().map(mapper::toDomain).toList();
+    }
+
+    @Override
+    public boolean existsOtherWithInvoice(ExpenseId id, PromoterId promoterId, String beneficiary, String invoiceNumber) {
+        return jpa.existsOtherWithInvoice(id.value(), promoterId.value(), beneficiary, invoiceNumber);
     }
 
     @Override

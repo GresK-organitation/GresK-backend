@@ -2,13 +2,17 @@ package com.gresk.modules.finance.application.usecase;
 
 import com.gresk.modules.event.api.EventApi;
 import com.gresk.modules.event.api.EventView;
-import com.gresk.modules.finance.api.ProductionCostProvider;
-import com.gresk.modules.finance.api.ProductionCost;
 import com.gresk.modules.finance.api.CostSubcategory;
+import com.gresk.modules.finance.api.InvoicedIncome;
+import com.gresk.modules.finance.api.InvoicedIncomeApi;
+import com.gresk.modules.finance.api.ProductionAccounts;
+import com.gresk.modules.finance.api.ProductionCost;
+import com.gresk.modules.finance.api.ProductionCostProvider;
 import com.gresk.modules.finance.application.command.CostLineCommand;
 import com.gresk.modules.finance.application.command.RegisterSupplierInvoiceCommand;
 import com.gresk.modules.finance.domain.exception.CostLineInUseException;
 import com.gresk.modules.finance.domain.exception.CostLineNotFoundException;
+import com.gresk.modules.finance.domain.exception.DuplicateSupplierInvoiceException;
 import com.gresk.modules.finance.domain.exception.EventFinancialPlanAlreadyExistsException;
 import com.gresk.modules.finance.domain.exception.EventFinancialPlanNotFoundException;
 import com.gresk.modules.finance.domain.exception.FinanceCurrencyMismatchException;
@@ -50,11 +54,12 @@ class BudgetServicesTest {
     private final EventApi events = mock(EventApi.class);
     private final TicketApi tickets = mock(TicketApi.class);
     private final ProductionCostProvider expenses = mock(ProductionCostProvider.class);
+    private final InvoicedIncomeApi invoicedIncome = mock(InvoicedIncomeApi.class);
     private final CreateEventFinancialPlanService create = new CreateEventFinancialPlanService(db.plans, events);
     private final AddCostLineService add = new AddCostLineService(db.lookup, db.plans, events);
     private final RemoveCostLineService remove = new RemoveCostLineService(db.lookup, db.plans, db.supplierInvoices);
     private final RegisterSupplierInvoiceService register = new RegisterSupplierInvoiceService(db.plans, db.supplierInvoices, events);
-    private final GetProfitAndLossService profitAndLoss = new GetProfitAndLossService(events, new EventEconomics(tickets, expenses, db.plans));
+    private final GetProfitAndLossService profitAndLoss = new GetProfitAndLossService(events, new EventEconomics(tickets, expenses, db.plans, invoicedIncome));
 
     @BeforeEach
     void concierto() {
@@ -63,7 +68,7 @@ class BudgetServicesTest {
         when(events.get(EVENT)).thenReturn(event);
         when(events.getOwned(EVENT, STRANGER)).thenThrow(new NotFoundException("EVENT_NOT_FOUND", "No existe"));
         when(tickets.getSales(List.of(EVENT))).thenReturn(Map.of(EVENT, new TicketSalesView(12, new BigDecimal("210.00"), 2, 0)));
-        when(expenses.findCosts(EVENT, PROMOTER)).thenReturn(Optional.empty());
+        when(expenses.findAccounts(EVENT, PROMOTER)).thenReturn(Optional.empty());
     }
 
     @Test
@@ -112,6 +117,18 @@ class BudgetServicesTest {
     }
 
     @Test
+    void facturaDeProveedorRepetida_avisaSalvoQueSeConfirme() {
+        UUID plan = create.execute(EVENT, PROMOTER, null).getId().value();
+        UUID line = add.execute(plan, PROMOTER, fixed("100", null)).id().value();
+        register.execute(invoice(line, "100", null, "A-1", false));
+        assertThatThrownBy(() -> register.execute(invoice(line, "100", null, " a-1", false))).isInstanceOf(DuplicateSupplierInvoiceException.class);
+        register.execute(invoice(line, "100", null, "A-1", true));
+        register.execute(invoice(line, "100", null, "A-2", false));
+        register.execute(invoice(line, "100", null, " ", false));
+        assertThat(db.supplierInvoiceRows).hasSize(4);
+    }
+
+    @Test
     void facturaDeProveedor_soloSePagaValidada() {
         UUID plan = create.execute(EVENT, PROMOTER, null).getId().value();
         UUID line = add.execute(plan, PROMOTER, fixed("100", null)).id().value();
@@ -138,20 +155,53 @@ class BudgetServicesTest {
         UUID plan = create.execute(EVENT, PROMOTER, null).getId().value();
         add.execute(plan, PROMOTER, fixed("100", null));
         add.execute(plan, PROMOTER, new CostLineCommand(CostType.VARIABLE, CostSubcategory.SGAE_ROYALTIES, null, null, new BigDecimal("8.5"), null));
-        // 210 € cobrados y dos entradas importadas a 20 €: 250 € de taquilla.
-        assertThat(profitAndLoss.execute(EVENT, PROMOTER).netProfit()).isEqualTo("128.75");
+        // 210 € cobrados y dos entradas importadas a 20 €: 250 € de taquilla, 227,27 € sin IVA.
+        assertThat(profitAndLoss.execute(EVENT, PROMOTER).netProfit()).isEqualTo("107.95");
     }
 
     @Test
     void resultado_mandanLosGastosDeLaProduccion() {
         create.execute(EVENT, PROMOTER, null);
-        when(expenses.findCosts(EVENT, PROMOTER)).thenReturn(Optional.of(List.of(
-                new ProductionCost(CostSubcategory.PRODUCTION, new BigDecimal("50"), false), new ProductionCost(CostSubcategory.OTHER, BigDecimal.TEN, true))));
+        when(expenses.findAccounts(EVENT, PROMOTER)).thenReturn(Optional.of(new ProductionAccounts(List.of(
+                new ProductionCost(CostSubcategory.PRODUCTION, new BigDecimal("50"), false, true), new ProductionCost(CostSubcategory.OTHER, BigDecimal.TEN, true, false)), null)));
         ProfitAndLoss result = profitAndLoss.execute(EVENT, PROMOTER);
         assertThat(result.fixedCosts()).isEqualTo(euros("50"));
         assertThat(result.variableCosts()).isEqualTo(euros("10"));
-        assertThat(result.netProfit()).isEqualTo("190.00");
+        assertThat(result.netProfit()).isEqualTo("167.27");
         assertThatThrownBy(() -> profitAndLoss.execute(EVENT, STRANGER)).isInstanceOf(NotFoundException.class);
+    }
+
+    @Test
+    void resultado_sumaLoFacturadoAparteDeLasEntradas() {
+        create.execute(EVENT, PROMOTER, null);
+        when(invoicedIncome.findByEvents(List.of(EVENT), PROMOTER)).thenReturn(List.of(new InvoicedIncome(EVENT, "USD", BigDecimal.ONE),
+                new InvoicedIncome(EVENT, "EUR", new BigDecimal("3000"))));
+        ProfitAndLoss result = profitAndLoss.execute(EVENT, PROMOTER);
+        assertThat(result.invoicedIncome()).isEqualTo(euros("3000"));
+        assertThat(result.netProfit()).isEqualTo("3227.27");
+    }
+
+    @Test
+    void resultado_siEstaCerradaMandaElCierreAunqueNoHayaGastosNiPresupuesto() {
+        when(expenses.findAccounts(EVENT, PROMOTER)).thenReturn(Optional.of(new ProductionAccounts(List.of(),
+                new ProductionAccounts.Closing(new BigDecimal("2500"), new BigDecimal("900")))));
+        ProfitAndLoss result = profitAndLoss.execute(EVENT, PROMOTER);
+        assertThat(result.closed()).isTrue();
+        assertThat(result.netProfit()).isEqualTo("1600.00");
+    }
+
+    @Test
+    void resultado_deUnCancelado_soloLoQueYaSeDebe() {
+        EventView event = events.get(EVENT);
+        when(events.getOwned(EVENT, PROMOTER)).thenReturn(FinanceFixtures.cancelled(event));
+        when(tickets.getSales(List.of(EVENT))).thenReturn(Map.of());
+        UUID plan = create.execute(EVENT, PROMOTER, null).getId().value();
+        add.execute(plan, PROMOTER, fixed("100", null));
+        assertThat(profitAndLoss.execute(EVENT, PROMOTER).netProfit()).isEqualTo("0.00");
+        when(expenses.findAccounts(EVENT, PROMOTER)).thenReturn(Optional.of(new ProductionAccounts(List.of(
+                new ProductionCost(CostSubcategory.PRODUCTION, new BigDecimal("50"), false, true),
+                new ProductionCost(CostSubcategory.OTHER, new BigDecimal("700"), false, false)), null)));
+        assertThat(profitAndLoss.execute(EVENT, PROMOTER).netProfit()).isEqualTo("-50.00");
     }
 
     private static CostLineCommand fixed(String amount, String currency) {
@@ -159,9 +209,13 @@ class BudgetServicesTest {
     }
 
     private static RegisterSupplierInvoiceCommand invoice(UUID costLine, String amount, String currency) {
+        return invoice(costLine, amount, currency, null, false);
+    }
+
+    private static RegisterSupplierInvoiceCommand invoice(UUID costLine, String amount, String currency, String number, boolean confirmed) {
         BigDecimal base = new BigDecimal(amount);
-        return new RegisterSupplierInvoiceCommand(PROMOTER, EVENT, costLine, new InvoiceParty("Sonido SL", null, null, null, null), "A-1", base,
-                base.multiply(new BigDecimal("0.21")), currency, null, null);
+        return new RegisterSupplierInvoiceCommand(PROMOTER, EVENT, costLine, new InvoiceParty("Sonido SL", null, null, null, null), number, base,
+                base.multiply(new BigDecimal("0.21")), currency, null, null, confirmed);
     }
 
     private static Money euros(String amount) {

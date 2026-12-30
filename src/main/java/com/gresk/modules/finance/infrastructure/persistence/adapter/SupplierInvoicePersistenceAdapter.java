@@ -47,6 +47,11 @@ public class SupplierInvoicePersistenceAdapter implements SupplierInvoiceReposit
     }
 
     @Override
+    public boolean existsByNumber(PromoterId promoterId, String supplierName, String invoiceNumber) {
+        return jpa.existsByNumber(promoterId.value(), supplierName, invoiceNumber);
+    }
+
+    @Override
     public PageResult<SupplierInvoice> findByEvent(EventId eventId, PromoterId promoterId, PageQuery page) {
         Sort newestFirst = Sort.by(Sort.Order.desc("issueDate"), Sort.Order.asc("id"));
         return Pages.toResult(jpa.findByEventIdAndPromoterId(eventId.value(), promoterId.value(), Pages.toPageable(page, newestFirst)), page, mapper::toDomain);

@@ -146,7 +146,7 @@ class QuotationServicesTest {
     }
 
     private static EventView event(List<UUID> artists) {
-        return new EventView(EVENT, PROMOTER, "Bolo", null, EventView.Status.PUBLISHED, null, Set.of(), BigDecimal.TEN, "EUR", 100, 0, null, null, artists, null);
+        return new EventView(EVENT, PROMOTER, "Bolo", null, EventView.Status.PUBLISHED, null, Set.of(), BigDecimal.TEN, "EUR", new BigDecimal("10.00"), 100, 0, null, null, artists, null);
     }
 
     private static Money euros(String amount) {

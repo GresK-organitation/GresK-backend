@@ -27,6 +27,9 @@ public interface PaymentInstallmentRepository {
     /** Los que creó esa liquidación. */
     List<PaymentInstallment> findBySettlement(SettlementId settlementId);
 
+    /** Los que canceló esa liquidación al aprobarse. */
+    List<PaymentInstallment> findReplacedBy(SettlementId settlementId);
+
     /** Los de esos contratos que sean de la promotora, por fecha de vencimiento. */
     List<PaymentInstallment> findByContracts(Collection<ContractId> contractIds, PromoterId promoterId);
 }

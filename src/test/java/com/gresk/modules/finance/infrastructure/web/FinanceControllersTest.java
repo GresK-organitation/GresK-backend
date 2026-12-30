@@ -7,6 +7,7 @@ import com.gresk.modules.finance.application.port.in.ApproveSettlementUseCase;
 import com.gresk.modules.finance.application.port.in.CalculateSettlementUseCase;
 import com.gresk.modules.finance.application.port.in.CalculateWithholdingUseCase;
 import com.gresk.modules.finance.application.port.in.CancelInstallmentUseCase;
+import com.gresk.modules.finance.application.port.in.CorrectSettlementUseCase;
 import com.gresk.modules.finance.application.port.in.CreateEventFinancialPlanUseCase;
 import com.gresk.modules.finance.application.port.in.CreateSettlementAgreementUseCase;
 import com.gresk.modules.finance.application.port.in.DisputeSupplierInvoiceUseCase;
@@ -106,6 +107,7 @@ class FinanceControllersTest {
     @MockitoBean private CalculateSettlementUseCase calculateSettlement;
     @MockitoBean private ApproveSettlementUseCase approveSettlement;
     @MockitoBean private VoidSettlementUseCase voidSettlement;
+    @MockitoBean private CorrectSettlementUseCase correctSettlement;
     @MockitoBean private GetSettlementUseCase getSettlement;
     @MockitoBean private ListSettlementsUseCase listSettlements;
     @MockitoBean private RegisterSupplierInvoiceUseCase registerSupplierInvoice;
@@ -128,6 +130,8 @@ class FinanceControllersTest {
             POST | /installments/{id}/pay           | {"paidDate":"2026-01-01","paymentMethod":"T","withholdingRatePercentage":101}
             POST | /installments/withholding/calculate | {"taxBaseAmount":100}
             POST | /settlements/agreements          | {"linkedContractId":"{id}"}
+            POST | /settlements/agreements/{id}/calculate | {"ticketingCommission":-1}
+            POST | /settlements/{id}/correct        | {"artistPercentage":70}
             POST | /supplier-invoices               | {"linkedEventId":"{id}","linkedCostLineId":"{id}","supplierName":"S","amount":1}
             POST | /supplier-invoices               | {"linkedEventId":"no","linkedCostLineId":"{id}","supplierName":"S","amount":1,"taxAmount":0}
             """)
@@ -135,7 +139,7 @@ class FinanceControllersTest {
         mvc.perform(json(request(HttpMethod.valueOf(method), BASE + path.replace("{id}", ID.toString())), body.replace("{id}", ID.toString())))
                 .andExpect(status().isBadRequest());
         verifyNoInteractions(createPlan, addCostLine, updateCostLine, issueInvoice, rectifyInvoice, scheduleDeposit, payInstallment, calculateWithholding,
-                createAgreement, registerSupplierInvoice);
+                createAgreement, calculateSettlement, correctSettlement, registerSupplierInvoice);
     }
 
     @Test

@@ -23,6 +23,12 @@ public interface ExpenseJpaRepository extends JpaRepository<ExpenseEntity, UUID>
     @Query("SELECT e FROM ExpenseEntity e WHERE e.promoterId = :promoterId AND e.contractId IS NULL ORDER BY e.createdAt, e.beneficiary, e.id")
     List<ExpenseEntity> findByPromoter(@Param("promoterId") UUID promoterId);
 
+    @Query("""
+            SELECT COUNT(e) > 0 FROM ExpenseEntity e WHERE e.promoterId = :promoterId AND e.id <> :id AND e.contractId IS NULL
+            AND LOWER(TRIM(e.beneficiary)) = LOWER(TRIM(:beneficiary)) AND LOWER(TRIM(e.invoiceNumber)) = LOWER(TRIM(:invoiceNumber))""")
+    boolean existsOtherWithInvoice(@Param("id") UUID id, @Param("promoterId") UUID promoterId, @Param("beneficiary") String beneficiary,
+                                   @Param("invoiceNumber") String invoiceNumber);
+
     List<ExpenseEntity> findByPromoterIdAndContractIdIsNotNull(UUID promoterId);
 
     /** El último que se tocó, primero. */

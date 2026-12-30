@@ -82,7 +82,7 @@ class GetArtistTourHistoryServiceTest {
 
     private static EventView event(UUID promoterId, String currency) {
         return new EventView(UUID.randomUUID(), promoterId, "Bolo", null, EventView.Status.FINISHED, Instant.parse("2026-05-10T23:30:00Z"), Set.of(),
-                new BigDecimal("20"), currency, 300, 33, null, null, List.of(ARTIST), null);
+                new BigDecimal("20"), currency, new BigDecimal("10.00"), 300, 33, null, null, List.of(ARTIST), null);
     }
 
     private static EventContractView contract(String currency) {

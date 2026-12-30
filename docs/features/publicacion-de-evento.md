@@ -44,6 +44,7 @@ Todos cuelgan de `/api/v1`.
 | `POST /shows/{showId}/open-sales` | Promotora | Abrir la venta |
 | `POST /events` | Promotora | Crear un evento |
 | `PUT /events/{id}` | Promotora | Editar mi evento |
+| `PUT /events/{id}/ticket-vat` | Promotora | Cambiar el IVA de la entrada |
 | `PUT /events/{id}/publish` | Promotora | Abrir la venta de mi evento |
 | `GET /events` | Cualquiera | Buscar eventos publicados |
 | `GET /events/{id}` | Cualquiera | Ficha de un evento |
@@ -61,12 +62,14 @@ Todos cuelgan de `/api/v1`.
 - **La rebaja** (`FlashDeal`) es por precio o por porcentaje, en el acto o a unas horas del concierto. La activa y la termina un job cada minuto.
 - **Última hora** son los conciertos de las próximas 48 horas con plazas.
 - **Terminar:** un job lo pasa a `FINISHED` a las 8 horas de empezar.
+- **IVA de la entrada:** va dentro del precio, 10 % de serie. Cambiarlo no cambia lo que paga el fan.
 - **Cancelar:** se hace desde su producción. También se puede si ya se dio por terminado sin haberse hecho.
 
 ## Casos de error
 
 | Código | Estado | Cuándo |
 |---|---|---|
+| `INVALID_TICKET_VAT_RATE` | 400 | El IVA de la entrada no es válido |
 | `INCOMPLETE_EVENT` | 422 | Falta un dato obligatorio para publicar |
 | `INVALID_EVENT_TRANSITION` | 422 | El estado no permite la operación |
 | `CAPACITY_BELOW_SOLD` | 422 | El aforo nuevo es menor que lo vendido |

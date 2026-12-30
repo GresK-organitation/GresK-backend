@@ -4,6 +4,7 @@ import com.gresk.modules.finance.api.CostSubcategory;
 import com.gresk.modules.finance.domain.exception.CostLineNotFoundException;
 import com.gresk.modules.finance.domain.exception.InvalidCostLineException;
 import com.gresk.modules.finance.domain.exception.InvalidFinancialPlanException;
+import com.gresk.modules.finance.domain.model.valueobject.BoxOffice;
 import com.gresk.modules.finance.domain.model.valueobject.BudgetDeviation;
 import com.gresk.modules.finance.domain.model.valueobject.CostLine;
 import com.gresk.modules.finance.domain.model.valueobject.CostLineId;
@@ -50,9 +51,12 @@ class EventFinancialPlanTest {
     @Test
     void losCostesVariables_dependenDeLaTaquilla() {
         plan.addCostLine(new CostLine(CostLineId.generate(), CostType.VARIABLE, CostSubcategory.SGAE_ROYALTIES, null, null, new BigDecimal("8.5")));
+        plan.addCostLine(new CostLine(CostLineId.generate(), CostType.VARIABLE, CostSubcategory.TICKETING_COMMISSION, null, null, BigDecimal.TEN));
         plan.addCostLine(new CostLine(CostLineId.generate(), CostType.VARIABLE, CostSubcategory.OTHER, null, euros("30"), null));
         plan.addCostLine(fixed("Sala", "100"));
-        assertThat(plan.costs(euros("123.45"))).containsExactly(new EventCost(CostSubcategory.SGAE_ROYALTIES, euros("10.49"), true),
+        // 135,80 € con IVA son 123,45 € sin él. La comisión de venta va sobre lo que paga el público.
+        assertThat(plan.costs(new BoxOffice(euros("135.80"), BigDecimal.TEN, 5))).containsExactly(new EventCost(CostSubcategory.SGAE_ROYALTIES, euros("10.49"), true),
+                new EventCost(CostSubcategory.TICKETING_COMMISSION, euros("13.58"), true),
                 new EventCost(CostSubcategory.OTHER, euros("30"), true), new EventCost(CostSubcategory.VENUE_RENTAL, euros("100"), false));
     }
 

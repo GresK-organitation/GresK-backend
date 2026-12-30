@@ -1,5 +1,6 @@
 package com.gresk.modules.finance.infrastructure.persistence.adapter;
 
+import com.gresk.modules.finance.api.InvoicedIncome;
 import com.gresk.modules.finance.domain.exception.InvoiceAlreadyRectifiedException;
 import com.gresk.modules.finance.domain.model.Invoice;
 import com.gresk.modules.finance.domain.model.InvoiceId;
@@ -18,6 +19,8 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 
 @Repository
@@ -47,6 +50,11 @@ public class InvoicePersistenceAdapter implements InvoiceRepository {
     @Override
     public boolean isRectified(InvoiceId id) {
         return jpa.existsByRectifiedInvoiceId(id.value());
+    }
+
+    @Override
+    public List<InvoicedIncome> sumByEvents(Collection<EventId> eventIds, PromoterId promoterId) {
+        return jpa.sumByEvents(eventIds.stream().map(EventId::value).toList(), promoterId.value());
     }
 
     @Override

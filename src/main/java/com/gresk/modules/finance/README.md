@@ -10,7 +10,7 @@ Para la promotora:
 - Hacer el presupuesto de un concierto, con costes fijos y porcentajes de la taquilla, y ver su resultado (P&L).
 - Emitir facturas de venta numeradas, descargarlas en PDF, marcarlas como cobradas y anularlas con una factura rectificativa.
 - Registrar las facturas de sus proveedores, con aviso si se pasan de lo presupuestado.
-- Liquidar con el artista según lo pactado: caché fijo, *versus*, reparto de taquilla o mínimo garantizado más porcentaje.
+- Liquidar con el artista según lo pactado: caché fijo, *versus*, reparto de taquilla o mínimo garantizado más porcentaje, y corregirla si estaba mal.
 - Llevar el calendario de pagos de un contrato, con sus anticipos, su saldo y la retención de cada pago.
 
 ## Modelo de dominio
@@ -27,6 +27,7 @@ Para la promotora:
 
 ### Reglas del dinero
 
+- **`BoxOffice`** separa la taquilla con IVA y sin él. Para el resultado solo cuenta sin él.
 - Los importes son `BigDecimal` con dos decimales y su moneda. Se redondea con `HALF_EVEN`, y se suman importes ya redondeados.
 - El IVA se redondea en cada línea. El total de una factura es la suma de sus líneas, y también la de sus bases y cuotas por tipo.
 - La retención se redondea una vez, y lo que cobra el artista es la base menos lo retenido: siempre suman la base.
@@ -58,6 +59,7 @@ rectificativas (art. 6) y que la rectificativa identifique a la que corrige (art
 | `ValidateSupplierInvoiceUseCase`, `DisputeSupplierInvoiceUseCase`, `MarkSupplierInvoicePaidUseCase` | Promotora | Darlas por buenas, discutirlas y pagarlas | — |
 | `CreateSettlementAgreementUseCase`, `VoidSettlementAgreementUseCase` | Promotora | Lo pactado con el artista | — |
 | `CalculateSettlementUseCase`, `ApproveSettlementUseCase`, `VoidSettlementUseCase` | Promotora | Calcular, aprobar y anular la liquidación | — |
+| `CorrectSettlementUseCase` | Promotora | Sustituir una liquidación sin pagar por otra | — |
 | `GetSettlementUseCase`, `ListSettlementsUseCase` | Promotora | Ver las liquidaciones | — |
 | `ScheduleDepositUseCase`, `PayInstallmentUseCase`, `CancelInstallmentUseCase`, `ListContractInstallmentsUseCase` | Promotora | Calendario de pagos | — |
 | `CalculateWithholdingUseCase` | Promotora | Calcular una retención sin guardar nada | — |
@@ -85,6 +87,7 @@ Todo es para el rol `PROMOTER` y cuelga de `/api/v1/finance`. Lo de otra promoto
 | POST | `/settlements/agreements/{agreementId}/calculate` | `PROMOTER` | Calcular su liquidación |
 | GET | `/settlements`, `/settlements/{settlementId}` | `PROMOTER` | Ver las liquidaciones |
 | POST | `/settlements/{settlementId}/approve`, `/void` | `PROMOTER` | Aprobarla o anularla |
+| POST | `/settlements/{settlementId}/correct` | `PROMOTER` | Sustituirla por otra con los datos buenos |
 | POST | `/installments/deposits` | `PROMOTER` | Programar un anticipo |
 | GET | `/installments/contracts/{contractId}` | `PROMOTER` | Los plazos de un contrato |
 | POST | `/installments/{installmentId}/pay`, `/cancel` | `PROMOTER` | Pagarlo o cancelarlo |
@@ -96,13 +99,14 @@ Todo es para el rol `PROMOTER` y cuelga de `/api/v1/finance`. Lo de otra promoto
 - **Ofrece** `ArtistPaymentApi`, con la que `expense` paga al artista, y los tipos `CostSubcategory` y `WithholdingKind`.
 - **Ofrece** `InstallmentApi`: los plazos de unos contratos (`overview`).
 - **Ofrece** `ContractPaymentsApi`: lo liquidado y lo pagado de unos contratos (`expense`).
-- **Necesita** `ProductionCostProvider`, los gastos reales. Lo declara aquí y lo implementa `expense`, que ya usa este módulo.
+- **Ofrece** `InvoicedIncomeApi`: lo facturado aparte de las entradas (`expense`).
+- **Necesita** `ProductionCostProvider`, los gastos reales y las cifras del cierre. Lo declara aquí y lo implementa `expense`, que ya usa este módulo.
 - No publica ni escucha eventos.
 
 ## Persistencia
 
 `event_financial_plans`, `cost_lines`, `settlement_agreements`, `settlements`, `payment_installments`, `invoices`, `supplier_invoices`
-e `invoice_counters` (V10). Un disparador impide cambiar o borrar una factura emitida.
+e `invoice_counters` (V10), con el IVA y la base del porcentaje (V18) y qué liquidación canceló cada plazo (V19). Un disparador impide cambiar o borrar una factura emitida.
 
 ## Adaptadores externos
 

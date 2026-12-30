@@ -15,6 +15,9 @@ Las decisiones de producto que quedaban abiertas. Todas, con su estado, en el [p
 - **Proveedores sugeridos** para una cotización (`GET /events/{eventId}/quote/suggestions`).
 - **Las necesidades de los viajeros** se borran 30 días después de la gira.
 - **Un concierto pasa a terminado** 8 horas después de empezar.
+- **El IVA de la entrada** (`PUT /events/{id}/ticket-vat`), 10 % mientras no se cambie.
+- **Corregir una liquidación** sin pagar (`POST /finance/settlements/{settlementId}/correct`).
+- **Saldo a favor** cuando los anticipos superan lo que le toca al artista.
 
 ### Cambiado
 
@@ -26,11 +29,17 @@ Las decisiones de producto que quedaban abiertas. Todas, con su estado, en el [p
 - **El ADN musical de una cuenta privada** responde 404 a quien no la sigue.
 - **Lo que publicó un creador retirado** deja de verse.
 - **Las líneas de una cotización** nacen sin proveedor y cuentan cero hasta que se elige.
+- **El resultado y las liquidaciones se calculan sin el IVA de la entrada.** Los beneficios bajan respecto a lo que se veía. Las liquidaciones ya hechas no cambian.
+- **El resultado de un concierto** suma las facturas emitidas y, con la producción cerrada, usa las cifras del cierre.
+- **Una liquidación se aprueba desde que empieza el concierto** (422 `SETTLEMENT_BEFORE_EVENT`) y con la taquilla al día (409 `SETTLEMENT_OUTDATED`).
+- **La comisión de venta no se da por cero:** si falta, 422 `TICKETING_COMMISSION_MISSING`.
+- **Una factura de gasto o de proveedor repetida** responde 409 hasta que se confirma.
 - **Dos promotoras pueden vincular el mismo perfil de Spotify.**
 
 ### Corregido
 
 - **PDF del libro de gira:** los viajes llevan su hora y ya no salen códigos en inglés.
+- **Anular una liquidación** devuelve los plazos que canceló al aprobarse.
 
 ## [0.1.0-mvp] - 2026-12-25
 

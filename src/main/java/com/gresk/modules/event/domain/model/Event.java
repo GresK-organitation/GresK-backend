@@ -13,6 +13,7 @@ import com.gresk.shared.domain.id.PromoterId;
 import com.gresk.shared.domain.valueobject.AssetId;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
@@ -24,6 +25,8 @@ public final class Event {
 
     /** Cuánto antes del concierto se empiezan a validar entradas en la puerta. */
     public static final Duration DOORS_OPEN_BEFORE = Duration.ofHours(6);
+    /** El IVA de la entrada de un concierto, en %. */
+    public static final BigDecimal DEFAULT_TICKET_VAT_RATE = new BigDecimal("10.00");
     /** Pasado este tiempo desde que empieza, el concierto se da por terminado. */
     public static final Duration MAX_LENGTH = Duration.ofHours(8);
 
@@ -36,6 +39,7 @@ public final class Event {
     private EventStatus      status;
     private Set<MusicGenre>  genres;
     private Price            price;
+    private BigDecimal       ticketVatRate;     // en %; el precio ya lo lleva dentro
     private Price            discountedPrice;   // null si ahora mismo se vende al precio original
     private FlashDeal        flashDeal;         // null si no hay rebaja, ni activa ni preparada
     private Capacity         capacity;
@@ -47,8 +51,8 @@ public final class Event {
     private EventRatingStats ratingStats;
 
     private Event(EventId id, PromoterId promoterId, Instant createdAt, String title, String description, EventStatus status,
-                  Set<MusicGenre> genres, Price price, Price discountedPrice, FlashDeal flashDeal, Capacity capacity,
-                  Instant eventDate, VenueSnapshot venue, Instant revealAt, AssetId coverImage, List<UUID> artistIds,
+                  Set<MusicGenre> genres, Price price, BigDecimal ticketVatRate, Price discountedPrice, FlashDeal flashDeal,
+                  Capacity capacity, Instant eventDate, VenueSnapshot venue, Instant revealAt, AssetId coverImage, List<UUID> artistIds,
                   EventRatingStats ratingStats) {
         this.id              = id;
         this.promoterId      = promoterId;
@@ -58,6 +62,7 @@ public final class Event {
         this.status          = status;
         this.genres          = Set.copyOf(genres);
         this.price           = price;
+        this.ticketVatRate   = ticketVatRate;
         this.discountedPrice = discountedPrice;
         this.flashDeal       = flashDeal;
         this.capacity        = capacity;
@@ -72,16 +77,16 @@ public final class Event {
     /** Un borrador con solo el título; el resto de la ficha se va rellenando. */
     public static Event create(String title, PromoterId promoterId) {
         return new Event(EventId.generate(), promoterId, Instant.now(), requireTitle(title), null, EventStatus.DRAFT, Set.of(),
-                null, null, null, null, null, null, null, null, List.of(), EventRatingStats.empty());
+                null, DEFAULT_TICKET_VAT_RATE, null, null, null, null, null, null, null, List.of(), EventRatingStats.empty());
     }
 
     /** Un evento ya guardado. */
     public static Event reconstitute(EventId id, PromoterId promoterId, Instant createdAt, String title, String description,
-                                     EventStatus status, Set<MusicGenre> genres, Price price, Price discountedPrice,
-                                     FlashDeal flashDeal, Capacity capacity, Instant eventDate, VenueSnapshot venue,
+                                     EventStatus status, Set<MusicGenre> genres, Price price, BigDecimal ticketVatRate,
+                                     Price discountedPrice, FlashDeal flashDeal, Capacity capacity, Instant eventDate, VenueSnapshot venue,
                                      Instant revealAt, AssetId coverImage, List<UUID> artistIds, EventRatingStats ratingStats) {
-        return new Event(id, promoterId, createdAt, title, description, status, genres, price, discountedPrice, flashDeal,
-                capacity, eventDate, venue, revealAt, coverImage, artistIds, ratingStats);
+        return new Event(id, promoterId, createdAt, title, description, status, genres, price, ticketVatRate, discountedPrice,
+                flashDeal, capacity, eventDate, venue, revealAt, coverImage, artistIds, ratingStats);
     }
 
     // ── Estados ──────────────────────────────────────────────────────────────
@@ -261,6 +266,19 @@ public final class Event {
         if (flashDeal.applied()) discountedPrice = flashDeal.priceOff(price);
     }
 
+    /**
+     * Cambia el IVA que lleva dentro el precio de la entrada. También con el concierto terminado: solo afecta a las cuentas de la
+     * promotora, nunca a lo que se cobra.
+     *
+     * @param rate de 0 a 100, con dos decimales como mucho
+     */
+    public void changeTicketVatRate(BigDecimal rate) {
+        if (rate == null || rate.signum() < 0 || rate.compareTo(BigDecimal.valueOf(100)) > 0 || rate.stripTrailingZeros().scale() > 2) {
+            throw new ValidationException("INVALID_TICKET_VAT_RATE", "El IVA de la entrada tiene que estar entre 0 y 100.");
+        }
+        ticketVatRate = rate.setScale(2, RoundingMode.UNNECESSARY);
+    }
+
     public void reschedule(Instant eventDate) {
         this.eventDate = eventDate;
     }
@@ -308,6 +326,7 @@ public final class Event {
     public EventStatus      getStatus()          { return status; }
     public Set<MusicGenre>  getGenres()          { return genres; }
     public Price            getPrice()           { return price; }
+    public BigDecimal       getTicketVatRate()   { return ticketVatRate; }
     public Price            getDiscountedPrice() { return discountedPrice; }
     public FlashDeal        getFlashDeal()       { return flashDeal; }
     public Capacity         getCapacity()        { return capacity; }

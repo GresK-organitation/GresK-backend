@@ -1,12 +1,13 @@
 package com.gresk.modules.expense.domain.service;
 
-import com.gresk.modules.expense.domain.model.valueobject.ArtistFeeExtras;
 import com.gresk.modules.expense.domain.model.Expense;
 import com.gresk.modules.expense.domain.model.ExpenseStatus;
 import com.gresk.modules.expense.domain.model.valueobject.ArtistFee;
+import com.gresk.modules.expense.domain.model.valueobject.ArtistFeeExtras;
 import com.gresk.modules.expense.domain.model.valueobject.ExpenseDetails;
 import com.gresk.modules.expense.domain.model.valueobject.ExpenseLine;
 import com.gresk.modules.expense.domain.model.valueobject.ExpenseLine.NextPayment;
+import com.gresk.modules.expense.domain.model.valueobject.Production;
 import com.gresk.modules.finance.api.CostSubcategory;
 
 import java.math.BigDecimal;
@@ -23,10 +24,10 @@ public final class ExpenseCalculator {
     private ExpenseCalculator() {}
 
     /** @param rememberedIban el último que se usó con ese proveedor, por si el gasto no tiene; {@code null} si no hay */
-    public static ExpenseLine line(Expense expense, BigDecimal grossBoxOffice, String rememberedIban, LocalDate today) {
+    public static ExpenseLine line(Expense expense, Production production, String rememberedIban, LocalDate today) {
         ExpenseDetails details = expense.getDetails();
         BigDecimal budget = details.budgetAmount();
-        if (budget == null && details.budgetPercentage() != null) budget = percent(grossBoxOffice, details.budgetPercentage());
+        if (budget == null && details.budgetPercentage() != null) budget = percent(production.boxOfficeFor(details.category()), details.budgetPercentage());
 
         BigDecimal actual = details.actualAmount();
         BigDecimal vat = percent(actual, details.vatRate());

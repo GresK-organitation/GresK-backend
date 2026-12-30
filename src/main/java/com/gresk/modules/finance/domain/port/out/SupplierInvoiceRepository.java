@@ -18,6 +18,9 @@ public interface SupplierInvoiceRepository {
 
     boolean existsByCostLine(CostLineId costLineId);
 
+    /** Si la promotora ya tiene esa factura de ese proveedor en algún concierto, sin mirar mayúsculas. */
+    boolean existsByNumber(PromoterId promoterId, String supplierName, String invoiceNumber);
+
     /** De la más reciente a la más antigua. */
     PageResult<SupplierInvoice> findByEvent(EventId eventId, PromoterId promoterId, PageQuery page);
 }

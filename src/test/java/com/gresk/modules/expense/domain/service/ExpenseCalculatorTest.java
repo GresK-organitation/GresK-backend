@@ -31,6 +31,7 @@ class ExpenseCalculatorTest {
     private static final UUID SHOW = UUID.randomUUID();
     private static final PromoterId PROMOTER = PromoterId.of(UUID.randomUUID());
     private static final LocalDate TODAY = LocalDate.of(2026, 6, 1);
+    /** Sin IVA. */
     private static final BigDecimal BOX_OFFICE = new BigDecimal("2000");
 
     @Test
@@ -53,6 +54,13 @@ class ExpenseCalculatorTest {
         assertThat(line.variable()).isTrue();
         assertThat(line.nextPayment()).isNull();
         assertThat(line.overdue()).isFalse();
+    }
+
+    @Test
+    void laComisionDeVenta_vaSobreLoQuePagaElPublico() {
+        ExpenseLine line = line(ExpenseDetails.of(CostSubcategory.TICKETING_COMMISSION, "Ticketera", null, null, BigDecimal.TEN, null, null, null, null, null,
+                null, null));
+        assertThat(line.budget()).isEqualByComparingTo("220");
     }
 
     @Test
@@ -150,7 +158,7 @@ class ExpenseCalculatorTest {
     }
 
     private static ExpenseLine line(ExpenseDetails details) {
-        return ExpenseCalculator.line(Expense.create(PROMOTER, SHOW, details, Instant.EPOCH), BOX_OFFICE, "RECORDADO", TODAY);
+        return ExpenseCalculator.line(Expense.create(PROMOTER, SHOW, details, Instant.EPOCH), production("EN_VENTA", null), "RECORDADO", TODAY);
     }
 
     private static ExpenseDetails details(String budget, String percentage, String actual, LocalDate due) {
@@ -176,7 +184,7 @@ class ExpenseCalculatorTest {
     }
 
     private static Production production(String status, Production.Closing closing) {
-        return new Production(SHOW, "Bolo", status, null, null, 0, 0, BOX_OFFICE, "EUR", closing);
+        return new Production(SHOW, "Bolo", status, null, null, 0, 0, BOX_OFFICE.multiply(new BigDecimal("1.1")), BigDecimal.TEN, BigDecimal.ZERO, "EUR", closing);
     }
 
     private static BigDecimal number(String value) {

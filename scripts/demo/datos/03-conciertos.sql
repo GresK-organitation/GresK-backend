@@ -163,7 +163,7 @@ SELECT pg_temp.id(23, n), pg_temp.id(1, 9000 + promotora), titulo, cuando, estad
        cierre.asistentes, cierre.ingresos, cierre.costes, cierre.ingresos - cierre.costes, CASE estado_show WHEN 'LIQUIDADO' THEN cuando + INTERVAL '9 days' END,
        CASE WHEN estado_event IS NOT NULL THEN pg_temp.id(20, n) END, LEAST(cuando - INTERVAL '100 days', pg_temp.dia(-15))
   FROM cartel LEFT JOIN LATERAL (
-        SELECT count(*) FILTER (WHERE k.usada) AS asistentes, vendidas * precio AS ingresos,
+        SELECT count(*) FILTER (WHERE k.usada) AS asistentes, round(vendidas * precio::numeric / 1.1, 2) + CASE n WHEN 1 THEN 2680 WHEN 2 THEN 940 ELSE 0 END AS ingresos, -- sin IVA, con lo facturado aparte
                -- El primero cuadra con sus facturas (05-produccion.sql)
-               CASE n WHEN 1 THEN 14474.71 ELSE round(vendidas * precio * (0.72 + 0.16 * pg_temp.azar('coste' || n))::numeric, 2) END AS costes
+               CASE n WHEN 1 THEN 13806.91 ELSE round(vendidas * precio / 1.1 * (0.72 + 0.16 * pg_temp.azar('coste' || n))::numeric, 2) END AS costes
           FROM compras k WHERE k.concierto = cartel.n) cierre ON estado_show = 'LIQUIDADO';

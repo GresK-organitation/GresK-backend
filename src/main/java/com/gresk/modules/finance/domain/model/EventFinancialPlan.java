@@ -2,13 +2,13 @@ package com.gresk.modules.finance.domain.model;
 
 import com.gresk.modules.finance.domain.exception.CostLineNotFoundException;
 import com.gresk.modules.finance.domain.exception.InvalidFinancialPlanException;
+import com.gresk.modules.finance.domain.model.valueobject.BoxOffice;
 import com.gresk.modules.finance.domain.model.valueobject.CostLine;
 import com.gresk.modules.finance.domain.model.valueobject.CostLineId;
 import com.gresk.modules.finance.domain.model.valueobject.EventCost;
 import com.gresk.modules.finance.domain.model.valueobject.Percentages;
 import com.gresk.shared.domain.id.EventId;
 import com.gresk.shared.domain.id.PromoterId;
-import com.gresk.shared.domain.valueobject.Money;
 import lombok.Getter;
 
 import java.math.BigDecimal;
@@ -77,8 +77,8 @@ public final class EventFinancialPlan {
     }
 
     /** Lo que cuesta el concierto con esa taquilla. */
-    public List<EventCost> costs(Money grossBoxOffice) {
-        return costLines.stream().map(line -> line.resolve(grossBoxOffice)).toList();
+    public List<EventCost> costs(BoxOffice boxOffice) {
+        return costLines.stream().map(line -> line.resolve(boxOffice)).toList();
     }
 
     private void change(List<CostLine> changed) {

@@ -17,6 +17,7 @@ public record EventResponse(
         @Schema(description = "Precio original") BigDecimal amount,
         @Schema(description = "Precio al que se vende ahora, si hay una rebaja activa") BigDecimal discountedAmount,
         String currency,
+        @Schema(description = "El IVA que lleva dentro el precio, en %", example = "10.00") BigDecimal ticketVatRate,
         Integer totalCapacity,
         Integer availableCapacity,
         Instant eventDate,

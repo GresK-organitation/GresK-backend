@@ -40,7 +40,7 @@ class GetEventAccessStatsServiceTest {
 
     private void eventOwnedBy(UUID promoterId) {
         EventView event = new EventView(UUID.randomUUID(), promoterId, "Bolo", null, EventView.Status.PUBLISHED, null,
-                Set.of(), new BigDecimal("20"), "EUR", 100, 0, null, null, List.of(), new EventView.Ratings(0, 0, 0, 0, 0, 0, 0));
+                Set.of(), new BigDecimal("20"), "EUR", new BigDecimal("10.00"), 100, 0, null, null, List.of(), new EventView.Ratings(0, 0, 0, 0, 0, 0, 0));
         when(events.getOwned(any(), eq(promoterId))).thenReturn(event);
     }
 

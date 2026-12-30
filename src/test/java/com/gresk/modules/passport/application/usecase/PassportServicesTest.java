@@ -23,6 +23,7 @@ import com.gresk.modules.passport.domain.model.StampArtwork;
 import com.gresk.modules.passport.domain.port.out.EarlyDiscoveryPort;
 import org.junit.jupiter.api.Test;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -181,7 +182,7 @@ class PassportServicesTest {
 
     private UUID concert(String city, Integer capacity, Instant date) {
         UUID id = UUID.randomUUID();
-        EventView event = new EventView(id, PROMOTER, "Bolo", null, EventView.Status.PUBLISHED, date, Set.of(), null, null, capacity, 0,
+        EventView event = new EventView(id, PROMOTER, "Bolo", null, EventView.Status.PUBLISHED, date, Set.of(), null, null, new BigDecimal("10.00"), capacity, 0,
                 new EventView.Venue(null, "Sala", city), "cartel", List.of(), null);
         when(events.get(id)).thenReturn(event);
         return id;

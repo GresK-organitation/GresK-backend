@@ -39,6 +39,12 @@ public record ExpenseDetails(CostSubcategory category, String beneficiary, Strin
         return of(category, beneficiary, null, budget, null, null, null, null, null, null, null, null);
     }
 
+    /** El mismo número de factura del mismo beneficiario. */
+    public boolean sameNumber(ExpenseDetails other) {
+        return beneficiary.equalsIgnoreCase(other.beneficiary)
+                && (invoiceNumber == null ? other.invoiceNumber == null : invoiceNumber.equalsIgnoreCase(other.invoiceNumber));
+    }
+
     /** Lo que hay que volver a revisar si cambia. */
     public boolean sameInvoice(ExpenseDetails other) {
         return ExpenseFields.same(actualAmount, other.actualAmount) && ExpenseFields.same(vatRate, other.vatRate)

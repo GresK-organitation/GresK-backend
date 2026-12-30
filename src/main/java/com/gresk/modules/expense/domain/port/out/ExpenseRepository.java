@@ -1,8 +1,8 @@
 package com.gresk.modules.expense.domain.port.out;
 
-import com.gresk.modules.expense.domain.model.valueobject.ArtistFeeExtras;
 import com.gresk.modules.expense.domain.model.Expense;
 import com.gresk.modules.expense.domain.model.ExpenseId;
+import com.gresk.modules.expense.domain.model.valueobject.ArtistFeeExtras;
 import com.gresk.shared.domain.id.PromoterId;
 
 import java.util.List;
@@ -22,6 +22,9 @@ public interface ExpenseRepository {
 
     /** Los de todas sus producciones, el que se apuntó antes primero. */
     List<Expense> findByPromoter(PromoterId promoterId);
+
+    /** Si otro gasto, de cualquier producción, tiene ese número de factura y ese beneficiario, sin mirar mayúsculas. */
+    boolean existsOtherWithInvoice(ExpenseId id, PromoterId promoterId, String beneficiary, String invoiceNumber);
 
     void delete(Expense expense);
 

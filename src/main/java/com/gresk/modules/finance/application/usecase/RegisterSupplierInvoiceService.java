@@ -4,6 +4,7 @@ import com.gresk.modules.event.api.EventApi;
 import com.gresk.modules.finance.application.command.Currencies;
 import com.gresk.modules.finance.application.command.RegisterSupplierInvoiceCommand;
 import com.gresk.modules.finance.application.port.in.RegisterSupplierInvoiceUseCase;
+import com.gresk.modules.finance.domain.exception.DuplicateSupplierInvoiceException;
 import com.gresk.modules.finance.domain.exception.EventFinancialPlanNotFoundException;
 import com.gresk.modules.finance.domain.model.EventFinancialPlan;
 import com.gresk.modules.finance.domain.model.SupplierInvoice;
@@ -30,9 +31,19 @@ public class RegisterSupplierInvoiceService implements RegisterSupplierInvoiceUs
     public SupplierInvoice execute(RegisterSupplierInvoiceCommand command) {
         EventFinancialPlan plan = plans.findByEvent(new EventId(command.eventId()), PromoterId.of(command.promoterId()))
                 .orElseThrow(() -> new EventFinancialPlanNotFoundException(command.eventId()));
+        if (!command.confirmDuplicate()) requireNew(command);
         String currency = Currencies.resolve(command.currency(), events.get(command.eventId()).currency());
         return supplierInvoices.save(SupplierInvoice.register(plan, new CostLineId(command.costLineId()), command.supplier(),
                 command.supplierInvoiceNumber(), Money.of(command.amount(), currency), Money.of(command.taxAmount(), currency),
                 command.issueDate(), command.dueDate()));
+    }
+
+    private void requireNew(RegisterSupplierInvoiceCommand command) {
+        String number = command.supplierInvoiceNumber();
+        String supplier = command.supplier().name();
+        if (number == null || number.isBlank() || supplier == null) return;
+        if (supplierInvoices.existsByNumber(PromoterId.of(command.promoterId()), supplier, number)) {
+            throw new DuplicateSupplierInvoiceException(number.strip(), supplier.strip());
+        }
     }
 }

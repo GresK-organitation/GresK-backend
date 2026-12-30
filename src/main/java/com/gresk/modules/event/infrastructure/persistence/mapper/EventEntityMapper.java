@@ -24,7 +24,7 @@ public class EventEntityMapper {
     public Event toDomain(EventEntity e) {
         return Event.reconstitute(new EventId(e.getId()), PromoterId.of(e.getPromoterId()), e.getCreatedAt(), e.getTitle(),
                 e.getDescription(), e.getStatus(), e.getGenres(), price(e.getAmount(), e.getCurrency()),
-                price(e.getDiscountedAmount(), e.getCurrency()), flashDeal(e),
+                e.getTicketVatRate(), price(e.getDiscountedAmount(), e.getCurrency()), flashDeal(e),
                 e.getTotalCapacity() != null ? new Capacity(e.getTotalCapacity(), e.getAvailableCapacity()) : null,
                 e.getEventDate(), venue(e), e.getRevealAt(), cover(e.getCoverImageAssetId()), e.getArtistIds(), ratings(e));
     }
@@ -39,6 +39,7 @@ public class EventEntityMapper {
                 .description(event.getDescription())
                 .status(event.getStatus())
                 .genres(new HashSet<>(event.getGenres()))
+                .ticketVatRate(event.getTicketVatRate())
                 .eventDate(event.getEventDate())
                 .revealAt(event.getRevealAt())
                 .coverImageAssetId(event.getCoverImage() != null ? event.getCoverImage().value() : null)

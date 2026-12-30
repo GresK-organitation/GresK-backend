@@ -4,6 +4,7 @@ import com.gresk.modules.artist.api.ArtistView;
 import com.gresk.modules.event.application.command.CreateEventCommand;
 import com.gresk.modules.event.application.command.SetDiscountCommand;
 import com.gresk.modules.event.application.dto.EventDetails;
+import com.gresk.modules.event.application.port.in.ChangeTicketVatRateUseCase;
 import com.gresk.modules.event.application.port.in.CreateEventUseCase;
 import com.gresk.modules.event.application.port.in.GetCalendarEventsUseCase;
 import com.gresk.modules.event.application.port.in.GetEventUseCase;
@@ -81,6 +82,7 @@ class EventControllerTest {
     @MockitoBean private GetLastMinuteEventsUseCase getLastMinuteEvents;
     @MockitoBean private SetDiscountUseCase setDiscount;
     @MockitoBean private RemoveDiscountUseCase removeDiscount;
+    @MockitoBean private ChangeTicketVatRateUseCase changeTicketVatRate;
     @MockitoBean private GetCalendarEventsUseCase getCalendarEvents;
     @MockitoBean private GetHeatmapUseCase getHeatmap;
     @MockitoBean private ImageUrlResolverPort images;
@@ -122,6 +124,18 @@ class EventControllerTest {
                 .content("{\"price\": 12.5, \"durationHours\": 24}").with(promoter(PROMOTER))).andExpect(status().isOk());
         mvc.perform(delete(EVENTS + "/" + ID + "/discount").with(promoter(PROMOTER))).andExpect(status().isOk());
         mvc.perform(put(EVENTS + "/" + ID + "/publish").with(fan(PROMOTER))).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void ivaDeLaEntrada_entre0Y100() throws Exception {
+        when(changeTicketVatRate.execute(EVENT.getId().value(), PROMOTER, new BigDecimal("21"))).thenReturn(DETAILS);
+
+        mvc.perform(put(EVENTS + "/" + ID + "/ticket-vat").contentType(MediaType.APPLICATION_JSON).content("{\"rate\": 21}")
+                .with(promoter(PROMOTER))).andExpect(status().isOk()).andExpect(jsonPath("$.ticketVatRate").value(10));
+        mvc.perform(put(EVENTS + "/" + ID + "/ticket-vat").contentType(MediaType.APPLICATION_JSON).content("{\"rate\": 101}")
+                .with(promoter(PROMOTER))).andExpect(status().isBadRequest());
+        mvc.perform(put(EVENTS + "/" + ID + "/ticket-vat").contentType(MediaType.APPLICATION_JSON).content("{\"rate\": 21}")
+                .with(fan(PROMOTER))).andExpect(status().isForbidden());
     }
 
     @Test

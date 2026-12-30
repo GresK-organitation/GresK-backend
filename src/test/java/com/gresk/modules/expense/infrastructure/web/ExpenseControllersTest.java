@@ -91,7 +91,7 @@ class ExpenseControllersTest {
                 BigDecimal.TEN);
         ArtistFee fee = new ArtistFee(ID, SHOW, "C-1", "SIGNED", true, "Banda", BigDecimal.TEN, null, null, true, settlement,
                 List.of(new ArtistFee.Installment(UUID.randomUUID(), "BALANCE", null, BigDecimal.TEN, LocalDate.EPOCH, "PENDING", null, null)));
-        Production production = new Production(SHOW, "Bolo", "LIQUIDADO", Instant.EPOCH, null, 3, 2, BigDecimal.TEN, "EUR",
+        Production production = new Production(SHOW, "Bolo", "LIQUIDADO", Instant.EPOCH, null, 3, 2, BigDecimal.TEN, BigDecimal.TEN, BigDecimal.ZERO, "EUR",
                 new Production.Closing(2, BigDecimal.TEN, BigDecimal.ONE, BigDecimal.TWO, Instant.EPOCH));
         ExpenseRegister register = ExpenseRegister.of(production, List.of(ExpenseCalculator.line(fee, null, null, LocalDate.EPOCH)));
         when(getExpenseRegister.execute(SHOW, PROMOTER)).thenReturn(register);
@@ -119,7 +119,7 @@ class ExpenseControllersTest {
         mvc.perform(json(post(BASE + "/expenses"), EXPENSE)).andExpect(status().isCreated()).andExpect(header().string("Location", BASE + "/expenses"))
                 .andExpect(jsonPath("$.id").value(ID.toString())).andExpect(jsonPath("$.register.production.name").value("Bolo"));
         verify(createExpense).execute(SHOW, PROMOTER, new ExpenseCommand(CostSubcategory.OTHER, "Sala", null, null, null, BigDecimal.TEN, null, null, null,
-                null, null, null, null));
+                null, null, null, null, false));
     }
 
     @Test

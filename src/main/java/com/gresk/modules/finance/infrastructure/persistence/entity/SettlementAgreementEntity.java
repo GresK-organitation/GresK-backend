@@ -1,6 +1,7 @@
 package com.gresk.modules.finance.infrastructure.persistence.entity;
 
 import com.gresk.modules.finance.domain.model.SettlementAgreementStatus;
+import com.gresk.modules.finance.domain.model.valueobject.PercentageBase;
 import com.gresk.modules.finance.domain.model.valueobject.SettlementDealType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -43,6 +44,9 @@ public class SettlementAgreementEntity {
     @Column(name = "guaranteed_amount", updatable = false, precision = 12, scale = 2) private BigDecimal guaranteedAmount;
     @Column(name = "artist_percentage", updatable = false, precision = 5, scale = 2) private BigDecimal artistPercentage;
     @Column(name = "revenue_threshold", updatable = false, precision = 12, scale = 2) private BigDecimal revenueThreshold;
+    @Enumerated(EnumType.STRING)
+    @Column(name = "percentage_base", nullable = false, updatable = false, length = 30)
+    private PercentageBase percentageBase;
     @Column(nullable = false, updatable = false, length = 3) private String currency;
     @Column(name = "contract_fee_snapshot", updatable = false, precision = 12, scale = 2) private BigDecimal contractFee;
     @Column(name = "artist_name_snapshot", updatable = false) private String artistName;

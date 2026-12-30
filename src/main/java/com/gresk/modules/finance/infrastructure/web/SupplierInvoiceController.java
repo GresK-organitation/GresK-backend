@@ -51,6 +51,7 @@ public class SupplierInvoiceController {
     @ApiResponse(responseCode = "201", description = "La factura, con la dirección de las de su concierto en `Location`")
     @ApiResponse(responseCode = "400", description = "Datos no válidos")
     @ApiResponse(responseCode = "404", description = "El concierto no tiene presupuesto, el coste no es suyo o es de otra promotora")
+    @ApiResponse(responseCode = "409", description = "Ya hay otra factura con ese número del mismo proveedor")
     @ApiResponse(responseCode = "422", description = "Moneda distinta de la del concierto")
     public ResponseEntity<SupplierInvoiceResponse> register(@Valid @RequestBody RegisterSupplierInvoiceRequest request) {
         SupplierInvoiceResponse invoice = mapper.toResponse(registerInvoice.execute(request.toCommand(security.currentUserId())));

@@ -2,11 +2,14 @@ package com.gresk.modules.finance.infrastructure.web;
 
 import com.gresk.modules.finance.application.port.in.ApproveSettlementUseCase;
 import com.gresk.modules.finance.application.port.in.CalculateSettlementUseCase;
+import com.gresk.modules.finance.application.port.in.CorrectSettlementUseCase;
 import com.gresk.modules.finance.application.port.in.CreateSettlementAgreementUseCase;
 import com.gresk.modules.finance.application.port.in.GetSettlementUseCase;
 import com.gresk.modules.finance.application.port.in.ListSettlementsUseCase;
 import com.gresk.modules.finance.application.port.in.VoidSettlementAgreementUseCase;
 import com.gresk.modules.finance.application.port.in.VoidSettlementUseCase;
+import com.gresk.modules.finance.infrastructure.web.dto.CalculateSettlementRequest;
+import com.gresk.modules.finance.infrastructure.web.dto.CorrectSettlementRequest;
 import com.gresk.modules.finance.infrastructure.web.dto.CreateSettlementAgreementRequest;
 import com.gresk.modules.finance.infrastructure.web.dto.SettlementAgreementResponse;
 import com.gresk.modules.finance.infrastructure.web.dto.SettlementResponse;
@@ -48,6 +51,7 @@ public class SettlementController {
     private final CalculateSettlementUseCase calculateSettlement;
     private final ApproveSettlementUseCase approveSettlement;
     private final VoidSettlementUseCase voidSettlement;
+    private final CorrectSettlementUseCase correctSettlement;
     private final GetSettlementUseCase getSettlement;
     private final ListSettlementsUseCase listSettlements;
     private final ArtistPaymentWebMapper mapper;
@@ -76,32 +80,49 @@ public class SettlementController {
     }
 
     @PostMapping("/agreements/{agreementId}/calculate")
-    @Operation(summary = "Calcular la liquidación", description = "Con la taquilla de ahora mismo. Si ya había un borrador, lo recalcula.")
+    @Operation(summary = "Calcular la liquidación", description = "Con la taquilla de ahora mismo. Si ya había un borrador, lo recalcula. "
+            + "La comisión de venta sale de los gastos; si no está apuntada, hay que indicarla.")
     @ApiResponse(responseCode = "200", description = "La liquidación, en borrador")
     @ApiResponse(responseCode = "404", description = "El acuerdo no existe o es de otra promotora")
-    @ApiResponse(responseCode = "422", description = "El acuerdo está anulado, o la liquidación ya está aprobada o pagada")
-    public SettlementResponse calculate(@PathVariable UUID agreementId) {
-        return mapper.toResponse(calculateSettlement.execute(agreementId, security.currentUserId()));
+    @ApiResponse(responseCode = "400", description = "Comisión no válida")
+    @ApiResponse(responseCode = "422", description = "El acuerdo está anulado, la liquidación ya está aprobada o pagada, o falta la comisión de venta")
+    public SettlementResponse calculate(@PathVariable UUID agreementId, @Valid @RequestBody(required = false) CalculateSettlementRequest request) {
+        return mapper.toResponse(calculateSettlement.execute(agreementId, security.currentUserId(), request == null ? null : request.ticketingCommission()));
     }
 
     @PostMapping("/{settlementId}/approve")
     @Operation(summary = "Aprobar una liquidación",
-            description = "Sustituye los plazos pendientes del contrato por uno solo: lo que le toca al artista menos lo ya pagado.")
+            description = "Desde que empieza el concierto. Sustituye los plazos pendientes del contrato por uno solo: lo que le toca al artista "
+                    + "menos lo ya pagado.")
     @ApiResponse(responseCode = "200", description = "La liquidación aprobada, o ya pagada si los anticipos la cubren")
     @ApiResponse(responseCode = "404", description = "No existe o es de otra promotora")
-    @ApiResponse(responseCode = "422", description = "No es un borrador")
+    @ApiResponse(responseCode = "409", description = "La taquilla ha cambiado desde que se calculó")
+    @ApiResponse(responseCode = "422", description = "No es un borrador, o todavía se venden entradas")
     public SettlementResponse approve(@PathVariable UUID settlementId) {
         return mapper.toResponse(approveSettlement.execute(settlementId, security.currentUserId()));
     }
 
     @PostMapping("/{settlementId}/void")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    @Operation(summary = "Anular una liquidación", description = "Cancela también su saldo pendiente. Después se puede calcular otra.")
+    @Operation(summary = "Anular una liquidación", description = "Cancela su saldo y recupera los plazos que había antes de aprobarla. "
+            + "Después se puede calcular otra.")
     @ApiResponse(responseCode = "204", description = "Anulada")
     @ApiResponse(responseCode = "404", description = "No existe o es de otra promotora")
     @ApiResponse(responseCode = "422", description = "Ya está pagada o anulada")
     public void voidSettlement(@PathVariable UUID settlementId) {
         voidSettlement.execute(settlementId, security.currentUserId());
+    }
+
+    @PostMapping("/{settlementId}/correct")
+    @Operation(summary = "Corregir una liquidación",
+            description = "Anula la que está mal, si no lo estaba ya, y calcula otra con los datos nuevos. Si algo falla, no cambia nada.")
+    @ApiResponse(responseCode = "201", description = "La nueva, en borrador; `Location` apunta a ella")
+    @ApiResponse(responseCode = "400", description = "Datos no válidos, o que no son los de ese tipo de acuerdo")
+    @ApiResponse(responseCode = "404", description = "No existe o es de otra promotora")
+    @ApiResponse(responseCode = "422", description = "Ya está pagada, ya se corrigió con otra o falta la comisión de venta")
+    public ResponseEntity<SettlementResponse> correct(@PathVariable UUID settlementId, @Valid @RequestBody CorrectSettlementRequest request) {
+        SettlementResponse corrected = mapper.toResponse(correctSettlement.execute(request.toCommand(settlementId, security.currentUserId())));
+        return ResponseEntity.created(URI.create("/api/v1/finance/settlements/" + corrected.id())).body(corrected);
     }
 
     @GetMapping("/{settlementId}")

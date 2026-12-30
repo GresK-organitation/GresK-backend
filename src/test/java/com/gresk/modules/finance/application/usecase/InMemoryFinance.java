@@ -1,5 +1,6 @@
 package com.gresk.modules.finance.application.usecase;
 
+import com.gresk.modules.finance.api.InvoicedIncome;
 import com.gresk.modules.finance.domain.model.EventFinancialPlan;
 import com.gresk.modules.finance.domain.model.EventFinancialPlanId;
 import com.gresk.modules.finance.domain.model.Invoice;
@@ -85,6 +86,11 @@ class InMemoryFinance {
         }
 
         @Override
+        public List<InvoicedIncome> sumByEvents(Collection<EventId> eventIds, PromoterId promoterId) {
+            return List.of();
+        }
+
+        @Override
         public PageResult<Invoice> findByEvent(EventId eventId, PromoterId promoterId, PageQuery page) {
             return page(invoiceRows.values().stream().filter(invoice -> invoice.getEventId().equals(eventId) && invoice.getPromoterId().equals(promoterId)).toList(), page);
         }
@@ -135,6 +141,11 @@ class InMemoryFinance {
         @Override
         public List<PaymentInstallment> findBySettlement(SettlementId settlementId) {
             return installmentRows.values().stream().filter(installment -> settlementId.equals(installment.getSettlementId())).toList();
+        }
+
+        @Override
+        public List<PaymentInstallment> findReplacedBy(SettlementId settlementId) {
+            return installmentRows.values().stream().filter(installment -> settlementId.equals(installment.getReplacedBy())).toList();
         }
     };
 
@@ -214,6 +225,13 @@ class InMemoryFinance {
         @Override
         public boolean existsByCostLine(CostLineId costLineId) {
             return supplierInvoiceRows.values().stream().anyMatch(invoice -> invoice.getCostLineId().equals(costLineId));
+        }
+
+        @Override
+        public boolean existsByNumber(PromoterId promoterId, String supplierName, String invoiceNumber) {
+            return supplierInvoiceRows.values().stream().anyMatch(invoice -> invoice.getPromoterId().equals(promoterId)
+                    && supplierName.strip().equalsIgnoreCase(invoice.getSupplier().name())
+                    && invoiceNumber.strip().equalsIgnoreCase(invoice.getSupplierInvoiceNumber()));
         }
 
         @Override

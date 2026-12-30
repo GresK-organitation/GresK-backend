@@ -38,8 +38,21 @@ class EventTest {
 
     private static Event in(EventStatus status, int available) {
         return Event.reconstitute(EventId.generate(), PromoterId.of(UUID.randomUUID()), Instant.EPOCH, "Concierto", null, status,
-                Set.of(MusicGenre.INDIE), new Price(BigDecimal.valueOf(18), "EUR"), null, null, new Capacity(10, available), DATE,
+                Set.of(MusicGenre.INDIE), new Price(BigDecimal.valueOf(18), "EUR"), BigDecimal.TEN, null, null, new Capacity(10, available), DATE,
                 null, null, null, List.of(), EventRatingStats.empty());
+    }
+
+    @Test
+    @DisplayName("El IVA de la entrada es el 10 % y se corrige aunque el concierto haya terminado")
+    void changeTicketVatRate() {
+        Event event = in(EventStatus.FINISHED, 0);
+        assertThat(Event.create("Concierto", PromoterId.of(UUID.randomUUID())).getTicketVatRate()).isEqualByComparingTo("10");
+        event.changeTicketVatRate(new BigDecimal("21"));
+        assertThat(event.getTicketVatRate()).isEqualTo(new BigDecimal("21.00"));
+        for (String invalid : List.of("-1", "100.01", "10.123")) {
+            assertThatThrownBy(() -> event.changeTicketVatRate(new BigDecimal(invalid))).isInstanceOf(ValidationException.class);
+        }
+        assertThatThrownBy(() -> event.changeTicketVatRate(null)).isInstanceOf(ValidationException.class);
     }
 
     @Test

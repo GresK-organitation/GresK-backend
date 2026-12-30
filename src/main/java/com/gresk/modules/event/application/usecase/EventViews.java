@@ -20,7 +20,7 @@ final class EventViews {
         EventRatingStats ratings = event.getRatingStats();
         return new EventView(event.getId().value(), event.getPromoterId().value(), event.getTitle(), event.getDescription(),
                 EventView.Status.valueOf(event.getStatus().name()), event.getEventDate(), event.getGenres(),
-                price != null ? price.amount() : null, price != null ? price.currency() : null,
+                price != null ? price.amount() : null, price != null ? price.currency() : null, event.getTicketVatRate(),
                 capacity != null ? capacity.total() : null, capacity != null ? capacity.soldPercentage() : 0,
                 venue != null ? new EventView.Venue(venue.venueId() != null ? venue.venueId().value() : null, venue.venueName(), venue.city()) : null,
                 coverOf(event), event.getArtistIds(),

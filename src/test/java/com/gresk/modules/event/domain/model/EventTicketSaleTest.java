@@ -27,7 +27,7 @@ class EventTicketSaleTest {
 
     private static Event event(EventStatus status, int available, Instant date) {
         return Event.reconstitute(EventId.generate(), PromoterId.of(UUID.randomUUID()), BEFORE, "Concierto", null, status,
-                Set.of(MusicGenre.INDIE), new Price(BigDecimal.valueOf(18), "EUR"), null, null, new Capacity(10, available), date,
+                Set.of(MusicGenre.INDIE), new Price(BigDecimal.valueOf(18), "EUR"), BigDecimal.TEN, null, null, new Capacity(10, available), date,
                 null, null, null, List.of(), EventRatingStats.empty());
     }
 

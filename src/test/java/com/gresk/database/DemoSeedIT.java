@@ -131,6 +131,9 @@ class DemoSeedIT {
         double costs = jdbc.queryForObject("SELECT settlement_actual_costs FROM shows WHERE id = ?", Double.class, id(23, 1));
         mvc.perform(get("/api/v1/shows/" + id(23, 1) + "/expenses").with(Callers.promoter(PROMOTER)))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.totals.actual").value(costs));
+        mvc.perform(get("/api/v1/finance/events/" + id(20, 1) + "/pnl").with(Callers.promoter(PROMOTER))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.netRevenue").value(14840.0)).andExpect(jsonPath("$.invoicedIncome").value(2680.0))
+                .andExpect(jsonPath("$.totalIncome").value(17520.0)).andExpect(jsonPath("$.closed").value(true));
     }
 
     @ParameterizedTest

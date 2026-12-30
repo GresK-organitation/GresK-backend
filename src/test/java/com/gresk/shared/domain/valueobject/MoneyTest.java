@@ -40,6 +40,13 @@ class MoneyTest {
     }
 
     @Test
+    void sinIva_quitaElQueYaLlevaDentro() {
+        assertThat(euros("16324").withoutVat(BigDecimal.TEN)).isEqualTo(euros("14840"));
+        assertThat(euros("20").withoutVat(new BigDecimal("21.00"))).isEqualTo(euros("16.53"));
+        assertThat(euros("20").withoutVat(BigDecimal.ZERO)).isEqualTo(euros("20"));
+    }
+
+    @Test
     void monedasDistintas_noSeMezclan() {
         Money dollars = Money.of(BigDecimal.ONE, "USD");
         assertThatThrownBy(() -> euros("1").add(dollars)).isInstanceOf(InvalidMoneyException.class);

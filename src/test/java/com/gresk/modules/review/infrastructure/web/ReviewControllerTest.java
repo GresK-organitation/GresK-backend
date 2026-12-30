@@ -36,6 +36,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -65,7 +66,7 @@ class ReviewControllerTest {
     private static final ReviewDetails DETAILS = new ReviewDetails(REVIEW, 3, true, "Ana");
     private static final UUID ID = REVIEW.getId().value();
     private static final EventView EVENT = new EventView(REVIEW.getEventId().value(), UUID.randomUUID(), "Bolo", null,
-            EventView.Status.PUBLISHED, Instant.parse("2026-04-05T21:00:00Z"), Set.of(), null, null, null, 0,
+            EventView.Status.PUBLISHED, Instant.parse("2026-04-05T21:00:00Z"), Set.of(), null, null, new BigDecimal("10.00"), null, 0,
             new EventView.Venue(UUID.randomUUID(), "Apolo", "Barcelona"), "portada", List.of(), new EventView.Ratings(2, 4.5, 5, 4, 4, 4, 4));
     private static final String SCORES =
             "\"artistRating\": 5, \"soundRating\": 4, \"ambienceRating\": 4, \"venueRating\": 5, \"setlistRating\": 4";
