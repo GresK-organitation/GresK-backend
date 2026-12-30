@@ -36,8 +36,9 @@ public class BudgetWebMapper {
     public ProfitAndLossResponse toResponse(ProfitAndLoss result) {
         Map<CostSubcategory, BigDecimal> costs = new EnumMap<>(CostSubcategory.class);
         result.costs().forEach((subcategory, amount) -> costs.put(subcategory, amount.amount()));
-        return new ProfitAndLossResponse(result.grossRevenue().amount(), result.fixedCosts().amount(), result.variableCosts().amount(), result.netProfit(),
-                result.grossRevenue().currency(), costs, result.ticketsSold());
+        return new ProfitAndLossResponse(result.boxOffice().gross().amount(), result.boxOffice().vatRate(), result.netRevenue().amount(),
+                result.fixedCosts().amount(), result.variableCosts().amount(), result.netProfit(),
+                result.netRevenue().currency(), costs, result.boxOffice().ticketsSold());
     }
 
     public SupplierInvoiceResponse toResponse(SupplierInvoice invoice) {

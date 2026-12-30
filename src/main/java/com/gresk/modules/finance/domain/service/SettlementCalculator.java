@@ -1,20 +1,26 @@
 package com.gresk.modules.finance.domain.service;
 
 import com.gresk.modules.finance.domain.exception.FinanceCurrencyMismatchException;
+import com.gresk.modules.finance.domain.model.valueobject.BoxOffice;
 import com.gresk.modules.finance.domain.model.valueobject.DealTerms;
+import com.gresk.modules.finance.domain.model.valueobject.PercentageBase;
 import com.gresk.modules.finance.domain.model.valueobject.SettlementBreakdown;
 import com.gresk.shared.domain.valueobject.Money;
 
-/** Reparte la taquilla según lo pactado. El porcentaje del artista va siempre sobre la taquilla neta: la bruta menos la comisión de venta. */
+/** Reparte la taquilla según lo pactado. El porcentaje del artista va sobre la taquilla que diga su acuerdo. */
 public final class SettlementCalculator {
 
     private SettlementCalculator() {}
 
     /** @throws FinanceCurrencyMismatchException si el acuerdo y la taquilla están en monedas distintas */
-    public static SettlementBreakdown calculate(DealTerms terms, Money grossBoxOffice, Money ticketingCommission) {
-        requireSameCurrency(terms, grossBoxOffice.currency());
-        Money commission = ticketingCommission.isGreaterThan(grossBoxOffice) ? grossBoxOffice : ticketingCommission;
-        Money net = grossBoxOffice.subtract(commission);
+    public static SettlementBreakdown calculate(DealTerms terms, BoxOffice boxOffice, Money ticketingCommission) {
+        Money gross = boxOffice.gross();
+        requireSameCurrency(terms, gross.currency());
+        PercentageBase base = terms.percentageBase();
+        Money vat = base.deductsVat() ? boxOffice.vat() : Money.zero(gross.currency());
+        Money withoutVat = gross.subtract(vat);
+        Money commission = base.deductsCommission() ? Money.min(ticketingCommission, withoutVat) : Money.zero(gross.currency());
+        Money net = withoutVat.subtract(commission);
         Money guaranteed = terms.guaranteedAmount();
         Money percentage = switch (terms.type()) {
             case FLAT_FEE -> null;
@@ -27,7 +33,7 @@ public final class SettlementCalculator {
             case DOOR_SPLIT -> percentage;
             case GUARANTEED_MIN_PLUS_PERCENTAGE -> guaranteed.add(percentage);
         };
-        return new SettlementBreakdown(terms.type(), grossBoxOffice, net, commission, guaranteed, percentage, payable);
+        return new SettlementBreakdown(terms.type(), gross, boxOffice.vatRate(), vat, commission, net, guaranteed, percentage, payable);
     }
 
     private static Money excess(Money net, Money threshold) {

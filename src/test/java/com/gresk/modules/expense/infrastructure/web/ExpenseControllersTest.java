@@ -91,7 +91,7 @@ class ExpenseControllersTest {
                 BigDecimal.TEN);
         ArtistFee fee = new ArtistFee(ID, SHOW, "C-1", "SIGNED", true, "Banda", BigDecimal.TEN, null, null, true, settlement,
                 List.of(new ArtistFee.Installment(UUID.randomUUID(), "BALANCE", null, BigDecimal.TEN, LocalDate.EPOCH, "PENDING", null, null)));
-        Production production = new Production(SHOW, "Bolo", "LIQUIDADO", Instant.EPOCH, null, 3, 2, BigDecimal.TEN, "EUR",
+        Production production = new Production(SHOW, "Bolo", "LIQUIDADO", Instant.EPOCH, null, 3, 2, BigDecimal.TEN, BigDecimal.TEN, "EUR",
                 new Production.Closing(2, BigDecimal.TEN, BigDecimal.ONE, BigDecimal.TWO, Instant.EPOCH));
         ExpenseRegister register = ExpenseRegister.of(production, List.of(ExpenseCalculator.line(fee, null, null, LocalDate.EPOCH)));
         when(getExpenseRegister.execute(SHOW, PROMOTER)).thenReturn(register);

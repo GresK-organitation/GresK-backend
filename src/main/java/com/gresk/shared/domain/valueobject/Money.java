@@ -86,6 +86,10 @@ public record Money(BigDecimal amount, String currency) {
         return a.isGreaterThan(b) ? a : b;
     }
 
+    public static Money min(Money a, Money b) {
+        return a.isGreaterThan(b) ? b : a;
+    }
+
     private void requireSameCurrency(Money other) {
         if (!currency.equals(other.currency)) {
             throw new InvalidMoneyException("No se pueden mezclar importes en " + currency + " y en " + other.currency + ".");

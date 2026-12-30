@@ -2,9 +2,9 @@ package com.gresk.modules.finance.application.usecase;
 
 import com.gresk.modules.event.api.EventApi;
 import com.gresk.modules.event.api.EventView;
-import com.gresk.modules.finance.api.ProductionCostProvider;
-import com.gresk.modules.finance.api.ProductionCost;
 import com.gresk.modules.finance.api.CostSubcategory;
+import com.gresk.modules.finance.api.ProductionCost;
+import com.gresk.modules.finance.api.ProductionCostProvider;
 import com.gresk.modules.finance.application.command.CostLineCommand;
 import com.gresk.modules.finance.application.command.RegisterSupplierInvoiceCommand;
 import com.gresk.modules.finance.domain.exception.CostLineInUseException;
@@ -138,8 +138,8 @@ class BudgetServicesTest {
         UUID plan = create.execute(EVENT, PROMOTER, null).getId().value();
         add.execute(plan, PROMOTER, fixed("100", null));
         add.execute(plan, PROMOTER, new CostLineCommand(CostType.VARIABLE, CostSubcategory.SGAE_ROYALTIES, null, null, new BigDecimal("8.5"), null));
-        // 210 € cobrados y dos entradas importadas a 20 €: 250 € de taquilla.
-        assertThat(profitAndLoss.execute(EVENT, PROMOTER).netProfit()).isEqualTo("128.75");
+        // 210 € cobrados y dos entradas importadas a 20 €: 250 € de taquilla, 227,27 € sin IVA.
+        assertThat(profitAndLoss.execute(EVENT, PROMOTER).netProfit()).isEqualTo("107.95");
     }
 
     @Test
@@ -150,7 +150,7 @@ class BudgetServicesTest {
         ProfitAndLoss result = profitAndLoss.execute(EVENT, PROMOTER);
         assertThat(result.fixedCosts()).isEqualTo(euros("50"));
         assertThat(result.variableCosts()).isEqualTo(euros("10"));
-        assertThat(result.netProfit()).isEqualTo("190.00");
+        assertThat(result.netProfit()).isEqualTo("167.27");
         assertThatThrownBy(() -> profitAndLoss.execute(EVENT, STRANGER)).isInstanceOf(NotFoundException.class);
     }
 

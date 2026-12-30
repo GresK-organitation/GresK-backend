@@ -128,6 +128,7 @@ class FinanceControllersTest {
             POST | /installments/{id}/pay           | {"paidDate":"2026-01-01","paymentMethod":"T","withholdingRatePercentage":101}
             POST | /installments/withholding/calculate | {"taxBaseAmount":100}
             POST | /settlements/agreements          | {"linkedContractId":"{id}"}
+            POST | /settlements/agreements/{id}/calculate | {"ticketingCommission":-1}
             POST | /supplier-invoices               | {"linkedEventId":"{id}","linkedCostLineId":"{id}","supplierName":"S","amount":1}
             POST | /supplier-invoices               | {"linkedEventId":"no","linkedCostLineId":"{id}","supplierName":"S","amount":1,"taxAmount":0}
             """)
@@ -135,7 +136,7 @@ class FinanceControllersTest {
         mvc.perform(json(request(HttpMethod.valueOf(method), BASE + path.replace("{id}", ID.toString())), body.replace("{id}", ID.toString())))
                 .andExpect(status().isBadRequest());
         verifyNoInteractions(createPlan, addCostLine, updateCostLine, issueInvoice, rectifyInvoice, scheduleDeposit, payInstallment, calculateWithholding,
-                createAgreement, registerSupplierInvoice);
+                createAgreement, calculateSettlement, registerSupplierInvoice);
     }
 
     @Test

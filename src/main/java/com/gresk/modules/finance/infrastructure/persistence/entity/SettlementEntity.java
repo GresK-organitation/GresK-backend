@@ -41,6 +41,8 @@ public class SettlementEntity {
 
     @Column(nullable = false, length = 3) private String currency;
     @Column(name = "gross_box_office", nullable = false, precision = 12, scale = 2) private BigDecimal grossBoxOffice;
+    @Column(name = "ticket_vat_rate", nullable = false, precision = 5, scale = 2) private BigDecimal ticketVatRate;
+    @Column(name = "vat_deducted", nullable = false, precision = 12, scale = 2) private BigDecimal vatDeducted;
     @Column(name = "net_box_office", nullable = false, precision = 12, scale = 2) private BigDecimal netBoxOffice;
     @Column(name = "ticketing_commission_deducted", nullable = false, precision = 12, scale = 2) private BigDecimal ticketingCommissionDeducted;
     @Column(name = "guaranteed_component", precision = 12, scale = 2) private BigDecimal guaranteedComponent;
@@ -60,6 +62,8 @@ public class SettlementEntity {
     public void update(SettlementEntity changed) {
         currency = changed.currency;
         grossBoxOffice = changed.grossBoxOffice;
+        ticketVatRate = changed.ticketVatRate;
+        vatDeducted = changed.vatDeducted;
         netBoxOffice = changed.netBoxOffice;
         ticketingCommissionDeducted = changed.ticketingCommissionDeducted;
         guaranteedComponent = changed.guaranteedComponent;

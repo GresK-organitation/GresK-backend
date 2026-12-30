@@ -3,8 +3,8 @@ package com.gresk.modules.finance.application.usecase;
 import com.gresk.modules.event.api.EventView;
 import com.gresk.modules.finance.api.ProductionCostProvider;
 import com.gresk.modules.finance.application.command.Currencies;
+import com.gresk.modules.finance.domain.model.valueobject.BoxOffice;
 import com.gresk.modules.finance.domain.model.valueobject.EventCost;
-import com.gresk.modules.finance.domain.model.valueobject.EventRevenue;
 import com.gresk.modules.finance.domain.port.out.EventFinancialPlanRepository;
 import com.gresk.modules.ticket.api.TicketApi;
 import com.gresk.modules.ticket.api.TicketSalesView;
@@ -26,16 +26,16 @@ class EventEconomics {
     private final ProductionCostProvider expenses;
     private final EventFinancialPlanRepository plans;
 
-    EventRevenue revenue(EventView event) {
+    BoxOffice boxOffice(EventView event) {
         TicketSalesView sales = tickets.getSales(List.of(event.id())).getOrDefault(event.id(), TicketSalesView.NONE);
-        return new EventRevenue(Money.of(sales.gross(event.price()), Currencies.orDefault(event.currency())), sales.sold());
+        return new BoxOffice(Money.of(sales.gross(event.price()), Currencies.orDefault(event.currency())), event.ticketVatRate(), sales.sold());
     }
 
     /** Los gastos apuntados en su producción o, si no hay ninguno, los de su presupuesto. Vacío si tampoco tiene presupuesto. */
-    Optional<List<EventCost>> costs(EventView event, EventRevenue revenue) {
-        Money gross = revenue.grossBoxOffice();
+    Optional<List<EventCost>> costs(EventView event, BoxOffice boxOffice) {
+        String currency = boxOffice.gross().currency();
         return expenses.findCosts(event.id(), event.promoterId())
-                .map(costs -> costs.stream().map(cost -> new EventCost(cost.subcategory(), Money.of(cost.amount(), gross.currency()), cost.variable())).toList())
-                .or(() -> plans.findByEvent(new EventId(event.id()), PromoterId.of(event.promoterId())).map(plan -> plan.costs(gross)));
+                .map(costs -> costs.stream().map(cost -> new EventCost(cost.subcategory(), Money.of(cost.amount(), currency), cost.variable())).toList())
+                .or(() -> plans.findByEvent(new EventId(event.id()), PromoterId.of(event.promoterId())).map(plan -> plan.costs(boxOffice)));
     }
 }

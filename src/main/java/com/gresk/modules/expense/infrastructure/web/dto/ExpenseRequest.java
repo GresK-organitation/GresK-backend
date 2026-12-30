@@ -14,7 +14,7 @@ public record ExpenseRequest(
         @Schema(description = "A quién hay que pagar. Hasta 255 caracteres", example = "Sala Uno") String beneficiary,
         @Schema(description = "Hasta 500 caracteres") String concept,
         @Schema(description = "Lo previsto, sin IVA", example = "1000") BigDecimal budgetAmount,
-        @Schema(description = "Lo previsto como % de la taquilla. No cuenta si hay `budgetAmount`", example = "10") BigDecimal budgetPercentage,
+        @Schema(description = "Lo previsto como % de la taquilla sin IVA (la comisión de venta, con IVA). No cuenta si hay `budgetAmount`", example = "10") BigDecimal budgetPercentage,
         @Schema(description = "El importe de la factura, sin IVA. Sin indicar, aún no ha llegado", example = "1200") BigDecimal actualAmount,
         @Schema(description = "En %", example = "21") BigDecimal vatRate,
         @Schema(description = "En %", example = "19") BigDecimal withholdingRate,

@@ -7,7 +7,7 @@ import com.gresk.shared.domain.valueobject.Money;
 import java.math.BigDecimal;
 
 /**
- * Un coste previsto. El fijo es un importe cerrado; el variable, un porcentaje de la taquilla bruta o, si no lleva, un importe
+ * Un coste previsto. El fijo es un importe cerrado; el variable, un porcentaje de la taquilla o, si no lleva, un importe
  * estimado.
  *
  * @param budgetedAmount     sin IVA
@@ -30,8 +30,9 @@ public record CostLine(CostLineId id, CostType category, CostSubcategory subcate
     }
 
     /** Lo que cuesta con esa taquilla. */
-    public EventCost resolve(Money grossBoxOffice) {
-        Money amount = variablePercentage == null ? budgetedAmount : grossBoxOffice.percentage(variablePercentage);
+    public EventCost resolve(BoxOffice boxOffice) {
+        Money base = subcategory.isChargedOnTicketPrice() ? boxOffice.gross() : boxOffice.net();
+        Money amount = variablePercentage == null ? budgetedAmount : base.percentage(variablePercentage);
         return new EventCost(subcategory, amount, category == CostType.VARIABLE);
     }
 }

@@ -3,14 +3,15 @@ package com.gresk.modules.finance.application.usecase;
 import com.gresk.modules.contract.api.ContractApi;
 import com.gresk.modules.contract.api.ContractView;
 import com.gresk.modules.event.api.EventApi;
-import com.gresk.modules.finance.api.ProductionCostProvider;
-import com.gresk.modules.finance.api.ProductionCost;
 import com.gresk.modules.finance.api.ArtistPayment;
 import com.gresk.modules.finance.api.CostSubcategory;
+import com.gresk.modules.finance.api.ProductionCost;
+import com.gresk.modules.finance.api.ProductionCostProvider;
 import com.gresk.modules.finance.api.WithholdingKind;
 import com.gresk.modules.finance.application.command.CreateSettlementAgreementCommand;
 import com.gresk.modules.finance.application.command.PayInstallmentCommand;
 import com.gresk.modules.finance.application.command.ScheduleDepositCommand;
+import com.gresk.modules.finance.application.dto.SettlementDetails;
 import com.gresk.modules.finance.application.query.CalculateWithholdingQuery;
 import com.gresk.modules.finance.domain.exception.FinanceCurrencyMismatchException;
 import com.gresk.modules.finance.domain.exception.InvalidInstallmentException;
@@ -21,12 +22,14 @@ import com.gresk.modules.finance.domain.exception.PaymentInstallmentNotFoundExce
 import com.gresk.modules.finance.domain.exception.SettlementAgreementAlreadyActiveException;
 import com.gresk.modules.finance.domain.exception.SettlementAgreementNotFoundException;
 import com.gresk.modules.finance.domain.exception.SettlementNotFoundException;
+import com.gresk.modules.finance.domain.exception.TicketingCommissionMissingException;
 import com.gresk.modules.finance.domain.model.InstallmentStatus;
 import com.gresk.modules.finance.domain.model.PaymentInstallment;
 import com.gresk.modules.finance.domain.model.PaymentInstallmentId;
 import com.gresk.modules.finance.domain.model.Settlement;
 import com.gresk.modules.finance.domain.model.SettlementAgreement;
 import com.gresk.modules.finance.domain.model.SettlementStatus;
+import com.gresk.modules.finance.domain.model.valueobject.PercentageBase;
 import com.gresk.modules.finance.domain.model.valueobject.SettlementArtist;
 import com.gresk.modules.finance.domain.model.valueobject.SettlementDealType;
 import com.gresk.modules.ticket.api.TicketApi;
@@ -75,7 +78,7 @@ class SettlementServicesTest {
     void contrato() {
         when(events.getOwned(EVENT, PROMOTER)).thenReturn(FinanceFixtures.event(EVENT, PROMOTER, "20", "EUR"));
         when(expenses.findCosts(EVENT, PROMOTER)).thenReturn(Optional.empty());
-        boxOffice("1000");
+        boxOffice("1100");
         contract(true, EVENT, "EUR");
     }
 
@@ -103,13 +106,35 @@ class SettlementServicesTest {
                 new ProductionCost(CostSubcategory.TICKETING_COMMISSION, new BigDecimal("50"), true),
                 new ProductionCost(CostSubcategory.PRODUCTION, new BigDecimal("300"), false))));
         UUID agreement = createAgreement.execute(versus()).getId().value();
-        Settlement draft = calculate.execute(agreement, PROMOTER).settlement();
+        Settlement draft = calculate.execute(agreement, PROMOTER, null).settlement();
         assertThat(draft.getBreakdown().netBoxOffice()).isEqualTo(euros("950"));
         assertThat(draft.artistPayable()).isEqualTo(euros("665"));
-        boxOffice("2050");
-        Settlement again = calculate.execute(agreement, PROMOTER).settlement();
+        boxOffice("2255");
+        Settlement again = calculate.execute(agreement, PROMOTER, null).settlement();
         assertThat(again.getId()).isEqualTo(draft.getId());
         assertThat(again.artistPayable()).isEqualTo(euros("1400"));
+    }
+
+    @Test
+    void calcular_sinSaberLaComisionDeVenta_laPide() {
+        UUID agreement = createAgreement.execute(versus()).getId().value();
+        assertThatThrownBy(() -> calculate.execute(agreement, PROMOTER, null)).isInstanceOf(TicketingCommissionMissingException.class);
+        assertThat(db.settlementRows).isEmpty();
+        assertThat(calculate.execute(agreement, PROMOTER, new BigDecimal("100")).settlement().artistPayable()).isEqualTo(euros("630"));
+
+        boxOffice("0");
+        assertThat(calculate.execute(agreement, PROMOTER, null).settlement().artistPayable()).isEqualTo(euros("500"));
+    }
+
+    @Test
+    void calcular_noPideLaComisionSiNoCambiaLoQueCobraElArtista() {
+        UUID fixed = createAgreement.execute(new CreateSettlementAgreementCommand(PROMOTER, CONTRACT, SettlementDealType.FLAT_FEE, new BigDecimal("500"),
+                null, null, null)).getId().value();
+        assertThat(calculate.execute(fixed, PROMOTER, null).settlement().artistPayable()).isEqualTo(euros("500"));
+        voidAgreement.execute(fixed, PROMOTER);
+        UUID withoutVat = createAgreement.execute(new CreateSettlementAgreementCommand(PROMOTER, CONTRACT, SettlementDealType.DOOR_SPLIT, null,
+                new BigDecimal("70"), null, PercentageBase.BOX_OFFICE_WITHOUT_VAT)).getId().value();
+        assertThat(calculate.execute(withoutVat, PROMOTER, null).settlement().artistPayable()).isEqualTo(euros("700"));
     }
 
     @Test
@@ -129,7 +154,7 @@ class SettlementServicesTest {
         pay(remaining);
         assertThat(new GetSettlementService(db.lookup).execute(settlement.getId().value(), PROMOTER).settlement().getStatus()).isEqualTo(SettlementStatus.PAID);
         assertThatThrownBy(() -> voidSettlement.execute(settlement.getId().value(), PROMOTER)).isInstanceOf(InvalidSettlementStatusTransitionException.class);
-        assertThatThrownBy(() -> calculate.execute(settlement.getAgreementId().value(), PROMOTER)).isInstanceOf(InvalidSettlementStatusTransitionException.class);
+        assertThatThrownBy(() -> calculate(settlement.getAgreementId().value())).isInstanceOf(InvalidSettlementStatusTransitionException.class);
     }
 
     @Test
@@ -146,7 +171,7 @@ class SettlementServicesTest {
         voidSettlement.execute(settlement.getId().value(), PROMOTER);
         assertThat(db.installmentRows.values()).extracting(PaymentInstallment::getStatus).containsExactly(InstallmentStatus.CANCELLED);
         assertThatThrownBy(() -> voidSettlement.execute(settlement.getId().value(), PROMOTER)).isInstanceOf(InvalidSettlementStatusTransitionException.class);
-        assertThat(calculate.execute(settlement.getAgreementId().value(), PROMOTER).settlement().getId()).isNotEqualTo(settlement.getId());
+        assertThat(calculate(settlement.getAgreementId().value()).settlement().getId()).isNotEqualTo(settlement.getId());
         assertThat(new ListSettlementsService(db.settlements, db.agreements).execute(PROMOTER, PageQuery.of(0, 20)).content())
                 .hasSize(2).allMatch(details -> details.agreement() != null);
     }
@@ -154,12 +179,12 @@ class SettlementServicesTest {
     @Test
     void anularElAcuerdo_anulaSuBorrador() {
         UUID agreement = createAgreement.execute(versus()).getId().value();
-        Settlement draft = calculate.execute(agreement, PROMOTER).settlement();
+        Settlement draft = calculate(agreement).settlement();
         voidAgreement.execute(agreement, PROMOTER);
         assertThat(draft.getStatus()).isEqualTo(SettlementStatus.VOIDED);
         assertThatThrownBy(() -> voidAgreement.execute(agreement, PROMOTER)).isInstanceOf(InvalidSettlementStatusTransitionException.class);
-        assertThatThrownBy(() -> calculate.execute(agreement, PROMOTER)).isInstanceOf(InvalidSettlementStatusTransitionException.class);
-        assertThatThrownBy(() -> calculate.execute(agreement, UUID.randomUUID())).isInstanceOf(SettlementAgreementNotFoundException.class);
+        assertThatThrownBy(() -> calculate(agreement)).isInstanceOf(InvalidSettlementStatusTransitionException.class);
+        assertThatThrownBy(() -> calculate.execute(agreement, UUID.randomUUID(), null)).isInstanceOf(SettlementAgreementNotFoundException.class);
         assertThatThrownBy(() -> new GetSettlementService(db.lookup).execute(draft.getId().value(), UUID.randomUUID())).isInstanceOf(SettlementNotFoundException.class);
     }
 
@@ -205,9 +230,14 @@ class SettlementServicesTest {
                 .withheldAmount()).isEqualTo(euros("240"));
     }
 
+    /** Sin comisión de venta: se dice, no se supone. */
+    private SettlementDetails calculate(UUID agreement) {
+        return calculate.execute(agreement, PROMOTER, BigDecimal.ZERO);
+    }
+
     private Settlement approved() {
         UUID agreement = createAgreement.execute(versus()).getId().value();
-        return approve.execute(calculate.execute(agreement, PROMOTER).settlement().getId().value(), PROMOTER).settlement();
+        return approve.execute(calculate(agreement).settlement().getId().value(), PROMOTER).settlement();
     }
 
     private PaymentInstallment pending() {
@@ -237,7 +267,7 @@ class SettlementServicesTest {
 
     /** Lo que sea mayor: 500 € o el 70 % de la taquilla neta. */
     private static CreateSettlementAgreementCommand versus() {
-        return new CreateSettlementAgreementCommand(PROMOTER, CONTRACT, SettlementDealType.VERSUS, new BigDecimal("500"), new BigDecimal("70"), null);
+        return new CreateSettlementAgreementCommand(PROMOTER, CONTRACT, SettlementDealType.VERSUS, new BigDecimal("500"), new BigDecimal("70"), null, null);
     }
 
     private static Money euros(String amount) {

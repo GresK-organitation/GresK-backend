@@ -49,7 +49,7 @@ class FinanceLifecycleIT extends CommunityIntegrationTest {
 
     @Test
     void budgetAndProfitAndLossAddUp() throws Exception {
-        sell(10, "20.00");
+        sell(10, "22.00");
         String plan = send(post(BASE + "/events/" + event + "/plan"), "{\"deviationThresholdPercentage\":5}", 201).get("id").asText();
         send(post(BASE + "/events/" + event + "/plan"), "{}", 409);
         String line = send(post(BASE + "/plans/" + plan + "/cost-lines"), """
@@ -58,7 +58,9 @@ class FinanceLifecycleIT extends CommunityIntegrationTest {
                 {"category":"VARIABLE","subcategory":"SGAE_ROYALTIES","description":"SGAE","variablePercentage":8.5}""", 201);
 
         JsonNode pnl = send(get(BASE + "/events/" + event + "/pnl"), null, 200);
-        amount(pnl, "grossRevenue", "200.00");
+        amount(pnl, "grossRevenue", "220.00");
+        amount(pnl, "ticketVatRate", "10.00");
+        amount(pnl, "netRevenue", "200.00");
         amount(pnl, "totalFixedCosts", "80.50");
         amount(pnl, "totalVariableCosts", "17.00");
         amount(pnl, "netProfit", "102.50");
@@ -107,7 +109,7 @@ class FinanceLifecycleIT extends CommunityIntegrationTest {
 
     @Test
     void settlementPaysTheBetterOfGuaranteeAndPercentageAndClosesWithItsBalance() throws Exception {
-        sell(50, "20.00");
+        sell(50, "22.00");
         UUID contract = contract();
         String deposit = send(post(BASE + "/installments/deposits"), deposit(contract, "200"), 201).get("id").asText();
         pay(deposit);
@@ -116,8 +118,12 @@ class FinanceLifecycleIT extends CommunityIntegrationTest {
         send(post(BASE + "/settlements/agreements"), "{\"linkedContractId\":\"" + contract
                 + "\",\"dealType\":\"FLAT_FEE\",\"guaranteedAmount\":500}", 409);
 
-        JsonNode settlement = send(post(BASE + "/settlements/agreements/" + agreement + "/calculate"), null, 200);
-        amount(settlement, "grossBoxOffice", "1000.00");
+        assertThat(send(post(BASE + "/settlements/agreements/" + agreement + "/calculate"), null, 422).get("code").asText())
+                .isEqualTo("TICKETING_COMMISSION_MISSING");
+        JsonNode settlement = send(post(BASE + "/settlements/agreements/" + agreement + "/calculate"), "{\"ticketingCommission\":0}", 200);
+        amount(settlement, "grossBoxOffice", "1100.00");
+        amount(settlement, "vatDeducted", "100.00");
+        amount(settlement, "netBoxOffice", "1000.00");
         amount(settlement, "percentageComponent", "700.00");
         amount(settlement, "artistPayableAmount", "700.00");
         String id = settlement.get("id").asText();

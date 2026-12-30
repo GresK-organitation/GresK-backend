@@ -36,7 +36,7 @@ public class ArtistPaymentWebMapper {
     public SettlementAgreementResponse toResponse(SettlementAgreement agreement) {
         DealTerms terms = agreement.getTerms();
         return new SettlementAgreementResponse(agreement.getId().value(), agreement.getContractId().value(), agreement.getEventId().value(), terms.type(),
-                amount(terms.guaranteedAmount()), terms.artistPercentage(), amount(terms.revenueThreshold()), agreement.getContractFee().currency(),
+                amount(terms.guaranteedAmount()), terms.artistPercentage(), amount(terms.revenueThreshold()), terms.percentageBase(), agreement.getContractFee().currency(),
                 agreement.getContractFee().amount(), agreement.getArtist().name(), agreement.getStatus());
     }
 
@@ -47,7 +47,8 @@ public class ArtistPaymentWebMapper {
         SettlementBreakdown breakdown = settlement.getBreakdown();
         return new SettlementResponse(settlement.getId().value(), agreement.getId().value(), agreement.getContractId().value(), settlement.getEventId().value(),
                 agreement.getArtist().name(), settlement.getStatus(), terms.type(), breakdown.artistPayable().currency(), amount(terms.guaranteedAmount()),
-                terms.artistPercentage(), amount(terms.revenueThreshold()), breakdown.grossBoxOffice().amount(), breakdown.netBoxOffice().amount(),
+                terms.artistPercentage(), amount(terms.revenueThreshold()), terms.percentageBase(), breakdown.grossBoxOffice().amount(),
+                breakdown.ticketVatRate(), breakdown.vatDeducted().amount(), breakdown.netBoxOffice().amount(),
                 breakdown.ticketingCommissionDeducted().amount(), amount(breakdown.guaranteedComponent()), amount(breakdown.percentageComponent()),
                 breakdown.artistPayable().amount(), settlement.getCalculatedAt(), settlement.getApprovedAt());
     }

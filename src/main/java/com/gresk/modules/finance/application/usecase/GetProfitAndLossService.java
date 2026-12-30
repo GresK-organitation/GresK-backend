@@ -4,8 +4,8 @@ import com.gresk.modules.event.api.EventApi;
 import com.gresk.modules.event.api.EventView;
 import com.gresk.modules.finance.application.port.in.GetProfitAndLossUseCase;
 import com.gresk.modules.finance.domain.exception.EventFinancialPlanNotFoundException;
+import com.gresk.modules.finance.domain.model.valueobject.BoxOffice;
 import com.gresk.modules.finance.domain.model.valueobject.EventCost;
-import com.gresk.modules.finance.domain.model.valueobject.EventRevenue;
 import com.gresk.modules.finance.domain.model.valueobject.ProfitAndLoss;
 import com.gresk.modules.finance.domain.service.ProfitAndLossCalculator;
 import lombok.RequiredArgsConstructor;
@@ -26,8 +26,8 @@ public class GetProfitAndLossService implements GetProfitAndLossUseCase {
     @Override
     public ProfitAndLoss execute(UUID eventId, UUID promoterId) {
         EventView event = events.getOwned(eventId, promoterId);
-        EventRevenue revenue = economics.revenue(event);
-        List<EventCost> costs = economics.costs(event, revenue).orElseThrow(() -> new EventFinancialPlanNotFoundException(eventId));
-        return ProfitAndLossCalculator.calculate(revenue, costs);
+        BoxOffice boxOffice = economics.boxOffice(event);
+        List<EventCost> costs = economics.costs(event, boxOffice).orElseThrow(() -> new EventFinancialPlanNotFoundException(eventId));
+        return ProfitAndLossCalculator.calculate(boxOffice, costs);
     }
 }

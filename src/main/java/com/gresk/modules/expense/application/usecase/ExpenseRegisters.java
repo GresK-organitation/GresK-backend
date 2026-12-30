@@ -5,9 +5,9 @@ import com.gresk.modules.contract.api.PerformanceFeeView;
 import com.gresk.modules.event.api.EventApi;
 import com.gresk.modules.event.api.EventView;
 import com.gresk.modules.expense.domain.exception.ExpenseNotFoundException;
-import com.gresk.modules.expense.domain.model.valueobject.ArtistFeeExtras;
 import com.gresk.modules.expense.domain.model.Expense;
 import com.gresk.modules.expense.domain.model.valueobject.ArtistFee;
+import com.gresk.modules.expense.domain.model.valueobject.ArtistFeeExtras;
 import com.gresk.modules.expense.domain.model.valueobject.ExpenseLine;
 import com.gresk.modules.expense.domain.model.valueobject.ExpenseRegister;
 import com.gresk.modules.expense.domain.model.valueobject.Production;
@@ -24,6 +24,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Locale;
@@ -85,7 +86,7 @@ class ExpenseRegisters {
                     .map(contract -> toFee(contract, show.id(), paid.getOrDefault(contract.contractId(), ContractPaymentsView.NONE)))
                     .map(fee -> ExpenseCalculator.line(fee, extras.get(fee.contractId()), iban(ibans, fee.artistName()), today));
             Stream<ExpenseLine> others = byShow.getOrDefault(show.id(), List.of()).stream()
-                    .map(expense -> ExpenseCalculator.line(expense, production.grossBoxOffice(), iban(ibans, expense.getDetails().beneficiary()), today));
+                    .map(expense -> ExpenseCalculator.line(expense, production, iban(ibans, expense.getDetails().beneficiary()), today));
             return ExpenseRegister.of(production, Stream.concat(artists, others).toList());
         }).toList();
     }
@@ -99,7 +100,8 @@ class ExpenseRegisters {
     private static Production toProduction(ShowFinancesView show, EventView event, TicketSalesView sales) {
         ShowFinancesView.Closing closing = show.closing();
         return new Production(show.id(), show.name(), show.status(), show.date(), show.eventId(), sales.sold(), sales.used(),
-                sales.gross(event == null ? null : event.price()), event == null || event.currency() == null ? DEFAULT_CURRENCY : event.currency(),
+                sales.gross(event == null ? null : event.price()), event == null ? BigDecimal.ZERO : event.ticketVatRate(),
+                event == null || event.currency() == null ? DEFAULT_CURRENCY : event.currency(),
                 closing == null ? null : new Production.Closing(closing.attendance(), closing.revenue(), closing.costs(), closing.net(), closing.closedAt()));
     }
 

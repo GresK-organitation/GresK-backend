@@ -72,7 +72,7 @@ public class EventFinancialPlanController {
 
     @PostMapping("/plans/{planId}/cost-lines")
     @ResponseStatus(HttpStatus.CREATED)
-    @Operation(summary = "Añadir un coste", description = "Los fijos llevan importe; los variables, importe o porcentaje de la taquilla bruta.")
+    @Operation(summary = "Añadir un coste", description = "Los fijos llevan importe; los variables, importe o porcentaje de la taquilla sin IVA (la comisión de venta, con IVA).")
     @ApiResponse(responseCode = "201", description = "El coste añadido")
     @ApiResponse(responseCode = "400", description = "Datos no válidos")
     @ApiResponse(responseCode = "404", description = "El presupuesto no existe o es de otra promotora")

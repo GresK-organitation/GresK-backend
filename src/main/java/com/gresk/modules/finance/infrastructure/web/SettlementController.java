@@ -7,6 +7,7 @@ import com.gresk.modules.finance.application.port.in.GetSettlementUseCase;
 import com.gresk.modules.finance.application.port.in.ListSettlementsUseCase;
 import com.gresk.modules.finance.application.port.in.VoidSettlementAgreementUseCase;
 import com.gresk.modules.finance.application.port.in.VoidSettlementUseCase;
+import com.gresk.modules.finance.infrastructure.web.dto.CalculateSettlementRequest;
 import com.gresk.modules.finance.infrastructure.web.dto.CreateSettlementAgreementRequest;
 import com.gresk.modules.finance.infrastructure.web.dto.SettlementAgreementResponse;
 import com.gresk.modules.finance.infrastructure.web.dto.SettlementResponse;
@@ -76,12 +77,14 @@ public class SettlementController {
     }
 
     @PostMapping("/agreements/{agreementId}/calculate")
-    @Operation(summary = "Calcular la liquidación", description = "Con la taquilla de ahora mismo. Si ya había un borrador, lo recalcula.")
+    @Operation(summary = "Calcular la liquidación", description = "Con la taquilla de ahora mismo. Si ya había un borrador, lo recalcula. "
+            + "La comisión de venta sale de los gastos; si no está apuntada, hay que indicarla.")
     @ApiResponse(responseCode = "200", description = "La liquidación, en borrador")
     @ApiResponse(responseCode = "404", description = "El acuerdo no existe o es de otra promotora")
-    @ApiResponse(responseCode = "422", description = "El acuerdo está anulado, o la liquidación ya está aprobada o pagada")
-    public SettlementResponse calculate(@PathVariable UUID agreementId) {
-        return mapper.toResponse(calculateSettlement.execute(agreementId, security.currentUserId()));
+    @ApiResponse(responseCode = "400", description = "Comisión no válida")
+    @ApiResponse(responseCode = "422", description = "El acuerdo está anulado, la liquidación ya está aprobada o pagada, o falta la comisión de venta")
+    public SettlementResponse calculate(@PathVariable UUID agreementId, @Valid @RequestBody(required = false) CalculateSettlementRequest request) {
+        return mapper.toResponse(calculateSettlement.execute(agreementId, security.currentUserId(), request == null ? null : request.ticketingCommission()));
     }
 
     @PostMapping("/{settlementId}/approve")
